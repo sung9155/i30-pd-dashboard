@@ -134,14 +134,25 @@ public final class PitRenderer {
         int hour=at.get(java.util.Calendar.HOUR_OF_DAY);
         clockText=HeaderClock.digits(hour,at.get(java.util.Calendar.MINUTE),clock12);clockMark=HeaderClock.mark(hour,clock12);
     }
+    private static final String[] DIGIT={"0","1","2","3","4","5","6","7","8","9"};
     /** Digits and mark side by side on one baseline in the clock's cell, the mark the smaller: the 24-hour text centred,
-     *  the 12-hour text against the cell's right end (HeaderClock.textLeft). The mark's slot is as wide as the wider of
-     *  AM and PM, so the digits stand where they stood when the mark changes too. */
+     *  the 12-hour text against the cell's right end (HeaderClock.textLeft). Every digit is drawn in the middle of a
+     *  slot as wide as the face's widest digit (the unit's Mobis Bold has a narrow "1"; the colon keeps its own width),
+     *  and a one-digit hour leaves its first slot empty (HeaderClock.lead): the colon and the minutes stand where they
+     *  stood whatever the digits. The mark's slot is as wide as the wider of AM and PM, for the same reason. */
     private void drawClock(Canvas c){
-        float dw=textWidth(clockText,HeaderClock.SIZE,true),mw=clockMark.length()==0?0:Math.max(textWidth("AM",HeaderClock.MARK_SIZE,true),textWidth("PM",HeaderClock.MARK_SIZE,true));
+        float slot=0;for(String d:DIGIT)slot=Math.max(slot,textWidth(d,HeaderClock.SIZE,true));
+        float colon=textWidth(":",HeaderClock.SIZE,true),dw=HeaderClock.digitsWidth(slot,colon);
+        float mw=clockMark.length()==0?0:Math.max(textWidth("AM",HeaderClock.MARK_SIZE,true),textWidth("PM",HeaderClock.MARK_SIZE,true));
         float k=HeaderClock.fit(dw,mw,HeaderClock.cell(clock12)),gap=mw>0?HeaderClock.GAP*k:0,x=HeaderClock.textLeft(dw*k+gap+mw*k,clock12);
-        float base=HeaderClock.baseline(HeaderClock.SIZE*k);   // the digits in the middle of the buttons' height; the mark stands on the same line
-        text(c,clockText,x,base,HeaderClock.SIZE*k,WHITE,true);
+        float base=HeaderClock.baseline(HeaderClock.SIZE*k),size=HeaderClock.SIZE*k;   // the digits in the middle of the buttons' height; the mark stands on the same line
+        float at=x+HeaderClock.lead(clockText)*slot*k;
+        for(int i=0;i<clockText.length();i++){
+            char ch=clockText.charAt(i);
+            if(ch==':'){text(c,":",at,base,size,WHITE,true);at+=colon*k;continue;}
+            String d=ch>='0'&&ch<='9'?DIGIT[ch-'0']:String.valueOf(ch);
+            text(c,d,at+(slot*k-textWidth(d,size,true))/2,base,size,WHITE,true);at+=slot*k;
+        }
         if(mw>0)text(c,clockMark,x+dw*k+gap,base,HeaderClock.MARK_SIZE*k,WHITE,true);
     }
     public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}

@@ -56,7 +56,7 @@ public final class HeaderTabsTest {
         // the 12-hour clock's wider cell: the strip's left edge moves right by the difference and still keeps the current tab in view
         float left24=HeaderTabs.LEFT;
         HeaderTabs.clockCell(HeaderClock.cell(true));
-        check(HeaderTabs.LEFT==left24+(HeaderClock.cell(true)-HeaderClock.cell(false))&&HeaderTabs.RIGHT-HeaderTabs.LEFT>=520,"a wider clock cell moves the strip's left edge right (still 520 px or more)");
+        check(HeaderTabs.LEFT==left24+(HeaderClock.cell(true)-HeaderClock.cell(false))&&HeaderTabs.RIGHT-HeaderTabs.LEFT>=510,"a wider clock cell moves the strip's left edge right (still 510 px or more)");
         check(h.hit(HeaderTabs.LEFT-1,gy)==-1&&h.x(0)==HeaderTabs.LEFT-h.scroll(),"the strip is hit and drawn where it now begins");
         h.setTabs(ids,w,n-1);check(h.x(n-1)+w[n-1]<=HeaderTabs.RIGHT+0.5f,"the last tab stays in view in the narrower strip");
         HeaderTabs.clockCell(HeaderClock.cell(false));

@@ -17,6 +17,10 @@ public final class PhoneNeon {
     private Telemetry of;
     private long last = -1, clockSecond = Long.MIN_VALUE, sunAt = Long.MIN_VALUE;
     private int paint = -1;
+    private final FineCar fine = new FineCar();
+    private float carPx;
+    /** Phone px a logical px where the scene is shown largest (Board: the page's biggest piece): the car is baked at that. */
+    public void carPx(float k) { carPx = k; }
     private double nowMin, rise = Double.NaN, set = Double.NaN;
 
     /** One frame, w : h = 800 : 480. progress: the track's share played, -1 unknown. */
@@ -24,7 +28,9 @@ public final class PhoneNeon {
         if (t != of) { of = t; signals = new PdSignals(t); }
         boolean dct = signals.transmission() == 1;
         renderer.setGearMode(dct ? NeonRenderer.GEARS_DCT : NeonRenderer.GEARS_MANUAL); model.setEightSpeed(dct);
-        if (paint != CarPaint.index()) { paint = CarPaint.index(); renderer.setCar(CarSprite.i30(CarPaint.body())); }
+        paint = CarPaint.index();
+        fine.prepare(paint, CarPaint.body(), com.veloster.vehicle.PlatePixels.shown(com.veloster.vehicle.PlatePixels.narrow), Math.max(carPx, Math.min(w / NeonRenderer.W, h / NeonRenderer.H)));
+        renderer.setFineCar(fine);   // the sprite (CarSprite) stays the dashboard's
         float dt = last < 0 || now < last ? 0f : (now - last) / 1000f;
         last = now;
         DriveModel.State s = model.update(signals, now, dt);

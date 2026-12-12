@@ -34,6 +34,9 @@ public final class NeonRenderer {
     private Bitmap plateBmp;
     private String plateShown = "";
     private CarSprite car;
+    /** The phone's car drawn at its own pixels (PhoneNeon), in place of the sprite; null on the dashboard. */
+    private FineCar fine;
+    private final Paint finePaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Bitmap[] skyT = new Bitmap[Theme.COUNT], sunT = new Bitmap[Theme.COUNT], cityT = new Bitmap[Theme.COUNT];
     /** Coast scenery (morning, day): sea and islands band, tropical palms. City (night, sunset): skyline, neon palms, lamps. */
     private final Bitmap[] coastT = new Bitmap[Theme.COUNT];
@@ -479,6 +482,8 @@ public final class NeonRenderer {
         carSheet = Bitmap.createBitmap(sprite.sheetW(), sprite.sheetH(), Bitmap.Config.ARGB_8888);
         carSheet.setPixels(sprite.pixels, 0, sprite.sheetW(), 0, 0, sprite.sheetW(), sprite.sheetH());
     }
+    /** The phone's fine car (null: the sprite, the dashboard's). */
+    public void setFineCar(FineCar f) { fine = f; }
     // Turning left swings the nose left, so the car's LEFT flank faces the camera (positive angles); yaw is +right.
 
     private void drawCar(Canvas c, DriveModel.State s, float t) {
@@ -496,6 +501,7 @@ public final class NeonRenderer {
         // The car faces the way the wheel points; at standstill it stays put (the upstream showroom sweep turned it by
         // itself after 4 s, which read as a fault in the car, 2026-11-27).
         float angle = -yaw * 35f;
+        if (fine != null && fine.ready()) { drawFine(c, s, t, cx, angle, night); return; }
         if (car == null) return;
         int f = car.frameFor(angle);
         int[] pt = car.points[f];
@@ -534,6 +540,40 @@ public final class NeonRenderer {
         if (s.right) { glow(c, glowAmber, rx, ry, 150, 96, 0.85f); glow(c, glowWhite, rx, ry, 22, 12, 0.8f); }
         drawExhaust(c, s, left + pt[4] * k, top + pt[5] * k, left + pt[6] * k, top + pt[7] * k);
         drawIdleExhaust(c, s, t, left + pt[4] * k, top + pt[5] * k, left + pt[6] * k, top + pt[7] * k);
+    }
+
+    /** drawCar's sprite part with the phone's FineCar: the same lamps, glows and exhaust at its points, the body not
+     *  snapped to whole logical px (a logical px is 2 to 4 phone px), its road reflection under it. */
+    private void drawFine(Canvas c, DriveModel.State s, float t, float cx, float angle, float night) {
+        FineCar fc = fine;
+        fc.pick(angle);
+        float shake = idleMotion && s.stoppedFor > 0.3f && !s.parked ? (((int) (t * 18)) & 1) : 0;
+        float ay = CAR_Y + s.pitch * 3f + s.bob + shake, carW = FineCar.SHADOW_W;
+        fc.drawReflection(c, finePaint, cx, CAR_Y, 0.14f + 0.12f * night);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x99000000);
+        r.set(cx - carW * 0.46f, CAR_Y - 12, cx + carW * 0.46f, CAR_Y + 10);
+        c.drawOval(r, p);
+        glow(c, glowRed, cx, CAR_Y + 10, carW * 1.5f, 50, (s.lamps ? 0.14f * (0.3f + 0.7f * night) : 0f) + 0.55f * s.brake);
+        float lx = cx + fc.x(FineCar.LAMP_LX), ly = ay + fc.y(FineCar.LAMP_LY), rx = cx + fc.x(FineCar.LAMP_RX), ry = ay + fc.y(FineCar.LAMP_RY);
+        if (s.left) glow(c, glowAmber, lx - 20, CAR_Y + 4, 230, 62, 0.75f);
+        if (s.right) glow(c, glowAmber, rx + 20, CAR_Y + 4, 230, 62, 0.75f);
+        fc.drawBody(c, finePaint, cx, ay);
+        fc.drawPlate(c, finePaint, cx, ay);
+        // Tail lamps on with the real switch (the spoiler stop lamp only with the brake), brake over them, turn amber.
+        if (s.lamps && s.brake < 0.98f) fc.drawLamps(c, finePaint, cx, ay, 0xd8142e, 1f, 0);
+        if (s.brake > 0.01f) { fc.drawLamps(c, finePaint, cx, ay, 0xff2236, s.brake, 1); fc.drawLamps(c, finePaint, cx, ay, 0xffb4b4, 0.45f * s.brake, 1); }
+        if (s.left) fc.drawLamps(c, finePaint, cx, ay, 0xffb21a, 1f, 2);
+        if (s.right) fc.drawLamps(c, finePaint, cx, ay, 0xffb21a, 1f, 3);
+        float glowA = ((s.lamps ? 0.75f * (0.4f + 0.6f * night) : 0f) + 0.85f * s.brake) * (0.45f + 0.55f * s.brake);
+        glow(c, glowRed, lx, ly, 120 + 60 * s.brake, 56 + 26 * s.brake, glowA);
+        glow(c, glowRed, rx, ry, 120 + 60 * s.brake, 56 + 26 * s.brake, glowA);
+        if (s.brake > 0.02f) glow(c, glowRed, cx + fc.x(FineCar.STOP_X), ay + fc.y(FineCar.STOP_Y), 90, 26, s.brake);
+        if (s.left) { glow(c, glowAmber, lx, ly, 150, 96, 0.85f); glow(c, glowWhite, lx, ly, 22, 12, 0.8f); }
+        if (s.right) { glow(c, glowAmber, rx, ry, 150, 96, 0.85f); glow(c, glowWhite, rx, ry, 22, 12, 0.8f); }
+        float x0 = cx + fc.x(FineCar.PIPE_LX), y0 = ay + fc.y(FineCar.PIPE_LY), x1 = cx + fc.x(FineCar.PIPE_RX), y1 = ay + fc.y(FineCar.PIPE_RY);
+        drawExhaust(c, s, x0, y0, x1, y1);
+        drawIdleExhaust(c, s, t, x0, y0, x1, y1);
     }
 
     /** The 좁은 번호판 (PlatePixels: "i30 PD" unless set) centred on the frame's plate, dark on the white face, at 2 screen

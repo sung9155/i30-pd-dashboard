@@ -347,6 +347,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.13] 2026-12-12
+네온 드라이브 차를 폰 화면 해상도로 새로 그림 | Neon Drive car redrawn at the phone's resolution
+뒷유리 · 스포일러 · LED 테일램프 · 번호판 · 배기구 · 바퀴 | Rear glass, spoiler, LED tail lamps, plate, pipes, wheels
+도로에 비친 차 그림자 · 반사 | Car shadow and reflection on the road
+
 [phone 1.12] 2026-12-12
 음악 화면 이전 · 재생/일시정지 · 다음 버튼 | Music screen prev, play/pause and next keys
 차 test-1212i 이상 필요 | Needs car test-1212i or later

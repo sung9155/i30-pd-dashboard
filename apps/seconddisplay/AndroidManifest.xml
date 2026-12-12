@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="112" android:versionName="1.12">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="113" android:versionName="1.13">
     <!-- targetSdk 36 (scripts/build.py). Until 0.17 it was 25: new phones warned at the install ("built for an older
          Android"), and with BLUETOOTH_CONNECT written here the system no longer gave it by itself, so 0.14 to 0.17 stopped
          at the start on Android 12+ (12-09). Now: Android 12+ asks 근처 기기 at the first start (BLUETOOTH_CONNECT: the car's

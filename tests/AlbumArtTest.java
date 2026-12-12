@@ -167,6 +167,10 @@ public final class AlbumArtTest {
         String nl=ArtFind.noLyricsLine("delispice\n항상 엔진을 켜둘께");check(nl.equals("{\"cmd\":\"nolyr\",\"k\":\"delispice\\n항상 엔진을 켜둘께\"}"),nl);
         check(CarOutlet.command(nl)==null,"no answer to nolyr");Object[] nn=CarOutlet.lyrIn.poll();
         check(nn!=null&&"delispice\n항상 엔진을 켜둘께".equals(nn[0])&&nn[1]==com.veloster.vehicle.Lrc.NONE,"nolyr queued as Lrc.NONE");
+        // 음악 keys from the phone (issue #11): queued for the car's main thread, anything else refused
+        CarOutlet.mediaCmds.clear();check(CarOutlet.command("{\"cmd\":\"media\",\"k\":-1}").equals("{\"ack\":\"media\",\"k\":-1}")&&CarOutlet.command("{\"cmd\":\"media\",\"k\":0}")!=null&&CarOutlet.command("{\"cmd\":\"media\",\"k\":1}")!=null,"media keys acked");
+        check(CarOutlet.command("{\"cmd\":\"media\",\"k\":10}").contains("\"ok\":false")&&CarOutlet.command("{\"cmd\":\"media\"}").contains("\"ok\":false"),"other keys refused");
+        check(Integer.valueOf(-1).equals(CarOutlet.mediaCmds.poll())&&Integer.valueOf(0).equals(CarOutlet.mediaCmds.poll())&&Integer.valueOf(1).equals(CarOutlet.mediaCmds.poll())&&CarOutlet.mediaCmds.isEmpty(),"in order, for the main thread");
         MediaState nm=new MediaState();nm.mode(0x36);nm.update(1,true,"항상 엔진을 켜둘께",true,"Delispice",true,0,true,200000,false,0);
         check(!nm.snapshot(0).noLyrics,"still looking: no 가사 없음");
         check(nm.lyrics(ArtCache.key("Delispice","항상 엔진을 켜둘께"),com.veloster.vehicle.Lrc.NONE)&&nm.snapshot(5).noLyrics&&nm.snapshot(5).lyrics==null,"none: 가사 없음, no lyric lines");

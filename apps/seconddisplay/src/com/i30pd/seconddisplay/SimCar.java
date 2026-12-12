@@ -139,7 +139,7 @@ final class SimCar {
             if(m.equals("off"))return;
             taxi.presses();
             {String nv=navi;if(nv!=null&&!nv.equals(sentNav)){sentNav=nv;send(out,nv);}}
-            for(String l;(l=cmds.poll())!=null;){if(l.contains("\"artreq\""))CarOutlet.artAsk(artOut,l);if(l.contains("\"artack\""))CarOutlet.artAck(artOut,l,now);String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("crashclr"))android.util.Log.i("SimCar",l+" -> "+a);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
+            for(String l;(l=cmds.poll())!=null;){if(l.contains("\"artreq\""))CarOutlet.artAsk(artOut,l);if(l.contains("\"artack\""))CarOutlet.artAck(artOut,l,now);String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("crashclr"))android.util.Log.i("SimCar",l+" -> "+a);if(l.contains("\"media\""))for(Integer k;(k=CarOutlet.mediaCmds.poll())!=null;)android.util.Log.i("SimCar","media key "+k+": "+l+" -> "+a);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
             for(String a:RemoteEdits.tick(CAR))send(out,a);
             for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);   // 차 업데이트: the car's later answers (checked, refused)
             {String st=com.veloster.vehicle.BtUpdate.state();   // the car's screen: asks at 0 km/h, the tap comes 6 s later

@@ -559,11 +559,12 @@ final class Board extends View {
      *  never counts). Away: nothing is sent. */
     /** 음악: a tap goes to the screen as on the car (MusicCluster.tap): plain lyrics (no times) step a line back (upper half)
      *  or on (lower half), the gear opens the screen's own settings (가사 싱크 · 가사 글씨, owner 12-12), sent to the car as
-     *  settings; its media keys do nothing here. */
+     *  settings; its media keys go to the car, which presses them (Frame.media, issue #11). */
     private boolean musicTap(float x,float y){
         float[] s=musicAt(x,y);PitRenderer r=renderers.get(ClusterPicker.MUSIC);if(s==null||r==null)return false;
-        boolean took=r.phoneMusicTap(s[0],s[1]);
-        if(took){musicSend();invalidate();}return took;
+        int k=r.phoneMusicTap(s[0],s[1]);if(k==PitRenderer.MISS)return false;
+        if(k==PitRenderer.TOOK)musicSend();else if(a.link==null)a.toast("연결 끊김 · 전송 안 됨");else a.send(Frame.media(k));
+        invalidate();return true;
     }
     /** Where (x, y) on the 음악 page is on the car's 800 x 480 screen (through the pieces placed), or null. */
     private float[] musicAt(float x,float y){

@@ -125,8 +125,10 @@ public final class PitRenderer {
     /** 음악 화면 설정's 느리게 / 빠르게 under the finger (-1 / +1, 0 none) and one step of it (MusicCluster). */
     public int musicHoldDir(float x,float y){return symmetric&&more(page) instanceof MusicCluster?((MusicCluster)more[5]).holdDir(x,y):0;}
     public void musicStep(int d){if(symmetric&&more(page) instanceof MusicCluster)((MusicCluster)more[5]).step(d);}
-    /** The phone's 음악 page: a tap as on the car, its media keys doing nothing there. */
-    public boolean phoneMusicTap(float x,float y){boolean t=clusterTap(x,y);CassetteCluster.consumeKeyCmd();return t;}
+    /** The phone's 음악 page: a tap as on the car. MISS: not taken; TOOK: taken (lyrics, the gear); -1 / 0 / 1: ◀◀ / ▶·❚❚ / ▶▶
+     *  pressed, for the phone to send to the car (CarOutlet "media", issue #11). */
+    public int phoneMusicTap(float x,float y){boolean t=clusterTap(x,y);int k=CassetteCluster.consumeKeyCmd();return !t?MISS:k==MusicCluster.TOGGLE?0:k==-1||k==1?k:TOOK;}
+    public static final int MISS=-9,TOOK=9;
     /** A 음악 화면 설정 changed (once), and its 가사 글씨: the phone sends them to the car. */
     public static boolean musicEdited(){return MusicCluster.consumeEdited();}
     public static int lyricSize(){return MusicCluster.lyricSize;}

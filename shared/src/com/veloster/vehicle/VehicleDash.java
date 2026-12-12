@@ -311,7 +311,7 @@ public final class VehicleDash extends View implements Runnable {
     private static final int[] downSounds=SettingsLayout.DOWN_DEFAULT.clone();private static int downScope;
     private ShiftBeep beep;private static boolean beepOn;private static int beepSound;private static int beepVol=70;
     private float regenEnd=Float.NaN;   // odometer at the last DPF regeneration's end, saved when Telemetry moves it   // as saved, 0 = the profile's default
-    private final java.util.concurrent.atomic.AtomicBoolean mediaPending=new java.util.concurrent.atomic.AtomicBoolean();
+    private static final java.util.concurrent.atomic.AtomicBoolean mediaPending=new java.util.concurrent.atomic.AtomicBoolean();
     private Button entry;
     private boolean blocked;
     private boolean standalone;
@@ -1307,6 +1307,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The outlet's track line (once a second, and at once on a position report or a play change) and the art the phone sent (main thread, engineMain). */
     private static void mediaOut(long now){
         ArtCache cache=ArtCache.shared;
+        for(Integer k;(k=CarOutlet.mediaCmds.poll())!=null;)mediaKey(engineCtx,k,null);   // the phone's ◀◀ ▶/❚❚ ▶▶ (issue #11)
         for(Object[] a;(a=CarOutlet.artIn.poll())!=null;){String k=(String)a[0];byte[] img=(byte[])a[1];
             MediaReceiver.keep(k,img);boolean shown=mediaState.fill(k,img);if(k.equals(artKey))artKept=true;mediaAt=0;
             android.util.Log.i("VehicleDash","Media art from the phone: "+img.length+" B"+(shown?", shown":", kept"));}
@@ -1437,24 +1438,28 @@ public final class VehicleDash extends View implements Runnable {
     /** 모드 색: the drive mode's accent over the theme, from the one sample (the dashboard's frame, the floating window's tick). */
     public static void modeLook(Telemetry.Sample s){int m=s!=null&&s.valid?(int)s.value:-1;Theme.mode(modeColor?m:-1);Theme p=themePreview;Theme.show(p!=null?p:Theme.forMode(m));}   // 모드 테마: the mode's theme (Crossfade fades it in)
     public static void modeLook(Telemetry.Sample[] q){modeLook(q!=null&&q.length>Telemetry.DRIVE_MODE?q[Telemetry.DRIVE_MODE]:null);}
-    private void requestMedia(final int command){
-        if(blocked||!mediaPending.compareAndSet(false,true))return;
+    private void requestMedia(int command){if(!blocked)mediaKey(activity,command,activity);}
+    /** A media key (-1 previous, 1 next, 2 play, 3 pause, 4 stop, 5 mute, 0 play/pause toggle) to the source shown, off the
+     *  main thread, one at a time: the dashboard's keys, and the phone's 음악 keys (mediaOut, issue #11, no toast on the car). */
+    private static void mediaKey(final android.content.Context ctx,final int command,final Activity toastOn){
+        if(ctx==null||!mediaPending.compareAndSet(false,true))return;
         final MediaState.Snapshot displayed=mediaState.snapshot(SystemClock.elapsedRealtime());
         final int displayedMode=MediaState.modeForSource(displayed.source);
         new Thread(new Runnable(){public void run(){
             String error=null;
-            try{boolean ok=command==1||command==-1?MediaControl.step(activity,command>0,displayedMode)   // next / previous
-                    :command==2?MediaControl.key(activity,displayedMode,126)   // KEYCODE_MEDIA_PLAY
-                    :command==3?MediaControl.key(activity,displayedMode,127)   // KEYCODE_MEDIA_PAUSE
-                    :command==4?MediaControl.key(activity,displayedMode,86)    // KEYCODE_MEDIA_STOP
-                    :command==5?MediaControl.key(activity,displayedMode,91)    // KEYCODE_MUTE (the car's mute: BT has no pause)
-                    :MediaControl.toggle(activity,displayedMode,displayed.playState);   // 0: play/pause toggle (race panel)
+            try{boolean ok=command==1||command==-1?MediaControl.step(ctx,command>0,displayedMode)   // next / previous
+                    :command==2?MediaControl.key(ctx,displayedMode,126)   // KEYCODE_MEDIA_PLAY
+                    :command==3?MediaControl.key(ctx,displayedMode,127)   // KEYCODE_MEDIA_PAUSE
+                    :command==4?MediaControl.key(ctx,displayedMode,86)    // KEYCODE_MEDIA_STOP
+                    :command==5?MediaControl.key(ctx,displayedMode,91)    // KEYCODE_MUTE (the car's mute: BT has no pause)
+                    :MediaControl.toggle(ctx,displayedMode,displayed.playState);   // 0: play/pause toggle (race panel)
                 if(!ok)error=UiText.t("이 소스는 음악 제어 불가");}
             catch(Exception e){android.util.Log.e("VehicleDash","Media control unavailable",e);error=UiText.t("음악 제어 요청 실패");}
             final String message=error;
-            activity.runOnUiThread(new Runnable(){public void run(){
+            if(toastOn==null)android.util.Log.i("VehicleDash","Media key "+command+" from the phone: "+(message==null?"sent":message)+" (mode "+displayedMode+")");
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){
                 mediaPending.set(false);
-                if(message!=null&&!activity.isFinishing())Toast.makeText(activity,message,Toast.LENGTH_SHORT).show();
+                if(message!=null&&toastOn!=null&&!toastOn.isFinishing())Toast.makeText(toastOn,message,Toast.LENGTH_SHORT).show();
             }});
         }},"NMode-track-control").start();
     }

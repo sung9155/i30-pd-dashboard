@@ -104,6 +104,8 @@ public final class Frame {
     /** A command line for the sender (CarOutlet.command). */
     public static String ping(long t){return "{\"cmd\":\"ping\",\"t\":"+t+"}";}
     public static String taxi(String a){return "{\"cmd\":\"taxi\",\"a\":\""+a+"\"}";}
+    /** 음악 keys: -1 ◀◀, 0 ▶/❚❚, 1 ▶▶ (the car presses them as its own, issue #11). */
+    public static String media(int k){return "{\"cmd\":\"media\",\"k\":"+k+"}";}
     public static String rec(boolean on){return "{\"cmd\":\"rec\",\"on\":"+on+"}";}
     /** This phone shows a 대기 단 (the 파워트레인 screen) or no longer: the car asks the TCU's 01A5 every second meanwhile. */
     public static String gears(boolean on){return "{\"cmd\":\"gears\",\"on\":"+on+"}";}

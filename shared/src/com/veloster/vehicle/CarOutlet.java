@@ -84,6 +84,9 @@ public final class CarOutlet {
     public static void taxi(String line){if(line!=null&&!line.equals(taxi)){taxi=line;taxiSeq++;}}
     /** Presses from clients, for the main thread (VehicleDash.engineMain); a few at most. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> taxiCmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
+    /** Command {"cmd":"media","k":-1|0|1}: the phone's 음악 keys ◀◀ / ▶·❚❚ / ▶▶ (issue #11), for the main thread
+     *  (VehicleDash.mediaOut) as the car's own keys; {"ack":"media",..} back. An older car answers nothing. */
+    public static final java.util.concurrent.ConcurrentLinkedQueue<Integer> mediaCmds=new java.util.concurrent.ConcurrentLinkedQueue<Integer>();
     /** 5 (2026-12-07): {"maint":1,..} the car's 정비 records, odometer and change times (RemoteEdits.line): once after the
      *  taxi line, then when they change. Command {"cmd":"edit",..}: an edit made on the phone (editCmds, done on the main
      *  thread by RemoteEdits); its answer {"ack":"edit",..} comes back through reply(). */
@@ -283,6 +286,9 @@ public final class CarOutlet {
         if(c.equals("taxi")){java.util.regex.Matcher a=java.util.regex.Pattern.compile("\"a\"\\s*:\\s*\"(button|receipt)\"").matcher(line);
             if(!a.find()||taxiCmds.size()>=4)return "{\"ack\":\"taxi\",\"ok\":false}";
             taxiCmds.add(a.group(1));return "{\"ack\":\"taxi\",\"a\":\""+a.group(1)+"\"}";}
+        if(c.equals("media")){java.util.regex.Matcher k=java.util.regex.Pattern.compile("\"k\"\\s*:\\s*(-?[01])\\b").matcher(line);
+            if(!k.find()||mediaCmds.size()>=4)return "{\"ack\":\"media\",\"ok\":false}";
+            mediaCmds.add(Integer.valueOf(k.group(1)));return "{\"ack\":\"media\",\"k\":"+k.group(1)+"}";}
         if(c.equals("edit")){if(editCmds.size()>=32)return "{\"ack\":\"edit\",\"id\":-1,\"state\":\"refused\",\"what\":\"\",\"why\":\"요청 과다\"}";
             if(from!=null){java.util.regex.Matcher i=ID.matcher(line);
                 if(i.find())synchronized(routes){int id=nextId++;if(nextId>1000000000)nextId=1;routes.put(id,new Object[]{from,i.group(1)});line=line.substring(0,i.start(1))+id+line.substring(i.end(1));}}

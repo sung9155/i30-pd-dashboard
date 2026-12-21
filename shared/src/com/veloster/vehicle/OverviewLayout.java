@@ -91,17 +91,17 @@ public final class OverviewLayout {
     }
     // ---- 편집's touch places, car px (PitRenderer draws them there) ----
     public static final int CHIP_HIDE=1,CHIP_SIZE=2,CHIP_MAX=3;
-    /** CHIP_MAX (owner 12-14): the 출력 · 토크 card's 'MAX 지움' at its top right, the car's only (the phone leaves it false: the
+    /** CHIP_MAX (owner 12-14): the 출력 · 토크 card's 'MAX 지움' under its name (12-21: was top right, over the PS), the car's only (the phone leaves it false: the
      *  MAX is the car's). Its hold opens 편집 as every card's does; this chip is where the MAX starts over. */
     public static boolean maxChip;
-    /** A card's chip: hide at its bottom left, size at its bottom right, MAX at its top right, {l, t, r, b}. */
+    /** A card's chip: hide at its bottom left, size at its bottom right, MAX under the name (left), {l, t, r, b}. */
     public static float[] chipRect(float x,float y,float w,float h,int which){
-        return which==CHIP_HIDE?new float[]{x+5,y+h-35,x+45,y+h-5}:which==CHIP_MAX?new float[]{x+w-95,y+5,x+w-5,y+37}:new float[]{x+w-61,y+h-35,x+w-5,y+h-5};}
+        return which==CHIP_HIDE?new float[]{x+5,y+h-35,x+45,y+h-5}:which==CHIP_MAX?new float[]{x+5,y+30,x+95,y+60}:new float[]{x+w-61,y+h-35,x+w-5,y+h-5};}
     /** Whether card s has the MAX chip. */
     public static boolean hasMax(int s){return maxChip&&s==Telemetry.POWER;}
     /** The chip of card s under (x, y): CHIP_HIDE, CHIP_SIZE, CHIP_MAX or 0 (a few px round them count too). */
     public int chip(int s,float x,float y){
-        for(int k=CHIP_HIDE;k<=CHIP_MAX;k++){if(k==CHIP_MAX&&!hasMax(s))continue;float[] r=chipRect(left(s),top(s),width(s),height(s),k);if(x>=r[0]-6&&x<=r[2]+6&&y>=r[1]-6&&y<=r[3]+6)return k;}
+        for(int m=0;m<=6;m+=6)for(int k=CHIP_HIDE;k<=CHIP_MAX;k++){if(k==CHIP_MAX&&!hasMax(s))continue;float[] r=chipRect(left(s),top(s),width(s),height(s),k);if(x>=r[0]-m&&x<=r[2]+m&&y>=r[1]-m&&y<=r[3]+m)return k;}   // on a chip first: MAX and ✕ are 3 px apart
         return 0;}
     /** 편집's bar over the header: 1 항목, 2 기본값, 3 완료. */
     public static float[] barRect(int k){return k==1?new float[]{430,7,530,45}:k==2?new float[]{540,7,660,45}:new float[]{670,7,790,45};}
@@ -144,6 +144,11 @@ public final class OverviewLayout {
         try{o.size(Telemetry.TPMS_FL,S21);throw new AssertionError("grouped 2x1");}catch(IllegalArgumentException e){/* refused */}
         if(o.nextSize(Telemetry.TPMS_FL)!=S22)throw new AssertionError("grouped steps 1x1 -> 2x2");
         o.reset();if(!o.isDefault()||o.dropIndex(790,470)!=20)throw new AssertionError("drop past the end");
+        maxChip=true;for(int z:new int[]{S11,S22}){o.size(Telemetry.POWER,z);float x=o.left(Telemetry.POWER),y=o.top(Telemetry.POWER),w=o.width(Telemetry.POWER),h=o.height(Telemetry.POWER);   // 12-21: MAX 지움 clear of the others, below the name
+            float[] m=chipRect(x,y,w,h,CHIP_MAX);if(m[1]<y+28)throw new AssertionError("MAX over the name");
+            for(int k=CHIP_HIDE;k<CHIP_MAX;k++){float[] r=chipRect(x,y,w,h,k);if(r[0]<m[2]&&m[0]<r[2]&&r[1]<m[3]&&m[1]<r[3])throw new AssertionError("chips overlap "+z);}
+            if(o.chip(Telemetry.POWER,m[0]+10,m[3]-1)!=CHIP_MAX)throw new AssertionError("MAX's own edge is MAX");}
+        maxChip=false;o.reset();
         System.out.println("PASS OverviewLayout");
     }
 }

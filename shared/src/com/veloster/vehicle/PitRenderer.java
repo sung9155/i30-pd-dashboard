@@ -2083,17 +2083,19 @@ public final class PitRenderer {
             int i=o.signalAt(slot);
             if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_ODD)&&profile.trans==VehicleProfile.Trans.MT&&!ovEdit)continue;   // a 6MT has no clutch temperatures: the slot stays empty
             float x=o.left(i),y=o.top(i),w=o.width(i),h=o.height(i);int sz=o.size(i);
+            if(ovEdit){if(lpP())editMarks(c,i,x,y,w,h);continue;}   // 편집: the name and the chips only (owner 12-21: values under the chips crowded them)
             if(o.grouped(i)){if(lpP()){   // grouped cards: whole, live; 2 x 2 the same card twice as large
                 if(sz==OverviewLayout.S22){c.save();c.translate(x,y);c.scale(2,2);groupCard(c,i,0,0,w/2,h/2);c.restore();}else groupCard(c,i,x,y,w,h);}}
             else{String title=o.headline(i)?HEAD[o.headIndex(i)]:UiText.t(Telemetry.LABELS[i]);
                 if(sz==OverviewLayout.S11)overviewCard(c,i,title,x,y,w,h);else bigCard(c,i,title,x,y,w,h,sz);}
-            if(ovEdit&&lpP())editMarks(c,i,x,y,w,h);
         }
     }
-    /** 편집: the card veiled, the accent edge (thicker while dragged), the hide chip at its bottom left and the size chip at its
-     *  bottom right (OverviewLayout.chip). Live pass: over the grouped cards too. */
+    /** 편집: the card's face and name, no values (owner 12-21: the chips crowded the numbers, MAX 지움 over 출력 · 토크's PS), the
+     *  accent edge while dragged, the hide chip at its bottom left, the size chip at its bottom right (OverviewLayout.chip). */
     private void editMarks(Canvas c,int i,float x,float y,float w,float h){
-        box(c,x,y,x+w,y+h,0x99000000);
+        OverviewLayout o=overviewLayout;
+        panel(c,x,y,w,h,PANEL,LINE);
+        fitted(c,o.headline(i)?HEAD[o.headIndex(i)]:o.grouped(i)?UiText.t(GROUP_KO[groupIndex(i)]):UiText.t(Telemetry.LABELS[i]),x+10,y+22,14,w-20,WHITE);
         if(i==ovDrag)ring(c,x,y,x+w,y+h,Look.R_CARD,3,Look.accent());   // B: only the card in hand has an edge (owner 12-20 remnants 2)
         float[] r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_HIDE);
         round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);float m=(r[0]+r[2])/2,n=(r[1]+r[3])/2;   // B pills, no frame

@@ -258,7 +258,7 @@ public final class PitRenderer {
         float colon=textWidth(":",HeaderClock.SIZE,true),dw=HeaderClock.digitsWidth(slot,colon);
         float mw=clockMark.length()==0?0:Math.max(textWidth("AM",HeaderClock.MARK_SIZE,true),textWidth("PM",HeaderClock.MARK_SIZE,true));
         float k=HeaderClock.fit(dw,mw,HeaderClock.cell(clock12)),gap=mw>0?HeaderClock.GAP*k:0,x=HeaderClock.textLeft(dw*k+gap+mw*k,clock12);
-        float base=HeaderClock.baseline(HeaderClock.SIZE*k),size=HeaderClock.SIZE*k;   // the digits in the middle of the buttons' height; the mark stands on the same line
+        float base=HeaderClock.baseline(HeaderClock.SIZE*k),size=HeaderClock.SIZE*k;   // the digits in the middle of the bar; the mark stands on the same line
         float at=x+HeaderClock.lead(clockText)*slot*k;
         for(int i=0;i<clockText.length();i++){
             char ch=clockText.charAt(i);
@@ -1299,7 +1299,7 @@ public final class PitRenderer {
         return w;}
     /** Faint chevron in the zone (HeaderTabs.ARROW) at a strip edge that has more tabs past it; dir -1 points left. */
     private void arrow(Canvas c,float x,int dir){
-        shape.reset();shape.moveTo(x+dir*4,27);shape.lineTo(x-dir*3,20);shape.lineTo(x-dir*3,34);shape.close();
+        float cy=HeaderTabs.TOP+HeaderTabs.H/2;shape.reset();shape.moveTo(x+dir*4,cy);shape.lineTo(x-dir*3,cy-7);shape.lineTo(x-dir*3,cy+7);shape.close();
         paint.setColor(T(0xcc91a5ae));c.drawPath(shape.kept(),paint);
     }
     private static final int MAINT_AMBER=0xffffb84d;   // the 정비 reminder band

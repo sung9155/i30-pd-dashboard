@@ -28,10 +28,11 @@ public final class HeaderClock {
     public static float digitsWidth(float slot,float colon){return 4*slot+colon;}
     /** The empty slots before the first digit: 1 for a one-digit hour ("4:52"), else 0. */
     public static int lead(String digits){return digits.indexOf(':')==1?1:0;}
-    /** Where the text's baseline goes so that digits of this size stand in the middle of the header's buttons (their
-     *  centre, TOP + H / 2): digits and capitals are about 0.71 of the size tall in the unit's bold face, so half of that
-     *  below the centre, on a whole pixel. The button labels follow the same rule (14 px: centre + 5). */
-    public static float baseline(float size){return Math.round(HeaderTabs.TOP+HeaderTabs.H/2+size*0.356f);}
+    /** Where the text's baseline goes so that digits of this size stand in the middle of the bar (0 to its line,
+     *  HeaderTabs.LINE), the same free space above and below them: digits are about 0.71 of the size tall (the unit's
+     *  bold, Roboto Light), so half of that below the middle, on a whole pixel. 27 px: the digits on rows 16 to 34 (owner
+     *  12-22: the buttons' middle put them on 18 to 36, 2 px low). */
+    public static float baseline(float size){return Math.round(HeaderTabs.LINE/2+size*0.356f);}
     /** The cell as HeaderTabs last placed it: from the bar's left end to the strip (clockCell), or, with the logo on, at
      *  the strip's right end before the list button (logoLayout). Its edges and its centre. */
     private static float L=0,R=92;

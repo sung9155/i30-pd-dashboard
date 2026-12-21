@@ -9,7 +9,10 @@ package com.veloster.vehicle;
  * changes, so a drag can look past it. No Android: host-tested.
  */
 public final class HeaderTabs {
-    public static final float TOP=8,H=38,GAP=4,DRAG=8,GRAB=52;   // GRAB: a drag may start down to the body's edge
+    public static final float TOP=7,H=38,GAP=4,DRAG=8,GRAB=52;   // GRAB: a drag may start down to the body's edge
+    /** The bar's bottom line (row 51; the bar is 0 to it): the buttons stand in its middle, 7 px above and 6 below (owner
+     *  12-22: at TOP 8 the row sat 1.5 px low, and the clock 2 px), and the clock's digits too (HeaderClock.baseline). */
+    public static final float LINE=51;
     /** The strip's right edge: STRIP_R, or CHIP_W less while the navigation's next turn rides at its end (PitRenderer's
      *  header chip, 2026-11-30); the tabs scroll as they do when they overflow. */
     public static final float STRIP_R=634,CHIP_W=196;

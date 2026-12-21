@@ -17,11 +17,12 @@ public final class HeaderClockTest {
         check(HeaderClock.digits(10,30,true).equals("10:30")&&HeaderClock.digits(22,30,true).equals("10:30"),"two-digit hours keep both digits");
         // the digits are seven points larger than the old 20; the mark is small beside them
         check(HeaderClock.SIZE==27&&HeaderClock.MARK_SIZE==14,"sizes");
-        // up and down: the digits' middle (baseline less half their height, about 0.71 of the size) on the buttons' middle
-        float mid=HeaderTabs.TOP+HeaderTabs.H/2,base=HeaderClock.baseline(HeaderClock.SIZE);
-        check(base==Math.round(base)&&Math.abs(base-0.71f*HeaderClock.SIZE/2-mid)<=0.6f,"digits stand in the middle of the header's buttons, on a whole pixel: baseline "+base);
-        check(HeaderClock.baseline(14)==mid+5,"the same rule as the button labels (14 px: centre + 5)");
-        check(base>33&&base+1<=HeaderTabs.TOP+HeaderTabs.H&&base-0.71f*HeaderClock.SIZE>=HeaderTabs.TOP,"lower than it was, and within the buttons' height");
+        // up and down: the digits (baseline less about 0.71 of the size) with the same free space above them and below to the bar's line (owner 12-22: 2 px low)
+        float base=HeaderClock.baseline(HeaderClock.SIZE),top=base-0.71f*HeaderClock.SIZE;
+        check(base==Math.round(base)&&Math.abs(top-(HeaderTabs.LINE-base))<=1f,"digits in the middle of the bar, on a whole pixel: baseline "+base+", top "+top);
+        check(base==35,"rows 16 to 34 at 27 px (was 37)");
+        check(base<=HeaderTabs.TOP+HeaderTabs.H&&top>=HeaderTabs.TOP,"within the buttons' height");
+        check(Math.abs(HeaderTabs.TOP-(HeaderTabs.LINE-HeaderTabs.TOP-HeaderTabs.H))<=1,"the buttons in the middle of the bar too");
         // the cell, for each form: from the bar's left end to the tab strip, the text's width and a margin on both sides
         float cy=HeaderTabs.TOP+HeaderTabs.H/2;
         for(boolean twelve:new boolean[]{false,true}){

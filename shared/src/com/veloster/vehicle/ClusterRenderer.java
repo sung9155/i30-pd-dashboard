@@ -170,7 +170,7 @@ public final class ClusterRenderer {
     private static final int REDLINE=0xffe0262c,CHROME=0xff8f989f;
     private static final float DCX=400,DCY=262,DR=118,A0=135,SWEEP=270;
     private boolean ownPal=true;private int thAcc;
-    private void themeLook(){int m=Theme.modeAccent();Theme t=Theme.current();ownPal=m==0&&"n".equals(t.id);thAcc=m!=0?0xff000000|m:t.accent;}
+    private void themeLook(){ownPal=ownColours();thAcc=accent();}
     /** As ClusterKit.th: own in the look's own palette, else the accent at own's brightness against key. */
     private int th(int own,int key){
         if(ownPal)return own;
@@ -261,8 +261,12 @@ public final class ClusterRenderer {
         val(c,fmt("%,.0f",RpmText.step(rpm)),DCX,DCY-44,15,!Float.isNaN(rpm)&&rpm>=prof.redline?REDLINE:ColdRpm.over(rpm)?ColdRpm.AMBER:MUTED,Paint.Align.CENTER);
         ColdRpm.label(c,DCX,DCY+118,11,Paint.Align.CENTER);   // under km/h, in the dial's open bottom (at +62 it covered the speed)
     }
-    /** Classic's own colour: the community gauge's yellow in N, the theme accent everywhere else. */
-    private static int hero(){return Theme.current().id.equals("n")?YELLOW:Theme.current().accent;}
+    /** The accent on show: the theme's, 모드 색's while on (Theme.map: 모드 테마 > 모드 색 > 고른 테마). */
+    private static int accent(){return Theme.current().map(0xffa4d9ef);}
+    /** The looks' own colours (기본's yellow over navy, 순정's blue, 디지털's cyan): only in N with no drive-mode colour on show. */
+    private static boolean ownColours(){return "n".equals(Theme.current().id)&&accent()==0xffa4d9ef;}
+    /** Classic's own colour: the community gauge's yellow in N, else the accent on show (owner 12-21: 모드 색 too). */
+    private static int hero(){return ownColours()?YELLOW:accent();}
     /** Label + unit on top, big value, thin bar (0..1) at the bottom; ring marks a warning. */
     private void meter(Canvas c,float l,float t,float rr,float b,String name,String unit,String value,int valueCol,float frac,int barCol,boolean ring){
         if(layer==LIVE){val(c,value,rr-10,b-30,value.length()>4?30:38,valueCol,Paint.Align.RIGHT);   // over the still panel, name, unit and track
@@ -349,7 +353,7 @@ public final class ClusterRenderer {
     }
     /** Stepped rev curve: columns rise like a torque curve; lit up to the current rpm, red past the redline. */
     private void revCurve(Canvas c,float l,float t,float rr,float b){
-        int n=48,hero=hero(),off=Theme.current().id.equals("n")?NIGHT:TRACK;
+        int n=48,hero=hero(),off=ownColours()?NIGHT:TRACK;
         float w=(rr-l)/n,rpm=v(0),lit=Float.isNaN(rpm)?0:rpm/prof.maxRpm,red=prof.redline/prof.maxRpm;
         PowerCurve.Shade sh=PowerBand.active(prof.redline);   // RPM 바에 토크 농담: lit columns fade, unlit ones lean in, by the learned torque
         for(int i=0;i<n;i++){

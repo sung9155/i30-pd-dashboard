@@ -232,6 +232,9 @@ public final class TabsPreview {
          String thWas=Theme.chosen().id;String[] thm={"n","red","emerald"};
          for(int st:ClusterRenderer.CLASSIC_IDS){ClusterRenderer.classic=st;
              for(String th:thm){Theme.select(th);PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_s"+st+"_"+th,cp,model,now,false,false);}
+             for(String th:new String[]{"n","ice","mono"})for(int md:new int[]{1,3}){Theme.select(th);Theme.mode(md);   // 모드 색 (owner 12-21): SPORT / ECO over the theme
+                 try{PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_s"+st+"_"+th+(md==1?"_sport":"_eco"),cp,model,now,false,false);}finally{Theme.mode(-1);}}
+             for(String th:new String[]{"ice","mono","champagne"}){Theme.select(th);PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_s"+st+"_"+th,cp,model,now,false,false);}
              Theme.select("n");Telemetry.Sample[] q=model.snapshot(now);float[][] w={{0,6650},{7,98},{8,3},{2,112},{Telemetry.DOOR_DRIVER,1},{Telemetry.PARK_BRAKE,1},{Telemetry.TPMS_FL,24},{Telemetry.MIL,1},{Telemetry.ABS,1}};
              for(float[] k:w)q[(int)k[0]]=new Telemetry.Sample(k[1],true,false,true,false,0);
              BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());

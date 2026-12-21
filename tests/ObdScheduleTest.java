@@ -37,6 +37,7 @@ public final class ObdScheduleTest {
          ObdSchedule.AccHold f=new ObdSchedule.AccHold();f.acc(6,0,true);check(f.hold(0),"app started in DELAYMODE: paused");
          f.acc(0,100,false);check(f.hold(100)&&!f.hold(100+R),"then ACCON: 5 s");}
         check(s.perSecond()<=ObdSchedule.BUDGET,"the live table fits the request budget ("+s.perSecond()+"/s)");
+        {ObdSchedule.Poll f=null;for(ObdSchedule.Poll p:s.polls())if(p.key==Telemetry.DID_TCU_LIFE_F)f=p;check(f!=null&&f.every==120000&&f.req[2]==(byte)0xA9,"22 01A9 (candidate F) every 2 min");}
         for(ObdSchedule.Poll p:s.polls())check(p.every>=1000,"nothing is asked more than once a second");
         check(ObdSchedule.gapAfter(5)==ObdSchedule.GAP_MS&&ObdSchedule.gapAfter(37)>ObdSchedule.GAP_MS
             &&ObdSchedule.gapAfter(104)>ObdSchedule.gapAfter(37),"a longer reply waits longer");

@@ -1970,20 +1970,23 @@ public final class PitRenderer {
         if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
     /** Candidate names: never reused (A·B were the 22 01A6 pairs dropped in v1.17.10; 1·2·3 were shown for a day on 2026-12-04),
-     *  so an owner's "C" means one thing. The next new candidate is F. */
-    private static final String[] DCT_NAMES={"C","D","E"};
-    /** DCT 잔량 후보 (Telemetry.dctCandidates, while DCT_LIFE_KNOWN is false): C / D / E odd · even, then the 16 raw words of
-     *  22 01A7 that move (data bytes 5..20 and 39..54) four to a line, so an owner's photo beside a scanner tests any formula. */
+     *  so an owner's "C" means one thing. F is 22 01A9 (12-21); the next new candidate is G. */
+    private static final String[] DCT_NAMES={"C","D","E","F"};
+    /** DCT 잔량 후보 (Telemetry.dctCandidates / dctCandidateF, while DCT_LIFE_KNOWN is false): C / D / E / F odd · even, then
+     *  01A7's data bytes 5..20 (8 words, two lines) and 01A9's reply hex ("A9 …"), so an owner's photo beside a scanner tests
+     *  any formula. 01A7's bytes 39..54 left the card on 12-21 for F's line: they change by hundreds within a minute. */
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
         String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
-        for(int k=0;k<3;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,!thin());
-            String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(11);
+        String[] f=Math.abs(frameTime-Telemetry.dctFAt)<360000?Telemetry.dctF:null;   // 2 min polls: three missed, blank
+        for(int k=0;k<4;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,!thin());
+            String s=k==3?(f==null?"—":f[0]):v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(11);
             text(c,s,x+w-12-NumText.width(s,paint),ty,11,bOn&&!info?WHITE:BLUE,true);}   // B: candidates in text colour (the accent is for state)
-        if(v!=null)for(int k=0;k<4;k++){String r=v[3+k/2];int m=k%2*20;   // "WWWW WWWW WWWW WWWW WWWW …": 4 words = 19 characters
-            fitted(c,(k%2==0?(k==0?"05 ":"39 "):"   ")+r.substring(m,m+19),x+10,y+66+k*10,8,w-20,MUTED);}
-        else fitted(c,UiText.t(ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+80,9,w-20,MUTED);
+        if(v!=null)for(int k=0;k<2;k++)   // "WWWW WWWW WWWW WWWW WWWW …": 4 words = 19 characters
+            fitted(c,(k==0?"05 ":"   ")+v[3].substring(k*20,k*20+19),x+10,y+76+k*10,8,w-20,MUTED);
+        if(f!=null)fitted(c,"A9 "+f[1],x+10,y+96,8,w-20,MUTED);
+        if(v==null&&f==null)fitted(c,UiText.t(ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+86,9,w-20,MUTED);
     }
     private float clutchT(int i){Telemetry.Sample k=samples[i];return k.valid?k.value:Float.NaN;}
     /** F1 brake card: the clutch temperatures where a 6MT shows its clutch switch; filled at red, nothing before the TCU answers. */

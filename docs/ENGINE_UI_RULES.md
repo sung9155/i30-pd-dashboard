@@ -189,7 +189,7 @@
 | `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
 | `OBD acc <상태>: paused` / `OBD acc 0: ask again in 5 s` / `OBD micom status 2F: <hex>, acc A[, asking]` / `OBD replies back after N s`, obd 요약 끝 ` \| acc hold A` | ObdLive (`ObdSchedule.AccHold`) | ACC 꺼진 동안(DELAYMODE) OBD 멈춤, ACCON·마이컴 0x2F 상태 패킷 뒤 5초 쉼(12-11, 시동 껐다 켠 뒤 마이컴 무응답 대책). 무응답이 풀리면 몇 초 만인지 | 시동 껐다 켤 때만, 처음 켤 땐 안 쉼 |
 | `FLOAT long press: My Apps` | FloatService | 플로팅 0.7초 길게 눌러 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길) | 누를 때만 |
-| `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7` 마지막 응답 전체(우리 요청이든 진단기 것이든). DCT 클러치 잔량 식 찾기용(12-10) | 01A7 30 s, 01A5 60 s, 01A6 300 s마다 갱신 |
+| `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex> \| tcu 01A9: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7`·`01A9` 마지막 응답 전체(우리 요청이든 진단기 것이든). DCT 클러치 잔량 식 찾기용(12-10, 01A9 = 후보 F 12-21) | 01A7 30 s, 01A5 60 s, 01A9 120 s, 01A6 600 s마다 갱신 |
 | `NAVI out on: {"navi":1,..}` / `NAVI out off` | VehicleDash.naviOut (폰이 출구를 읽을 때) | 폰 HUD로 내비 안내 줄을 보내기 시작·끝(첫 줄 전체: 회전 `t`·거리 `m`·남은 `dk`/`min`·카메라 `lim`/`cam`) | 안내 시작·끝, 카메라 구간 들고 날 때 |
 | `CAM first <제한> km/h camera\|section`, `CAM logcat: ...` | SpeedCamReader | 단속 카메라 첫 줄 수신·logcat 오류 | 단속 구간 지날 때 1번 |
 | `Media asked the stock apps for the track and its art` | MediaReceiver 등록·소스 바뀜·카세트 화면 진입 | 순정 앱에 곡·아트 다시 보내기 요청(방송은 sticky 아님) | 시작 때 1번 + 소스 바뀔 때마다 + 카세트 화면에 들어갈 때(곡 이름이 비면 1.5초 뒤 1번 더) |

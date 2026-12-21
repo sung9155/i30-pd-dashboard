@@ -66,6 +66,17 @@ public final class Telemetry {
         return new String[]{pct(u16(d,43)/10f)+" / "+pct(u16(d,51)/10f),pct(100+(short)u16(d,7)/10f)+" / "+pct(100+(short)u16(d,9)/10f),
             pct(d[8]&255)+" / "+pct(d[10]&255),words(d,5,8),words(d,39,8)};
     }
+    /** Candidate F (2026-12-21, issue #3): TCU 22 01A9, which a DAG3+ asked while it showed clutch 63 / 69 % (its reply, 2 data
+     *  bytes, came back as "other [26 62 01 A9 5B]" in that owner's 12-14 record, the bytes themselves outside the log tail).
+     *  Never asked by the app before. Data bytes 0 / 1 as whole %, and the reply's hex for the card's last line, so an owner's
+     *  photo beside the scanner settles the scale. Null on an empty reply. */
+    public static volatile String[] dctF;public static volatile long dctFAt;
+    public static final int DID_TCU_LIFE_F=0x1A9;
+    public static String[] dctCandidateF(byte[] d){
+        if(d==null||d.length<1)return null;StringBuilder h=new StringBuilder();
+        for(int i=0;i<d.length;i++)h.append(String.format(java.util.Locale.US,"%02X",d[i]&255));
+        return new String[]{d.length<2?"—":pct(d[0]&255)+" / "+pct(d[1]&255),h.toString()};
+    }
     private static String pct(float v){return v<0||v>100?"—":format("%.1f",v);}
     private static String words(byte[] d,int from,int n){StringBuilder h=new StringBuilder();
         for(int i=0;i<n;i++){if(i>0)h.append(' ');h.append(String.format(java.util.Locale.US,"%04X",u16(d,from+2*i)));}return h.toString();}
@@ -452,6 +463,7 @@ public final class Telemetry {
             // (0x46 -> 20, 0x42 -> 16). Wheel order FL FR RL RR is assumed; a sensor that has not reported reads FF/00 and stays unpublished.
             // TCU 62 01 A7 (55 data bytes): clutch life candidates C / D / E (dctCandidates), none matches a scanner yet (DCT_LIFE_KNOWN).
             // 01A6 (a learned table) and 01A5 (97.1 / 97.0 at 104,000 km) were not it either: docs/DCT_CLUTCH_LIFE_ko.md.
+            case DID_TCU_LIFE_F: {String[] f=dctCandidateF(d);if(f!=null){dctF=f;dctFAt=now;}} break;   // candidate F (01A9), the card only
             case DID_TCU_LIFE: if(n>=55){dctCand=dctCandidates(d);dctAt=now;if(DCT_LIFE_KNOWN)dctLife(d,now);} break;   // the overview card shows the candidates
             case DID_TIRE: if(n>=20)for(int w=0;w<4;w++){int raw=d[5+4*w]&255;put(TIRE_TEMP_FL+(w<2?w:5-w),raw-50f,raw>0&&raw<255,now);} break;   // bytes FL FR RR RL
             // EMS 62 E0 01 (51 B), whole-reply byte [37] = data byte 34: the oil temperature the Veloster N / i30 N gauges read

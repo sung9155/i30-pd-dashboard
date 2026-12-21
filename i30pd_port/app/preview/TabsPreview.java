@@ -40,6 +40,7 @@ public final class TabsPreview {
         {byte[] l=new byte[55];int[] v={0xFF,0xFF,0xFF,0xE0,0x02,0x00,0xD2,0xFF,0x2B,0xFF,0x30,0,0,0,0,0,0,0,0,0xFF,0x2B};for(int i=0;i<v.length;i++)l[i]=(byte)v[i];
             int[] t={0x36,0x24,0x00,0xAB,0x00,0xAB,0x03,0xE0,0x05,0x2E,0xFF,0x83,0xFF,0x83,0x03,0x5A,0x01,0x7E};for(int i=0;i<t.length;i++)l[37+i]=(byte)t[i];
             model.obd(Telemetry.DID_TCU_LIFE,l,now);}   // DCT 잔량 후보 from our car's 22 01A7 (2026-11-12; the log has no OBD)
+        model.obd(Telemetry.DID_TCU_LIFE_F,new byte[]{0x3F,0x45},now);   // candidate F (22 01A9): the 63 / 69 % the DAG3+ showed (issue #3), a guess at its bytes
         {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
         DayNight.oemDim=1;DayNight.HOLD.night=false;   // B (Look.sync): the day look unless a shot says night (the log's headlamps would judge night)
         PitRenderer p=new PitRenderer();

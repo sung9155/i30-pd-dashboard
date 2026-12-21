@@ -418,6 +418,11 @@ public final class HscanPdTelemetryTest {
             Tiles.picked[Tiles.CLASSIC][0]=Telemetry.DCT_LIFE_LOW;check(Tiles.signal(Tiles.CLASSIC,0,VehicleProfile.PETROL_DCT)==Tiles.defaults(Tiles.CLASSIC,VehicleProfile.PETROL_DCT)[0],"a tile that picked the life falls back");Tiles.picked[Tiles.CLASSIC][0]=-1;
             // dctLife (bytes 8 / 10) kept for when DCT_LIFE_KNOWN turns on with a formula
             check(Tiles.text(Telemetry.DCT_LIFE_ODD,43).equals("43")&&"%".equals(Tiles.unit(Telemetry.DCT_LIFE_LOW)),"whole percent");}
+        // candidate F (12-21, issue #3): TCU 22 01A9, which a DAG3+ asked (5-byte reply) while it showed 63 / 69 %
+        {Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_LIFE_F,hex("3F 45"),3439);String[] f=Telemetry.dctF;
+            check(f!=null&&f[0].equals("63.0 / 69.0")&&f[1].equals("3F45")&&Telemetry.dctFAt==3439,"DCT 01A9 candidate F: "+java.util.Arrays.toString(f));
+            check(Telemetry.dctCandidateF(hex("FF 10"))[0].equals("— / 16.0")&&Telemetry.dctCandidateF(hex("50"))[0].equals("—")&&Telemetry.dctCandidateF(new byte[0])==null,"F: over 100, one byte, none");
+            check(!k.sample(Telemetry.DCT_LIFE_ODD,3439).seen,"F publishes no clutch life");}
         // Hyundai diesel DPF block 22 ED03 (OBDb layout): 35 -> 15.1 kPa, 58 -> 372 C upstream, 123 400 m since the regeneration
         {Telemetry k=new Telemetry();byte[] e=new byte[56];e[36]=35;e[38]=58;e[45]=0;e[46]=1;e[47]=(byte)0xE2;e[48]=0x08;
         k.obd(Telemetry.DID_DPF,e,3440);

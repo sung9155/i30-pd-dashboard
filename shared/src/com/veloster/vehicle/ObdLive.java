@@ -188,11 +188,11 @@ public final class ObdLive {
         }finally{try{call(svc,2,listener,token);}catch(Throwable e){}}
     }
     /** Raw DPF replies (and the drop) into the log, so a diesel owner's diagnostics record shows what the ECU sends. */
-    /** The latest TCU 22 01A5 / 01A6 / 01A7 reply in full hex ("01A7" -> 110 hex digits), ours or another tester's: every
+    /** The latest TCU 22 01A5 / 01A6 / 01A7 / 01A9 reply in full hex ("01A7" -> 110 hex digits), ours or another tester's: every
      *  status line carries them so a record taken beside a scanner shows the whole blocks (DCT clutch life, not found yet). */
     private static final java.util.Map<String,String> TCU_RAW=new java.util.TreeMap<String,String>();
     static void keepTcu(int ecu,byte[] r){
-        if(ecu!=TCU||r==null||r.length<4||(r[0]&255)!=0x62||(r[1]&255)!=0x01)return;int did=r[2]&255;if(did<0xA5||did>0xA7)return;
+        if(ecu!=TCU||r==null||r.length<4||(r[0]&255)!=0x62||(r[1]&255)!=0x01)return;int did=r[2]&255;if((did<0xA5||did>0xA7)&&did!=0xA9)return;
         StringBuilder b=new StringBuilder(2*r.length);for(int i=3;i<r.length;i++)b.append(String.format("%02X",r[i]&255));
         synchronized(TCU_RAW){TCU_RAW.put(String.format("01%02X",did),b.toString());}
     }

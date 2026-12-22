@@ -11,8 +11,9 @@ package com.veloster.vehicle;
  *
  * trans: the 변속기 default (설정 → 차 · 번호판 → 변속기); null = detect from the signals (the PD's DCT / 6MT).
  * turbo: false = no boost value; tiles show engine load where boost was.
- * logo: the name drawn where "i30 PD" is (header logo, intro, the phone's bar), in the same lettering (owner 12-22: app
- *       name and icon stay, only the on-screen logo follows the car); "" for a product not in NAMES: the place stays empty.
+ * logo: drawn where "i30 PD" is (header logo, intro, the phone's bar), in the same lettering (owner 12-22: app name and
+ *       icon stay, only the on-screen logo follows the car; the code only, "AD" / "JS", no model name); "" for any other
+ *       car: the place stays empty. name: the model name for 진단 and the installers.
  * ponytail: two rows, no slot map; a car with another table (JS: EMS20 at 0x22) gets one with its first capture.
  */
 public final class CarModel {
@@ -23,14 +24,18 @@ public final class CarModel {
     public final boolean turbo;
 
     /** Short names by Build.PRODUCT (onebin <car>/mobis.prop, V141: hyundaiA pd · ad, hyundaiB js · lffl* · os, hyundaiF
-     *  adpe · jsn · os19). nc18 is not named: not sure which car. No maker emblem is drawn, only these words. */
+     *  adpe · jsn · os19): 진단 and the installers. nc18 is not named: not sure which car. */
     private static final String[][] NAMES = {{"pd_kr", "i30 PD"}, {"ad_kr", "아반떼 AD"}, {"adpe_kr", "아반떼 AD 후기형"},
         {"js_kr", "벨로스터 JS"}, {"jsn_kr", "벨로스터 N"}, {"os_kr", "코나"}, {"os19_kr", "코나"},
         {"lffl_kr", "쏘나타"}, {"lfflhev_kr", "쏘나타 HEV"}, {"lfflphev_kr", "쏘나타 PHEV"}};
     static String known(String product) { for (String[] n : NAMES) if (n[0].equals(product)) return n[1]; return ""; }
+    /** The logo: the PD's as before, the AD (early and facelift) "AD", the Veloster 1.6 "JS" (owner 12-22), else none. */
+    static String logo(String product) {
+        return "pd_kr".equals(product) ? "i30 PD" : "ad_kr".equals(product) || "adpe_kr".equals(product) ? "AD" : "js_kr".equals(product) ? "JS" : "";
+    }
 
     private CarModel(String product, String name, int mode, VehicleProfile.Trans trans, boolean turbo) {
-        this.product = product; this.name = name; this.logo = known(product); this.mode = mode; this.trans = trans; this.turbo = turbo;
+        this.product = product; this.name = name; this.logo = logo(product); this.mode = mode; this.trans = trans; this.turbo = turbo;
     }
 
     static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true);

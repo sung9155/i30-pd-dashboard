@@ -1215,6 +1215,8 @@ public final class UiText {
         EN.put("범위","Range");
         EN.put("범위 밖","Out of range");
         EN.put("베스트","Best");
+        EN.put("벨로스터 JS","Veloster JS");
+        EN.put("벨로스터 N","Veloster N");
         EN.put("벨트 프리텐셔너 6회 작동","Seat belt pretensioner activated 6 times");
         EN.put("벨트 프리텐셔너만 작동한 충돌 기록","Crash recorded with only the seat belt pretensioners activated");
         EN.put("변경 사항 없음","No changes");
@@ -1706,10 +1708,15 @@ public final class UiText {
         EN.put("실행할 화면 없음: ","No launchable activity: ");
         EN.put("심야 %s시 최대 %d%%","Night %s h up to %d%%");
         EN.put("심야 할증 ","Night surcharge ");
+        EN.put("쏘나타","Sonata");
+        EN.put("쏘나타 HEV","Sonata HEV");
+        EN.put("쏘나타 PHEV","Sonata PHEV");
         EN.put("쓸 수 없는 USB 업데이트","Unusable USB update");
         EN.put("아날로그","Analog");
         EN.put("아래 띠","Bottom strip");
         EN.put("아래로","Down");
+        EN.put("아반떼 AD","Avante AD");
+        EN.put("아반떼 AD 후기형","Avante AD FL");
         EN.put("아이스","Ice");
         EN.put("아이언 그레이","Iron Grey");
         EN.put("아주 어둡게","Extra dark");
@@ -2825,6 +2832,7 @@ public final class UiText {
         EN.put("켠 페이지 1개 이상 필요","At least one page on");
         EN.put("켬","On");
         EN.put("켬 (☆ 원래 기능 없음)","On (☆ had no function)");
+        EN.put("코나","Kona");
         EN.put("코너","Corner");
         EN.put("코너 최대 G","Corner max G");
         EN.put("코너 최저 속도","Corner min speed");

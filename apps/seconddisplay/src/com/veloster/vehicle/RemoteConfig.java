@@ -27,6 +27,7 @@ public final class RemoteConfig {
     /** look / units: the car's, or this phone's own (its theme; the rest at the dashboard's defaults). */
     public void apply(boolean look,String ownTheme,boolean units){
         Map<String,Object> l=look?car:Collections.<String,Object>emptyMap(),u=units?car:Collections.<String,Object>emptyMap();
+        CarModel.use(s(car,"car_product","pd_kr"));   // the car's model (its logo, boost or load): an older car sends none, the PD
         Theme.select(look&&car.get("theme") instanceof String?(String)car.get("theme"):ownTheme);
         CarPaint.select(s(l,"car_paint","blue"));Weather.selectSky(s(l,"sky_8bit","auto"));modeColor=b(l,"mode_color");
         Theme.modeThemeOn=b(l,"mode_theme");Theme.ecoTheme=s(l,"mode_theme_eco",Theme.ECO_DEFAULT);Theme.sportTheme=s(l,"mode_theme_sport",Theme.SPORT_DEFAULT);   // 모드 테마: the car's, only while following its look

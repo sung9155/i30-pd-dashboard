@@ -25,7 +25,8 @@ public final class ThemeSample {
         // the header: strip, its line, logo, two tabs (the first lit), the clock
         fill(c,0,0,W,34,t.own(HEADER));   // B: no line under the strip
         if(t.mStripe){fill(c,0,0,W/3,3,0xff5bc2e7);fill(c,W/3,0,W*2/3,3,0xff1c69d4);fill(c,W*2/3,0,W,3,0xffe22718);}   // not remapped, as PitRenderer's
-        text(c,"i30 PD",12,23,15,t.own(WHITE),true,Paint.Align.LEFT);
+        {String s=PitRenderer.logoText();float z=15;if(!s.equals("i30 PD")){p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(z);float w=p.measureText(s);if(w>74)z*=74/w;}   // the car's name (owner 12-22), inside the space before the tabs
+            text(c,s,12,23,z,t.own(WHITE),true,Paint.Align.LEFT);}
         round(c,92,7,164,29,11,Look.mix(t.own(HEADER),t.own(ACCENT),.22f));text(c,"RACE",128,22,12,t.own(ACCENT),true,Paint.Align.CENTER);   // B: pills, the lit one tinted with the accent
         round(c,170,7,242,29,11,t.own(PANEL));text(c,"GAUGE",206,22,12,t.own(MUTED),true,Paint.Align.CENTER);
         text(c,"12:34",388,23,15,t.own(WHITE),true,Paint.Align.RIGHT);

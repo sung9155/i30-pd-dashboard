@@ -11,17 +11,26 @@ package com.veloster.vehicle;
  *
  * trans: the 변속기 default (설정 → 차 · 번호판 → 변속기); null = detect from the signals (the PD's DCT / 6MT).
  * turbo: false = no boost value; tiles show engine load where boost was.
+ * logo: the name drawn where "i30 PD" is (header logo, intro, the phone's bar), in the same lettering (owner 12-22: app
+ *       name and icon stay, only the on-screen logo follows the car); "" for a product not in NAMES: the place stays empty.
  * ponytail: two rows, no slot map; a car with another table (JS: EMS20 at 0x22) gets one with its first capture.
  */
 public final class CarModel {
     public static final int FULL = 0, TRIAL = 1, RECORD = 2;
-    public final String product, name;
+    public final String product, name, logo;
     public final int mode;
     public final VehicleProfile.Trans trans;
     public final boolean turbo;
 
+    /** Short names by Build.PRODUCT (onebin <car>/mobis.prop, V141: hyundaiA pd · ad, hyundaiB js · lffl* · os, hyundaiF
+     *  adpe · jsn · os19). nc18 is not named: not sure which car. No maker emblem is drawn, only these words. */
+    private static final String[][] NAMES = {{"pd_kr", "i30 PD"}, {"ad_kr", "아반떼 AD"}, {"adpe_kr", "아반떼 AD 후기형"},
+        {"js_kr", "벨로스터 JS"}, {"jsn_kr", "벨로스터 N"}, {"os_kr", "코나"}, {"os19_kr", "코나"},
+        {"lffl_kr", "쏘나타"}, {"lfflhev_kr", "쏘나타 HEV"}, {"lfflphev_kr", "쏘나타 PHEV"}};
+    static String known(String product) { for (String[] n : NAMES) if (n[0].equals(product)) return n[1]; return ""; }
+
     private CarModel(String product, String name, int mode, VehicleProfile.Trans trans, boolean turbo) {
-        this.product = product; this.name = name; this.mode = mode; this.trans = trans; this.turbo = turbo;
+        this.product = product; this.name = name; this.logo = known(product); this.mode = mode; this.trans = trans; this.turbo = turbo;
     }
 
     static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true);
@@ -31,7 +40,8 @@ public final class CarModel {
     public static CarModel of(String product) {
         if (PD.product.equals(product)) return PD;
         if (AD.product.equals(product)) return AD;
-        return new CarModel(String.valueOf(product), String.valueOf(product), RECORD, null, true);
+        String p = String.valueOf(product), n = known(p);
+        return new CarModel(p, n.isEmpty() ? p : n, RECORD, null, true);
     }
 
     private static volatile CarModel now = PD;   // host tests and the phone: the PD

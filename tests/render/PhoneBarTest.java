@@ -73,6 +73,19 @@ public final class PhoneBarTest {
             int pw=Math.round(w*dp),ph=Math.round(hh*dp);BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
             g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"en_batt_85c_L"+in.link+"_"+(int)w+".png"));}
+        // 차종별 로고 (owner 12-22): the car's name from the car (cfg car_product), "i30 PD" as before, none for an unknown car
+        {RemoteConfig rc=new RemoteConfig();int bt0=in.batt;in.batt=-1;in.link=0;String pg0=in.page,me0=in.method;in.page="";in.method="";in.rec=false;   // room for the logo (it goes first when the bar is full)
+         float pdW=PhoneBar.layout(in,850,PhoneBar.height(411),0,0).wd[PhoneBar.LOGO];check(pdW==100,"i30 PD: the logo as before, 100 dp: "+pdW);
+         for(String car:new String[]{"ad_kr","adpe_kr","js_kr","nc18_kr","pd_kr"}){java.util.Map<String,Object> v=new java.util.HashMap<String,Object>();v.put("car_product",car);rc.merge(v,true);rc.apply(true,"n",true);
+             check(CarModel.current().product.equals(car),car+": the phone follows the car");
+             for(float w:new float[]{411,731,914}){float hh=PhoneBar.height(Math.min(w,w>600?411:w));PhoneBar b=PhoneBar.layout(in,w,hh,0,0);float lw=b.wd[PhoneBar.LOGO];
+                 check(car.equals("nc18_kr")?lw==0:car.equals("pd_kr")?lw==100||lw==0:lw<=23*(hh-12)/38f+120+4+.01f,car+" "+w+" dp: logo width "+lw);
+                 for(int i=0;i<PhoneBar.N;i++)if(i!=PhoneBar.LOGO&&b.wd[i]>0&&lw>0)check(b.x[i]>=b.x[PhoneBar.LOGO]+lw-.01f||b.x[i]+b.wd[i]<=b.x[PhoneBar.LOGO]+.01f,car+" "+w+" dp: logo over piece "+i);
+                 if(out!=null&&w!=731&&lw>=0){float dp=2.625f;int pw=Math.round(w*dp),ph=Math.round(hh*dp);BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
+                     g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                     PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"car_"+car+"_"+(int)w+".png"));}}}
+         rc.merge(new java.util.HashMap<String,Object>(),true);rc.apply(true,"n",true);check(CarModel.current().product.equals("pd_kr"),"an older car sends no car_product: the PD");
+         in.page=pg0;in.method=me0;in.rec=true;in.batt=bt0;com.veloster.i18n.UiText.configure("ko","ko");}
         com.veloster.i18n.UiText.configure("ko","ko");
         in.link=0;check(PhoneBar.layout(in,411,48,0,0).tight==0,"411 dp: nothing squeezed");
         check(PhoneBar.layout(in,731,48,0,0).wd[PhoneBar.BATT]>0,"landscape 16:9: the battery");

@@ -192,6 +192,13 @@ public final class TabsPreview {
              save(out,n,rec,model,now,false,false);Tbt.set(Tbt.parse(d),now);save(out,n+"_tbt",rec,model,now,false,false);Tbt.set(Tbt.NONE,now);}
          save(out,"1_overview_logo",new PitRenderer(),model,now,false,false);
          rec.clock12=false;PitRenderer.headerLogoN=true;save(out,"4c_race_logo_n",rec,model,now,false,false);save(out,"1_overview_logo_n",new PitRenderer(),model,now,false,false);PitRenderer.headerLogoN=false;PitRenderer.headerLogo=false;}   // 끔 -> i30 PD -> N
+        if(System.getProperty("preview.cars")!=null){   // 차종별 로고 (owner 12-22): header logo, intro, the media page's name; pd_kr first as the reference
+         for(String car:System.getProperty("preview.cars").split(",")){CarModel.use(car);PitRenderer.headerLogo=true;
+             save(out,"car_"+car+"_race_logo",rec,model,now,false,false);save(out,"car_"+car+"_overview_logo",new PitRenderer(),model,now,false,false);PitRenderer.headerLogo=false;
+             BufferedImage ci=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);PitRenderer cp=new PitRenderer();android.graphics.Canvas cc=new android.graphics.Canvas(ci.createGraphics());
+             cp.draw(cc,800,480,false,model,now);cp.drawIntro(cc,0.42f);ImageIO.write(ci,"png",new File(out,"car_"+car+"_intro.png"));
+             save(out,"car_"+car+"_media",p,model,now,true,true);}
+         CarModel.use("pd_kr");}
         model.hscanPd(0xc7,0x1c,new byte[]{2,1,0,0},now);save(out,"4c_race_tcs_off",rec,model,now,false,false);   // stability switches: TCS off, then TCS and ESC off
         model.hscanPd(0xc7,0x1c,new byte[]{2,2,0,0},now);save(out,"4c_race_esc_off",rec,model,now,false,false);model.hscanPd(0xc7,0x1c,new byte[]{0,0,0,0},now);
         save(out,"4c_race_music",rec,model,now,false,true);   // race tab with the music panel toggled on

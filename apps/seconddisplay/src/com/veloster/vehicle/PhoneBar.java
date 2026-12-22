@@ -106,7 +106,8 @@ public final class PhoneBar extends ClusterKit {
     private float linkW(){return chipPad()+8+6+width(t(STATE[in.link]),14,Typeface.DEFAULT)+chipPad();}
     private float need(int i){
         switch(i){
-            case LOGO:return !in.logo?0:in.logoN?(H-12)*PitRenderer.N_ASPECT:100;
+            case LOGO:{if(!in.logo)return 0;if(in.logoN)return (H-12)*PitRenderer.N_ASPECT;String s=PitRenderer.logoText();   // the car's name (CarModel, owner 12-22)
+                return s.isEmpty()?0:s.equals("i30 PD")?100:23*(H-12)/38f+width(s,logoSize(s),Typeface.DEFAULT_BOLD)+4;}
             case LINK:return linkW();
             case SIGNAL:return in.link==1?0:22;
             case METHOD:return in.method.isEmpty()?0:width(t(in.method),13,Typeface.DEFAULT);
@@ -123,6 +124,8 @@ public final class PhoneBar extends ClusterKit {
             default:return in.editing?72:44;
         }
     }
+    /** Another car's name: as "i30 PD" (23 at H 50), smaller when it would pass 120 dp. */
+    private float logoSize(String s){float z=23*(H-12)/38f,w=width(s,z,Typeface.DEFAULT_BOLD);return w>120?z*120/w:z;}
     private int linkCol(){return in.link==0?OK:in.link==1?REPLAY:in.link==2||in.link==4?AMBER:danger();}
 
     private void paint(Canvas c,float w){
@@ -133,7 +136,7 @@ public final class PhoneBar extends ClusterKit {
         line(c,PAD,H-0.5f,w-PAD,H-0.5f,1,LINE);
         if(wd[LOGO]>0&&in.logoN){p.setStyle(Paint.Style.FILL);PitRenderer.drawN(c,p,x[LOGO],t,H-12);}   // the dashboard header's N (설정 → 상단 바 로고 → N)
         else if(wd[LOGO]>0){float k=(H-12)/38f,lx=x[LOGO];line(c,lx+6*k,t+8*k,lx,t+27*k,4,RED);line(c,lx+14*k,t+8*k,lx+8*k,t+27*k,4,BLUE);
-            bold(c,"i30 PD",lx+23*k,t+25*k,23*k,WHITE,Paint.Align.LEFT);}
+            String s=PitRenderer.logoText();bold(c,s,lx+23*k,t+25*k,s.equals("i30 PD")?23*k:logoSize(s),WHITE,Paint.Align.LEFT);}
         if(wd[LINK]>0){button(c,x[LINK],t,wd[LINK],b-t,false);linkChip(c,x[LINK],t,b);}
         if(wd[SIGNAL]>0){float sx=x[SIGNAL];int col=in.link==0?OK:in.link==2||in.link==4?AMBER:danger();
             for(int k=0;k<4;k++){float bh=6+k*4;fill(c,sx+k*5.5f,cy+9-bh,sx+k*5.5f+3.5f,cy+9,k<in.quality?col:0xff2a3033);}}

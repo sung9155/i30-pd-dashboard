@@ -277,16 +277,22 @@ public final class PitRenderer {
     /** The logo as it was drawn before 2026-11-28: two slanted bars, red and blue, and "i30 PD". */
     private void drawLogo(Canvas h){
         if(headerLogoN){drawN(h);return;}
+        String s=logoText();if(s.isEmpty())return;   // a car not in CarModel.NAMES: the cell stays empty
         stroke(h,19,16,13,35,RED,4);stroke(h,27,16,21,35,BLUE,4);
-        text(h,"i30 PD",LOGO_X,33,LOGO_SIZE,WHITE,true);
+        text(h,s,LOGO_X,33,logoSize(s),WHITE,true);
     }
-    private static final float LOGO_X=36,LOGO_SIZE=23,LOGO_PAD=8;
-    private Typeface logoFace;private float logoW=HeaderTabs.LOGO_W;
+    /** The logo's words (owner 12-22): the car's short name from CarModel, "i30 PD" on the PD; "" = not known. */
+    public static String logoText(){return UiText.t(CarModel.current().logo);}
+    /** LOGO_SIZE, smaller only when the words would pass LOGO_MAX ("i30 PD" is about 70 px: as before). */
+    private float logoSize(String s){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(LOGO_SIZE);float w=NumText.width(s,paint);return w>LOGO_MAX?LOGO_SIZE*LOGO_MAX/w:LOGO_SIZE;}
+    private static final float LOGO_X=36,LOGO_SIZE=23,LOGO_PAD=8,LOGO_MAX=150;
+    private Typeface logoFace;private String logoFor;private float logoW=HeaderTabs.LOGO_W;
     /** The "i30 PD" logo's cell: its text in the bold face in use plus LOGO_PAD, never under LOGO_W (owner 12-10: with a wide
      *  font, 설정 → 글꼴, its "D" reached the ◀ zone). Measured only when the face changes (the unit reads the system font at boot). */
     private float logoW(){
-        if(logoFace!=Typeface.DEFAULT_BOLD){logoFace=Typeface.DEFAULT_BOLD;paint.setTypeface(logoFace);paint.setTextSize(LOGO_SIZE);
-            logoW=Math.max(HeaderTabs.LOGO_W,(float)Math.ceil(LOGO_X+NumText.width("i30 PD",paint)+LOGO_PAD));}
+        String s=logoText();
+        if(logoFace!=Typeface.DEFAULT_BOLD||!s.equals(logoFor)){logoFace=Typeface.DEFAULT_BOLD;logoFor=s;float size=logoSize(s);paint.setTypeface(logoFace);paint.setTextSize(size);
+            logoW=Math.max(HeaderTabs.LOGO_W,(float)Math.ceil(LOGO_X+NumText.width(s,paint)+LOGO_PAD));}
         return logoW;
     }
     /** The N emblem, traced from the badge (820 x 335 there, 1 = its height here): the shadow, the white N, the red slit in its
@@ -560,7 +566,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -1725,7 +1731,7 @@ public final class PitRenderer {
         {String g=value("현재 기어");paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(130);float gw=paint.measureText(g);
             float sz=gw>116?130*116/gw:130;   // "M7" in the manual gate ran past the 136-wide box: two characters shrink to fit, one stays 130
             centered(c,g,248,290-(130-sz)*0.36f,sz,BG,true);}
-        centered(c,"HYUNDAI i30",248,324,10,BG,true);
+        {String lg=CarModel.current().logo;centered(c,"i30 PD".equals(lg)?"HYUNDAI i30":UiText.t(lg),248,324,10,BG,true);}   // the car's name under the gear (owner 12-22); blank when not known
         centered(c,"SPEED",98,177,12,MUTED,true);
         centeredNumber(c,value("속도 km/h"),98,253,57,WHITE,true);
         centered(c,"km/h",98,280,12,MUTED,false);
@@ -1906,12 +1912,15 @@ public final class PitRenderer {
         int la=((int)(le*cover*255)&0xff)<<24;
         float scale=0.72f+0.28f*le,size=60*scale,cy=244+(1f-le)*12;
         paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(size);
-        float tw=paint.measureText("i30 PD"),sx=400-(tw+34*scale)/2;
+        String lg=logoText();if(lg.isEmpty())lg=null;   // a car not known: no name, no bars (owner 12-22)
+        if(lg!=null&&!lg.equals("i30 PD")){float w0=paint.measureText(lg),mx=560;if(w0>mx){size*=mx/w0;paint.setTextSize(size);}}   // a long name stays inside the screen
+        float tw=lg==null?0:paint.measureText(lg),sx=400-(tw+34*scale)/2;
+        if(lg!=null){
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeWidth(6*scale);
         paint.setColor(T(la|0xff3b30));c.drawLine(sx,cy+14*scale,sx+13*scale,cy-16*scale,paint);
         paint.setColor(T(la|0x4aa6ff));c.drawLine(sx+13*scale,cy+14*scale,sx+26*scale,cy-16*scale,paint);
         paint.setStyle(Paint.Style.FILL);paint.setStrokeCap(Paint.Cap.BUTT);
-        text(c,"i30 PD",sx+34*scale,cy+size*0.34f,size,la|0xffffff,true);
+        text(c,lg,sx+34*scale,cy+size*0.34f,size,la|0xffffff,true);}
         if(le>0.55f){paint.setTextSize(13);float sw=paint.measureText("D A S H B O A R D");
             int sa=((int)((le-0.55f)/0.45f*cover*150)&0xff)<<24;
             text(c,"D A S H B O A R D",400-sw/2,cy+size*0.34f+28,13,sa|0xbcd0d8,false);}

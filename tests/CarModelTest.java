@@ -29,6 +29,9 @@ public final class CarModelTest {
             check(js.mode == CarModel.RECORD && !js.decodes() && none.mode == CarModel.RECORD && !none.decodes(), "others: 기록만");
             check(CarModel.current() == pd, "host default: the PD");
             check("ad_kr trial".equals(ad.tag()) && "js_kr record".equals(js.tag()), "log tags");
+            check("i30 PD".equals(pd.logo) && "아반떼 AD".equals(ad.logo) && "벨로스터 JS".equals(js.logo), "logo: the car's short name (owner 12-22)");
+            check("".equals(none.logo) && "".equals(CarModel.of("nc18_kr").logo) && "nc18_kr".equals(CarModel.of("nc18_kr").name), "logo: an unknown car leaves it empty, 진단 shows the product");
+            check("아반떼 AD 후기형".equals(CarModel.of("adpe_kr").logo) && CarModel.of("adpe_kr").mode == CarModel.RECORD, "AD PE: named, still 기록만");
 
             // the PD: exactly as before (the four shared profiles, boost shown)
             Telemetry t = boosted();

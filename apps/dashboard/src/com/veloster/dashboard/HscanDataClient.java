@@ -14,6 +14,7 @@ final class HscanDataClient {
     interface Gate { boolean accepts(); }
     private final Gate gate;
     private Session session;
+    private static com.veloster.vehicle.CarModel carLogged;
     HscanDataClient(Gate gate) { this.gate = gate; }
 
     synchronized void start() {
@@ -24,8 +25,11 @@ final class HscanDataClient {
         // Other cars (owner 12-22): the car table says whether to read at all; RECORD (any other product) reads nothing.
         com.veloster.vehicle.CarModel.use(android.os.Build.PRODUCT);
         com.veloster.vehicle.CarModel car = com.veloster.vehicle.CarModel.current();
-        if (!car.decodes()) { android.util.Log.i("VehicleDash", "CAR " + car.tag() + ": no hscan"); return; }
-        if (car.mode != com.veloster.vehicle.CarModel.FULL) android.util.Log.i("VehicleDash", "CAR " + car.tag() + ": the PD's hscan table, unverified");
+        if (car.mode != com.veloster.vehicle.CarModel.FULL && carLogged != car) {   // once per process: start() is retried
+            carLogged = car;
+            android.util.Log.i("VehicleDash", "CAR " + car.tag() + (car.decodes() ? ": the PD's hscan table, unverified" : ": no hscan"));
+        }
+        if (!car.decodes()) return;
         String build = android.os.Build.VERSION.INCREMENTAL;
         if (!"eng.vmadmin.20260114.084130".equals(build) && !"eng.vmadmin.20260114.084725".equals(build) && !"eng.vmadmin.20240205.105401".equals(build))
             android.util.Log.w("VehicleDash", "Unverified pd_kr build " + build + ": hscan slots may differ");

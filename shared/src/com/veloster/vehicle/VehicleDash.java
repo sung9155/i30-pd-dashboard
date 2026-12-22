@@ -751,7 +751,7 @@ public final class VehicleDash extends View implements Runnable {
             overviewLayout.load(p.getString(OverviewLayout.KEY,""));
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
         catch(ClassCastException e){restartApp();return;}
-        renderer.trim();invalidate();
+        renderer.restyle();invalidate();
     }
     /** Everything read its settings at start: a new process reads the restored ones. */
     private void restartApp(){
@@ -842,6 +842,7 @@ public final class VehicleDash extends View implements Runnable {
     private boolean ecoHidden(){return (hidden&(1L<<ClusterPicker.ECO))!=0;}
     /** Eco's big bitmaps, then one off-screen frame of 아케이드 and 신스웨이브 (shown ones only), on a background thread. */
     private void warmEco(){
+        EcoCluster.async=true;
         final boolean eco=!ecoHidden(),arcade=(hidden&(1L<<ClusterPicker.ARCADE))==0,neon=(hidden&(1L<<ClusterPicker.NEON))==0;final VehicleProfile prof=DATA.profile();
         final android.content.Context a=activity;
         new Thread(new Runnable(){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);

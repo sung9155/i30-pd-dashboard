@@ -1,0 +1,54 @@
+package com.veloster.vehicle;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import java.awt.image.BufferedImage;
+
+/** 에코's road and car take seconds to build on the head unit: no draw on the car (EcoCluster.async) may build them on its own
+ *  thread. 2026-12-21: the 화면 list's 에코 preview did, and the app hung for 8 s. The builder is held up here by its own lock:
+ *  a draw that builds would wait for it (or have the road while it is held). */
+public final class EcoPreviewTest {
+    static void check(boolean ok,String what){if(!ok)throw new AssertionError(what);}
+    static Object get(Object o,Class<?> c,String name)throws Exception{java.lang.reflect.Field f=c.getDeclaredField(name);f.setAccessible(true);return f.get(o);}
+    static BufferedImage frame(PitRenderer p,Telemetry m,long now){
+        BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+        p.draw(new Canvas(img.createGraphics()),800,480,false,m,now,0,false,null);return img;
+    }
+    static int[] px(Bitmap b){int w=b.getWidth(),h=b.getHeight();int[] a=new int[w*h];b.getPixels(a,0,w,0,0,w,h);return a;}
+    static PitRenderer list(){PitRenderer p=new PitRenderer();p.setPicker(true,true,0);p.setSettings(SettingsLayout.SCREENS,"ko",-1,new int[]{-1,-1,-1});return p;}
+    static Bitmap[] thumbs(PitRenderer p)throws Exception{return (Bitmap[])get(p,PitRenderer.class,"thumbs");}
+    static Bitmap picture(int w,int h,int rgb){int[] a=new int[w*h];java.util.Arrays.fill(a,rgb);Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);b.setPixels(a,0,w,0,0,w,h);return b;}
+    static void car(){EcoCluster.CAR=picture(428,480,0xff808080);EcoCluster.PAINT=picture(428,480,0xffc0c0c0);}
+
+    public static void main(String[] a)throws Exception{
+        final Telemetry m=new Telemetry();EcoCluster.coins=true;EcoCluster.hintDone=true;car();
+        PitRenderer p=list();int n=1;frame(p,m,2_000_000);while(p.previewsPending()&&n<200)frame(p,m,2_000_000+n++);   // as before: built by the draw (the phone, the previews)
+        int[] want=px(thumbs(p)[ClusterPicker.ECO]);
+
+        EcoCluster.async=true;p.trim();car();
+        final PitRenderer q=list();final boolean[] done=new boolean[1];final Throwable[] bad=new Throwable[1];
+        Thread ui=new Thread("ui"){@Override public void run(){try{
+            for(int i=0;i<60;i++)frame(q,m,2_000_000+i);
+            PitRenderer eco=new PitRenderer();eco.setSymmetric(true);eco.setPage(PitRenderer.PAGE_ECO);frame(eco,m,2_000_100);   // the screen itself: a plain road until then
+            done[0]=true;}catch(Throwable e){bad[0]=e;}}};
+        ui.setDaemon(true);
+        synchronized(EcoCluster.class){
+            ui.start();ui.join(20000);
+            if(bad[0]!=null)throw new AssertionError(bad[0]);
+            check(done[0],"a draw waits for 에코's road: it builds it on its own thread");
+            check(get(null,EcoCluster.class,"asphalt")==null,"a draw built 에코's road on its own thread");
+            Bitmap[] t=thumbs(q);
+            for(int s:ClusterPicker.defaultOrder())check((t[s]==null)==(s==ClusterPicker.ECO),"preview "+s+(t[s]==null?" held up by 에코's":" made without its road"));
+            check(q.previewsPending(),"the list still wants 에코's preview");
+        }
+        long end=System.currentTimeMillis()+30000;for(n=0;q.previewsPending()&&System.currentTimeMillis()<end;n++){frame(q,m,2_000_000+n);Thread.sleep(20);}
+        check(!q.previewsPending(),"에코's preview never came");
+        check(java.util.Arrays.equals(want,px(thumbs(q)[ClusterPicker.ECO])),"에코's preview differs from the one the draw built");
+
+        Object road=get(null,EcoCluster.class,"asphalt");q.restyle();   // the phone's settings (VehicleDash.applySynced)
+        check(get(null,EcoCluster.class,"asphalt")==road&&EcoCluster.CAR!=null,"a settings change let 에코's road or car go");
+        q.trim();check(get(null,EcoCluster.class,"asphalt")==null&&EcoCluster.CAR==null,"out of sight: 에코's pictures kept");
+        EcoCluster.async=false;EcoCluster.coins=false;
+        System.out.println("PASS EcoPreviewTest");
+    }
+}

@@ -305,21 +305,48 @@ final class EcoCluster extends ClusterKit {
     private static final float PIPE_X=124,PIPE_Y=176,HY=108,NEAR=192,KD=60;
     private static final int TW=512,TH=64,PH=24,AW=214,AY=132,AH=168;
     private static volatile Bitmap[] asphalt;private static volatile Bitmap car;private static volatile int carFor;private static Bitmap[] flat,spin;
-    /** Builds the asphalt phases and the painted car off the UI thread (VehicleDash, after CAR loads): done on the first
-     *  draw they froze the first Eco frame for ~3 s in the car (2026-11-27). The draw still builds what is missing. */
-    static void warm(){
-        if(asphalt==null)asphalt=buildAsphalt();
-        Bitmap cs=CAR,ps=PAINT;int paint=CarPaint.body()[0];
-        if(cs!=null&&ps!=null&&(car==null||carFor!=paint)){Bitmap b=tint(cs,ps,paint);car=b;carFor=paint;}
+    /** The car's app (VehicleDash): no draw builds these pictures on its own thread, ready() has "eco-road" build them.
+     *  Off (the phone, the PC previews): the first draw builds them. */
+    static volatile boolean async;
+    private static final java.util.concurrent.atomic.AtomicBoolean BUILDING=new java.util.concurrent.atomic.AtomicBoolean();
+    private static final Object KEEP=new Object();private static int drops;   // KEEP: a build that ends after a drop() is not kept
+    /** Builds what is missing of the asphalt phases and the painted car: seconds of pixel work on the head unit (froze the
+     *  first Eco frame ~3 s, 2026-11-27, and the 화면 list's preview 8 s, 2026-12-21), so never on its UI thread. */
+    static synchronized void warm(){
+        if(!async||built()){build();return;}
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);tid=android.os.Process.myTid();
+        try{build();}finally{tid=0;android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);}
     }
+    /** The thread building now (async). Background threads share about 5 % of a busy head unit (the build took 55 s under the
+     *  open 화면 list on the 4.2 emulator): a draw that waits for it lifts it, to below the UI thread still. */
+    private static volatile int tid;
+    private static void build(){
+        int d;synchronized(KEEP){d=drops;}
+        if(asphalt==null){Bitmap[] b=buildAsphalt();synchronized(KEEP){if(d==drops)asphalt=b;else recycle(b);}}
+        Bitmap cs=CAR,ps=PAINT;int paint=CarPaint.body()[0];
+        if(cs!=null&&ps!=null&&(car==null||carFor!=paint)){Bitmap b=tint(cs,ps,paint);synchronized(KEEP){if(d==drops){car=b;carFor=paint;}else recycle(b);}}
+    }
+    /** The pictures this screen draws now are built; if not, async: one build started off this thread (the screen draws a plain
+     *  road, the 화면 list leaves this preview for a later frame), else built here. */
+    static boolean ready(){
+        if(!coins||built())return true;
+        if(!async){warm();return true;}
+        if(BUILDING.compareAndSet(false,true)){
+            new Thread("eco-road"){@Override public void run(){try{warm();}catch(RuntimeException e){/* CAR let go meanwhile: the next draw asks again */}finally{BUILDING.set(false);}}}.start();}
+        int t=tid;if(t!=0){tid=0;try{android.os.Process.setThreadPriority(t,5);}catch(RuntimeException e){/* just ended */}}
+        return false;
+    }
+    private static boolean built(){return asphalt!=null&&(CAR==null||PAINT==null||car!=null&&carFor==CarPaint.body()[0]);}
+    /** Out of sight: the road, the car and the two APK images too (1.6 MB): VehicleDash reads them again on the way back. They
+     *  follow no setting but the car colour, so a settings change (trim) keeps them. UI thread. */
+    static void drop(){synchronized(KEEP){drops++;recycle(asphalt);asphalt=null;car=recycle(car);CAR=recycle(CAR);PAINT=recycle(PAINT);}}
     private static float coinGain(float x,float gy){float dep=NEAR/Math.max(8,gy-HY),out=Math.max(0,Math.max(L_L-x,x-L_R));return Math.max(.05f,Math.min(1,1/dep)/(1+out/50));}
     private static float groundDy(float y,float ws){float d=Math.max(4,y-HY);return ws*d*d/(NEAR*KD);}
     private void tailpipe(Canvas c,boolean cut,float lph){
-        if(asphalt==null)asphalt=buildAsphalt();
+        ready();
         fill(c,L_L,TOP,L_R,AY,0xff050606);
-        int ph=(int)((roadOff%TH)/TH*PH)%PH;blit(c,asphalt[ph],0,0,AW,AH,L_L,AY,L_L+AW,AY+AH);
-        int paint=CarPaint.body()[0];
-        if(CAR!=null&&PAINT!=null&&(car==null||carFor!=paint)){car=tint(CAR,PAINT,paint);carFor=paint;}
+        int ph=(int)((roadOff%TH)/TH*PH)%PH;Bitmap[] road=asphalt;
+        if(road!=null)blit(c,road[ph],0,0,AW,AH,L_L,AY,L_L+AW,AY+AH);else fill(c,L_L,AY,L_L+AW,AY+AH,0xff1c1d1f);   // until "eco-road" has it
         if(car!=null)blitSmooth(c,car,0,0,AW,240,L_L,TOP,L_L+AW,BOT);
         for(int i=0;i<pn;i++){float k=puffT[i];p.setColor(((int)(90*(1-k/0.8f))<<24)|0xaab4b9);c.drawCircle(puffX[i]+k*8,puffY[i]+8+k*12,8+k*24,p);}
         if(flat==null)buildCoins();
@@ -336,8 +363,7 @@ final class EcoCluster extends ClusterKit {
     }
     /** Grain tile (stones, tar spots) seen in perspective: PH frames one TH-unit period apart, the lane left of the wheel,
      *  the fog toward the car and its shadow baked in. One frame is one bitmap per draw. */
-    @Override void trim(){super.trim();recycle(asphalt);asphalt=null;car=recycle(car);recycle(flat);flat=null;recycle(spin);spin=null;shelfBmp=recycle(shelfBmp);shelfFor=-1;graphBmp=recycle(graphBmp);graphKey="";
-        CAR=recycle(CAR);PAINT=recycle(PAINT);}   // the two APK images too (1.6 MB): VehicleDash reads them again on the way back
+    @Override void trim(){super.trim();recycle(flat);flat=null;recycle(spin);spin=null;shelfBmp=recycle(shelfBmp);shelfFor=-1;graphBmp=recycle(graphBmp);graphKey="";}
     private static Bitmap[] buildAsphalt(){
         java.util.Random r=new java.util.Random(3);int[] tile=new int[TW*TH];
         for(int i=0;i<tile.length;i++){float q=r.nextFloat(),v=38+r.nextFloat()*16;if(q<.035f)v=70+r.nextFloat()*45;else if(q<.06f)v=24+r.nextFloat()*8;

@@ -4,7 +4,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import java.awt.image.BufferedImage;
 
-/** 플로팅 한 장 그리기 비용 (2026-12-10). 실차 12-09 아침 FLOAT 줄: 세로 캡슐(shape=19 n=6 size=1, 낮 화이트)이 한 번 그리기 9~16 ms.
+/** 플로팅 한 장 그리기 비용 (2026-12-10). 실차 12-09 FLOAT 줄: 세로 캡슐(shape=19 n=6 size=1, 낮 화이트)이 한 번 그리기 9~16 ms.
  *  세로 캡슐만 위쪽에 부스트 다이얼이 있고, 4.2 하드웨어 캔버스는 시작 · 각도가 새로운 drawArc마다 호를 CPU에서 텍스처로 굽는다
  *  (모양 캐시 1 MB, 이 크기 호 약 CACHE개). 0.5도 간격이면 움직이는 값이 거의 매번 새 호였다 → KeyPath.dialArc(가장자리 1 px 안의
  *  간격, 34 px 다이얼은 1.5도). 주행처럼 값이 바뀌는 프레임(33 ms마다 그림, 값은 81 ms마다)을 그리며 프레임당 그리기 호출 · drawText ·

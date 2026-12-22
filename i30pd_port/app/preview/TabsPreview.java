@@ -57,7 +57,7 @@ public final class TabsPreview {
             save(out,"1_overview_custom_c",q,model,now,false,false);
             ol.load("");}
         {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip, and the floating window's 단속 표시 칸 (a cell shows it instead of its reading)
-            String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
+            String P="12-01 12:00:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
             String[][] cs={{"0_before",null},{"1_cam","rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]"},{"2_cam_over","rd:120 rt:4294967295 spdLmt:70 orgSpdLmt:70 OverSpeed chkType:0]"},
                 {"3_section","rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"},{"4_section_over","rd:1800 rt:70 spdLmt:90 avgSpd:94 orgSpdLmt:90 chkType:1]"},{"5_after",null}};
             int sh0=FloatPanel.shape,slot0=FloatPanel.camSlot;FloatPanel.shape=FloatPanel.CARD;Telemetry.Sample[] cq=model.snapshot(now);
@@ -131,7 +131,7 @@ public final class TabsPreview {
         {   // 상단 바 안내 (owner 12-11): turn + lanes + limit / camera in one header chip, on 36 파워트레인, 휠 다이노, the list, the race and classic pages, a narrow header (logo + 12 h), and off
          String d=String.join("\n","Navigation Cluster:","  TBT SubInfo:","    distance      = 12.4 METER","    minutes       = 21","    time type     = 1","",
              "  TBT Info:","    Display Type  = TURN","    Direction     = 90.0","    Distance      = 350.0 METER","");
-         String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
+         String P="12-01 12:00:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
          byte[] ln=new byte[NaviLanes.SIZE];ln[1]=5;for(int i=0;i<5;i++){ln[19+3*i]=(byte)(i<2?1:3);ln[3+i]=(byte)(i==2||i==3?1:i<2?3:0);}
          PitRenderer pt=new PitRenderer();pt.setSymmetric(true);pt.setPage(ClusterPicker.page(ClusterPicker.TRAIN));
          PitRenderer pw=new PitRenderer();pw.setSymmetric(true);pw.setPage(ClusterPicker.page(ClusterPicker.POWER));pw.clusterTap(696,72);
@@ -341,7 +341,7 @@ public final class TabsPreview {
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));save(out,"9_settings_fx_end",rec,model,now,false,false);rec.setOrder(null,0);   // 알림음 scrolled: the chime and the effects
         rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);rec.devOpen=true;save(out,"9_settings_diag_dev",rec,model,now,false,false);   // 진단 → 개발자 항목
-        {   // 진단 → 연결 상태 (owner 12-19 저녁: the '—' 이유 here, not in the header): OBD 95 s, hscan 8 s, hscan now
+        {   // 진단 → 연결 상태 (owner 12-19: the '—' 이유 here, not in the header): OBD 95 s, hscan 8 s, hscan now
             java.util.Calendar k=java.util.Calendar.getInstance();k.set(2026,11,19,13,2,0);long w0=k.getTimeInMillis();WhyLog g=WhyLog.SHARED;
             g.note(CarEngine.WHY_OBD,w0);g.note(0,w0+95_000);g.note(CarEngine.WHY_HSCAN,w0+1_200_000);g.note(0,w0+1_208_000);g.note(CarEngine.WHY_HSCAN,w0+3_600_000);
             rec.devOpen=false;save(out,"9_settings_diag_link_row",rec,model,now,false,false);   // the 진단 pane: 연결 상태 · hscan 끊김
@@ -894,7 +894,7 @@ public final class TabsPreview {
          r=new MaintItems.Rec();r.km=odo-37000;MaintItems.save(mst,MaintItems.Id.AIR,r);   // 3,000 of 40,000 km left: under 10 %, amber before the reminder's 1,000 km
          r=new MaintItems.Rec();r.km=odo+900;MaintItems.save(mst,MaintItems.Id.SPARK,r);   // a record above the odometer
          MaintItems.setFirstRegDate(mst,20180301);mst.put("maint_dtc_count","0");mst.put("maint_dtc_date",String.valueOf(today));
-         mst.put(ClutchLife.KEY,"20240310 61000 61 64;20240702 66200 59 63;20241015 71800 57 61;20250120 76400 55 60;20250503 80900 53 58;20250811 85300 51 56;20251102 89700 49 54;20260214 93800 47 52;20260520 97600 46 51;20260830 101000 44 49;20261210 104123 43 48;");   // made-up DCT 클러치 잔량 추이 (상태 card, its graph below)
+         mst.put(ClutchLife.KEY,"20240310 61000 61 64;20240702 66200 59 63;20241015 71800 57 61;20250120 76400 55 60;20250503 80900 53 58;20250811 85300 51 56;20251102 89700 49 54;20260214 110000 47 52;20260520 115000 46 51;20260830 120000 44 49;20261210 123456 43 48;");   // made-up DCT 클러치 잔량 추이 (상태 card, its graph below)
          MaintenanceCluster.store=mst;
          String[] mtn={"9v_maint_change","9v_maint_tires","9v_maint_status"};
          for(int lang=0;lang<2;lang++)for(int i=0;i<3;i++){MaintenanceCluster.tab=i;if(lang==1)com.veloster.i18n.UiText.configure("en","en");

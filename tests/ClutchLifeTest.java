@@ -6,16 +6,16 @@ public final class ClutchLifeTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a){
         ClutchLife.Recorder r=new ClutchLife.Recorder();
-        String s=r.feed(null,20261210,104123.4f,43,48);
-        check("20261210 104123 43 48;".equals(s),"first point: "+s);
-        check(r.feed(s,20261210,104200,42,47)==null,"the same day: none");
-        check(r.feed(s,20261211,104300,43.4f,48.4f)==null,"under 1 %: none");
-        check(r.feed(s,20261209,104300,30,30)==null,"a day back: none");
-        check(r.feed(s,20261212,104400,Float.NaN,47)==null&&r.feed(s,20261212,104400,101,47)==null,"a side missing or over 100: none");
+        String s=r.feed(null,20261210,123456.4f,43,48);
+        check("20261210 123456 43 48;".equals(s),"first point: "+s);
+        check(r.feed(s,20261210,123500,42,47)==null,"the same day: none");
+        check(r.feed(s,20261211,123600,43.4f,48.4f)==null,"under 1 %: none");
+        check(r.feed(s,20261209,123600,30,30)==null,"a day back: none");
+        check(r.feed(s,20261212,123700,Float.NaN,47)==null&&r.feed(s,20261212,123700,101,47)==null,"a side missing or over 100: none");
         String t=r.feed(s,20261212,Float.NaN,43,47);
         check((s+"20261212 -1 43 47;").equals(t),"a 1 % move the next day, no odometer: "+t);
         ClutchLife.Log l=ClutchLife.parse(t+"junk;2026 1;");
-        check(l.n==2&&l.km[0]==104123&&l.km[1]==-1&&l.odd[1]==43&&l.even[1]==47&&l.day[1]==20261212,"reads back, broken points skipped");
+        check(l.n==2&&l.km[0]==123456&&l.km[1]==-1&&l.odd[1]==43&&l.even[1]==47&&l.day[1]==20261212,"reads back, broken points skipped");
         check(ClutchLife.parse(null).n==0&&ClutchLife.parse("").n==0,"empty");
         ClutchLife.Recorder fresh=new ClutchLife.Recorder();
         check(fresh.feed(t,20261212,1,47,47)==null,"a new recorder takes the last point from the stored text");

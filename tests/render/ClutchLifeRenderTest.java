@@ -12,17 +12,17 @@ import javax.imageio.ImageIO;
  *  every audit phone shape, the cell inside the page. -Dsd.out=<dir> keeps the pictures (made-up data). */
 public final class ClutchLifeRenderTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    /** A made-up history: 2024-03 to 2026-12, 61 000 to 104 000 km, odd 61 to 43, even 64 to 48; swap: a new clutch at 80 000 km. */
+    /** A made-up history: 2024-03 to 2026-12, 61 000 to 123 000 km, odd 61 to 43, even 64 to 48; swap: a new clutch at 80 000 km. */
     static String history(boolean swap){
         StringBuilder b=new StringBuilder();int[][] p={{20240310,61000,61,64},{20240702,66200,59,63},{20241015,71800,57,61},{20250120,76400,55,60},
-            {20250503,80900,53,58},{20250811,85300,51,56},{20251102,89700,49,54},{20260214,93800,47,52},{20260520,97600,46,51},{20260830,101000,44,49},{20261210,104123,43,48}};
+            {20250503,80900,53,58},{20250811,85300,51,56},{20251102,89700,49,54},{20260214,110000,47,52},{20260520,115000,46,51},{20260830,120000,44,49},{20261210,123456,43,48}};
         for(int[] q:p){int o=q[2],e=q[3];if(swap&&q[1]>=80000){o=97-(q[1]-80000)/2600;e=98-(q[1]-80000)/3000;}
             b.append(q[0]).append(' ').append(q[1]).append(' ').append(o).append(' ').append(e).append(';');}
         return b.toString();
     }
     public static void main(String[] a)throws Exception{
         String out=System.getProperty("sd.out");if(out!=null)new File(out).mkdirs();
-        String[] logs={"","20261210 104123 43 48;",history(false),history(true)},names={"none","one","history","replaced"};
+        String[] logs={"","20261210 123456 43 48;",history(false),history(true)},names={"none","one","history","replaced"};
         int W=520,H=362,X=264,Y=106;long bake=0;int bakes=0;
         for(String lang:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lang,lang);
             for(int i=0;i<logs.length;i++){ClutchLife.Log l=ClutchLife.parse(logs[i]);
@@ -40,7 +40,7 @@ public final class ClutchLifeRenderTest {
             float d=s[2];int w=(int)(turn==0?s[0]:s[1]),full=(int)(turn==0?s[1]:s[0]);int h=full-Math.round(Pages.barDp(Math.min(w,full)/d)*d);
             ReportPage.In in=new ReportPage.In();in.trips=new java.util.ArrayList<com.i30pd.seconddisplay.DriveLog.Trip>();in.wall=System.currentTimeMillis();
             LastCar lc=new LastCar();java.util.Map<String,Double> v=new java.util.HashMap<String,Double>();
-            v.put("주행거리",104123.0);v.put("연료 잔량",62.0);v.put("주행가능거리",410.0);v.put("배터리 전압",12.6);
+            v.put("주행거리",123456.0);v.put("연료 잔량",62.0);v.put("주행가능거리",410.0);v.put("배터리 전압",12.6);
             for(int k=3;k<7;k++)v.put(LastCar.KEYS[k],34.0);v.put(LastCar.KEYS[LastCar.LIFE_ODD],43.0);v.put(LastCar.KEYS[LastCar.LIFE_EVEN],48.0);
             lc.feed(v,in.wall);in.car=lc;in.live=true;in.clutch=ClutchLife.parse(history(false));in.clutchOpen=open==1;
             BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);ReportPage.draw(new Canvas(img.createGraphics()),w,h,in);

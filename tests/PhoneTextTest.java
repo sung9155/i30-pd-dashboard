@@ -27,7 +27,7 @@ public final class PhoneTextTest {
         check(PhoneText.tr("낮·밤 전환: 항상 밤").equals("Day / night: Always night"),"name: value");
         check(PhoneText.tr("3. 레이스").startsWith("3. "),"a number word kept");
         for(String r:new String[]{"재생 1×","재생 2×","재생 4×"})check(PhoneText.tr(r).startsWith("Replay "),"a drive replay, not the DPF's Regens: "+PhoneText.tr(r));
-        check(PhoneText.tr("12-07 18:41 · 1분 15초 · 397 KB").equals("12-07 18:41 · 1 min 15 s · 397 KB"),"drive list time: "+PhoneText.tr("12-07 18:41 · 1분 15초 · 397 KB"));
+        check(PhoneText.tr("12-07 14:41 · 1분 15초 · 397 KB").equals("12-07 14:41 · 1 min 15 s · 397 KB"),"drive list time: "+PhoneText.tr("12-07 14:41 · 1분 15초 · 397 KB"));
         UiText.configure("ko","en");check(PhoneText.tr("낮·밤 전환: 항상 밤").equals("낮·밤 전환: 항상 밤"),"Korean: unchanged");UiText.configure("en","en");
         // one word, two meanings (2026-12-08: the 주행 page showed the taxi lamp's "Hired"): the page names read as pages, and a
         // the taxi lamp has its own key ("주행 / Taxi hired", Korean "주행")

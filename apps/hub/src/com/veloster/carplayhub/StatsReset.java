@@ -28,9 +28,9 @@ import java.io.FileReader;
  * Once a boot, 10 minutes in, only when the file is over 256 KB (StatsResetPolicy: the reset itself makes system_server
  * free ~44 MB and take it back in ~40 stop-the-world GCs) and only while the car stands still (GPS speed ~0 for 30 s; moving or
  * unknown: ask again every 5 min, 6 times, then the next boot): the service's own dump call with --reset (needs android.permission.DUMP,
- * granted to the platform-signed build). It must be --reset --write: --reset alone left the 1.05 MB file as it was (12-02 17:40
- * stopped, 12-03 morning 1,050,608 B), only --write shrinks it (11-30, 12-01 stopped: 1.7-1.9 KB), but one --write while driving
- * (12-02 07:37) wrote 14.7 MB: hence the standstill check. The file size is read right after the write and CHECK_MS later; a file that
+ * granted to the platform-signed build). It must be --reset --write: --reset alone left the 1.05 MB file as it was (12-02
+ * stopped, 12-03 1,050,608 B), only --write shrinks it (11-30, 12-01 stopped: 1.7-1.9 KB), but one --write while driving
+ * (12-02) wrote 14.7 MB: hence the standstill check. The file size is read right after the write and CHECK_MS later; a file that
  * grew (StatsResetPolicy.grew) is shown in the row, and two such runs in a row make the feature rest for 3 boots.
  */
 public final class StatsReset extends BroadcastReceiver {

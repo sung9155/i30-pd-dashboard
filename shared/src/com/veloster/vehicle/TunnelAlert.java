@@ -7,7 +7,7 @@ package com.veloster.vehicle;
  * or with 앞유리 성에 (FRONT) on: that mode wants outside air.
  *
  * Sources: the ADAS horizon (RoadAhead.tunnel, navigation patch v2: distance, length, inside) and the stock navigation's
- * own broadcast com.mnsoft.navi.notify.tunnel.enter_state (boolean "state", no patch, sent as the car enters: 12-08 07:47:21
+ * own broadcast com.mnsoft.navi.notify.tunnel.enter_state (boolean "state", no patch, sent as the car enters: 12-08
  * on the car). Without the patch the alert comes at the tunnel's mouth. Neither is checked against a real tunnel yet:
  * every decision is one log line (update returns it) to compare after a drive.
  *

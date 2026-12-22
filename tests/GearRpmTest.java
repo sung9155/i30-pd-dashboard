@@ -9,7 +9,7 @@ public final class GearRpmTest {
     private static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
     static byte[] hex(String h){String[] p=h.trim().split(" ");byte[] b=new byte[p.length];for(int i=0;i<p.length;i++)b[i]=(byte)Integer.parseInt(p[i],16);return b;}
     public static void main(String[] a){
-        // our car 11-17 09:12:55, 5th at 1542 rpm (pi MicomD): data after 62 01 A4
+        // our car 11-17, 5th at 1542 rpm (pi MicomD): data after 62 01 A4
         Telemetry k=new Telemetry();
         k.obd(Telemetry.DID_CLUTCH,hex("FF FF E0 00 18 1A 2F 40 2A 3C 4D 4C 6C 0E AA FF FB F9 88 C3 42 08 07 05 05 F0 FC C0 FF 00 5E 00 5C 00"),1000);
         check(Math.abs(k.sample(Telemetry.DCT_SHAFT_ODD,1000).value-1543.7f)<0.05f&&Math.abs(k.sample(Telemetry.DCT_SHAFT_EVEN,1000).value-1956.4f)<0.05f,"input shafts x10 rpm");
@@ -17,8 +17,8 @@ public final class GearRpmTest {
         check(k.sample(Telemetry.CLUTCH_ODD,1000).value==94&&k.sample(Telemetry.CLUTCH_EVEN,1000).value==92,"the clutch temperatures as before");
         float[] pk=GearRpm.fill(VehicleProfile.PETROL_DCT,null,new float[9]);
         check(GearRpm.ready(5,1543.7f,1956.4f,pk)==4,"5th driving: 4th waits on the even shaft");
-        check(GearRpm.ready(6,2040f,1679.7f,pk)==5,"6th driving (11-17 09:13:16): 5th waits on the odd shaft");
-        check(GearRpm.ready(3,1038f,977f,pk)==0,"an even shaft in no gear (3rd, 11-17 09:02:48): none");
+        check(GearRpm.ready(6,2040f,1679.7f,pk)==5,"6th driving (11-17): 5th waits on the odd shaft");
+        check(GearRpm.ready(3,1038f,977f,pk)==0,"an even shaft in no gear (3rd, 11-17): none");
         check(GearRpm.ready(5,1543.7f,200f,pk)==0&&GearRpm.ready(0,1500,1500,pk)==0,"a shaft under 300 rpm, no gear: none");
         // each gear's rpm: 7th at 100 km/h ~2100, 1st at 40 km/h ~5500; learned ratios win, a diesel has only learned ones
         check(Math.abs(100*pk[7]-2099)<5&&Math.abs(40*pk[1]-5480)<10,"the petrol 7DCT table: "+100*pk[7]+" / "+40*pk[1]);
@@ -47,7 +47,7 @@ public final class GearRpmTest {
         pick.step(2,1300);check(pick.odd==0&&pick.even==1,"there after the fade");
         pick.step(0,1400);check(Math.abs(pick.even-2/3f)<1e-3f,"to plain: eases too");
         pick.step(1,5000);check(pick.odd==1&&pick.even==0,"away longer than the fade: at once");
-        // 22 01A5 data 24 / 25 (12-11): the gear each shaft has engaged; our car 11-26 07:44 in 5th with 4th waiting, 11-17 09:12 4th, nothing on odd
+        // 22 01A5 data 24 / 25 (12-11): the gear each shaft has engaged; our car 11-26 in 5th with 4th waiting, 11-17 4th, nothing on odd
         k.obd(Telemetry.DID_TCU_GEARS,hex("FF F0 00 00 1E 52 00 36 FF 34 00 CE 03 5F FF FD 00 00 00 00 03 CA 0F CB 05 04"),2000);
         check(k.sample(Telemetry.DCT_GEAR_ODD,2000).value==5&&k.sample(Telemetry.DCT_GEAR_EVEN,2000).value==4,"01A5: 5 odd, 4 even");
         check(GearRpm.waiting(5,5,4,true,N,N,pk)==4&&GearRpm.waiting(4,5,4,true,N,N,pk)==5,"the TCU's own waiting gear, either shaft");

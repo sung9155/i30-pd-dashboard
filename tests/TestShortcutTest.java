@@ -52,7 +52,7 @@ public final class TestShortcutTest {
         assert "MODE_COLOR".equals(TestShortcut.key(Keys.class,0,"MODE_"));   // MODE_FIRST (also 0) is a stand-in, not the row
         // play: "SECONDS COMMAND" in time order, comments aside, "cut hscan 3" as "hscan cut 3", a line without a time reported
         java.util.ArrayList<String> bad=new java.util.ArrayList<String>();
-        java.util.List<TestShortcut.Step> sc=TestShortcut.scenario("# 출근길\n0 screen 32\n\n5 music a|b|180  # 곡\n2.5 nav TURN 270 300\n30 cut hscan 3\nshot x\n40 shot race",bad);
+        java.util.List<TestShortcut.Step> sc=TestShortcut.scenario("# 시내 주행\n0 screen 32\n\n5 music a|b|180  # 곡\n2.5 nav TURN 270 300\n30 cut hscan 3\nshot x\n40 shot race",bad);
         assert sc.size()==5&&sc.get(1).ms==2500&&sc.get(1).cmd.equals("nav TURN 270 300")&&sc.get(2).cmd.equals("music a|b|180"):"steps";
         assert sc.get(3).cmd.equals("hscan cut 3")&&sc.get(4).cmd.equals("shot race")&&bad.size()==1&&bad.get(0).equals("shot x"):"cut alias, bad line";
         // audit: off the screen, past its clip, two texts over each other; a shadow (same text, same place) is not an overlap

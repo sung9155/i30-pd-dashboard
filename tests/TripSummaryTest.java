@@ -18,7 +18,7 @@ public final class TripSummaryTest {
     static void go(TripSummary t,double s,double v0,double v1,float rpm){
         int k=(int)Math.round(s*10);
         for(int i=1;i<=k;i++){now+=100;wall+=100;float v=(float)(v0+(v1-v0)*i/k);
-            String l=t.feed(now,wall,rpm,v,now,rpm>3000?1.2f:0.3f,90,rpm>0?98:Float.NaN,6f,104000f+(float)(now/3600000.0*60));if(l!=null)ended=l;}
+            String l=t.feed(now,wall,rpm,v,now,rpm>3000?1.2f:0.3f,90,rpm>0?98:Float.NaN,6f,12000f+(float)(now/3600000.0*60));if(l!=null)ended=l;}
     }
     static double num(Map<String,Object> m,String k){Object o=m.get(k);return o instanceof Number?((Number)o).doubleValue():Double.NaN;}
     public static void main(String[] a)throws Exception{

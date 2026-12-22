@@ -7,11 +7,11 @@ import com.veloster.vehicle.Telemetry;
 public final class CarBtOutTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] args)throws Exception{
-        String[] t=CarOutlet.btTarget("b8:27:eb:80:30:90 7\n");
-        check(t!=null&&t[0].equals("B8:27:EB:80:30:90")&&t[1].equals("7"),"address upper-cased, channel kept");
-        t=CarOutlet.btTarget(" B8:27:EB:80:30:90");check(t!=null&&t[1].equals("22"),"default channel 22");
-        check(CarOutlet.btTarget("B8:27:EB:80:30:90 99")[1].equals("22")&&CarOutlet.btTarget("B8:27:EB:80:30:90 x")[1].equals("22"),"bad channel -> 22");
-        check(CarOutlet.btTarget("b8:27:eb:80:30:90 SDP")[1].equals("0"),"sdp -> 0 (by UUID)");
+        String[] t=CarOutlet.btTarget("aa:bb:cc:dd:ee:ff 7\n");
+        check(t!=null&&t[0].equals("AA:BB:CC:DD:EE:FF")&&t[1].equals("7"),"address upper-cased, channel kept");
+        t=CarOutlet.btTarget(" AA:BB:CC:DD:EE:FF");check(t!=null&&t[1].equals("22"),"default channel 22");
+        check(CarOutlet.btTarget("AA:BB:CC:DD:EE:FF 99")[1].equals("22")&&CarOutlet.btTarget("AA:BB:CC:DD:EE:FF x")[1].equals("22"),"bad channel -> 22");
+        check(CarOutlet.btTarget("aa:bb:cc:dd:ee:ff SDP")[1].equals("0"),"sdp -> 0 (by UUID)");
         java.io.File ff=java.io.File.createTempFile("bt_out",null);   // 설정 → 진단 → 폰 연결: "<MAC> sdp", 끄기 deletes
         CarOutlet.btWrite(ff,"aa:bb:cc:dd:ee:01");
         t=CarOutlet.btTarget(new String(java.nio.file.Files.readAllBytes(ff.toPath()),"UTF-8"));

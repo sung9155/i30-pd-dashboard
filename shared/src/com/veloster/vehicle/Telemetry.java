@@ -469,7 +469,7 @@ public final class Telemetry {
             // four wheels of four bytes after a four-byte header, the second byte of each is the tyre temperature, raw - 50 °C
             // (0x46 -> 20, 0x42 -> 16). Wheel order FL FR RL RR is assumed; a sensor that has not reported reads FF/00 and stays unpublished.
             // TCU 62 01 A7 (55 data bytes): clutch life candidates C / D / E (dctCandidates), none matches a scanner yet (DCT_LIFE_KNOWN).
-            // 01A6 (a learned table) and 01A5 (97.1 / 97.0 at 104,000 km) were not it either: docs/DCT_CLUTCH_LIFE_ko.md.
+            // 01A6 (a learned table) and 01A5 (97.1 / 97.0 on our car) were not it either: docs/DCT_CLUTCH_LIFE_ko.md.
             case DID_TCU_LIFE: if(n>=55){dctCand=dctCandidates(d);dctAt=now;if(DCT_LIFE_KNOWN)dctLife(d,now);} break;   // the overview card shows the candidates
             case DID_TCU_F: {String[] f=dctF(d);if(f!=null){dctF=f;dctFAt=now;}} break;   // candidate F on the overview card
             case DID_TIRE: if(n>=20)for(int w=0;w<4;w++){int raw=d[5+4*w]&255;put(TIRE_TEMP_FL+(w<2?w:5-w),raw-50f,raw>0&&raw<255,now);} break;   // bytes FL FR RR RL
@@ -501,8 +501,8 @@ public final class Telemetry {
             case DID_DPF: if(n>=56){put(DPF_DP,(d[36]&255)*0.431373f,true,now);egtCat=(d[37]&255)*4.7098f+99;put(EGT_CAT,egtCat,true,now);egtDirect=(d[38]&255)*4.7098f+99;egtDirectAt=now;put(DPF_TEMP,egtDirect,true,now);
                 put(DPF_SINCE_KM,(((long)u16(d,45)<<16)|u16(d,47))/1000f,true,now);} break;
             // 62 E0 F1, the block a DAG3 polls: data bytes 34..37 distance since the last regeneration in metres. A diesel PD
-            // with a DAG3 read 293.25 km here at 12:43 where the DAG3 showed 287.32 km at 12:32 and ED03 282.2 km at 10:58.
-            // 16..17 is NOT a temperature: it follows the engine speed, about 8 x rpm (2026-11-09 17:21 video beside a DAG3 whose
+            // with a DAG3 read 293.25 km here minutes after the DAG3 showed 287.32 km, ED03 282.2 km earlier that day.
+            // 16..17 is NOT a temperature: it follows the engine speed, about 8 x rpm (2026-11-09 video beside a DAG3 whose
             // temperatures stayed at 131 / 127 C: 7,314 at 899 rpm, 18,850 at 2,327, 28,554 at 3,649). The early 0x1C89 that matched a
             // DAG3 183 C was an idle value, a coincidence. Kept only in the status line; no exhaust temperature is read while ED03 is silent.
             case DID_DPF2: if(n>=38)put(DPF_SINCE_KM,(((long)u16(d,34)<<16)|u16(d,36))/1000f,true,now);
@@ -671,7 +671,7 @@ public final class Telemetry {
             frontDefrost=((b[1]>>6)&3)==1;frontDefrostAt=now;
         }else if(funcLow==0x03&&b.length==4){
             // CLU12 odometer: CF_Clu_Odometer 0|24 little-endian * 0.1 km (opendbc hyundai_2015_ccan).
-            // In-car: 103374.9 km, monotonically rising.
+            // In-car: checked against the cluster, monotonically rising.
             int raw=(b[0]&255)|((b[1]&255)<<8)|((b[2]&255)<<16);
             put(ODOMETER,raw*0.1f,raw>0,now);
         }else if(funcLow==0x08&&b.length==8){
@@ -744,8 +744,8 @@ public final class Telemetry {
             put(TORQUE,tq<5.5f?0:tq,tqOk,now);put(POWER,oemPower(tq,rpm),tqOk,now);
         }else if(funcLow==0x0b&&b.length==8){
             // Intake air temperature: byte2 * 0.75 - 48 (EMS15 IntAirTemp / EMS_DCT12 IndAirTemp, bit 16).
-            // Cross-checked across captures: 45C right after a lunchtime drive (heat soak), 28.5C on an
-            // evening cold start, rising 32->41C while driving - intake behaviour, not coolant (which would
+            // Cross-checked across captures: 45C right after a drive (heat soak), 28.5C on a
+            // cold start, rising 32->41C while driving - intake behaviour, not coolant (which would
             // sit near 90C when hot; coolant is EMS12 in slot 0x09). byte1 is constant; only byte2 is read.
             int raw=b[2]&255;
             put(INTAKE,raw*0.75f-48,raw<255,now);
@@ -794,7 +794,7 @@ public final class Telemetry {
             if(diesel()){
                 // DPF from the same frame (diesel drives 2026-11-05): byte5 bits 0-1 (the DBC's DPF_LAMP_STAT) went 0 -> 1 a
                 // minute into a drive where the owner felt a regeneration; warm idle fuel doubled meanwhile (0.59 -> 1.18 L/h)
-                // and byte4 fell 21 -> 11, about one a minute (20 all morning, no regeneration). 3 = no value.
+                // and byte4 fell 21 -> 11, about one a minute (20 on a drive without a regeneration). 3 = no value.
                 // byte4 x 0.625 g = the DAG3's soot: 15 -> 9.3, 16 -> 9.7, 0 -> 0.3 (just after a regeneration), so it is proportional.
                 // ponytail: 0.6 fits as well (truncated); three points cannot tell them apart. 22 ED1D (g) wins once it answers.
                 int lamp=b[5]&3,soot=b[4]&255;
@@ -885,7 +885,7 @@ public final class Telemetry {
             int status=b[1]&7,unit=(b[1]>>3)&3;float k=unit==1?0.7251887f:unit==2?1.4503774f:1f;
             for(int i=0;i<4;i++){int raw=b[2+i]&255;float psi=raw*k;put(TPMS_FL+i,psi,status==1&&unit<=2&&raw<255&&psi<=100,now);}
         }else if(funcLow==0x14&&b.length==8){
-            // Outside air temperature, byte3 x 0.5 - 40 C (7-18 C across our four drives in the evening and the morning); 255 = none.
+            // Outside air temperature, byte3 x 0.5 - 40 C (7-18 C across our four drives); 255 = none.
             // Free on hscan and the only source on a diesel, whose engine ECU answers no OBD 01 46.
             int raw=b[3]&255;if(raw<255)ambientHscan=true;
             put(AMBIENT,raw*0.5f-40,raw<255,now);

@@ -8,7 +8,7 @@ package com.veloster.vehicle;
  * weighted by the fewer samples: later spark after the refuel = more retard (the ECU pulling timing for knock).
  * Only values known to be right go in: no per-cylinder knock (22 E00A, scale not known), no octane learning (no identifier
  * found). A petrol engine only (a diesel has no spark).
- * How big a change means anything: two drives on one tank (12-01 morning and evening, report 2026-12-11/dyno_fuel) differed by
+ * How big a change means anything: two drives on one tank (12-01, report 2026-12-11/dyno_fuel) differed by
  * 1.8 degrees over 338 shared samples with the intake 5 °C warmer, and binning by intake temperature did not take it away, so
  * DEG is 3: it sees a tank much worse or better (a wrong grade, bad fuel), not one brand against another.
  * ponytail: each tank keeps its mean intake temperature and a gap over IAT_GAP says 판단 보류 instead of a correction.

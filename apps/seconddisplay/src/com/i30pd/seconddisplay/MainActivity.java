@@ -1428,7 +1428,7 @@ public final class MainActivity extends Activity {
         return "왕복 "+(on&&r>=0?r+" ms":"—")+" · 줄 "+(on?hz+"/s":"—")+" · 끊김 횟수 "+drops+(dropAt>0?" · 마지막 "+new java.text.SimpleDateFormat("HH:mm",Locale.US).format(new java.util.Date(dropAt)):"");}
     /** The drive file's line for the link (P4): {"link":1,"rtt":ms,"lps":lines a second,"drops":n}; a replay skips it (Frame: no "v"). */
     String linkLine(int lineCount,int sec){return "{\"link\":1,\"rtt\":"+rtt+",\"lps\":"+lineCount/Math.max(1,sec)+",\"drops\":"+drops+"}";}
-    /** '—' 이유 (owner 12-19 저녁: here, not in the link chip): the car's values now, then the last drops (WhyLog) newest first. */
+    /** '—' 이유 (owner 12-19: here, not in the link chip): the car's values now, then the last drops (WhyLog) newest first. */
     private void whyRows(List<String> it,List<Runnable> ac,boolean on){
         com.veloster.vehicle.WhyLog g=com.veloster.vehicle.WhyLog.SHARED;int w=g.now();
         if(on)put(it,ac,"차 값: "+(w==0?"정상":com.veloster.vehicle.CarEngine.WHY[w]),null);

@@ -3,7 +3,7 @@ package com.veloster.vehicle;
 /**
  * DCT 클러치 잔량 추이 (owner 12-10): the date, odometer and odd / even clutch life (Telemetry.DCT_LIFE_ODD / EVEN) kept as
  * one text value, a point a day at most and only when either side moved by 1 % or more since the last point; the first
- * value is the first point. "20261210 104123 43 48;" per point (km -1: no odometer then), the oldest dropped past MAX.
+ * value is the first point. "20261210 123456 43 48;" per point (km -1: no odometer then), the oldest dropped past MAX.
  * The car keeps it in 정비's store (KEY, out of the settings backup like the other 정비 records), the phone in its prefs
  * from the values the car sends. A rise of JUMP or more between two points reads as a clutch replaced. No Android.
  */

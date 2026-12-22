@@ -1,7 +1,7 @@
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 
-/** 2026-12-12 13:57 (test-1212-4f851b6e): a 6 s main stall in SharedPreferencesImpl.getAll, from VehicleDash.editsOut ->
+/** 2026-12-12 (test-1212-4f851b6e): a 6 s main stall in SharedPreferencesImpl.getAll, from VehicleDash.editsOut ->
  *  RemoteEdits.line -> EDIT_CAR.pref. line() asks every SYNC key, and pref() copied all of pit_vehicle_ui for each: 42 copies
  *  every 2 s on the main thread while a phone is linked. The phone-edits car (EDIT_CAR) and editsOut read no getAll() now:
  *  the synced values are kept by the change callback (syncVals). */

@@ -330,7 +330,7 @@ public final class PitRenderer {
     // 진입 연출 (from upstream af19dfe3 · 4236b2ea · f67af01f PageCeremony; every screen 12-14): once on arriving, 1.1 s (드래그 1.4).
     /** Starts screen s's entrance (VehicleDash, on arriving from another screen). 내 차 and 네온 드라이브 are views of their own: none. */
     public void enter(int s){if(!screenFx||ownView(s-ClusterPicker.F1))motion.cancelEntry();else motion.enter(s);}
-    /** 화면 전환 효과 (owner 12-18, pit_vehicle_ui screen_fx, off by default since 12-18 evening): off = the new screen at once, no entrance. */
+    /** 화면 전환 효과 (owner 12-18, pit_vehicle_ui screen_fx, off by default since 12-18): off = the new screen at once, no entrance. */
     public static volatile boolean screenFx=false;
     /** The last draw baked a still layer (drawStill): a one-off cost VehicleDash leaves out of its frame pace (drawCost). */
     public boolean baked;
@@ -822,7 +822,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.DEV_CLEAR){name="시험 기록 지우기";sub="시험 로그만 · 설정·기록은 그대로";danger=true;}
                     else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
                     break;
-                default:if(i==SettingsLayout.DIAG_LINK){int y=WhyLog.SHARED.now();name="연결 상태";sub=y==0?"정상":CarEngine.WHY[y];value="기록  ›";}   // '—' 이유 (owner 12-19 저녁: here, not in the header)
+                default:if(i==SettingsLayout.DIAG_LINK){int y=WhyLog.SHARED.now();name="연결 상태";sub=y==0?"정상":CarEngine.WHY[y];value="기록  ›";}   // '—' 이유 (owner 12-19: here, not in the header)
                     else if(i==SettingsLayout.DIAG_HUB){name="내 앱";sub="앱 실행 · 내비 설정 바로가기";value="열기  ›";}
                     else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;noSw=true;name="폰 연결";value=(btOutName==null?UiText.t("끔"):btOutName)+"  ›";   // ›: a tap opens the phone list
                         sub=btOutName==null?"i30 보조화면":btOutState;}

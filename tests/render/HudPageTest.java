@@ -60,9 +60,9 @@ public final class HudPageTest {
             for(float[] s:PhoneCardsRenderTest.SHAPES)for(int turn=0;turn<2;turn++){
                 int w=(int)(turn==0?s[0]:s[1]),h=(int)(turn==0?s[1]:s[0]);String what="style "+style+" "+w+"x"+h;
                 PhonePage.nav=null;BufferedImage plain=draw(kind,0,true,w,h);
-                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":300,\"dk\":12.3,\"eta\":\"17:40\",\"lim\":70,\"cam\":230}");BufferedImage under=draw(kind,0,true,w,h);
+                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":300,\"dk\":12.3,\"eta\":\"14:40\",\"lim\":70,\"cam\":230}");BufferedImage under=draw(kind,0,true,w,h);
                 check(differ(plain,under),what+": the guidance row");
-                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":300,\"dk\":12.3,\"eta\":\"17:40\",\"lim\":50,\"cam\":230}");BufferedImage over=draw(kind,0,true,w,h);
+                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":300,\"dk\":12.3,\"eta\":\"14:40\",\"lim\":50,\"cam\":230}");BufferedImage over=draw(kind,0,true,w,h);
                 check(reds(over)>reds(under)+200,what+": the speed red over the camera's limit, "+reds(over)+" against "+reds(under));
                 nav("{\"navi\":1,\"lim\":130,\"cam\":800}");chime=110;BufferedImage lim=draw(kind,2,true,w,h);chime=0;
                 check(!differ(lim,draw(kind,2,true,w,h)),what+": the chime left alone while a limit is known");chime=-1;
@@ -81,7 +81,7 @@ public final class HudPageTest {
             String way=turn==0?"port":"land";
             for(int style=0;style<2;style++){int kind=style==0?PhonePage.HUD:PhonePage.HUD_CRUISE;
                 PhonePage.nav=null;BufferedImage plain=draw(kind,0,true,w,h);
-                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":0,\"dk\":11.4,\"eta\":\"0:41\",\"x\":\"신리IC 방면\"}");BufferedImage zero=draw(kind,0,true,w,h);
+                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":0,\"dk\":11.4,\"eta\":\"0:41\",\"x\":\"가람IC 방면\"}");BufferedImage zero=draw(kind,0,true,w,h);
                 check(differ(plain,zero)&&"0 m".equals(PhonePage.nav.dist),way+" "+style+": 0 m shows its turn");
                 nav("{\"navi\":1,\"t\":\"목적지까지\",\"a\":0,\"m\":11400,\"k\":64,\"dk\":11.4,\"eta\":\"0:41\"}");BufferedImage dest=draw(kind,0,true,w,h);
                 check(differ(plain,dest)&&PhonePage.nav.toward.endsWith(" 0:41")&&PhonePage.nav.left.isEmpty()&&"11.4 km".equals(PhonePage.nav.dist),way+" "+style+": the pin, 11.4 km, the arrival");

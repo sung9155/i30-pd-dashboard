@@ -53,7 +53,7 @@ public final class CarOutlet {
     /** CarBtOut: the Bluetooth outlet is up; its stream loop ends when it goes false. */
     public static volatile boolean btOpen;
     public static final int BT_CH=22;
-    /** CarBtOut: address and channel from the first line of /sdcard/i30pd_bt_out ("B8:27:EB:80:30:90 22"), null when it
+    /** CarBtOut: address and channel from the first line of /sdcard/i30pd_bt_out ("AA:BB:CC:DD:EE:FF 22"), null when it
      *  holds no address. A missing or bad channel is BT_CH. "sdp" in place of the channel is channel 0: connect by the SPP
      *  UUID through SDP (an Android receiver, apps/seconddisplay, whose channel the system picks). */
     public static String[] btTarget(String line){
@@ -117,7 +117,7 @@ public final class CarOutlet {
      *  label, the phone translates it; "a" its arrow, degrees clockwise from up; "m" metres in Tbt.distance's steps; "k" Tbt.mark
      *  when it is not a plain turn: roundabout, exit, fork, destination, over- / underpass, ferry; 12-18: "t" Tbt.TO_DEST with the pin
      *  and "m" what is left on the way to the destination without a turn, Tbt.toDest), what is
-     *  left to the destination ("dk" km to 0.1, "eta" the arrival time "17:40"; "min" until 12-17 was its minute, not minutes to go), a speed camera or a section ahead ("lim" km/h, "cam" metres in
+     *  left to the destination ("dk" km to 0.1, "eta" the arrival time "14:40"; "min" until 12-17 was its minute, not minutes to go), a speed camera or a section ahead ("lim" km/h, "cam" metres in
      *  SpeedCam.distance's steps, "avg" the section's average, "over" the navi's own judgement), "x" the turn's 방면 or road as the header chip has it (Tbt.towardShort); {"navi":0} with none of them.
      *  From Tbt (the cluster's dump) and SpeedCam (the navi's log): both without the navigation patch and without the
      *  dashboard on screen. VehicleDash.naviOut looks twice a second; a line goes out only when it changed. */

@@ -13,7 +13,7 @@ import java.util.List;
 import javax.imageio.ImageIO;
 
 /**
- * 출력·토크 screen proposal (PowerCluster): replays the car's own hscan logs (12-01 evening pulls: 207 PS @5820, 29.4 kgf·m
+ * 출력·토크 screen proposal (PowerCluster): replays the car's own hscan logs (12-01 pulls: 207 PS @5820, 29.4 kgf·m
  * @4555) through Telemetry.hscanPd and the screen's tick(), so the curve and the runs are what the app would have learned, then
  * renders the four views, the floating / race one-liners and the comparison sheets.
  * Usage: PowerPreview <repo root> <out dir> <log>...   (logs in drive order; the dump has no clock: 25 ms a frame is assumed)
@@ -82,7 +82,7 @@ public final class PowerPreview {
         Telemetry m=null;
         for(int i=2;i<a.length;i++){Telemetry t=new Telemetry();feedTo(k,st,read(a[i]),Integer.MAX_VALUE,clock,t);m=t;}
         System.out.println("learned bins "+k.pc.bins()+", best run "+(k.pc.best==null?"none":k.pc.best.peakPs+" PS @"+k.pc.best.peakPsRpm+" 0-100 "+k.pc.best.t0100+" 60-120 "+k.pc.best.t60120+" n "+k.pc.best.n)+", last "+(k.pc.last==null?"none":k.pc.last.peakPs));
-        // the logs hold one pull of 1 s or more (89-111 km/h): a 0-100 / 60-120 run is made up here (ref torque x 0.97, the learned gear ratios,
+        // the logs hold one pull of 1 s or more: a 0-100 / 60-120 run is made up here (ref torque x 0.97, the learned gear ratios,
         // 1.5 t, drag, shifts at 6300 rpm with a 0.35 s lift) so the 풀가속 tab shows its times; it is the 마지막 런, the logged pull stays 최고 런
         PowerCurve.Run real=k.pc.best,syn=new PowerCurve.Run();
         {float kmh=0,tms=0;int g=1;double v=0;long t0=clock[0];float shiftUntil=-1;
@@ -93,7 +93,7 @@ public final class PowerPreview {
             if(rpm>=6300&&g<7){g++;shiftUntil=tms+350;}
             syn.add(t0+(long)tms,rpm,nm,ps,(float)(v*3.6));v+=acc*0.04;tms+=40;}
          k.pc.last=syn;System.out.println("synthetic run: "+syn.peakPs+" PS 0-100 "+syn.t0100+" 60-120 "+syn.t60120+" "+syn.seconds()+" s");}
-        // the moment shown: mid-pull of the 12-01 evening run (frame 13282 of can_eve_pt: 3rd to 4th gear, 207 PS)
+        // the moment shown: mid-pull of the 12-01 run (frame 13282 of can_eve_pt: 3rd to 4th gear, 207 PS)
         List<String> eve=read(a[a.length-1]);Telemetry live=new Telemetry();long[] c2={clock[0]};
         feedTo(k,st,eve,13283,c2,live);long now=c2[0];k.pc.last=syn;
         BufferedImage[] v=new BufferedImage[4];

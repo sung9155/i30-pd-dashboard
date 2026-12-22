@@ -232,12 +232,12 @@ tile's lead value; ED06 joins the probe. A Tucson NX4 tool (JohnnieBravo/Hyundai
 ED1D's bytes little-endian and has a different ED03 layout (u16 LE temperatures in K/16): if a PD's soot reads
 nonsense, swap the byte order first. Old KWP 21 06 / 21 03 / 21 1B are verified only on the pre-2016 i30.
 
-## Evening run — a clean cold→warm sweep, our car (2026-11-04 18:20→18:35, build 2c8cf77)
+## A clean cold→warm sweep, our car (2026-11-04, build 2c8cf77)
 
-A proper cold start (the car had cooled since lunch) with four rounds 5 minutes apart over ~15 min of
+A proper cold start (a cooled-down engine) with four rounds 5 minutes apart over ~15 min of
 normal driving. No wide-open pull, so boost (E003) is still not captured.
 
-Cold round 1 (18:20) and the warmest round 4 (18:35), EMS E001 and TCU 01A4:
+Cold round 1 and the warmest round 4, EMS E001 and TCU 01A4:
 
 ```
 r1 27 22 E001: 62 E0 01 D9 BD FF FF D0 D0 AF B6 0B 4C 00 00 00 00 6B 00 EC 21 80 1D 07 97 01 13 01 83 00 00 53 3B 03 E0 01 62 78 13 D6 FB 00 ... (51 B)
@@ -256,7 +256,7 @@ OBDb scale and gives the live range for the warning colours:
 | 3 | ~10 min | 0x2D=45 → 50 | 0x31=49 → 58 |
 | 4 | ~15 min | 0x36=54 → 68 | 0x33=51 → 62 |
 
-Cold ≈ the cool evening ambient, climbing smoothly to 60–70 °C in 15 min of ordinary driving — so a
+Cold ≈ the cool ambient, climbing smoothly to 60–70 °C in 15 min of ordinary driving — so a
 normal band is well under ~90 °C; a launch/crawl would show the top of the range.
 
 **EMS E001 — engine temperature candidate found.** The u16 at whole-reply bytes **[11..12]** (big-endian)
@@ -270,7 +270,7 @@ wide-open pull on a round tick.
 
 ### Correction — the [11..12] "oil temperature" is wrong (rounds 5–7, ~30 min)
 
-The sweep ran on to round 7 (18:50). The [11..12] candidate above does **not** hold: after `1B5F` at
+The sweep ran on to round 7. The [11..12] candidate above does **not** hold: after `1B5F` at
 round 4 it reads `1857 → 175F → 093F` (62.3 → 59.8 → 23.7 °C) — it falls, so it is load/rpm noise at the
 sample instant, not a temperature. **Retracted: E001 has no pinned temperature byte yet.** The clean way
 to read E001 is the OBDb E001 field map, or the sports burst below that logs the whole block densely

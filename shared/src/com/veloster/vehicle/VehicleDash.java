@@ -1472,7 +1472,7 @@ public final class VehicleDash extends View implements Runnable {
         public int today(){return MaintItems.today();}
         public long now(){return System.currentTimeMillis();}
         public MaintItems.Store store(){return maintStore;}
-        public Object pref(String k){return syncVals.get(k);}   // 12-12 13:57 (test-1212-4f851b6e) 6 s main stall: this copied the whole file per
+        public Object pref(String k){return syncVals.get(k);}   // 12-12 (test-1212-4f851b6e) 6 s main stall: this copied the whole file per
         // key, line() asks all 42 SYNC keys: 42 copies of all of pit_vehicle_ui every 2 s on the main thread while a phone is linked
         /** When the car's value last changed. The listener (maintAttach) stamps changes while the dashboard runs; a change
          *  made without it (the floating window, an import, an older version) shows as a value that differs from the last
@@ -1513,7 +1513,7 @@ public final class VehicleDash extends View implements Runnable {
         for(String l:RemoteEdits.tick(EDIT_CAR))CarOutlet.reply(l);
         if(CarOutlet.clients.get()==0){editsLineAt=Long.MIN_VALUE/2;editsKey=null;return;}   // no phone: the 19 settings are not read every 2 s
         if(now-editsLineAt>=2000||now<editsLineAt){editsLineAt=now;
-            // 12-19 12:27 (test-1219-8e4ee2a3) 6 s main stall in MaintItems.load ← line(): ~18 records x 6 reads and 42 stamps every
+            // 12-19 (test-1219-8e4ee2a3) 6 s main stall in MaintItems.load ← line(): ~18 records x 6 reads and 42 stamps every
             // 2 s. Built again only when what it shows changed: pit_vehicle_ui (prefsGen, the change callback), the km, the day, 주유
             float o=EDIT_CAR.odo();String k=prefsGen+","+(Float.isNaN(o)?-1:Math.round(o))+","+MaintItems.today()+","+FuelCheck.shared().line();
             if(!k.equals(editsKey)){editsKey=k;CarOutlet.maint(RemoteEdits.line(EDIT_CAR,CarOutlet.SYNC));}}

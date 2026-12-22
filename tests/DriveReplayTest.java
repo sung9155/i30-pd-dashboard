@@ -13,13 +13,14 @@ import java.util.zip.GZIPInputStream;
  *  that moves a real drive's result turns CI red; when the change is meant, write the new values:
  *    python scripts/test.py  (fails, prints both)  then  java ... -Ddrive.update=true DriveReplayTest  or  DRIVE_UPDATE=1.
  *  Each cut runs in a class loader of its own: CarEngine's and DriveStats' statics start fresh, as at an app start.
- *  Cuts: pull_1202 (12-02 07:49 drive 100-136 s: a full-throttle pull 63 -> 133 km/h), stopgo_1029 (10-29 0-84 s: stops and
- *  starts in traffic), city_1029 (84-180 s; both from the 10-29 10 min drive, the old raw log with fuel and spark: times spread evenly).
- *  The 12-02 bin has no spark slot (0x0c): the profile reads diesel until the rpm passes 5200 (Telemetry.profile). No
+ *  Cuts: town_1202 (36 s in town, under 40 km/h, a bin with real times), stopgo_1029 (0-84 s: stops and starts in traffic),
+ *  city_1029 (84-180 s; both from one 10 min drive, the old raw log with fuel and spark: times spread evenly).
+ *  made_pull is no recording (drive_cut.py made): a full-throttle pull through 60-100, 80-120, 60-120, three upshifts and the beeps.
+ *  It has no spark slot (0x0c), as a bin of 12-02: the profile reads diesel until the rpm passes 5200 (Telemetry.profile). No
  *  circuit lap: no recording with GPS fixes yet. */
 public final class DriveReplayTest {
     static final String DIR="tests/drive/";
-    static final String[] CUTS={"pull_1202","stopgo_1029","city_1029"};
+    static final String[] CUTS={"made_pull","town_1202","stopgo_1029","city_1029"};
 
     public static void main(String[] args)throws Exception{
         String[] cp=System.getProperty("java.class.path").split(java.io.File.pathSeparator);
@@ -39,7 +40,7 @@ public final class DriveReplayTest {
             for(int i=0;i<Math.max(a.length,b.length);i++){String x=i<a.length?a[i]:"",y=i<b.length?b[i]:"";if(!x.equals(y))d.append("\n  was: ").append(x).append("\n  now: ").append(y);}
             throw new AssertionError("a real drive's results moved (tests/drive/expected.txt; meant: DRIVE_UPDATE=1):"+d);
         }
-        System.out.println("PASS: DriveReplayTest ("+CUTS.length+" real cuts)");
+        System.out.println("PASS: DriveReplayTest ("+CUTS.length+" cuts)");
     }
 
     /** One cut, in its own class loader. */

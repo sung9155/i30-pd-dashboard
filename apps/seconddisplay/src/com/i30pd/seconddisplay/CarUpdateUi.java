@@ -40,7 +40,7 @@ final class CarUpdateUi {
     private java.security.PublicKey key()throws IOException{
         if(key==null)try{key=com.veloster.carplayhub.usb.UsbBundle.key(com.veloster.carplayhub.usb.UsbUpdateKey.DER);}catch(java.security.GeneralSecurityException e){throw new IOException("서명 확인 실패");}
         return key;}
-    /** 자동 확인 at most this often: 6 h, 테스트 1 h (12-17: a test published at 18:14 still read 최신 at 21:14). */
+    /** 자동 확인 at most this often: 6 h, 테스트 1 h (12-17: a test published 3 h before still read 최신). */
     static final long AUTO_MS=6*3600000L,AUTO_TEST_MS=3600000L;
     /** Test path (--es carrel name, debug builds): the release JSON from files/name, not GitHub (the API 24 emulator has no
      *  trust anchor for it). */

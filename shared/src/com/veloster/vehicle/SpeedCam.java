@@ -6,8 +6,8 @@ import java.util.Calendar;
  * 단속 카메라 · 구간단속 from the stock navigation's own log (tag Navi, read by SpeedCamReader). The cluster dump has no
  * distance for a camera (its TBT Trap Info is all zeros on our car), but the navi engine logs each warning about every
  * 0.6 s while it lasts (seen on the car 2026-11-27, 12-01, 12-02):
- *   [NEngRG][P][Camera][t] [pos:.. ico:101 cam:924 lnk:.. rd:91 rt:4294967295 spdLmt:60 orgSpdLmt:60 [OverSpeed ]chkType:0 ..]
- *   [NEngRG][P][Camera][t] [pos:.. ico:1 cam:110928 lnk:.. rd:4899 rt:220 spdLmt:80 avgSpd:76 orgSpdLmt:80 chkType:1 ..]
+ *   [NEngRG][P][Camera][t] [pos:.. ico:101 cam:123 lnk:.. rd:91 rt:4294967295 spdLmt:60 orgSpdLmt:60 [OverSpeed ]chkType:0 ..]
+ *   [NEngRG][P][Camera][t] [pos:.. ico:1 cam:123456 lnk:.. rd:4899 rt:220 spdLmt:80 avgSpd:76 orgSpdLmt:80 chkType:1 ..]
  * rd = metres to the camera (a section: to its end), spdLmt the limit, avgSpd only inside a section (your average so far),
  * "OverSpeed" when the navi judges you too fast. The lines stop once the camera is passed: the state goes stale after
  * STALE_MS and nothing is shown. Position (pos) is never kept. No Android here: the parser runs on the host.
@@ -22,7 +22,7 @@ public final class SpeedCam {
         public boolean over(){return section()?avg>limit:overFlag;}
     }
     public static final State NONE=new State(false,0,Float.NaN,-1,false);
-    /** The navi logs every ~0.6 s, with gaps up to ~3.2 s on the car (12-01 17:49:26 → 29.2). */
+    /** The navi logs every ~0.6 s, with gaps up to ~3.2 s on the car (12-01). */
     static final long STALE_MS=4000;
     private static volatile State current=NONE;private static volatile long at;
     public static State current(long now){return now-at>STALE_MS?NONE:current;}
@@ -44,7 +44,7 @@ public final class SpeedCam {
         while(j<s.length()&&Character.isDigit(s.charAt(j)))j++;
         if(j==i||j-i>9)return -1;return Integer.parseInt(s.substring(i,j));
     }
-    /** A `logcat -v time` line's clock ("12-01 17:56:30.710 ...") in ms of `now`'s year, or -1. The reader skips the
+    /** A `logcat -v time` line's clock ("12-01 12:00:30.710 ...") in ms of `now`'s year, or -1. The reader skips the
      *  buffer's old lines with it (logcat on 4.2 starts with everything it holds). ponytail: new year's eve lines read a
      *  year off and are skipped as old, for those seconds only. */
     public static long stamp(String line,Calendar now){

@@ -90,7 +90,7 @@ public final class ObdScheduleTest {
         {ObdSchedule.Poll n=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xED,0x03},0xED03,2000,3);ObdSchedule z=new ObdSchedule(n);
          n.bad="7F 22 31";z.done(n,0,false);z.done(n,2000,false);z.done(n,4000,false);
          check(!n.active()&&n.retrying()&&z.next(5000)==null&&z.next(64000)==n&&z.summary(5000).endsWith("7F 22 31 retry 59s"),"refused and never answered: still tried again a minute on, not off for the drive ("+z.summary(5000)+")");}
-        // a Bluelink remote start (11-27 07:35, boot mode SMS_MESSAGE): another tester's 7F taken for ours from the first request,
+        // a Bluelink remote start (11-27, boot mode SMS_MESSAGE): another tester's 7F taken for ours from the first request,
         // so E001 (oil) and 01A4 (clutch) never answered and went off for the whole drive. Now: refused, then a minute on it answers
         {ObdSchedule.Poll e=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xE0,0x01},Telemetry.DID_E001,5000,3);ObdSchedule rs=new ObdSchedule(e);long t0=0;
          e.bad="7F 22 31";for(int i=0;i<3;i++){check(rs.next(t0)==e,"remote start: asked at "+t0);rs.done(e,t0,false);t0+=5000;}

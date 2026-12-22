@@ -28,7 +28,7 @@ public final class SettingsLayout {
     public static final int DEV=PICK+1;
     /** Not a category: the sound grid sheet (12-10) over 알림음 / 엔진 사운드, for spick's list; its last tile is 완료. */
     public static final int SPICK=DEV+1;
-    /** Not a category: 진단's 연결 상태 pane (owner 12-19 저녁, the '—' 이유 out of the header): ◀ 진단, 지금, then WhyLog's lines
+    /** Not a category: 진단's 연결 상태 pane (owner 12-19, the '—' 이유 out of the header): ◀ 진단, 지금, then WhyLog's lines
      *  newest first (기록 없음 when none). */
     public static final int LINK=SPICK+1;
     public static final int LINK_BACK=0,LINK_NOW=1,LINK_LOG=2;
@@ -152,7 +152,7 @@ public final class SettingsLayout {
     public static final float INFO_BTN_W=180;
     public static float infoBtnL(){return PANE_R-INFO_BTN_W-6;}
     /** 진단 (12-10): the everyday rows (trouble codes, 폰 연결 = CarBtOut.choose, 설정 백업, 내 앱), the car / app status line
-     *  (not a button), then 개발자 항목, which opens the DEV pane in its place. 연결 상태 (12-19 저녁) opens the LINK pane. */
+     *  (not a button), then 개발자 항목, which opens the DEV pane in its place. 연결 상태 (12-19) opens the LINK pane. */
     public static final int DIAG_DTC=0,DIAG_PHONE=1,DIAG_BACKUP=2,DIAG_HUB=3,DIAG_LINK=4,DIAG_STATUS=5,DIAG_DEV=6;
     /** 진단 → 개발자 항목 (not a category, like PICK): ◀ 진단, USB 디버깅, 시동 때 USB 디버깅, 시험 기록 지우기, then
      *  (POWER_ON) 출력·토크 곡선·기록 지우기. */

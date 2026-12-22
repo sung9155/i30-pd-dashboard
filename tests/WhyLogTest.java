@@ -1,6 +1,6 @@
 import com.veloster.vehicle.WhyLog;
 
-/** '—' 이유 기록 (owner 12-19 저녁): a change of reason opens or closes a line, newest first, MAX kept, lengths in words. */
+/** '—' 이유 기록 (owner 12-19): a change of reason opens or closes a line, newest first, MAX kept, lengths in words. */
 public final class WhyLogTest {
     static void check(boolean ok,String what){if(!ok)throw new AssertionError(what);}
     public static void main(String[] a){

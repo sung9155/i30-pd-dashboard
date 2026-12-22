@@ -33,7 +33,7 @@ public final class NaviChipTest {
         check(bandSame(dest,none),"on the way to the destination: no band (the chip only)");
         BufferedImage bigDest=page(dump("DIRECTION TO DESTINATION","0.0 METER","11.4","41",1),true),bigTurn=page(dump("TURN","300.0 METER","11.4","41",1),true);
         check(!same(bigDest,bigTurn,100,120,780,420),"the big view: the pin and what is left, not a turn");
-        // '—' 이유 (owner 12-19 저녁): not in the header any more (설정 → 진단 → 연결 상태): with guidance or without, the chip is the same
+        // '—' 이유 (owner 12-19): not in the header any more (설정 → 진단 → 연결 상태): with guidance or without, the chip is the same
         BufferedImage turn=page(dump("TURN","300.0 METER","11.4","41",1),false);
         ObdSchedule.deadAt=1;BufferedImage turnWhy=page(dump("TURN","300.0 METER","11.4","41",1),false),noneWhy=page(null,false);ObdSchedule.deadAt=0;
         check(chipSame(turnWhy,turn),"a reason during guidance: the chip as it was");

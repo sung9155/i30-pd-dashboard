@@ -60,7 +60,7 @@ public final class CarEngine {
         }
     }
     /** '—' 이유 (owner 12-19 C1): why values read '—', kept as lines in WhyLog (engineMain) for 설정 → 진단 → 연결 상태
-     *  and sent to the phone ("why" on the state line, its 연결 · 주행 기록). Not in the header since owner 12-19 저녁 ("생각보다 자주 남"). WHY_HSCAN: the speed came since the ignition and has stopped
+     *  and sent to the phone ("why" on the state line, its 연결 · 주행 기록). Not in the header since owner 12-19 ("생각보다 자주 남"). WHY_HSCAN: the speed came since the ignition and has stopped
      *  (Telemetry.FAST_STALE_MS, hscan's 2.5 s: the speed and rpm read '—'); WHY_OBD: ObdLive's requests went unanswered
      *  (ObdSchedule.deadAt) and nothing came since. A car that never sent hscan (or the host) shows none. */
     /** WHY_LINK: the phone's own (the car link dropped), only in the phone's WhyLog. */
@@ -88,7 +88,7 @@ public final class CarEngine {
     public static final long STALE_MS=1000;
     /** A tick ran in the last STALE_MS: its snapshot and cue are what the screen draws. */
     public static boolean fresh(long now){CarState s=state;return s!=null&&s.seq>0&&now>=s.at&&now-s.at<=STALE_MS;}
-    /** A frame that took this long means the device is stalled (the 07:42 ANR of 2026-12-04: a 1.9 s frame, then the main
+    /** A frame that took this long means the device is stalled (the ANR of 2026-12-04: a 1.9 s frame, then the main
      *  thread stuck in eglSwapBuffers). */
     public static final float STALL_MS=300;
     /** The wait before the next frame: after a stalled frame at least as long as that frame took, so frames do not pile up

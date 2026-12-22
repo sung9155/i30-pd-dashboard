@@ -5,7 +5,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 src="$1/shared/src/com/veloster"
-log="$here/../../logs/act_one_drive_10min_20261029_183922.log"
+log="$here/../../logs/act_one_drive_10min_20260101_120000.log"
 out="$2"; cover="$3"; tag="${4:-n}"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 javac -proc:none -encoding UTF-8 -sourcepath "$1/shared/src" -d "$tmp" "$here"/android/graphics/*.java "$src/i18n/UiText.java" \

@@ -23,7 +23,7 @@ public final class DriveStatsTest {
         check(Math.abs(d.last[2]-3.2f)<0.05f,"80-120 time "+d.last[2]);
         check(d.best[0]==d.last[0],"first run is the best");
         check(Math.abs(d.maxSpeed-130)<0.01f&&Math.abs(d.maxRpm-3000)<0.01f&&Math.abs(d.maxBoost-0.3f)<0.01f,"peaks");
-        // Car 12-06 17:48: a town launch (53 km/h at 20.5 s, 372 m at 33.3 s, top 77): 0-100 and 400 m start together; at 20.5 s
+        // Car 12-06: a town launch (53 km/h at 20.5 s, 372 m at 33.3 s, top 77): 0-100 and 400 m start together; at 20.5 s
         // both run (레이스 shows the 0-100 line first), at 33.3 s 0-100 gave up at RUN_LIMIT_MS (30 s) and 400 m alone runs (기록 shows 0-100 "—").
         {DriveStats tw=new DriveStats();long tt=0;for(;tt<=1000;tt+=80)step(tw,tt,0,800,0,0);
          boolean at20=false,at33=false;long t0=tt;

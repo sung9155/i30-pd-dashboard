@@ -7,7 +7,8 @@ sheets, optional). No sounds: the night run mutes the device and the app's sound
   i30t.py -s DEV play FILE [--out DIR]         T1: a scenario ("SECONDS COMMAND" lines) played in the app, "shot X" pictures
   i30t.py -s DEV sweep|audit|draw --out DIR    T3 settings rows · T5 clipped / overlapping text · E3 draw ms per screen
   i30t.py night -s DEV [-s DEV2] --out DIR     S1: all of it, a report (index_one_file.html), the state put back
-Files go to the device under /sdcard/i30t/ (removed at the end). K88 (192.168.50.122:5555) is shared: D:/Utility/k88.lock.
+Files go to the device under /sdcard/i30t/ (removed at the end). K88 (its address: $I30_K88, else the first line
+of D:/Utility/k88.addr) is shared: D:/Utility/k88.lock.
 """
 import argparse, base64, datetime, html, io, json, os, re, subprocess, sys, threading, time
 from pathlib import Path
@@ -16,8 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 APPS = {"car": ("com.veloster.dashboard", "-f 32 -a com.veloster.dashboard.TEST"),
         "phone": ("com.i30pd.seconddisplay", "-p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TEST")}
 DEV_DIR = "/sdcard/i30t"
-K88 = "192.168.50.122:5555"
 LOCK = Path("D:/Utility/k88.lock")
+K88_ADDR = LOCK.with_name("k88.addr")   # local, not in the repo
+K88 = os.environ.get("I30_K88") or (K88_ADDR.read_text(encoding="utf-8").strip() if K88_ADDR.exists() else None)
 
 
 def shq(s):
@@ -569,7 +571,7 @@ def main():
     serials = a.serial or [l.split()[0] for l in subprocess.run(["adb", "devices"], capture_output=True, text=True).stdout.splitlines()[1:] if l.endswith("device")][:1]
     if a.cmd == "night":
         logs = ROOT / "i30pd_port/logs"
-        print(night(serials, Path(a.out), logs / "act_one_drive_10min_20261029_183922.log", ROOT / "scripts/scenarios/night.txt"))
+        print(night(serials, Path(a.out), logs / "act_one_drive_10min_20260101_120000.log", ROOT / "scripts/scenarios/night.txt"))
         return
     d = Dev(serials[0])
     try:

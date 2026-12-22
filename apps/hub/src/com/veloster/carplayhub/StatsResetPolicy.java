@@ -13,8 +13,8 @@ public final class StatsResetPolicy {
     public static final boolean ENABLED=false;
     /**
      * Since boot. Every reset frees ~44 MB of system_server heap that the stock build then takes back 1 MB at a time,
-     * each step a 0.5–1.6 s stop-the-world GC — even when the file was only 1.8 KB (11-30 18:23). At 4 min, still in
-     * the boot rush, that was 20–53 such pauses (12-01 evening 41.7 s of 135 s, settings ANR); at 6 min 47 s (11-30 08:23)
+     * each step a 0.5–1.6 s stop-the-world GC — even when the file was only 1.8 KB (11-30). At 4 min, still in
+     * the boot rush, that was 20–53 such pauses (12-01 41.7 s of 135 s, settings ANR); at 6 min 47 s (11-30)
      * the burst was ~8 pauses and over in 25 s. So: later, out of the boot rush.
      */
     public static final long AT_MS=10*60*1000L;

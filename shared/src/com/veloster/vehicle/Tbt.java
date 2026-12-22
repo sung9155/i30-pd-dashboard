@@ -19,11 +19,11 @@ public final class Tbt {
     public static final class State{
         public final boolean active,maneuver;public final String type,label;public final float direction,metres,destKm;public final String dest;
         /** The arrival time's minute (0-59), -1 none: the SubInfo "minutes" with time type 1 is the clock's minute of the
-         *  arrival, not minutes to go (car 12-17: 41 with 30 m left at 17:40; the stock screen "12.4 km / 5:40 PM").
+         *  arrival, not minutes to go (car 12-17: 41 with 30 m left at :40; the stock screen "12.4 km / 2:40 PM").
          *  Time type 3 = none (minutes 255, no route); no other type seen. The hour is not in the dump: eta(). */
         public final int etaMin;
-        /** 방면 (owner 12-17): the stock CrossName of a named maneuver, at most two names ("신리IC, 동탄호수공원"), "" none;
-         *  road = it is the road turned onto ("동부대로"), shown as it is, else with 방면 (towardText). */
+        /** 방면 (owner 12-17): the stock CrossName of a named maneuver, at most two names ("가람IC, 별빛호수공원"), "" none;
+         *  road = it is the road turned onto ("은하대로"), shown as it is, else with 방면 (towardText). */
         public final String toward;public final boolean road;
         /** The guidance's mark (mark(type)): 0 = a turn arrow. */
         public final int mark;
@@ -32,7 +32,7 @@ public final class Tbt {
             String[] n=cross.trim().split("\\s*,\\s*");String t=n.length>1?n[0]+", "+n[1]:n[0];
             this.toward=t;this.road=n.length==1&&ROAD.matcher(t).matches();}
     }
-    /** A road's name, not a place: 동부대로, 동탄산단9길, 치동지하차도, ○○교, ○○터널. */
+    /** A road's name, not a place: 은하대로, 별빛산단9길, 가람지하차도, ○○교, ○○터널. */
     static final java.util.regex.Pattern ROAD=java.util.regex.Pattern.compile(".*(로|길|차도|교|터널)");
     public static final State NONE=new State(false,false,"","",Float.NaN,Float.NaN,Float.NaN,-1,"","");
     private static volatile State current=NONE;private static volatile long at;
@@ -56,7 +56,7 @@ public final class Tbt {
         String dt=field(info,"Distance");float dir=num(field(info,"Direction")),dist=num(dt),dkm=num(field(sub,"distance"));float mf=num(field(sub,"minutes"));int min=num(field(sub,"time type"))==1&&mf>=0&&mf<60?(int)mf:-1;
         // From 1 km the dump says "1.4 KILO METER" (car 12-17); "1.0 KILO METER" was read as 1 m and showed 0 m at every whole km.
         // A fraction below 100 still reads as km, like the SubInfo.
-        String st=field(sub,"distance");if(st!=null&&st.contains("NONE"))dkm/=1000;   // under 1 km to go: "900.0 DISTANCE NONE" in metres (car 12-17 17:37)
+        String st=field(sub,"distance");if(st!=null&&st.contains("NONE"))dkm/=1000;   // under 1 km to go: "900.0 DISTANCE NONE" in metres (car 12-17)
         if(dt!=null&&dt.contains("unknown"))dist=Float.NaN;   // ARRIVED "65535.15 unknown scale(0x0f)" (11-27): no distance
         if(!Float.isNaN(dist)&&(dt.contains("KILO")||dist<100&&dist!=Math.floor(dist)))dist*=1000;
         // Farther from a maneuver the navi sends a "projection icon" (64 and up), which the firmware's DisplayType table
@@ -67,8 +67,8 @@ public final class Tbt {
         boolean active=kr||!(type.startsWith("NO ROUTE")||type.equals("NO INFO")||type.equals("NO SYMBOL")||type.startsWith("Unknown")||type.equals("OFF MAP")||type.equals("OFF ROAD"));
         String label=kr?iconLabel(icon):label(type,dir);
         boolean maneuver=active&&label.length()>0&&!type.startsWith("DIRECTION")&&!type.startsWith("CALC")&&!type.startsWith("RECALC");
-        // CrossName (car 2026-11-27): the next maneuver's signpost ("신리IC, 동탄호수공원, 북오산IC, 세교신도시" at UNDERPASS LEFT,
-        // "오산IC, 오산") or the road turned onto ("동부대로" at U TURN, "동탄산단9길" at TURN). Kept after arrival and still the
+        // CrossName (car 2026-11-27): the next maneuver's signpost ("가람IC, 별빛호수공원, 북가람IC, 나래신도시" at UNDERPASS LEFT,
+        // "하늘IC, 하늘") or the road turned onto ("은하대로" at U TURN, "별빛산단9길" at TURN). Kept after arrival and still the
         // last maneuver's at a projection icon 400 m off (0x48 before the U-turn), so only with a named maneuver.
         return new State(active,maneuver,type,label,dir,dist,dkm,min,utf16(field(nav,"DestName")),maneuver&&icon<0?utf16(field(nav,"CrossName")):"");
     }
@@ -85,9 +85,9 @@ public final class Tbt {
      *  [PE02] lines and the dumps): 84 a right-hand exit / ramp (closer in it became UNDERPASS LEFT with Direction 90,
      *  the road to the right beside the underpass; 12-17 again, the underpass lane off the route, the right pocket lit),
      *  91 straight into an underpass: the navi engine's [Turn] ico 40 (지하차도 진입, the stock list's arrow into the
-     *  tunnel; 43 is its side road) went out as cluster type 91 (12-05 log, 서천지하차도 "화성, 병점역"), as the Gen5W
+     *  tunnel; 43 is its side road) went out as cluster type 91 (12-05 log, 하늘지하차도 "하늘, 나래역"), as the Gen5W
      *  table's 0x5b (NaviTurn). Read as a left-hand exit until 12-17 (owner: "직진인데 왼쪽으로 틀라고 나온다"). The 12-17
-     *  morning 91 became UNDERPASS LEFT (its side road) within 400 m: what a near entry looks like is not seen yet.
+     *  icon 91 became UNDERPASS LEFT (its side road) within 400 m: what a near entry looks like is not seen yet.
      *  The exact names are in the navi engine on the map SD (libExSLNavi), not in the firmware images. Others in 83-90: unknown.
      *  {label, arrow degrees clockwise from up}; null when unknown. */
     static Object[] icon(int c){
@@ -181,12 +181,12 @@ public final class Tbt {
     public static boolean toDest(State s){return s.active&&!s.maneuver&&s.type.startsWith("DIRECTION")&&s.destKm>0&&s.etaMin>=0;}
     public static final String TO_DEST="목적지까지";
     public static final int DEST_MARK=MARK_DEST*16;
-    /** "17:40": the arrival time from its minute, the nearest such time from now (the hour is not sent); "" none. */
+    /** "14:40": the arrival time from its minute, the nearest such time from now (the hour is not sent); "" none. */
     public static String eta(State s,long wallMs){
         if(s.etaMin<0)return "";java.util.Calendar c=java.util.Calendar.getInstance();c.setTimeInMillis(wallMs);
         return eta(s.etaMin,c.get(java.util.Calendar.HOUR_OF_DAY),c.get(java.util.Calendar.MINUTE));}
     public static String eta(int m,int nowH,int nowM){return String.format(Locale.US,"%d:%02d",(nowH+(m<nowM?1:0))%24,m);}
-    /** "도착 17:40" for the band and the phone, "" none. */
+    /** "도착 14:40" for the band and the phone, "" none. */
     public static synchronized String etaText(State s,long wallMs){
         // the header chip asks every frame (toDest): made again only when the minute, the arrival or the language changes
         String lg=com.veloster.i18n.UiText.language();long k=s.etaMin*100000000L+wallMs/60000;
@@ -222,9 +222,9 @@ public final class Tbt {
         try{return i==0?Float.NaN:Float.parseFloat(v.substring(0,i));}catch(NumberFormatException e){return Float.NaN;}
     }
     /** "0xf4 0x00 0xb0 0xc6 ..." → the UTF-16LE text after the 0xf4 0x00 marker. */
-    /** "신리IC, 동탄호수공원 방면" / "동부대로" (State.toward as shown), "" none. */
+    /** "가람IC, 별빛호수공원 방면" / "은하대로" (State.toward as shown), "" none. */
     public static String towardText(State s){return s.toward.isEmpty()?"":s.road?s.toward:com.veloster.i18n.UiText.t("%s 방면").replace("%s",s.toward);}
-    /** The header chip's short form: the first name only ("신리IC 방면", "동부대로"), "" none. */
+    /** The header chip's short form: the first name only ("가람IC 방면", "은하대로"), "" none. */
     public static String towardShort(State s){
         if(s.toward.isEmpty())return "";int c=s.toward.indexOf(',');String n=c<0?s.toward:s.toward.substring(0,c);
         return s.road?n:com.veloster.i18n.UiText.t("%s 방면").replace("%s",n);}

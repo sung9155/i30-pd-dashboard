@@ -1,6 +1,6 @@
 # 시험 도구 (PC · adb)
 
-[TEST_SHORTCUTS.md](TEST_SHORTCUTS.md)의 adb 명령을 PC에서 묶어 쓰는 도구. 파이썬 표준 라이브러리만(시트·표시 그림은 Pillow가 있으면). 기기에 올리는 파일은 `/sdcard/i30t/` 한 곳, 끝나면 지운다. K88(`192.168.50.122:5555`)은 `D:/Utility/k88.lock` 잠금을 따른다(있으면 1분마다 기다림, 30분 넘은 것은 지움).
+[TEST_SHORTCUTS.md](TEST_SHORTCUTS.md)의 adb 명령을 PC에서 묶어 쓰는 도구. 파이썬 표준 라이브러리만(시트·표시 그림은 Pillow가 있으면). 기기에 올리는 파일은 `/sdcard/i30t/` 한 곳, 끝나면 지운다. K88(주소는 환경 변수 `I30_K88` 또는 `D:/Utility/k88.addr` 첫 줄, `192.168.x.x:5555`)은 `D:/Utility/k88.lock` 잠금을 따른다(있으면 1분마다 기다림, 30분 넘은 것은 지움).
 
 **소리 없음**: 밤샘(S1)은 시작할 때 기기 볼륨(8.1+, 스트림 0~5)을 0으로, 차 앱 소리 설정(변속음·엔진 사운드·과속 차임·드래그·카세트 클릭·다운시프트·동전)을 끄고 시작하고, 끝나면 S2로 시험 전 값으로 되돌린다. 설정 줄 순회(T3)는 소리·효과음·내비(패치)·진단(지우기·USB) 묶음과 이름에 소리·알림·클릭이 들어간 줄을 누르지 않는다.
 
@@ -38,5 +38,5 @@
 `scripts/i30mcp.py`: stdio MCP 서버, 도구 4개 — `screen`(화면 번호·이름·`settings N`), `dump`(`ui` 결과 글), `tap`(`press` id·글자, tap/hold/스와이프), `shot`(PNG, 800 px 폭). 기기는 도구 인자 `device`, 없으면 `$I30_DEVICE`, 없으면 연결된 하나. Mobile MCP와 달리 기기 쪽 서버가 없어 4.2·7.0·8.1에서 그대로 된다.
 
 ```sh
-claude mcp add i30 -e I30_DEVICE=192.168.50.122:5555 -- python D:/Utility/i30-pd-dashboard/scripts/i30mcp.py
+claude mcp add i30 -e I30_DEVICE=192.168.x.x:5555 -- python D:/Utility/i30-pd-dashboard/scripts/i30mcp.py
 ```

@@ -21,7 +21,7 @@ public final class Recorder {
     /** A state line went in: a file without one (the link dropped before the car sent values) goes at stop. */
     private boolean any;
     /** When the writer was last flushed: the app killed with the file open (an update, the system) lost the writer's last
-     *  8 KB and ended on half a line (Mi A1 12-11: 17:33, 18:28, 18:42 files cut at a 4 KB edge). */
+     *  8 KB and ended on half a line (Mi A1 12-11: three files cut at a 4 KB edge). */
     private long flushed;
     /** Flushed at most this often (ms): at most this much of a drive goes with the process. */
     public static final long FLUSH_MS=5000;
@@ -112,7 +112,7 @@ public final class Recorder {
         if(b<1048576)return Math.max(b>0?1:0,(b+512)/1024)+" KB";
         double m=b/1048576.0;return m<1024?String.format(Locale.US,m<100?"%.1f MB":"%.0f MB",m):String.format(Locale.US,"%.1f GB",m/1024);
     }
-    /** For the list: "12-07 18:41 · 1:15 · 397 KB" (1:09:59 from an hour, as the 재생 바). */
+    /** For the list: "12-07 14:41 · 1:15 · 397 KB" (1:09:59 from an hour, as the 재생 바). */
     public static String describe(File f){
         String n=f.getName();String when=n.length()>=20?n.substring(10,12)+"-"+n.substring(12,14)+" "+n.substring(15,17)+":"+n.substring(17,19):n;
         long[] s;try{s=ends(f);}catch(IOException e){s=new long[2];}

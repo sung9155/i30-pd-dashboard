@@ -17,7 +17,7 @@ public final class HscanPdTelemetryTest {
         t.hscanPd(0x8a,0x08,b(5,11,0xca,9,11,10,0,0x7f),1000);
         t.hscanPd(0xc7,0x08,b(5,11,0xca,9,11,10,0),1000);
         check(!t.sample(0,1000).seen,"wrong CID or length cannot create rpm");
-        // EMS11 slot 0x08: idle frame captured 12:54 -> 626.5 rpm (little-endian bytes 2-3).
+        // EMS11 slot 0x08: idle frame captured -> 626.5 rpm (little-endian bytes 2-3).
         t.hscanPd(0xc7,0x08,b(5,11,0xca,9,11,10,0,0x7f),1000);equal(t,0,626.5f,1000);
         t.hscanPd(0xc7,0x08,b(0,0,0xff,0xff,0,0,0,0),1001);check(!t.sample(0,1001).valid,"rpm 0xffff withheld");
         // CLU11 slot 0x02: drive capture peak 0x84 -> 66 km/h; decimal bits add 0.125 steps.
@@ -201,8 +201,8 @@ public final class HscanPdTelemetryTest {
         check(Telemetry.shiftHint(Float.NaN).isEmpty(),"unknown hint draws nothing");
         mt=new Telemetry();  // 7DCT: EMS gear 0, the TCU gear stands
         mt.hscanPd(0xc7,0x1f,b(0,0xa0,0x30,0,0,0,0,0),1000);mt.hscanPd(0xc7,0x10,b(0,0x26,0,0,0,0,0,0),1001);equal(mt,8,3,1001);
-        // CLU12 odometer slot 0x03: 24-bit LE * 0.1 km (opendbc) -> 103374.9 km.
-        t.hscanPd(0xc7,0x03,b(0x15,0xc6,0x0f,0x00),1000);equal(t,Telemetry.ODOMETER,103374.9f,1000);
+        // CLU12 odometer slot 0x03: 24-bit LE * 0.1 km (opendbc) -> 12345.6 km.
+        t.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),1000);equal(t,Telemetry.ODOMETER,12345.6f,1000);
         // EMS11 TQI engine load (byte4 *0.390625) and ESP12 yaw rate (bytes5-6 13bit) within the confirmed frames.
         t.hscanPd(0xc7,0x08,b(5,11,0xca,9,0xb8,10,0,0x7f),1000);equal(t,Telemetry.ENGINE_LOAD,71.875f,1000);
         t.hscanPd(0xc7,0x08,b(5,11,0xca,9,0xff,10,0,0x7f),1001);check(!t.sample(Telemetry.ENGINE_LOAD,1001).valid,"load sentinel withheld");
@@ -246,7 +246,7 @@ public final class HscanPdTelemetryTest {
         check(Math.abs(dzb.sample(Telemetry.BOOST,910).value-(52*16.78f+256f-baro)/1000f)<0.001f&&Math.abs(dzb.sample(Telemetry.BOOST,910).value-0.13f)<0.05f,"diesel idle: byte1 52 is a little over baro: "+dzb.sample(Telemetry.BOOST,910).value);
         dzb.hscanPd(0xc7,0x0e,b(0,0x81,0x3a,0xb5,0x14,0,0x13,0x77),911);dzb.hscanPd(0xc7,0x0e,b(0,0x81,0x3a,0xb5,0x14,0,0x13,0x77),912);
         check(Math.abs(dzb.sample(Telemetry.BOOST,912).value-(129*16.78f+256f-baro)/1000f)<0.001f,"diesel flat out: byte1 129 is about +1.4 bar");
-        // DPF from the same slot (evening drive 2026-11-05, the owner felt the regeneration): byte5 1 = regenerating, byte4 soot.
+        // DPF from the same slot (a drive of 2026-11-05, the owner felt the regeneration): byte5 1 = regenerating, byte4 soot.
         check(dzb.sample(Telemetry.DPF_SOOT,912).value==12.5f&&dzb.sample(Telemetry.DPF_REGEN,912).value==0,"diesel morning: soot 20 x 0.625 = 12.5 g, no regeneration");
         dzb.hscanPd(0xc7,0x03,new byte[]{(byte)0xfe,(byte)0xe3,0x1f,0},913);   // CLU12 odometer 208998.2 km
         float odo0=dzb.sample(Telemetry.ODOMETER,913).value;
@@ -371,12 +371,12 @@ public final class HscanPdTelemetryTest {
         check(t.sample(Telemetry.DPF_REGEN,3414).value==1&&Math.abs(t.sample(Telemetry.DPF_TRIGGER,3414).value-50.2f)<0.2f,"regeneration active, trigger ~50 %");
         check("REGEN".equals(Telemetry.label(Telemetry.DPF_REGEN,1)),"regeneration label");
         // distance since the last regeneration (counted from the odometer where one ended) and the ECU average
-        {Telemetry k=new Telemetry();k.hscanPd(0xc7,0x03,b(0x15,0xc6,0x0f,0x00),3420);   // odometer 103374.9 km
+        {Telemetry k=new Telemetry();k.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),3420);   // odometer 12345.6 km
         k.obd(0x8b,new byte[]{0x51,0x01,0x40,0,0,0x01,(byte)0xe0},3421);check(!k.sample(Telemetry.DPF_SINCE_KM,3421).valid&&k.sample(Telemetry.DPF_AVG_KM,3421).value==480,"regenerating: no since-km yet, average 480 km");
-        k.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0x01,(byte)0xe0},3422);check(Math.abs(k.dpfRegenEnd()-103374.9f)<0.05f&&k.sample(Telemetry.DPF_SINCE_KM,3422).value==0,"the end of a regeneration starts the count");
-        k.hscanPd(0xc7,0x03,b(0x49,0xc6,0x0f,0x00),3423);k.obd(0x8b,new byte[]{0x51,0x00,0x06,0,0,0x01,(byte)0xe0},3424);
+        k.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0x01,(byte)0xe0},3422);check(Math.abs(k.dpfRegenEnd()-12345.6f)<0.05f&&k.sample(Telemetry.DPF_SINCE_KM,3422).value==0,"the end of a regeneration starts the count");
+        k.hscanPd(0xc7,0x03,b(0x74,0xe2,0x01,0x00),3423);k.obd(0x8b,new byte[]{0x51,0x00,0x06,0,0,0x01,(byte)0xe0},3424);
         check(Math.abs(k.sample(Telemetry.DPF_SINCE_KM,3424).value-5.2f)<0.05f,"5.2 km since the regeneration ended");
-        Telemetry r=new Telemetry();r.dpfRegenEnd(103370f);r.hscanPd(0xc7,0x03,b(0x15,0xc6,0x0f,0x00),3425);r.obd(0x8b,new byte[]{0x11,0x00,0x05,0,0,0,0},3426);
+        Telemetry r=new Telemetry();r.dpfRegenEnd(12340.7f);r.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),3425);r.obd(0x8b,new byte[]{0x11,0x00,0x05,0,0,0,0},3426);
         check(Math.abs(r.sample(Telemetry.DPF_SINCE_KM,3426).value-4.9f)<0.05f,"a saved end point carries over a restart");}
         {Telemetry dpf0=new Telemetry();dpf0.obd(0x8b,new byte[]{0x00,0x01,(byte)0x80,0,0,0,0},3415);
         check(!dpf0.sample(Telemetry.DPF_REGEN,3415).valid&&!dpf0.sample(Telemetry.DPF_TRIGGER,3415).valid,"unsupported fields stay unpublished");
@@ -400,7 +400,7 @@ public final class HscanPdTelemetryTest {
         byte[] q=java.util.Arrays.copyOfRange(r,3,r.length);q[5+4*2]=(byte)(50+31);q[5+4*3]=(byte)(50+32);Telemetry y=new Telemetry();y.obd(Telemetry.DID_TIRE,q,3436);
         check(y.sample(Telemetry.TIRE_TEMP_RR,3436).value==31&&y.sample(Telemetry.TIRE_TEMP_RL,3436).value==32,"the third wheel is the rear right, the fourth the rear left");
         k.obd(Telemetry.DID_TIRE,new byte[10],3437);check(k.sample(Telemetry.TIRE_TEMP_FL,3437).value==20,"a short reply leaves them alone");}
-        // TCU 22 01A7 (our car, 2026-11-12, 104,000 km, 55 data bytes): the candidates C / D / E and the moving raw words for the
+        // TCU 22 01A7 (our car, 2026-11-12, 55 data bytes): the candidates C / D / E and the moving raw words for the
         // overview card; E (bytes 8 / 10) failed two owners' scanners on 2026-12-10, so the clutch life slots stay without a source
         {byte[] r=hex("62 01 A7 FF FF FF E0 02 00 D2 FF 2B FF 30 00 00 00 00 00 00 00 00 FF 2B 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 36 24 00 AB 00 AB 03 E0 05 2E FF 83 FF 83 03 5A 01 7E");
             byte[] d=java.util.Arrays.copyOfRange(r,3,r.length);
@@ -434,7 +434,7 @@ public final class HscanPdTelemetryTest {
         check(Math.abs(k.sample(Telemetry.DPF_SINCE_KM,3442).value-293.25f)<0.01f,"E0F1 bytes 34..37: 293.25 km since regeneration");
         check(Math.abs(k.sample(Telemetry.DPF_TEMP,3442).value-(58*4.7098f+99))<0.1f,"ED03 answered just now: its temperature stays");
         check(Math.abs(k.sample(Telemetry.EGT_CAT,3442).value-99)<0.1f,"ED03 [37] is the catalyst-side temperature (0 -> 99 C)");
-        f[16]=0x4C;f[17]=(byte)0x82;k.obd(Telemetry.DID_DPF2,f,3442);   // 2026-11-09 17:21: 19,586 at 2,186 rpm; read as K/16 it was 951 C while the DAG3 showed 131 C
+        f[16]=0x4C;f[17]=(byte)0x82;k.obd(Telemetry.DID_DPF2,f,3442);   // 2026-11-09: 19,586 at 2,186 rpm; read as K/16 it was 951 C while the DAG3 showed 131 C
         check(Math.abs(k.sample(Telemetry.EGT_CAT,3442).value-99)<0.1f,"E0F1 16..17 (about 8 x rpm) is not read as a temperature");
         // the same block over KWP 21 03 (OBDb): byte 46 exhaust temperature x4.7098 + 99, 53..56 metres since the regeneration
         byte[] w=new byte[57];w[46]=58;w[54]=(byte)0x01;w[55]=(byte)0xe2;w[56]=0x40;   // 123 456 m

@@ -6,7 +6,7 @@ import android.bluetooth.BluetoothSocket;
 
 /** CarOutlet over Bluetooth serial (RFCOMM) to a paired receiver (the car Pi, later a display box), no USB needed.
  *  On while /sdcard/i30pd_bt_out exists when the tick starts; the file holds the receiver's address and, optionally,
- *  the RFCOMM channel: "B8:27:EB:80:30:90 22". The receiver must be paired first (the phone app 차에 연결 searches and pairs; the stock 신규 기기 추가 screen also works)
+ *  the RFCOMM channel: "AA:BB:CC:DD:EE:FF 22". The receiver must be paired first (the phone app 차에 연결 searches and pairs; the stock 신규 기기 추가 screen also works)
  *  (an app's createBond is refused by the stock stack, 2026-12-07). Sends the same lines as the local outlet
  *  (hello, {"labels":..}, one state line at most CarOutlet.HZ a second, a heartbeat; commands back: CarOutlet.command). Reconnects with a back-off of 5..30 s,
  *  cut short when Bluetooth comes back (watch). */

@@ -63,7 +63,7 @@ public final class FloatPanel {
         pt.setColor(Theme.current().map(0xffe9eef1));pt.setTextSize(13*k);pt.setTextAlign(Paint.Align.RIGHT);
         String pv=ps!=null&&ps.valid&&!Float.isNaN(ps.value)?Fmt.f("%.0f",ps.value)+" PS":"— PS";NumText.draw(c,pv,w-6*k,y+h/2+5*k,pt);
         String ln=PowerBand.learning(prof==null?6500:prof.redline);   // under 100 %: how far the curve is, between the band and the PS
-        if(ln!=null){float pw=NumText.width(pv,pt);pt.setColor(Theme.current().map(0xff8b979d));pt.setTextSize(10*k);NumText.draw(c,ln,w-12*k-pw,y+h/2+4*k,pt);}
+        if(ln!=null){float pw=Math.max(NumText.width(pv,pt),NumText.width("000 PS",pt));pt.setColor(Theme.current().map(0xff8b979d));pt.setTextSize(10*k);NumText.draw(c,ln,w-12*k-pw,y+h/2+4*k,pt);}
     }
     private static boolean strip(int s){return musicStrip&&s>OFF&&!musical(s)&&s!=VRPM&&s!=VCAP;}   // 세로 띠 + RPM keeps the track in its own box; 세로 캡슐 is screen-high, no room under it
     /** 세로 띠 + RPM's box shows the track: 음악 띠 on and a track playing (else its seventh reading); 세로 캡슐 gives its last two rows to it. */
@@ -338,6 +338,19 @@ public final class FloatPanel {
         if(sig==ICE||sig==WX)return Wx.tempNum;
         if(sig!=DCT2||q==null)return Tiles.text(fmt(sig),v);
         return Tiles.text(Telemetry.CLUTCH_ODD,value(q,Telemetry.CLUTCH_ODD))+"·"+Tiles.text(Telemetry.CLUTCH_EVEN,value(q,Telemetry.CLUTCH_EVEN));}
+    /** The longest text a cell's number takes (digits as 0): its size and its unit's place come from this, not from the number shown
+     *  now, so 740 → 1000 rpm changes neither (owner 12-22). Null for words (gears, ON / OFF). Constants: no string built in a frame. */
+    static String wide(int sig){
+        if(quad(sig)||sig==TUN||sig==READY)return null;
+        if(sig==SLIP2)return "0000·0000•";if(sig==UPDN)return "0000·0000";if(sig==DCT2)return "000·000";
+        switch(sig){case FloatSettings.TRIP_KM:return "000.0";case FloatSettings.FUEL_COST:return "00,000";case FloatSettings.CORNER_G:return "0.00";
+            case FloatSettings.ECO_NOW:case FloatSettings.ECO_TRIP:return "00.0";case FloatSettings.ZERO100:return "00.00";
+            case Telemetry.BOOST:case 11:case 12:return "+0.00";case Telemetry.STEERING:return "+000.0";case Telemetry.YAW:return "+00.0";case Telemetry.STEER_TORQUE:return "+0.0";
+            case Telemetry.TORQUE:return Telemetry.torqueUnit==1?"00.0":"000";case 10:return "000.0";case Telemetry.DPF_SOOT:return "00.0";case Telemetry.SPARK:return "-00";
+            case Telemetry.DPF_SINCE_KM:return "0000";case Telemetry.RANGE:return "000";}
+        String u=unit(sig);
+        return "rpm".equals(u)?"0000":"psi".equals(u)?"00":"V".equals(u)||"L/h".equals(u)||"km/L".equals(u)||"kPa".equals(u)?"00.0"
+            :"°C".equals(u)||"%".equals(u)||"km/h".equals(u)||"PS".equals(u)||"°/s".equals(u)||"m".equals(u)?"000":null;}
     static final String[] QV=new String[4];static final int[] QL=new int[4];
     /** With the pressures (QUAD_P): each wheel's temperature ("21°"), or "" until the BCM has answered. */
     static final String[] QT=new String[4];
@@ -428,7 +441,7 @@ public final class FloatPanel {
     /** A cell's texts and scale positions for a skin or a layout. */
     private static void fillCell(FloatSkin.Cell d,int i,int sig,float v,int g,boolean first){float pk=peak(i,sig);
         d.name=label(sig);d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=FloatSkin.shortEn(d.en);   // skins in Korean too; only the 8-bit font keeps English
-        d.val=valText(LAST_Q,sig,v);d.unit=unit(sig);d.f=glide(i,frac(sig,v));d.lv=level(sig,v);
+        d.val=valText(LAST_Q,sig,v);d.unit=unit(sig);d.wide=wide(sig);d.f=glide(i,frac(sig,v));d.lv=level(sig,v);
         d.zero=zero(sig);d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
         d.first=first;d.bar=g!=NUM&&!special(sig);d.quad=null;d.rpm=sig==0;   // rpm: the cell carries the 냉간 한계 on its bar or ring (0..8000, Tiles.fraction)
         if(sig==WX){d.en=com.veloster.i18n.UiText.en(Wx.name).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=d.en;}
@@ -680,18 +693,18 @@ public final class FloatPanel {
             if(st())text(c,label(sig),x+8*k,y+17*k,special(sig)?fitSize(label(sig),12*k,cw-16*k,LF):12*k,MUT,Paint.Align.LEFT,LF);   // 구간단속 90 · 4.9 km: smaller rather than past the edge
             boolean barred=!(Float.isNaN(frac(sig,v))||g==NUM||g==LINE||g==LED||quad(sig));   // only the plain bar has a kept part (its track)
             if(!dy()){if(barred){float bl=x+8*k,br=x+cw-8*k,bt=y+ch-9*k,bb=bt+4*k;p.setColor(TRACK);r.set(bl,bt,br,bb);c.drawRoundRect(r,2*k,2*k,p);}continue;}
-            String unit=unit(sig),val=valText(q,sig,v);float f=g==LINE||g==NUM?frac(sig,v):glide(i,frac(sig,v));
+            String unit=unit(sig),val=valText(q,sig,v),wide=wide(sig);float f=g==LINE||g==NUM?frac(sig,v):glide(i,frac(sig,v));
             float pk=peak(i,sig),pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
             if(quad(sig)){quadTexts(q,sig);text(c,unit0(sig),x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);quad(c,x,y,cw,ch,k,TXT,MUT,VF);continue;}   // the car's lines muted, not the faint divider   // the unit where the peak would be
             if(!Float.isNaN(pk)&&g!=LINE){String ps="▲ "+Tiles.text(fmt(sig),pk);   // the peak, small, top right (left out when the name leaves no room)
                 if(width(label(sig),12*k,LF)+width(ps,10*k,Typeface.DEFAULT)+20*k<=cw)text(c,ps,x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
             if(Float.isNaN(f)||g==NUM||g==LINE&&!drawn(i,sig)){   // nothing to graph (no value yet, or the line has no history): the value alone, large, in the middle
-                float vs=30*k,vw=width(val,vs,VF),uw=width(unit,12*k,Typeface.DEFAULT),room=cw-15*k-uw;
+                float vs=30*k,vw=width(val,wide,vs,VF),uw=width(unit,12*k,Typeface.DEFAULT),room=cw-15*k-uw;
                 if(vw>room){vs*=room/vw;vw=room;}   // a pair (올림·내림 2400·5050) smaller rather than past the edge
                 float x0=x+(cw-(vw+3*k+uw))/2;
-                text(c,val,x0,y+ch-13*k,vs,Float.isNaN(v)&&sig!=TUN?MUT:col,Paint.Align.LEFT,VF);text(c,unit,x0+vw+3*k,y+ch-13*k,12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT);continue;}
+                text(c,val,x0+vw,y+ch-13*k,vs,Float.isNaN(v)&&sig!=TUN?MUT:col,Paint.Align.RIGHT,VF);text(c,unit,x0+vw+3*k,y+ch-13*k,12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT);continue;}
             if(g==LINE){   // the value on the name's line (the unit gives way to a long name), the last 30 s below it
-                float nw=width(label(sig),12*k,LF),vw=width(val,21*k,VF),uw=width(unit,10*k,Typeface.DEFAULT);
+                float nw=width(label(sig),12*k,LF),vw=width(val,wide,21*k,VF),uw=width(unit,10*k,Typeface.DEFAULT);
                 boolean fits=nw+vw+uw+26*k<=cw;float right=x+cw-8*k;
                 if(fits){text(c,unit,right,y+20*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);right-=uw+3*k;}
                 text(c,val,right,y+21*k,21*k,col,Paint.Align.RIGHT,VF);
@@ -701,7 +714,7 @@ public final class FloatPanel {
                 continue;}
             float uw=width(unit,11*k,Typeface.DEFAULT);
             text(c,unit,x+cw-10*k,y+ch-15*k,11*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
-            float vs=26*k,vw=width(val,vs,VF),room=cw-21*k-uw;if(vw>room)vs*=room/vw;   // two values (DCT 클러치 121·168, 올림·내림) smaller rather than past the edge
+            float vs=26*k,vw=width(val,wide,vs,VF),room=cw-21*k-uw;if(vw>room)vs*=room/vw;   // two values (DCT 클러치 121·168, 올림·내림) smaller rather than past the edge
             text(c,val,x+cw-10*k-uw-3*k,y+ch-15*k,vs,col,Paint.Align.RIGHT,VF);
             float bl=x+8*k,br=x+cw-8*k;
             if(g==LED){   // lit segments, the top fifth amber
@@ -750,7 +763,7 @@ public final class FloatPanel {
             text(c,"▲ "+Tiles.text(fmt(sig),pk),cx,cy-ar*.42f,9*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT);}
         if(sig==CAM&&cam.section())text(c,SpeedCam.distance(cam.metres),cx,cy-ar*.42f,10*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         String val=valText(LAST_Q,sig,v),unit=unit(sig);float size=24*k,room=ar*1.5f;
-        Typeface vf=GK==FloatSkin.PLAIN?VF:Typeface.DEFAULT_BOLD;p.setTypeface(vf);p.setTextSize(size);float vw=NumText.width(val,p);if(vw>room)size*=room/vw;
+        Typeface vf=GK==FloatSkin.PLAIN?VF:Typeface.DEFAULT_BOLD;float vw=width(val,wide(sig),size,vf);if(vw>room)size*=room/vw;
         text(c,val,cx,cy+size*.36f,size,Float.isNaN(v)?GC[3]:col,Paint.Align.CENTER,vf);
         if(unit!=null&&!unit.isEmpty())text(c,unit,cx,cy+size*.36f+13*k,10*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT);
     }
@@ -783,8 +796,8 @@ public final class FloatPanel {
         boolean lt=FloatSkin.light(skinNow());boolean temps=t!=null&&(t[0].length()+t[1].length()+t[2].length()+t[3].length())>0;
         float s=Math.min(18*k,h/2.35f),aw=Math.min(w*.09f,8*k);
         // fit the width: the temperatures go first (a narrow column), then the numbers shrink
-        float need=2*aw+2*(Math.max(width(v[0],s,face),width(v[1],s,face))+Math.max(3*k,s*.3f)+4*k);
-        float tws=0;if(temps)for(int i=0;i<4;i++)tws=Math.max(tws,width(t[i],s*.62f,Typeface.DEFAULT));
+        float need=2*aw+2*(Math.max(width(v[0],"00",s,face),width(v[1],s,face))+Math.max(3*k,s*.3f)+4*k);
+        float tws=0;if(temps)for(int i=0;i<4;i++)tws=Math.max(tws,width(t[i],"00°",s*.62f,Typeface.DEFAULT));
         if(temps&&need+2*(tws+2*k)>w)temps=false;else if(temps)need+=2*(tws+2*k);
         if(need>w)s*=w/need;
         float ts=s*.62f,cx=x+w/2,tw=Math.max(3*k,s*.3f),th=s*1.05f;
@@ -799,6 +812,8 @@ public final class FloatPanel {
     private static void fill(Canvas c,float l,float tp,float rr,float bt,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawRect(l,tp,rr,bt,p);}
     private static void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
         p.setTypeface(face);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
+    /** The room a number takes: its own width, or its longest text's (wide, null for none) when that is wider. */
+    private static float width(String s,String wide,float size,Typeface face){float w=width(s,size,face);return wide==null?w:Math.max(w,width(wide,size,face));}
     /** size, or smaller so s fits room. */
     private static float fitSize(String s,float size,float room,Typeface face){float w=width(s,size,face);return w>room&&w>0?size*room/w:size;}
     private static final NumText.Memo widths=new NumText.Memo();   // the UI thread only, like p

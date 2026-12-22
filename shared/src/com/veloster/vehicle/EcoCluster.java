@@ -131,7 +131,7 @@ final class EcoCluster extends ClusterKit {
     // ---- centre: speed, gear, rpm; the number; the pedal ----
     private void centre(Canvas c,int acc,float kmh,float lph,boolean known,boolean cut,boolean idle){
         String g=gear();boolean num=g.length()==1&&Character.isDigit(g.charAt(0));
-        box(c,C_L,fmt("%.0f",kmh),"km/h",acc);box(c,C_L+90,g,num?t("단"):"",acc);box(c,C_L+180,fmt("%.0f",RpmText.step(v(0))),"rpm",acc);
+        box(c,C_L,fmt("%.0f",kmh),38,"km/h",acc);box(c,C_L+90,g,38,num?t("단"):"",acc);box(c,C_L+180,fmt("%.0f",RpmText.step(v(0))),28,"rpm",acc);   // rpm at 28, four digits' size: 38 below 1000 made it jump at idle (owner 12-22)
         float avg=tripKmL(),kml=wF>1e-6f?wD/wF:Float.POSITIVE_INFINITY;
         String big;int col;
         if(!known){big="—";col=MUT;}
@@ -152,9 +152,9 @@ final class EcoCluster extends ClusterKit {
         if(Float.isNaN(kml)||kml<=0)return "—";float x=l100?(Float.isInfinite(kml)?0:100/kml):kml;
         return Float.isInfinite(x)||x>=99.95f?"99.9":fmt("%.1f",x);
     }
-    private void box(Canvas c,float l,String value,String label,int acc){
+    private void box(Canvas c,float l,String value,float sz,String label,int acc){
         round(c,l,64,l+84,120,8,PANEL);outline(c,l,64,l+84,120,8,1,mix(acc,LINE,0.45f));
-        float sz=38;Typeface f=numFace();while(sz>20&&width(value,sz,f)>76)sz-=2;
+        Typeface f=numFace();while(sz>20&&width(value,sz,f)>76)sz-=2;
         text(c,value,l+42,label.isEmpty()?106:100,sz,FG,Paint.Align.CENTER,f);
         if(!label.isEmpty())bold(c,label,l+42,115,12,MUT,Paint.Align.CENTER);
     }

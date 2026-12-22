@@ -111,7 +111,7 @@ final class FloatLayouts extends ClusterKit {
     private String nm(FloatSkin.Cell d){return pix?d.en:d.name;}
     /** A name: shrinks to fit like fit, and on the 8-bit font takes its short form, then is cut. */
     private void fitName(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al,Typeface tf){
-        if(pix){pix(c,s,x,y,size,max,col,al,true);return;}fit(c,s,x,y,size,max,col,al,tf);}
+        if(pix){pix(c,s,x,y,size,max,col,al,true,0);return;}fit(c,s,x,y,size,max,col,al,tf);}
     /** The smallest a 4-wheel cell's four numbers may come out (px, at 보통 and smaller; scaled up with the larger sizes): under it the cell shows its lowest wheel alone. */
     static final float QMIN=11;
     /** A 4-wheel cell whose four numbers would come out under QMIN in size x max: it shows "RL 34" instead, with its bar and warning. */
@@ -123,16 +123,17 @@ final class FloatLayouts extends ClusterKit {
     private static void compact(FloatSkin.Cell d){if(d.quad==null)return;d.val=d.qmin;d.f=d.qf;d.lv=d.qlv;d.quad=null;}
     /** Text, or for the 8-bit skin PixelCluster's 5 x 7 font at the nearest whole scale (degree signs dropped, ▲ as HI). */
     private void t(Canvas c,String s,float x,float y,float size,int col,Paint.Align al,Typeface tf){if(pix)pix(c,s,x,y,size,Float.MAX_VALUE,col,al);else text(c,s,x,y,size,col,al,tf);}
-    private float pix(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al){return pix(c,s,x,y,size,max,col,al,false);}
+    private float pix(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al){return pix(c,s,x,y,size,max,col,al,false,0);}
     /** name: a name may take its short form (FloatSkin.shortEn) and then be cut; anything else only shrinks, down to one pixel a dot. */
-    private float pix(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al,boolean name){
+    /** wl: the letters of a number's longest text (0 for none): its dots come from that. Returns the width it takes, where the unit follows. */
+    private float pix(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al,boolean name,int wl){
         s=s.replace("°","").replace("▲ ","HI").replace("▲","HI");int sc=Math.max(1,Math.round(size/7f));
         if(name&&(s.length()*6-1)*sc>max)s=FloatSkin.shortEn(s);
         if(!name&&s.length()*6-1>max)s=s.replace("•","");   // the driving clutch's dot gives way first (클러치 슬립, 12-11)
         if(!name&&s.length()*6-1>max)s=FloatPanel.kilo(s,max);   // not even at one dot a pixel: 2400·5050 rpm as 2.4·5.1, else 24·51
-        while(sc>1&&(s.length()*6-1)*sc>max)sc--;int fits=(int)((max+sc)/(6*sc));
+        while(sc>1&&(Math.max(wl,s.length())*6-1)*sc>max)sc--;int fits=(int)((max+sc)/(6*sc));
         if(max<Float.MAX_VALUE&&fits<s.length()){if(name)s=s.substring(0,Math.max(1,fits));else cuts++;}
-        float w=(s.length()*6-1)*sc,x0=al==Paint.Align.CENTER?x-w/2:al==Paint.Align.RIGHT?x-w:x;pixel(c,s,x0,y-7*sc,sc,col);return w;}
+        float w=(s.length()*6-1)*sc,fw=Math.max(w,Math.min((wl*6-1)*sc,max)),x0=al==Paint.Align.CENTER?x-w/2:al==Paint.Align.RIGHT?x-w:x;if(wl>0){own=sc;ownX=x0;}pixel(c,s,x0,y-7*sc,sc,col);return fw;}
     private void pixel(Canvas c,String s,float x,float y,int sc,int col){
         float x0=Math.round(x),y0=Math.round(y);p.setStyle(Paint.Style.FILL);p.setColor(col);
         for(int i=0;i<s.length();i++){int g=PixelCluster.glyph(s.charAt(i));if(g==0)continue;
@@ -140,19 +141,25 @@ final class FloatLayouts extends ClusterKit {
     }
     /** Values drawn wider than their room (8-bit at its smallest dots); the fit test wants none. */
     static int cuts;
+    /** The size and left edge of the last number drawn in own digits (8-bit dots, seven segments), which no text call shows; for the tests. */
+    static float own,ownX;
     private void fit(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al,Typeface tf){
         if(pix){pix(c,s,x,y,size,max,col,al);return;}
         float w=width(s,size,tf);if(w>max&&w>0)size*=max/w;text(c,s,x,y,size,col,al,tf);}
-    /** A value with its unit: LEFT starts at x, RIGHT ends (the unit) at x; the value shrinks to max px. */
+    /** fit() for a number: sized for its longest text wide (null: s alone), so it keeps its size as the digits come and go. */
+    private void fitVal(Canvas c,String s,String wide,float x,float y,float size,float max,int col,Paint.Align al,Typeface tf){
+        if(pix){pix(c,s,x,y,size,max,col,al,false,wide==null?0:wide.replace("°","").length());return;}
+        float w=width(s,size,tf);if(wide!=null)w=Math.max(w,width(wide,size,tf));if(w>max&&w>0)size*=max/w;text(c,s,x,y,size,col,al,tf);}
+    /** A value with its unit, sized for the value's longest text (d.wide), whose room the unit follows: size and unit stay put. LEFT starts at x (the name's left line), RIGHT ends (the unit) at x; the value shrinks to max px. */
     private void vu(Canvas c,FloatSkin.Cell d,float x,float y,float size,float max,float k,Paint.Align al){
         float us=Math.max(7*k,size*.36f),uw=d.unit.isEmpty()?0:width(d.unit,us,face)+3*k;narrow(d,size,max-uw,k);
         String unit=d.unit;if(uw>0&&d.val==d.qmin&&!pix&&width(d.val,Math.min(size,Math.max(QMIN,QMIN*k)),bold)+uw>max){unit="";uw=0;}   // "RL 33" keeps its size, the unit gives way
-        float vs=size,vw=width(d.val,vs,bold);if(vw>max-uw&&vw>0){vs*=(max-uw)/vw;vw=max-uw;}
+        float vs=size,vw=width(d.val,vs,bold);if(d.wide!=null)vw=Math.max(vw,width(d.wide,vs,bold));if(vw>max-uw&&vw>0){vs*=(max-uw)/vw;vw=max-uw;}   // the number gives way, the unit keeps its size (owner 12-22, 안 C)
         int col=warn(d.lv,txt);
-        if(pix){String un=d.unit.replace("°","");float uw2=un.isEmpty()?0:(un.length()*6-1)+3;
-            if(uw2>0&&d.val.length()*6-1>max-uw2){un="";uw2=0;}   // the value whole at one dot a pixel: the unit gives way
-            if(al==Paint.Align.RIGHT){if(uw2>0)pix(c,un,x,y,7,Float.MAX_VALUE,mut,Paint.Align.RIGHT);pix(c,d.val,x-uw2,y,size,max-uw2,col,Paint.Align.RIGHT);}
-            else{float w=pix(c,d.val,x,y,size,max-uw2,col,Paint.Align.LEFT);if(uw2>0)pix(c,un,x+w+3,y,7,Float.MAX_VALUE,mut,Paint.Align.LEFT);}return;}
+        if(pix){int wl=d.wide==null?0:d.wide.length();String un=d.unit.replace("°","");float uw2=un.isEmpty()?0:(un.length()*6-1)+3;
+            if(uw2>0&&Math.max(wl,d.val.length())*6-1>max-uw2){un="";uw2=0;}   // the value whole at one dot a pixel: the unit gives way
+            if(al==Paint.Align.RIGHT){if(uw2>0)pix(c,un,x,y,7,Float.MAX_VALUE,mut,Paint.Align.RIGHT);pix(c,d.val,x-uw2,y,size,max-uw2,col,Paint.Align.RIGHT,false,wl);}
+            else{float w=pix(c,d.val,x,y,size,max-uw2,col,Paint.Align.LEFT,false,wl);if(uw2>0)pix(c,un,x+w+3,y,7,Float.MAX_VALUE,mut,Paint.Align.LEFT);}return;}
         if(al==Paint.Align.RIGHT){text(c,unit,x,y,us,mut,Paint.Align.RIGHT,face);text(c,d.val,x-uw,y,vs,col,Paint.Align.RIGHT,bold);}
         else{text(c,d.val,x,y,vs,col,Paint.Align.LEFT,bold);text(c,unit,x+vw+3*k,y,us,mut,Paint.Align.LEFT,face);}
     }
@@ -226,14 +233,14 @@ final class FloatLayouts extends ClusterKit {
                     if(a.rpm)ColdRpm.arc(c,r,135,270,8000,8000,6*k,1.5f*k);   // 냉간 한계 (rpm as the dial)
                     if(a.pk!=null&&!Float.isNaN(a.pf)){double an=Math.toRadians(135+270*Math.max(0,Math.min(1,a.pf)));line(c,cx+(float)Math.cos(an)*(rad-4*k),cy+(float)Math.sin(an)*(rad-4*k),cx+(float)Math.cos(an)*(rad+4*k),cy+(float)Math.sin(an)*(rad+4*k),2*k,plain?0xffffffff:txt);}
                     if(has){double an=Math.toRadians(135+270*f);p.setStrokeCap(Paint.Cap.ROUND);line(c,cx,cy,cx+(float)Math.cos(an)*(rad-6*k),cy+(float)Math.sin(an)*(rad-6*k),2*k,0xffff6b5b);p.setStrokeCap(Paint.Cap.BUTT);}
-                    dot(c,cx,cy,4*k,0xffff6b5b);fit(c,a.val,cx,cy+33*k,13*k,40*k,warn(a.lv,txt),Paint.Align.CENTER,bold);   // in the opening under the hub, where the needle never goes
+                    dot(c,cx,cy,4*k,0xffff6b5b);fitVal(c,a.val,a.wide,cx,cy+33*k,13*k,40*k,warn(a.lv,txt),Paint.Align.CENTER,bold);   // in the opening under the hub, where the needle never goes
                     if(a.pk!=null)fit(c,"▲ "+a.pk,lw-8*k,(pix?101:104)*k,8*k,pix?36*k:28*k,mut,Paint.Align.RIGHT,face);}}   // the peak bottom right, clear of the ring
             int rows=rows(n);if(st&&rows>0)fill(c,lw,10*k,lw+1,H-10*k,div);
             for(int i=1;i<=rows;i++){FloatSkin.Cell b=d[i];float y=(dial?10+(i-1)*30:12+(i-1)*32)*k,x=lw+10*k,rr=W-(dial?10:12)*k,ns=(pix?8:dial?10:9.5f)*k,vs=(pix&&!dial?7:15)*k;   // 8-bit: one dot a pixel, so name, value and blocks fit the 32 px row
                 String nb=nm(b);float ny=y+(dial?(pix?9:11):(pix?8:9))*k;if(st)fitName(c,nb,x,ny,ns,rr-x,mut,Paint.Align.LEFT,Typeface.DEFAULT);   // the name on top, the value under it at the right
                 if(dy){float uw=b.unit.isEmpty()?0:width(b.unit,vs,bold)+4*k;narrow(b,vs,rr-x-uw,k);}
                 if(!dial)bar(c,b,x,y+(pix?23:27)*k,rr-x,2*k,k,true);   // before the value: a descender (psi's p) lies over the bar's track the same way kept or drawn whole
-                if(dy){String v=b.val+(b.unit.isEmpty()?"":" "+b.unit);fit(c,v,rr,y+(pix?dial?25:20:24)*k,vs,rr-x,warn(b.lv,txt),Paint.Align.RIGHT,bold);
+                if(dy){String us=b.unit.isEmpty()?"":" "+b.unit;fitVal(c,b.val+us,b.wide==null?null:b.wide+us,rr,y+(pix?dial?25:20:24)*k,vs,rr-x,warn(b.lv,txt),Paint.Align.RIGHT,bold);
                 if(dial)peakTag(c,b,x,rr,ny,ns,true,k,Typeface.DEFAULT);}}   // on 큰 값 + 목록 the bar carries the peak
             break;}
         case GEAR:{   // the race screen's gear box in the middle, an rpm line over it, a reading in each corner
@@ -255,7 +262,7 @@ final class FloatLayouts extends ClusterKit {
         case TICK:{   // one thin line: name, value, a hair of a bar
             if(st)body(c,W,H,k,-1);
             for(int i=0;i<n;i++){FloatSkin.Cell a=d[i];float x=i*96*k;if(st&&i>0)fill(c,x,6*k,x+1,H-6*k,div);
-                if(pix){float vm=Math.max(30*k,30);if(st)fitName(c,nm(a),x+8*k,16*k,7*k,76*k-vm-4,mut,Paint.Align.LEFT,Typeface.DEFAULT);if(dy){narrow(a,7*k,vm,k);fit(c,a.val,x+86*k,16*k,7*k,vm,warn(a.lv,txt),Paint.Align.RIGHT,bold);}continue;}   // 8-bit dots do not shrink under one pixel: the value keeps 30 px   // 8-bit: one pixel size, no unit, no bar (the frame is there)
+                if(pix){float vm=Math.max(31*k,30);if(st)fitName(c,nm(a),x+8*k,16*k,7*k,76*k-vm-4,mut,Paint.Align.LEFT,Typeface.DEFAULT);if(dy){narrow(a,7*k,vm,k);fitVal(c,a.val,a.wide,x+86*k,16*k,7*k,vm,warn(a.lv,txt),Paint.Align.RIGHT,bold);}continue;}   // 8-bit dots do not shrink under one pixel: the value keeps 31 (1000 rpm at two dots)   // 8-bit: one pixel size, no unit, no bar (the frame is there)
                 if(st)fitName(c,nm(a),x+8*k,16*k,7.5f*k,34*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);if(dy)vu(c,a,x+90*k,17*k,13*k,48*k,k,Paint.Align.RIGHT);bar(c,a,x+8*k,21*k,82*k,2*k,k,true);}
             break;}
         case FILLS:{   // rows whose ground fills with the reading (the name sits on the fill, so it is drawn each frame)
@@ -276,7 +283,7 @@ final class FloatLayouts extends ClusterKit {
                 if(dy){if(!Float.isNaN(a.f)&&a.bar){float f=Math.max(0,Math.min(1,a.f)),lo=Math.min(a.zero,f),hi=Math.max(a.zero,f),yb=b0-(b0-t0)*lo;fill(c,cx-8*k,Math.min(b0-(b0-t0)*hi,yb-2),cx+8*k,yb,warn(a.lv,acc));}
                     if(a.pk!=null&&!Float.isNaN(a.pf)){float py=b0-(b0-t0)*Math.max(0,Math.min(1,a.pf));fill(c,cx-10*k,py-k,cx+10*k,py+k,plain?0xffffffff:txt);}   // the peak, a bar across
                     if(a.rpm)ColdRpm.vbar(c,cx-8*k,t0,cx+8*k,b0,8000,2*k);   // 냉간 한계 (rpm as a bar)
-                    fit(c,a.val,cx,86*k,15*k,50*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}}
+                    fitVal(c,a.val,a.wide,cx,86*k,15*k,50*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}}
             break;}
         case TWIN:{   // a 270 degree dial with a needle per reading (open at the bottom like the round gauges): the value in the opening, name and unit under it
             if(st)body(c,W,H,k,-1);for(int i=0;i<n;i++)compact(d[i]);   // as 세로 막대: the lowest wheel, on the needle
@@ -289,7 +296,7 @@ final class FloatLayouts extends ClusterKit {
                 if(a.rpm)ColdRpm.arc(c,r,135,270,8000,8000,5*k,1.5f*k);   // 냉간 한계 (rpm as a dial)
                 if(has){double an=Math.toRadians(135+270*f);line(c,cx,cy,cx+(float)Math.cos(an)*(rad-7*k),cy+(float)Math.sin(an)*(rad-7*k),2*k,0xffff6b5b);}
                 ringPeak(c,a,cx,cy,rad,k);dot(c,cx,cy,3*k,0xffff6b5b);
-                fit(c,a.val,cx,cy+31*k,14*k,44*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}   // under the hub, between the ring's ends, where the needle never goes
+                fitVal(c,a.val,a.wide,cx,cy+31*k,14*k,44*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}   // under the hub, between the ring's ends, where the needle never goes
             break;}
         case WEDGE:{   // rpm as a row of bars that grow to the right, the gear at its end, readings under it
             if(st)body(c,W,H,k,-1);int seg=24;
@@ -331,7 +338,7 @@ final class FloatLayouts extends ClusterKit {
                     double an=Math.toRadians(135+270*f);line(c,cx,cy,cx+(float)Math.cos(an)*(rad-7*k),cy+(float)Math.sin(an)*(rad-7*k),2*k,0xffff6b5b);}
                 ringPeak(c,a,cx,cy,rad,k);   // the peak (최고값)
                 if(a.rpm)ColdRpm.arc(c,r,135,270,8000,8000,5*k,1.5f*k);   // 냉간 한계 (rpm as the dial)
-                dot(c,cx,cy,3*k,0xffff6b5b);fit(c,a.val,cx,cy+30*k,14*k,44*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}   // under the hub, where the needle never goes
+                dot(c,cx,cy,3*k,0xffff6b5b);fitVal(c,a.val,a.wide,cx,cy+30*k,14*k,44*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}   // under the hub, where the needle never goes
             lane(c,C+2*k,W-8*k,top+6*k,end-6*k,k,rOk,rf,st,dy);
             float R=vcRow(n),rk=Math.min(1,R/64f)*k;
             for(int i=1;i<n;i++){FloatSkin.Cell b=d[i];float y=top+(i-1)*R*k;

@@ -156,21 +156,21 @@ final class FloatMusic {
         // the right column first (the gear, and the small value under it), so the large value knows the room it has left of it
         String gear=FloatPanel.gear(q);   // the gear, in the accent, above the small value
         say(c,gear,right,(n<2?h-12*k:h-30*k),18*k,sAcc,Paint.Align.RIGHT,sFace);
-        float side=width(gear,18*k,sFace);
+        float side=Math.max(width(gear,18*k,sFace),width("0",18*k,sFace));
         for(int j=Math.min(n,2)-1;j>=0;j--){int sig=sigs[j];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first+j,sig,v,now);
             int f=FloatPanel.fmt(sig),lv=FloatPanel.level(sig,v),col=FloatSkin.warn(lv,sInk,FloatSkin.light(FloatPanel.skinNow()));
-            String val=FloatPanel.valText(q,sig,v),unit=FloatPanel.unit(sig);
+            String val=FloatPanel.valText(q,sig,v),unit=FloatPanel.unit(sig),wide=FloatPanel.wide(sig);
             if(j==0){say(c,FloatPanel.label(sig),x,76*k,11*k,sMut,Paint.Align.LEFT,sFace);
                 float pk=FloatPanel.peak(first+j,sig);   // the peak (최고값) after the name, clear of the gear's column, where it fits
                 if(!Float.isNaN(pk)){String ps="▲ "+Tiles.text(f,pk);float lx=x+width(FloatPanel.label(sig),11*k,sFace)+8*k;
                     if(lx+width(ps,9*k,sFace)<=right-side-8*k)say(c,ps,lx,76*k,9*k,sMut,Paint.Align.LEFT,sFace);}
                 // 26 down to 14 until value and unit end 8 short of the right column: -0.65 bar beside 1561 rpm ran into it
                 float uw=unit.isEmpty()?0:3*k+width(unit,10*k,sFace),room=right-side-8*k-x,size=26*k;
-                Typeface vf=val();while(size>14*k&&width(val,size,vf)+uw>room)size-=k;
-                float vw=width(val,size,vf);say(c,val,x,h-12*k,size,Float.isNaN(v)?sMut:col,Paint.Align.LEFT,vf);
+                Typeface vf=val();while(size>14*k&&width(val,wide,size,vf)+uw>room)size-=k;   // for the longest text (FloatPanel.wide): neither the size nor the unit moves with the digits
+                float vw=width(val,wide,size,vf);say(c,val,x,h-12*k,size,Float.isNaN(v)?sMut:col,Paint.Align.LEFT,vf);
                 say(c,unit,x+vw+3*k,h-12*k,10*k,sMut,Paint.Align.LEFT,sFace);}
-            else{String s=fit(val+(unit.isEmpty()?"":" "+unit),13*k,val(),62*k);side=Math.max(side,width(s,13*k,val()));
-                say(c,s,right,h-12*k,13*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,val());}}
+            else{String s=val+(unit.isEmpty()?"":" "+unit);float full=width(s,wide==null?null:unit.isEmpty()?wide:wide+" "+unit,13*k,val()),f1=Math.min(1,62*k/full);side=Math.max(side,full*f1);   // smaller rather than cut: "6500 r…"
+                say(c,s,right,h-12*k,13*k*f1,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,val());}}
     }
     /** 세로 띠 + RPM's box under its rows while a track plays (l,t,rt,b in the window; FloatPanel draws it each frame over the body):
      *  the art as large as the box leaves room for, the play state and time beside it when there is room, then the title (scrolling
@@ -212,10 +212,10 @@ final class FloatMusic {
         // the reading (or the camera), right-aligned at the top
         int sig=sigs[0];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first,sig,v,now);
         int col=FloatSkin.warn(FloatPanel.level(sig,v),sInk,FloatSkin.light(sk));String unit=FloatPanel.unit(sig);
-        String val=fit(FloatPanel.valText(q,sig,v)+(unit.isEmpty()?"":" "+unit),15*k,val(),86*k),name=fit(FloatPanel.label(sig),9*k,sFace,86*k);
-        say(c,val,right,24*k,15*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,val());
+        String wide=FloatPanel.wide(sig),val=FloatPanel.valText(q,sig,v)+(unit.isEmpty()?"":" "+unit),name=fit(FloatPanel.label(sig),9*k,sFace,86*k);
+        float full=width(val,wide==null?null:unit.isEmpty()?wide:wide+" "+unit,15*k,val()),f1=Math.min(1,86*k/full);say(c,val,right,24*k,15*k*f1,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,val());
         say(c,name,right,36*k,9*k,sMut,Paint.Align.RIGHT,sFace);
-        float side=Math.max(width(val,15*k,val()),width(name,9*k,sFace))+10*k;
+        float side=Math.max(full*f1,width(name,9*k,sFace))+10*k;
         // the art (or ♪), the title and artist beside it while lyrics show
         r.set(pad,ay,pad+a,ay+a);
         if(on&&b!=null&&!b.isRecycled()){p.setColor(0xff000000);c.drawBitmap(b,null,r,p);}   // Paint(3): filtered; opaque
@@ -245,7 +245,7 @@ final class FloatMusic {
     private static void valueBar(Canvas c,float l,float y,float rt,float k,Telemetry.Sample[] q,int sk){
         int sig=FloatPanel.lyricBar;float v=FloatPanel.value(q,sig),f=FloatPanel.glide(FloatPanel.LYRIC_GLIDE,FloatPanel.frac(sig,v));
         int col=FloatSkin.warn(FloatPanel.level(sig,v),sInk,FloatSkin.light(sk));String val=FloatPanel.valText(q,sig,v),unit=FloatPanel.unit(sig);
-        float x0=l+104*k,base=y+9.5f*k,uw=unit.isEmpty()?0:width(unit,8*k,sFace)+2*k,vw=width(val,12*k,sFace);
+        float x0=l+104*k,base=y+9.5f*k,uw=unit.isEmpty()?0:width(unit,8*k,sFace)+2*k,vw=width(val,FloatPanel.wide(sig),12*k,sFace);
         if(uw>0)say(c,unit,x0-8*k,base,8*k,sMut,Paint.Align.RIGHT,sFace);
         say(c,val,x0-8*k-uw,base,12*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,sFace);
         say(c,fit(FloatPanel.label(sig),9*k,sFace,x0-8*k-uw-vw-6*k-l),l,base,9*k,sMut,Paint.Align.LEFT,sFace);
@@ -278,5 +278,6 @@ final class FloatMusic {
     private static void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
         p.setStyle(Paint.Style.FILL);p.setTypeface(face);p.setFakeBoldText(face!=null&&face==LyricLayout.cjkBold);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
     private static final NumText.Memo widths=new NumText.Memo();   // the UI thread only, like p
+    private static float width(String s,String wide,float size,Typeface face){float w=width(s,size,face);return wide==null?w:Math.max(w,width(wide,size,face));}   // as FloatPanel.width
     private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return widths.width(s,p);}
 }

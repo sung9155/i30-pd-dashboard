@@ -1077,6 +1077,8 @@ public final class VehicleDash extends View implements Runnable {
     /** The 가사 막대 sheet's tiles: CHOICES in order on the 5 x 4 grid. */
     static final int[] BAR_SLOTS=new int[FloatPanel.CHOICES.length];static{for(int i=0;i<BAR_SLOTS.length;i++)BAR_SLOTS[i]=i;}
     public static void loadFloat(android.content.SharedPreferences p){
+        CarModel.use(android.os.Build.PRODUCT);   // the car table before any value (the floating window and the dashboard both come here)
+        try{String tp=p.getString("trans_pick","");Telemetry.transPick=tp.isEmpty()?null:VehicleProfile.Trans.valueOf(tp);}catch(RuntimeException e){Telemetry.transPick=null;}   // 설정 → 차 · 번호판 → 변속기
         try{Telemetry.setTorqueUnit(p.getInt("torque_unit",0));}catch(ClassCastException e){Telemetry.setTorqueUnit(0);}   // here: the floating window (FloatService) loads only this
         try{RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));}catch(ClassCastException e){RpmText.set(RpmText.DEFAULT);}   // 설정 → RPM 숫자 단위, the floating window too
         try{int shape=p.getInt("float_shape",-1),size=p.getInt("float_size",1);
@@ -2155,7 +2157,7 @@ public final class VehicleDash extends View implements Runnable {
     /** A row's key: its SettingsLayout constant (MODE_FX, SOUND_ON ...), else its place. */
     private static String rowKey(int pane,PitRenderer.Row r){
         String[] ns=pane==SettingsLayout.MODE?new String[]{"MODE_"}:pane==SettingsLayout.RPM?new String[]{"RPM_"}:pane==SettingsLayout.SOUND?new String[]{"SOUND_"}:pane==SettingsLayout.FX?new String[]{"FX_"}
-            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LINK?new String[]{"LINK_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE"}:new String[0];
+            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LINK?new String[]{"LINK_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE","PAINT_TRANS"}:new String[0];
         String k=ns.length==0?null:TestShortcut.key(SettingsLayout.class,r.i,ns);return k!=null?k:"#"+r.p;
     }
     private static String shown(PitRenderer.Row r){
@@ -2521,6 +2523,7 @@ public final class VehicleDash extends View implements Runnable {
                     Theme.select(Theme.IDS[i]);e.putString("theme",Theme.chosen().id);break;
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){Weather.nextSky();e.putString("sky_8bit",Weather.skyId());break;}   // the sky tile cycles 자동 -> 맑음 -> 흐림
+                    if(i==SettingsLayout.PAINT_TRANS){Telemetry.transPick=VehicleProfile.nextPick(Telemetry.transPick);e.putString("trans_pick",Telemetry.transPick==null?"":Telemetry.transPick.name());break;}   // 변속기
                     if(i>CarPaint.IDS.length){plateDialog(activity,i==SettingsLayout.PAINT_WIDE_PLATE,new Runnable(){public void run(){invalidate();}});break;}   // the two plate rows
                     CarPaint.select(SettingsLayout.PAINT_ORDER[i]);e.putString("car_paint",CarPaint.id());break;
                 case SettingsLayout.MODE:   // 화면 옵션

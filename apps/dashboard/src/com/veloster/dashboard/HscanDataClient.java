@@ -20,7 +20,12 @@ final class HscanDataClient {
         // i30 PD (D-Audio Plus KR). Slots verified on build eng.vmadmin.20260114.084130 (adb getprop, 2026-10-29); values also
         // checked on the Blue Link-less LOW build 20260114.084725 (2026-10-31) and the 2024-02 build 20240205.105401 (2026-11-03);
         // other pd_kr builds are read too (read-only, nothing is sent) and flagged so mismatched slots get reported.
-        if (session != null || !"pd_kr".equals(android.os.Build.PRODUCT)) return;
+        if (session != null) return;
+        // Other cars (owner 12-22): the car table says whether to read at all; RECORD (any other product) reads nothing.
+        com.veloster.vehicle.CarModel.use(android.os.Build.PRODUCT);
+        com.veloster.vehicle.CarModel car = com.veloster.vehicle.CarModel.current();
+        if (!car.decodes()) { android.util.Log.i("VehicleDash", "CAR " + car.tag() + ": no hscan"); return; }
+        if (car.mode != com.veloster.vehicle.CarModel.FULL) android.util.Log.i("VehicleDash", "CAR " + car.tag() + ": the PD's hscan table, unverified");
         String build = android.os.Build.VERSION.INCREMENTAL;
         if (!"eng.vmadmin.20260114.084130".equals(build) && !"eng.vmadmin.20260114.084725".equals(build) && !"eng.vmadmin.20240205.105401".equals(build))
             android.util.Log.w("VehicleDash", "Unverified pd_kr build " + build + ": hscan slots may differ");

@@ -75,7 +75,24 @@ final class Flow {
     static final String NAVI = "com.mnsoft.navi";   // the stock navigation; the dashboard's 내비 패치 installs over it
     /** Only these properties: a full getprop has the serial and Bluetooth addresses. */
     static final String[] PROPS = {"ro.product.name", "ro.product.device", "ro.build.product", "ro.build.version.incremental",
-            "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom"};
+            "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom",
+            "ro.daudio.telematics.features", "ro.product.vcrm.model"};   // other cars (owner 12-22): the stock CAN parser's inputs (CarModel)
+    /** Cars the apps go on: the PD, and the AD (CarModel 시험: the same image and hscan table). Others: 진단 기록 · 주행 기록 only. */
+    static final String[] CARS = {"pd_kr", "ad_kr"};
+    /** Why this head unit is refused for the mode, or null. Any D-Audio Plus car (device daudioplus*) for the two read-only modes. */
+    static String refuse(String product, String device, Mode mode) {
+        for (String c : CARS) if (c.equals(product)) return null;
+        if ((mode == Mode.DIAG || mode == Mode.RECORD) && device.startsWith("daudioplus")) return null;
+        return device.startsWith("daudioplus") ? "설치 안 하는 차종: " + product + " · 진단 기록·주행 기록만 됨\n이 기기에는 아무것도 하지 않았습니다."
+                : "i30 PD 내비(pd_kr)가 아닙니다: " + product + "\n이 기기에는 아무것도 하지 않았습니다.";
+    }
+    /** The stock CAN parser's boot line ("[CAN]==========> support Can2BPDMessage"): which hscan table this car uses. Only these lines
+     *  are kept from the whole log (it has phone names and numbers). */
+    static String canLines(String log) {
+        StringBuilder b = new StringBuilder();
+        for (String l : log.replace("\r", "").split("\n")) if (l.contains("support Can")) b.append(l.trim()).append('\n');
+        return b.length() == 0 ? "없음 (시동 직후 다시)\n" : b.toString();
+    }
     /** Our apps' tags, crashes and installs only: the whole log has phone names, numbers and contacts from Bluetooth. */
     static final String LOG_TAGS = "VehicleDash:V VNCarPlayHub:V VNQuickEntry:V NDashboard:V DtcDialog:V VNDiag:V AndroidRuntime:E PackageManager:I";   // VNDiag: a stall of either app (DiagnosticApplication)
 
@@ -129,7 +146,7 @@ final class Flow {
         ui.say("      (이미 설치돼 있으면 '내 앱' → USB 디버깅 → ON 으로 대신할 수 있습니다)");
         ui.say("  (4) 폰 — OTG 어댑터(USB-C→A 암) — A-A 케이블 — 차 USB 포트 연결");
 
-        Adb adb = connect(car, dir, ui);
+        Adb adb = connect(car, dir, ui, mode);
         try {
             String build = prop(adb, "ro.build.version.incremental");
             if (mode == Mode.DIAG) return diag(adb, dir, ui);
@@ -197,8 +214,8 @@ final class Flow {
         ui.say("아이콘 다시: '내 앱' → 바로가기 버튼 → 버튼 + 알림");
     }
 
-    /** USB, adb auth, and pd_kr only. The link is closed again when any of it fails. */
-    private static Adb connect(Car car, File dir, Ui ui) throws Exception {
+    /** USB, adb auth, and a car this mode may touch (refuse). The link is closed again when any of it fails. */
+    private static Adb connect(Car car, File dir, Ui ui, Mode mode) throws Exception {
         Adb adb = new Adb(car.waitCar(ui));
         try {
             ui.say("\n■ 차와 adb 연결");
@@ -209,8 +226,10 @@ final class Flow {
             });
             ui.waiting(null);
             String product = prop(adb, "ro.product.name");
-            if (!product.equals("pd_kr")) throw new Stop("i30 PD 내비(pd_kr)가 아닙니다: " + product + "\n이 기기에는 아무것도 하지 않았습니다.");
             String device = prop(adb, "ro.product.device");
+            String no = refuse(product, device, mode);
+            if (no != null) throw new Stop(no);
+            if (!product.equals("pd_kr")) ui.say("다른 차종: " + product + (product.equals("ad_kr") ? " (시험)" : " (기록만)"));
             String board = device.contains("daudiopluslow") ? "D-Audio Plus LOW (블루링크 없음)"
                     : device.contains("daudioplus") ? "D-Audio Plus (블루링크)" : "확인 안 됨 (" + device + ")";
             ui.say("차 연결됨: " + board + " / 빌드 " + prop(adb, "ro.build.version.incremental"));
@@ -253,7 +272,7 @@ final class Flow {
                     adb.close();
                     if (++drops > 5) { ui.say("\n연결이 계속 끊겨 기록을 마칩니다."); break; }
                     ui.say("\n연결이 끊겼습니다 (" + e.getMessage() + "). 다시 연결합니다 — 시동과 케이블을 그대로 두세요.");
-                    try { adb = connect(car, dir, ui); }
+                    try { adb = connect(car, dir, ui, Mode.RECORD); }
                     catch (Exception x) { ui.say("다시 연결하지 못했습니다: " + x.getMessage()); break; }
                 }
             }
@@ -330,6 +349,7 @@ final class Flow {
         ui.waiting("기록 읽는 중");
         b.append("\n[기록: ").append(LOG_TAGS).append("]\n").append(tail(adb.shell("logcat -d -v time -s " + LOG_TAGS, 60_000), 3000));
         b.append(errorRecords(adb));
+        b.append("\n[CAN 표]\n").append(canLines(adb.shell("logcat -d -v time", 60_000) + "\n" + adb.shell("logcat -b mobis -d -v time", 60_000)));
         File pr = new File(dir, "phone_result.txt");
         b.append("\n[i30 보조화면 다운로드]\n").append(pr.isFile() ? new String(Files.readAllBytes(pr.toPath()), StandardCharsets.UTF_8) : "안 함").append('\n');
         ui.waiting(null);

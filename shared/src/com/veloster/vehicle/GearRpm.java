@@ -20,7 +20,7 @@ public final class GearRpm {
         if(g<1||g>p.topGear)return Float.NaN;
         float l=learned==null?Float.NaN:learned.perKmh(g);if(!Float.isNaN(l))return l;
         if(p.fuel!=VehicleProfile.Fuel.PETROL)return Float.NaN;
-        return p.trans==VehicleProfile.Trans.MT?Telemetry.mtPerKmh(g):g<=DCT_OVERALL.length?K*DCT_OVERALL[g-1]:Float.NaN;
+        return p.trans==VehicleProfile.Trans.MT?Telemetry.mtPerKmh(g):p.trans==VehicleProfile.Trans.DCT&&g<=DCT_OVERALL.length?K*DCT_OVERALL[g-1]:Float.NaN;   // AT / IVT: learned only
     }
     /** Fills pk[1..topGear] (pk[0] unused) and returns it. */
     public static float[] fill(VehicleProfile p,GearRatios learned,float[] pk){

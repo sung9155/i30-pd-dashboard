@@ -101,6 +101,7 @@ c 3 | grep -q 'service call com.hkmc.micom.mode 34 s16 com.mobis.intent.action.C
 ! c 7 | grep -qE '^push |pm |service call' || fail "7 diagnostics must not change the car"
 D=$(sed -n 's/^DIAG //p' "$T/out7.txt"); [ -f "$D" ] || fail "7 no diagnostics file"
 grep -q 'persist.sys.key.custom: com.hkmc.intent.action.MYMENU_SHORTCUT' "$D" && grep -q 'versionName=1.9' "$D" && grep -q 'draw avg' "$D" || fail "7 diagnostics content"
+grep -q 'support Can2BPDMessage' "$D" && ! grep -q '9999-8888\|Unable to open' "$D" && grep -q '^ro.daudio.telematics.features: ' "$D" || fail "7 CAN table line only"
 grep -q 'VN-ERROR 1 1794880000000 rear_view' "$D" && grep -q 'errors.previous.log: 없음' "$D" && grep -q "읽지 못함 (run-as: Package" "$D" || fail "7 error records"
 grep -A1 '^\[i30 보조화면 다운로드]' "$D" | grep -q 'i30 보조화면 정보 오류\|phone.json 형식 오류' || fail "7 diagnostics has the phone app line"
 ! grep -qE '00:1A:7D|1234-5678|kim@example' "$D" && grep -q '<MAC>' "$D" && grep -q '<전화번호>' "$D" && grep -q '<메일>' "$D" || fail "7 diagnostics must be masked"

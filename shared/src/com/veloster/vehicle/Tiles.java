@@ -23,7 +23,7 @@ public final class Tiles {
     public static int[] defaults(int layout,VehicleProfile p){
         boolean mt=p.trans==VehicleProfile.Trans.MT,diesel=p.fuel==VehicleProfile.Fuel.DIESEL;
         switch(layout){
-            case CLASSIC:return new int[]{2,Telemetry.INTAKE,Telemetry.BOOST,9,TIRES,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,mt?Telemetry.ENGINE_LOAD:CLUTCH};
+            case CLASSIC:return new int[]{2,Telemetry.INTAKE,p.turbo?Telemetry.BOOST:Telemetry.ENGINE_LOAD,9,TIRES,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,mt?(p.turbo?Telemetry.ENGINE_LOAD:Telemetry.THROTTLE_POS):p.trans==VehicleProfile.Trans.DCT?CLUTCH:Telemetry.THROTTLE_POS};   // no turbo: load where boost was (owner 12-22); AT / IVT: no DCT clutch
             case RACE:return new int[]{2,Telemetry.INTAKE,diesel?EXHAUST:Telemetry.THROTTLE_POS,diesel?DPF:Telemetry.SPARK};   // a diesel's DPF splits in two: soot | temperatures
             case F1:return new int[]{Telemetry.INTAKE,2};
             default:return new int[]{CORNER_MIN_SPEED,CORNER_MAX_LAT,11,Telemetry.BAT_VOLTAGE};
@@ -62,8 +62,9 @@ public final class Tiles {
         boolean diesel=p.fuel==VehicleProfile.Fuel.DIESEL,mt=p.trans==VehicleProfile.Trans.MT;
         if(s==DPF||s==EXHAUST||s>=Telemetry.DPF_DP&&s<=Telemetry.DPF_AVG_KM||s==Telemetry.DPF_SOOT||s==Telemetry.EGT_CAT)return diesel;
         if(s==Telemetry.CLUTCH)return mt;
-        if(s==CLUTCH||s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN||s>=Telemetry.DCT_SHAFT_ODD&&s<=Telemetry.DCT_GEAR_EVEN||s>=Telemetry.DCT_LIFE_ODD&&s<=Telemetry.DCT_LIFE_LOW)return !mt&&!Telemetry.noSource(s);   // clutch life: only once DCT_LIFE_KNOWN
+        if(s==CLUTCH||s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN||s>=Telemetry.DCT_SHAFT_ODD&&s<=Telemetry.DCT_GEAR_EVEN||s>=Telemetry.DCT_LIFE_ODD&&s<=Telemetry.DCT_LIFE_LOW)return p.trans==VehicleProfile.Trans.DCT&&!Telemetry.noSource(s);   // clutch life: only once DCT_LIFE_KNOWN
         if(s==Telemetry.SPARK)return !diesel;
+        if(s==Telemetry.BOOST)return p.turbo;
         if(s==Telemetry.OIL_ECU)return false;   // the oil slot (1) carries it: a tile picked before shows 1 (Telemetry.pick)
         if(Telemetry.noSource(s))return false;
         return s>=0&&s<Telemetry.LABELS.length||s>=TIRES&&s<=CORNER_MAX_LAT;

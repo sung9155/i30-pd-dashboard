@@ -702,6 +702,8 @@ public final class PitRenderer {
                     swatchBg=th.map(0xff101315);break;}
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 화면 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
+                    if(i==SettingsLayout.PAINT_TRANS){VehicleProfile.Trans tp=Telemetry.transPick;name="변속기";sub="기어 · 변속 안내";   // a tap steps 기본 → DCT → 자동 → 무단 → 수동
+                        value=tp!=null?UiText.t(VehicleProfile.transName(tp)):UiText.t("기본")+" · "+UiText.t(VehicleProfile.transName(profile.trans));break;}
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow)+"  ›";break;}   // ›: a tap opens the plate dialog
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
@@ -820,7 +822,8 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.DIAG_DEV){name="개발자 항목";sub="USB 디버깅 · 시험 기록 · 곡선 지우기";value="  ›";}
                     else if(i==SettingsLayout.DIAG_STATUS){   // what a "no values" report needs, on one row (not a button): app, detected car, CAN, OBD, the head unit's build
                         boolean can=samples[0].valid||samples[7].valid,obd=samples[Telemetry.FUEL_LEVEL].valid||samples[Telemetry.ABS_LOAD].valid||samples[Telemetry.CAT_TEMP].valid;
-                        name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":"DCT");
+                        name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":VehicleProfile.transName(profile.trans))
+                            +(CarModel.current().mode==CarModel.FULL?"":" · "+CarModel.current().name+" · "+UiText.t(CarModel.current().mode==CarModel.TRIAL?"시험":"기록만"));
                         sub=UiText.t(can?"CAN 수신 중":"CAN 수신 없음")+" · "+UiText.t(obd?"OBD 응답 있음":"OBD 응답 없음")+" · "+UiText.t("내비 빌드")+" "+android.os.Build.VERSION.INCREMENTAL;dim=!can;info=true;}
                     else{name="고장코드 읽기";sub="엔진·변속기·제동·조향·에어백·바디 (읽기만)";value="열기  ›";}   // DIAG_DTC
             }

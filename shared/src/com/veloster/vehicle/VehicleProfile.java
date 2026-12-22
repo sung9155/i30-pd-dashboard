@@ -11,7 +11,8 @@ package com.veloster.vehicle;
  * these are trusted. {@link Telemetry#profile()} auto-detects the variant from what actually arrives.
  */
 public final class VehicleProfile {
-    public enum Trans { DCT, MT }
+    /** AT (torque converter) and IVT only from 설정 → 차 · 번호판 → 변속기 or the car table (CarModel); appended, the ordinals are in cache keys. */
+    public enum Trans { DCT, MT, AT, IVT }
     public enum Fuel { PETROL, DIESEL }
 
     public final Fuel fuel;
@@ -22,11 +23,13 @@ public final class VehicleProfile {
     public final int topGear;        // highest gear; the shift cue never asks to upshift out of it
     public final int shiftMin, shiftMax, shiftDefault;  // adjustable shift-light target range
     public final boolean hasSpark;   // diesels have no ignition timing (EMS16 SPK_TIME)
+    public final boolean turbo;      // false: no boost value (CarModel), tiles show engine load there
     public final String label;
 
-    private VehicleProfile(Fuel fuel, Trans trans) {
-        this.fuel = fuel; this.trans = trans;
-        this.topGear = trans == Trans.MT ? 6 : 7;
+    private VehicleProfile(Fuel fuel, Trans trans, boolean turbo) {
+        this.fuel = fuel; this.trans = trans; this.turbo = turbo;
+        // ponytail: AT = the AD's 6AT and IVT = 8 steps; an 8AT car gets its own top gear when it is in CarModel
+        this.topGear = trans == Trans.MT || trans == Trans.AT ? 6 : trans == Trans.IVT ? 8 : 7;
         if (fuel == Fuel.DIESEL) {
             this.redlineDefault = 4600; this.redlineMin = 3500; this.redlineMax = 5000; this.maxRpm = 5500;
             // The petrol shift range scaled by the redline ratio (4600/6500), rounded to 100 rpm.
@@ -39,15 +42,18 @@ public final class VehicleProfile {
             this.hasSpark = true;
         }
         this.redline = this.redlineDefault;
-        this.label = (fuel == Fuel.DIESEL ? "DIESEL" : "PETROL") + " " + (trans == Trans.MT ? "6MT" : "7DCT");
+        this.label = (fuel == Fuel.DIESEL ? "DIESEL" : "PETROL") + " " + (trans == Trans.MT ? "6MT" : trans == Trans.AT ? "6AT" : trans == Trans.IVT ? "IVT" : "7DCT");
     }
 
-    public static final VehicleProfile PETROL_DCT = new VehicleProfile(Fuel.PETROL, Trans.DCT);
-    public static final VehicleProfile PETROL_MT  = new VehicleProfile(Fuel.PETROL, Trans.MT);
-    public static final VehicleProfile DIESEL_DCT = new VehicleProfile(Fuel.DIESEL, Trans.DCT);
-    public static final VehicleProfile DIESEL_MT  = new VehicleProfile(Fuel.DIESEL, Trans.MT);
+    /** Every fuel x gearbox x turbo, one shared instance each (the redline is set on all). */
+    private static final VehicleProfile[] ALL = new VehicleProfile[Fuel.values().length * Trans.values().length * 2];
+    static { for (Fuel f : Fuel.values()) for (Trans t : Trans.values()) for (int na = 0; na < 2; na++) ALL[at(f, t, na == 0)] = new VehicleProfile(f, t, na == 0); }
+    private static int at(Fuel f, Trans t, boolean turbo) { return (f.ordinal() * Trans.values().length + t.ordinal()) * 2 + (turbo ? 0 : 1); }
 
-    private static final VehicleProfile[] ALL = {PETROL_DCT, PETROL_MT, DIESEL_DCT, DIESEL_MT};
+    public static final VehicleProfile PETROL_DCT = of(Fuel.PETROL, Trans.DCT);
+    public static final VehicleProfile PETROL_MT  = of(Fuel.PETROL, Trans.MT);
+    public static final VehicleProfile DIESEL_DCT = of(Fuel.DIESEL, Trans.DCT);
+    public static final VehicleProfile DIESEL_MT  = of(Fuel.DIESEL, Trans.MT);
     /** The user's redline (0 = each profile's default), clamped per profile to 100 rpm steps; every view reads redline. */
     public static void setRedline(int rpm) {
         for (VehicleProfile p : ALL) p.redline = rpm <= 0 ? p.redlineDefault : ShiftGuide.clamp(rpm, p.redlineMin, p.redlineMax);
@@ -55,8 +61,10 @@ public final class VehicleProfile {
     /** Highest shift target: the range top, but never past the redline. */
     public int shiftTop() { return Math.min(shiftMax, (int) redline); }
 
-    public static VehicleProfile of(Fuel fuel, Trans trans) {
-        return fuel == Fuel.PETROL ? (trans == Trans.DCT ? PETROL_DCT : PETROL_MT)
-                                   : (trans == Trans.DCT ? DIESEL_DCT : DIESEL_MT);
-    }
+    public static VehicleProfile of(Fuel fuel, Trans trans) { return of(fuel, trans, true); }
+    public static VehicleProfile of(Fuel fuel, Trans trans, boolean turbo) { return ALL[at(fuel, trans, turbo)]; }
+    /** 설정 → 차 · 번호판 → 변속기 steps: 기본 (null) → DCT → 자동 → 무단 → 수동 → 기본. */
+    public static Trans nextPick(Trans t) { return t == null ? Trans.DCT : t == Trans.DCT ? Trans.AT : t == Trans.AT ? Trans.IVT : t == Trans.IVT ? Trans.MT : null; }
+    /** 변속기 name on screen (설정 → 진단). */
+    public static String transName(Trans t) { return t == Trans.MT ? "수동" : t == Trans.AT ? "자동" : t == Trans.IVT ? "무단" : "DCT"; }
 }

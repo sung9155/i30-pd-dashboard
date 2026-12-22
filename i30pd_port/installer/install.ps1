@@ -127,7 +127,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-22.3'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-22.4'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -759,7 +759,8 @@ while(-not $serial){
   foreach($line in ($dl -split "`r?`n")){
     if($line -match '^(\S+)\s+device\b'){
       $sn = $Matches[1]   # capture before the next -match overwrites $Matches
-      if($line -match 'product:pd_kr(\s|$)'){ $pd += $sn } else { $others += $sn }   # exactly pd_kr, not pd_kr2
+      # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): ad_kr(시험)도 앱 설치·삭제, 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
+      if($line -match 'product:pd_kr(\s|$)' -or ($line -match 'product:ad_kr(\s|$)' -and -not $BootFast -and -not $BootFastRemove) -or ($Diag -and $line -match 'device:daudioplus')){ $pd += $sn } else { $others += $sn }
     }
   }
   if($pd.Count -gt 0){ $serial = $pd[0]; break }
@@ -819,12 +820,14 @@ Note "차 연결됨: $serial" Green
 # 정해 둔 항목만 읽는다: getprop 전체에는 시리얼·블루투스 주소 등 개인 정보가 있어, 공개 Issues에 올라갈 기록 파일에 넣지 않는다.
 $pv = @{}
 foreach($k in 'ro.product.name','ro.product.device','ro.build.product','ro.build.version.incremental','ro.build.fingerprint',
-              'sys.usb.config','sys.usb.state','persist.sys.usb.config','persist.sys.dipo.state','persist.sys.key.custom'){
+              'sys.usb.config','sys.usb.state','persist.sys.usb.config','persist.sys.dipo.state','persist.sys.key.custom',
+              'ro.daudio.telematics.features','ro.product.vcrm.model'){   # 순정 CAN 표를 고르는 값 (다른 차종, CarModel)
   $pv[$k] = (Adb '-s' $serial 'shell' 'getprop' $k).Trim()
 }
 $build = $pv['ro.build.version.incremental']; $device = $pv['ro.product.device']
 $board = if($device -match 'daudiopluslow'){ 'D-Audio Plus LOW (블루링크 없음)' } elseif($device -match 'daudioplus'){ 'D-Audio Plus (블루링크)' } else { "확인 안 됨 ($device)" }
 Note "내비: $board / 빌드 $build / USB $($pv['sys.usb.state'])" DarkGray
+if($pv['ro.product.name'] -ne 'pd_kr'){ Note "다른 차종: $($pv['ro.product.name']) $(if($pv['ro.product.name'] -eq 'ad_kr'){ '(시험)' } else { '(기록만)' })" Yellow }
 $cur = Versions
 Note "차에 설치된 버전: $cur" DarkGray
 # 받을 버전을 바로 아래에: 정식은 차의 대시보드와 이름이 같으면 그 사실을 알린다(테스트 빌드 이름은 릴리스 정보에 없다).
@@ -860,6 +863,9 @@ if($Diag){
     elseif(-not $o.StartsWith('VN-ERROR')){ [void]$sb.AppendLine("$($app.name) ${f}: 읽지 못함 ($(($o -split "`n")[0]))") }
     else { [void]$sb.AppendLine("$($app.name) ${f}:").AppendLine(((($o -split "`n") | Select-Object -Last 400) -join "`r`n")) }
   } }
+  # 순정 CAN 표 줄('[CAN]==========> support Can2BPDMessage', 시동 때 한 번): 이 줄만 남긴다(전체 기록에는 폰 이름·번호)
+  $can = @(((& $script:adbExe -s $serial shell logcat -d -v time 2>&1 | Out-String) + (& $script:adbExe -s $serial shell logcat -b mobis -d -v time 2>&1 | Out-String)) -split "`r?`n" | Where-Object { $_ -match 'support Can' } | ForEach-Object { $_.Trim() })
+  [void]$sb.AppendLine().AppendLine('[CAN 표]').AppendLine($(if($can.Count){ $can -join "`r`n" } else { '없음 (시동 직후 다시)' }))
   [void]$sb.AppendLine().AppendLine('[이 PC 설치기 기록]').Append((Get-Content -Raw -LiteralPath $Log -Encoding UTF8))
   $desk = [Environment]::GetFolderPath('Desktop'); if(-not $desk -or -not (Test-Path $desk)){ $desk = $LogDir }
   $out = Join-Path $desk ("i30pd_진단기록_{0}.txt" -f (Get-Date -Format yyyyMMdd_HHmmss))

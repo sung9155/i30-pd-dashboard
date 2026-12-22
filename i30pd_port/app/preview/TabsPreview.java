@@ -330,6 +330,7 @@ public final class TabsPreview {
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_error_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.navi.step="";rec.navi.error=false;rec.navi.detail="";
         rec.btOutName="Mi A1";rec.btOutState="연결됨";rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_phone",rec,model,now,false,false);   // 진단 → 폰 연결, a phone chosen
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_phone_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.btOutName=null;rec.btOutState="";
+        CarModel.use("ad_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_ad",rec,model,now,false,false);CarModel.use("pd_kr");   // the status row: 아반떼 AD · 시험
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));save(out,"9_settings_fx_end",rec,model,now,false,false);rec.setOrder(null,0);   // 알림음 scrolled: the chime and the effects
         rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);rec.devOpen=true;save(out,"9_settings_diag_dev",rec,model,now,false,false);   // 진단 → 개발자 항목
@@ -748,6 +749,8 @@ public final class TabsPreview {
         model.obd(0x8b,new byte[]{0x11,0x01,(byte)0x9e,0,0,0,0},now);   // regenerating, trigger 62 %
         int[] dl={11,9,0,2};String[] dn={"engine","night","classic","rally"};   // classic and rally carry the warning-lamp row
         for(int k=0;k<dl.length;k++)cluster(out,"x_"+dn[k]+"_diesel_regen",dl[k],model,now,rec.stats(),VehicleProfile.DIESEL_DCT);
+        // another car (CarModel, owner 12-22): the AD (시험) on classic, no turbo: engine load where boost was
+        CarModel.use("ad_kr");rec.setPage(PitRenderer.PAGE_CLASSIC);save(out,"x_classic_ad",rec,model,now,false,false);CarModel.use("pd_kr");
         // hold-to-edit tiles (Tiles): a few picks on each layout, then back to the defaults
         Tiles.picked[Tiles.CLASSIC]=new int[]{1,Telemetry.CAT_TEMP,Telemetry.BOOST,Telemetry.THROTTLE_POS,Tiles.TIRES,Telemetry.CLUTCH_ODD,Telemetry.BAT_VOLTAGE,Tiles.CORNER_MAX_LAT};
         Tiles.picked[Tiles.RACE]=new int[]{Tiles.TIRES,Tiles.CLUTCH,Telemetry.CAT_TEMP,Telemetry.DCT_LIFE_LOW};

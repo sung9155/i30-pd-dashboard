@@ -295,6 +295,7 @@ public final class Telemetry {
      * ponytail: 0.8 is from physics, not a sport-drive log; retune from one if real spools get held back.
      */
     private void boost(float v,boolean ok,long now){
+        if(!CarModel.current().turbo)return;   // a non-turbo car: no boost value ('—'), the tiles show engine load (CarModel)
         boolean confirmed=Math.abs(v-boostLast)<=0.15f;
         boostLast=ok?v:Float.NaN;
         if(ok&&(v<-1f||v>2.5f||(now-boostGoodAt<1000&&v-boostGood>0.8f&&!confirmed)))return;
@@ -362,13 +363,17 @@ public final class Telemetry {
         for(int i=0;i<MT_RATIO.length;i++)if(Math.abs(Math.log(r/MT_RATIO[i]))<0.09)return i+1;
         return 0;
     }
+    /** 설정 → 차 · 번호판 → 변속기: null = the car's (CarModel.trans, or detected as below). */
+    public static volatile VehicleProfile.Trans transPick;
     public VehicleProfile profile() {
+        CarModel car=CarModel.current();
         VehicleProfile.Fuel fuel = sparkSeen ? VehicleProfile.Fuel.PETROL
             : (diesel() || (rpmMax>2000 && rpmMax<5200) ? VehicleProfile.Fuel.DIESEL : VehicleProfile.Fuel.PETROL);
         // ponytail: 30 frozen lever frames is ~5 s at the 10/29 slot rate; never seen from a 6MT yet
-        VehicleProfile.Trans trans = leverAlive || selectorSeen ? VehicleProfile.Trans.DCT
+        VehicleProfile.Trans trans = transPick!=null ? transPick : car.trans!=null ? car.trans
+            : leverAlive || selectorSeen ? VehicleProfile.Trans.DCT
             : (emsGearSeen || leverFrozen>=30 || rpmMax>2000 ? VehicleProfile.Trans.MT : VehicleProfile.Trans.DCT);
-        return VehicleProfile.of(fuel, trans);
+        return VehicleProfile.of(fuel, trans, car.turbo);
     }
     public synchronized void clear() {
         speedUnit=-1; rearView=0; rawSpeed=0; hscanSpeed=false;
@@ -1001,7 +1006,7 @@ public final class Telemetry {
         // OEM startup/low-RPM policy may independently zero torque and boost.
         if(!close(power,c.power)||!(torque==0||close(torque,c.torque))||!(boostKpa==0||close(boostKpa,c.boost)))return;
         lastComputedPt=c.pt;lastComputedGf=c.gf;
-        put(POWER,power,true,c.time);put(TORQUE,torque,true,c.time);put(BOOST,boostKpa/100,true,c.time);
+        put(POWER,power,true,c.time);put(TORQUE,torque,true,c.time);if(CarModel.current().turbo)put(BOOST,boostKpa/100,true,c.time);
     }
     /** Standalone calculation from received source frames, using the captured OEM formula.
      * No cached OEM app fields, peak values or synthetic receipts are involved. */

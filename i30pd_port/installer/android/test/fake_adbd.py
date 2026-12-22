@@ -111,6 +111,8 @@ def session(s, no):
             elif c.startswith('run-as com.veloster.carplayhub '): out = "run-as: Package 'com.veloster.carplayhub' is unknown"
             elif c.startswith('run-as '): out = '/system/bin/sh: cat: files/diagnostics/errors.previous.log: No such file or directory'
             elif c.startswith('logcat -d -v time -s '): out = LOGCAT.replace('\n', '\r\n') * 2000
+            elif c == 'logcat -d -v time': out = '12-22 09:00:01.000 I/BTCM( 77): call 010-9999-8888\r\n12-22 09:00:02.000 I/CAN_MANAGER( 512): [CAN]==========> support Can2BPDMessage'
+            elif c == 'logcat -b mobis -d -v time': out = 'Unable to open log device /dev/log/mobis'
             elif c.startswith('rm -f '): files.pop(c[6:])
             elif c.startswith('am start '): out = 'Starting: Intent { cmp=com.veloster.carplayhub/.HubActivity }'
             elif 'app_process' in c and 'HscanDump' in c and c.endswith(' raw'):

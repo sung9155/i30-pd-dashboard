@@ -618,6 +618,7 @@ public final class UiText {
         EN.put("기록 지우기","Clear records");
         EN.put("기록 찾는 중","Searching recordings");
         EN.put("기록됨","Recorded");
+        EN.put("기록만","Record only");
         EN.put("기록실","Records");
         EN.put("기록에서 찾기","Find in recordings");
         EN.put("기록은 앱을 닫으면 초기화","Records reset when the app closes");
@@ -635,6 +636,7 @@ public final class UiText {
         EN.put("기본앱","Built-in");
         EN.put("기본요금 %.1f km","Base %.1f km");
         EN.put("기어","Gear");
+        EN.put("기어 · 변속 안내","Gear · shift cue");
         EN.put("기어 선택 위치 제어 오류","Gear shift position control error");
         EN.put("기어 선택 위치 회로 이상","Gear shift position circuit");
         EN.put("기어비","Ratio");
@@ -1094,6 +1096,7 @@ public final class UiText {
         EN.put("목표","Target");
         EN.put("목표 ","Target ");
         EN.put("무기한","Forever");
+        EN.put("무단","CVT");
         EN.put("무선 시험","Wi-Fi test");
         EN.put("묶음 zip만","Bundle zip only");
         EN.put("묶음 깨짐","Bundle damaged");
@@ -1567,6 +1570,7 @@ public final class UiText {
         EN.put("손을 떼면 적용 · 끌면 취소","Applies on release · drag off to cancel");
         EN.put("쇼","Show");
         EN.put("쇼 화면","Show screen");
+        EN.put("수동","Manual");
         EN.put("수동 6단","6-speed manual");
         EN.put("수동 변속(+/−) 스위치 회로 이상","Up / down shift switch circuit");
         EN.put("수동(6MT) 전용 화면","For the 6-speed manual only");

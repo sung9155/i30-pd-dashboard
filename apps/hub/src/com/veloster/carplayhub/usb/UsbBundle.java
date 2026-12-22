@@ -121,7 +121,7 @@ public final class UsbBundle {
      *  or the head unit itself never. */
     public static String benchRefuse(String appName, String product) {
         if (appName == null || release(appName) >= 0) return "release build " + appName;
-        if ("pd_kr".equals(product)) return "the head unit itself (pd_kr)";
+        if ("pd_kr".equals(product) || "ad_kr".equals(product)) return "the head unit itself (" + product + ")";   // ad_kr: CarModel's 시험 car, a car too
         return null;
     }
 

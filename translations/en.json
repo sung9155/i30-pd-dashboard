@@ -3168,5 +3168,9 @@
   "정차 후 차 화면에서 설치": "Install on the car's screen at a stop",
   "마지막 적용 되돌리기": "Undo the last apply",
   "되돌리기 전송": "Undo sent",
-  "끊김 횟수": "Drops"
+  "끊김 횟수": "Drops",
+  "무단": "CVT",
+  "수동": "Manual",
+  "기록만": "Record only",
+  "기어 · 변속 안내": "Gear · shift cue"
 }

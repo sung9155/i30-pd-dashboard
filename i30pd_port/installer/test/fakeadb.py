@@ -15,11 +15,12 @@ if a and a[0]=='-s':a=a[2:]
 star=open(st).read().strip() if os.path.exists(st) else ''
 PKG=lambda p:'com.android.systemui' if 'SystemUI' in p else 'com.veloster.dashboard' if 'dashboard' in p else 'com.veloster.carplayhub'
 SUI=os.path.join(inst,'com.android.systemui.apk')
+CAR=os.environ.get('FAKE_PRODUCT','pd_kr');DEV='daudioplus_kr' if CAR=='pd_kr' else 'daudioplus_'+CAR   # FAKE_PRODUCT: another car (CarModel)
 if not a:sys.exit(0)
 if os.environ.get('FAKE_GONE')=='1' and (a[0]=='uninstall' or a[:3]==['shell','pm','path']):print("error: device 'FAKE123' not found");sys.exit(1)
 if a[0]=='version':print('Android Debug Bridge version 1.0.41')
 elif a[0]=='devices' and open(os.path.join(d,'calls.log'),encoding='utf-8').read().count('devices')<=int(os.environ.get('FAKE_ABSENT','0')):print('List of devices attached\n')
-elif a[0]=='devices':print('List of devices attached\nFAKE123\tdevice usb:1-1 product:pd_kr model:x device:daudioplus_kr transport_id:1\n')
+elif a[0]=='devices':print('List of devices attached\nFAKE123\tdevice usb:1-1 product:%s model:x device:%s transport_id:1\n'%(CAR,DEV))
 elif a[0]=='uninstall':
     f=os.path.join(inst,a[1]+'.apk')
     if os.path.exists(f):os.remove(f)
@@ -43,7 +44,7 @@ elif a[0]=='shell':
     c=a[1:]
     if c[:1]==['getprop']:
         k=c[1] if len(c)>1 else ''
-        print({'ro.product.name':'pd_kr','ro.product.device':'daudioplus_kr','ro.build.version.incremental':os.environ.get('FAKE_BUILD','eng.vmadmin.20260114.084130'),
+        print({'ro.product.name':CAR,'ro.product.device':DEV,'ro.build.version.incremental':os.environ.get('FAKE_BUILD','eng.vmadmin.20260114.084130'),
                'persist.sys.key.custom':star,'sys.usb.state':'adb'}.get(k,''))
     elif c[:3]==['service','call','com.hkmc.micom.mode']:
         if os.environ.get('FAKE_STUCK')!='1':open(st,'w').write(c[-1])
@@ -70,6 +71,8 @@ elif a[0]=='shell':
         if c[-1].endswith('/errors.log') and c[1]=='com.veloster.dashboard':print('VN-ERROR 1 1794880000000 rear_view\r\nNullPointerException at PitRenderer.draw\r')
         elif c[-1].endswith('/errors.previous.log') and c[1]=='com.veloster.carplayhub':print('run-as: Package \'com.veloster.carplayhub\' is unknown\r')
         else:print('/system/bin/sh: cat: %s: No such file or directory\r'%c[-1])
+    elif c[:1]==['logcat'] and '-s' not in c:   # the whole log (the CAN table line is all the installers keep)
+        print('12-22 09:00:01.000 I/BTCM( 77): call 010-9999-8888\r\n12-22 09:00:02.000 I/CAN_MANAGER( 512): [CAN]==========> support Can2BPDMessage\r' if '-b' not in c else 'Unable to open log device\r')
     elif c[:1]==['logcat']:
         print(('11-02 16:18:22.123 I/VehicleDash( 812): draw avg 9.1 ms\r\n'
                '11-02 16:18:23.000 I/VNCarPlayHub( 901): bt peer 00:1A:7D:DA:71:13 name Galaxy 010-1234-5678 +82 10-9876-5432 kim@example.com\r\n')*2000,end='')

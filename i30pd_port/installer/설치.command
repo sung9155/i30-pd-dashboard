@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-22.3'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-22.4'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -635,7 +635,8 @@ udev_fix() {
 }
 while [ -z "$SERIAL" ]; do
   dl="$("$ADB" devices -l 2>&1)"; printf '%s\n' "$dl" >> "$LOG"
-  SERIAL="$(printf '%s\n' "$dl" | awk '$2=="device" && /product:pd_kr( |$)/ {print $1; exit}')"   # exactly pd_kr, not pd_kr2
+  # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): ad_kr(시험)도 앱 설치·삭제, 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
+  SERIAL="$(printf '%s\n' "$dl" | awk -v ad="$([ -z "$BOOT_FAST$BOOT_REMOVE" ] && echo 1)" -v diag="$DIAG" '$2=="device" && (/product:pd_kr( |$)/ || ad && /product:ad_kr( |$)/ || diag && /device:daudioplus/) {print $1; exit}')"
   [ -n "$SERIAL" ] && break
   [ -n "$YES" ] && die '차(pd_kr)를 찾지 못했습니다.' 1
   if printf '%s' "$dl" | grep -q unauthorized; then wait_ '→ 차 화면에 "USB 디버깅 허용" 창이 뜨면 [항상 허용] 하세요.' 33
@@ -678,6 +679,7 @@ case "$device" in
   *)               board="확인 안 됨 ($device)" ;;
 esac
 note "내비: $board / 빌드 $build / USB $usbst"
+carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $([ "$carp" = ad_kr ] && echo '(시험)' || echo '(기록만)')"
 # 차에 깔린 두 앱의 버전 한 줄. 1.5-i18n = 릴리스 이름을 넣기 전(v1.16.0까지)의 대시보드.
 versions() {
   local apk n o=''
@@ -711,7 +713,8 @@ if [ -n "$DIAG" ]; then
     echo "i30 PD 진단 기록 — $(date '+%Y-%m-%d %H:%M') / PC 설치기 $INSTALLER_VERSION ($(os_name))"
     echo; echo '[내비]'
     for k in ro.product.name ro.product.device ro.build.product ro.build.version.incremental ro.build.fingerprint \
-             sys.usb.config sys.usb.state persist.sys.usb.config persist.sys.dipo.state persist.sys.key.custom; do echo "$k: $(prop $k)"; done
+             sys.usb.config sys.usb.state persist.sys.usb.config persist.sys.dipo.state persist.sys.key.custom \
+             ro.daudio.telematics.features ro.product.vcrm.model; do echo "$k: $(prop $k)"; done   # 뒤 둘: 순정 CAN 표를 고르는 값 (다른 차종)
     echo "시각: $(adb_ -s "$SERIAL" shell date | tr -d '\r')"
     echo; echo '[앱]'
     for apk in $APKS; do
@@ -728,6 +731,10 @@ if [ -n "$DIAG" ]; then
       case "$o" in ''|*'No such file'*) echo "$(name_of $apk) $f: 없음" ;; VN-ERROR*) echo "$(name_of $apk) $f:"; printf '%s\n' "$o" | tail -400 ;;
         *) echo "$(name_of $apk) $f: 읽지 못함 ($(printf '%s\n' "$o" | head -1))" ;; esac
     done; done
+    # 순정 CAN 표 줄('[CAN]==========> support Can2BPDMessage', 시동 때 한 번): 이 줄만 남긴다(전체 기록에는 폰 이름·번호)
+    echo; echo '[CAN 표]'
+    can="$({ "$ADB" -s "$SERIAL" shell logcat -d -v time; "$ADB" -s "$SERIAL" shell logcat -b mobis -d -v time; } 2>&1 | tr -d '\r' | grep 'support Can')"
+    [ -n "$can" ] && printf '%s\n' "$can" || echo '없음 (시동 직후 다시)'
     echo; echo '[이 PC 설치기 기록]'; cat "$LOG"
   } | mask > "$out"
   ok "만든 파일: $out"

@@ -90,6 +90,7 @@
 - 왜: 메인 스레드 CPU는 순정 CarPlay·내비와 나눠 쓴다. 12-04 07:42 system_server GC 막힘 + 계기판 CPU 49 %에서 eglSwapBuffers ANR(실차 로그 2026-12-04).
 - 어기면: CarPlay·내비 렉, ANR.
 - 확인: `status draw avg X max Y ms over N frames` — N/5가 fps.
+- 위 간격이 화면 주기(기기가 알려 주는 값, 차 60.35 Hz)의 정수배(2배 이상, −0.6~+1 ms, 100 ms까지)면 그 vsync에 맞춰 그린다(`VsyncPace`, 12-22). 간격 공식은 그대로이고 33·50·100 ms 화면에서 타이머가 1~3 ms 늦어 한 주기씩 밀리던 것만 없앤다. 배수가 아닌 간격(비용으로 정해진 34~49 ms, 에코 40 ms)은 타이머 그대로: 올리면 덜 그리고 내리면 25 %를 넘는다. 실차 A/B `/sdcard/i30pd_novsync`(줄 끝 `steps`).
 - `drawCost`는 화면 자체 비용만: 새 화면 첫 프레임·진입 연출 프레임·정적 층 굽기(`PitRenderer.baked`)는 넣지 않는다(12-18, 넣으면 화면 바꾼 뒤 한동안 주기가 느려짐). 진입 연출(`PageCeremony`)·처음 열 때 쓸기(`drawIntro`)는 설정 → 화면 옵션 → 화면 전환 효과(`screen_fx`, 기본 끔)로 켠다. 폰 앱도 같은 코드(`PitRenderer.enter`·`drawIntro`)를 쓰고 폰 설정 → 화면 · 밤 → 폰 화면 전환 효과(`phone_screen_fx`, 차 값과 따로)로 끈다. 폰은 진입 연출 동안만 차 화면을 매 프레임 다시 녹화하고(평소 새 값·100 ms), 연출·첫 프레임은 `sdframes` 평균에서 뺀다(12-18).
 
 **3-2. fps는 그리기 비용을 줄여서 올린다.** 레이스 26 ms → 15 fps, 클래식 28 ms → 14 fps(12-05 실측 중앙값). 그리기가 반이 되면 같은 규칙에서 fps가 두 배.
@@ -156,7 +157,7 @@
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
 **5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1).
-**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
+**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·novsync·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
 **5-4. 버전을 올릴 때 [`docs/changes.txt`](changes.txt)에 그 버전의 업데이트 내역을 같이 쓴다**(owner 12-09). 차 test·정식은 `[car …]`, 폰 앱은 `[phone …]` 묶음을 맨 위에, 1~5줄 `한국어 | English` 짧은 명사구, 사용자가 보는 것만. 형식은 그 파일 머리말.
 - 왜: 앱이 업데이트 뒤 한 번(차는 정차 때 계기판을 열 때, 폰은 첫 실행), 설정에서 최근 5개 버전을 이 파일로 보여 준다(APK 안 `assets/changes.txt`, 인터넷 없음).
 - 어기면: `release.py stable`(맨 위가 그 버전이 아님) · `release.py test`(맨 위가 지금 `test`의 APK와 같음, 사용자에게 바뀐 게 없는 재빌드는 `--same-changes`) · `build.py seconddisplay`(맨 위가 매니페스트 versionName이 아님)가 빌드 전에 멈춘다.
@@ -179,7 +180,7 @@
 
 | 줄 (tag `VehicleDash`) | 어디서 | 보는 것 | 지금 기준(2026-12-05) |
 |---|---|---|---|
-| `status` 또는 1분 전체 진단 줄 `... draw avg X max Y ms over N frames (page P[, tab])` | VehicleDash 5 s | 화면별 그리기 ms, fps = N/5 | 가벼운 화면 28~29 fps, 레이스·클래식 14~16 |
+| `status` 또는 1분 전체 진단 줄 `... draw avg X max Y ms over N frames (page P[, tab]) steps a/b/c/d/e/f` | VehicleDash 5 s | 화면별 그리기 ms, fps = N/5, `steps`(12-22) = 프레임 사이가 화면 주기 1·2·3·4·5·6 이상인 횟수 | 가벼운 화면 28~29 fps, 레이스·클래식 14~16 |
 | `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ... scale=` | FloatService 1 s | 플로팅 fps·다시 그림 비율, `scale` = 배율 % (12-09, 크기와 별개, 100이 예전과 같음) | 평균 17 fps, draw 8~12 ms |
 | `ENGINE tick_ms=avg/max ticks= main_ms=avg/max runs= errors=a/b sounds=x/y/z` | VehicleDash 1분 | 엔진 비용·오류·소리 횟수 | tick 평균 0.7~2.4 ms, 최대 ≤460 ms, errors 0/0 |
 | `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |

@@ -41,7 +41,7 @@ public final class CarEngineTest {
         // 4단계: the screens and the window share the tick's snapshot while it is fresh, their own read otherwise (boot rush, previews)
         check(CarEngine.fresh(t)&&CarEngine.fresh(t+900)&&!CarEngine.fresh(t+1100)&&!CarEngine.fresh(t-1),"the last tick is drawn for 1 s (a stall does not move the reads to main)");
         check(CarEngine.afterFrame(50,40)==50&&CarEngine.afterFrame(50,300)==50&&CarEngine.afterFrame(50,1878)==1878&&CarEngine.afterFrame(1000,400)==1000,"a stalled frame (over 300 ms) delays the next by as long");
-        check(vd.contains("postDelayed(this,CarEngine.afterFrame(delay,lastFrameMs))")&&vd.contains("lastFrameMs=took/1e6f;"),"the dashboard's loop waits out a stalled frame");
+        check(vd.contains("delay=CarEngine.afterFrame(delay,lastFrameMs);")&&vd.contains("postDelayed(this,delay);")&&vd.contains("lastFrameMs=took/1e6f;"),"the dashboard's loop waits out a stalled frame");
         check(vd.contains("if(CarEngine.fresh(now))return CarEngine.state.samples;")&&read("shared/src/com/veloster/vehicle/GaugeRenderer.java").contains("st!=null?st.samples.clone():data.snapshot(now)"),"one snapshot a tick for the window and the gauges");
         check(!vd.contains("DATA.snapshot("),"no snapshot of its own in VehicleDash");
         // 2026-12-05: the tick runs as hscan blocks arrive (CarEngine.Pace), a fallback when none comes

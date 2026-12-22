@@ -68,7 +68,8 @@ export FAKE_PRODUCT=js_kr
 if [ $WHO = win ]; then run -Diag; else run --diag; fi
 D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"
 [ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: js_kr' "$D" && grep -q '다른 차종: js_kr (기록만)' $F/out.txt || fail "4b another car's diag"
-rm -f "$D"; run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log || fail "4c no install on another car"
+rm -f "$D"; for FAKE_PRODUCT in js_kr adpe_kr ad_kr2 pd_kr2; do   # look-alike names too: only exactly pd_kr and ad_kr
+  run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'install|push' $F/calls.log || fail "4c no install on another car ($FAKE_PRODUCT)"; done
 export FAKE_PRODUCT=ad_kr; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ad_kr (시험 · 실차에서 확인 전)' $F/out.txt || fail "4d the AD (시험) installs"
 unset FAKE_PRODUCT
 if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed

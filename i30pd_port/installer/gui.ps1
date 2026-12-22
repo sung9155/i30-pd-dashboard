@@ -147,7 +147,7 @@ $log = New-Object System.Windows.Forms.TextBox
 $log.Multiline = $true; $log.ReadOnly = $true; $log.ScrollBars = 'Vertical'; $log.WordWrap = $true
 $log.Font = New-Object System.Drawing.Font('Malgun Gothic', 9); $log.BackColor = [System.Drawing.Color]::White
 Row $log 'Percent' 100
-$intro = "[설치]는 i30 PD(pd_kr)·아반떼 AD(ad_kr, 시험)에만 두 앱을 설치합니다. 차가 아닌 기기에는 아무것도 하지 않습니다.`r`n" +
+$intro = "[설치]는 i30 PD(pd_kr)·아반떼 AD(ad_kr, 시험 · 실차에서 확인 전)에만 두 앱을 설치합니다. 차가 아닌 기기에는 아무것도 하지 않습니다.`r`n" +
   "[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다(다른 차종도).`r`n" +
   "[USB 업데이트 메모리 만들기]는 차와 잇지 않고, 이 PC에 꽂은 USB 메모리에만 씁니다(내장·외장 하드는 목록에 없음).`r`n" +
   "[계기판 띄우기]·[내 앱 띄우기]는 설치된 앱을 차 화면에 열기만 합니다(아이콘이 사라졌을 때).`r`n" +

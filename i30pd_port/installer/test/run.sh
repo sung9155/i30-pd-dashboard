@@ -69,7 +69,7 @@ if [ $WHO = win ]; then run -Diag; else run --diag; fi
 D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"
 [ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: js_kr' "$D" && grep -q '다른 차종: js_kr (기록만)' $F/out.txt || fail "4b another car's diag"
 rm -f "$D"; run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log || fail "4c no install on another car"
-export FAKE_PRODUCT=ad_kr; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ad_kr (시험)' $F/out.txt || fail "4d the AD (시험) installs"
+export FAKE_PRODUCT=ad_kr; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ad_kr (시험 · 실차에서 확인 전)' $F/out.txt || fail "4d the AD (시험) installs"
 unset FAKE_PRODUCT
 if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed
 [ "$(cat $F/rc)" != 0 ] && grep -q '내비 → 원래대로' $F/out.txt && ! grep -qE '삭제 완료|순정 상태' $F/out.txt && grep -q 'pm path com.mnsoft.navi' $F/calls.log || fail "5 uninstall with the navi patch on: says what to do first"

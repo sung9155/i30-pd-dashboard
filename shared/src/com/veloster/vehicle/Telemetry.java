@@ -363,14 +363,14 @@ public final class Telemetry {
         for(int i=0;i<MT_RATIO.length;i++)if(Math.abs(Math.log(r/MT_RATIO[i]))<0.09)return i+1;
         return 0;
     }
-    /** 설정 → 차 · 번호판 → 변속기: null = the car's (CarModel.trans, or detected as below). */
+    /** 설정 → 차 · 번호판 → 변속기: null = the car's (CarModel.trans, or detected as below). Not used on the PD (always detected). */
     public static volatile VehicleProfile.Trans transPick;
     public VehicleProfile profile() {
         CarModel car=CarModel.current();
         VehicleProfile.Fuel fuel = sparkSeen ? VehicleProfile.Fuel.PETROL
             : (diesel() || (rpmMax>2000 && rpmMax<5200) ? VehicleProfile.Fuel.DIESEL : VehicleProfile.Fuel.PETROL);
         // ponytail: 30 frozen lever frames is ~5 s at the 10/29 slot rate; never seen from a 6MT yet
-        VehicleProfile.Trans trans = transPick!=null ? transPick : car.trans!=null ? car.trans
+        VehicleProfile.Trans trans = transPick!=null&&car.mode!=CarModel.FULL ? transPick : car.trans!=null ? car.trans
             : leverAlive || selectorSeen ? VehicleProfile.Trans.DCT
             : (emsGearSeen || leverFrozen>=30 || rpmMax>2000 ? VehicleProfile.Trans.MT : VehicleProfile.Trans.DCT);
         return VehicleProfile.of(fuel, trans, car.turbo);

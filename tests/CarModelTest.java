@@ -57,7 +57,7 @@ public final class CarModelTest {
             check(n.profile().trans == VehicleProfile.Trans.IVT && n.profile().topGear == 8, "pick IVT");
             CarModel.use("pd_kr");
             Telemetry.transPick = VehicleProfile.Trans.MT;
-            check(boosted().profile() == VehicleProfile.PETROL_MT, "PD picked 수동: the 6MT profile");
+            check(boosted().profile() == VehicleProfile.PETROL_DCT, "the PD ignores a saved pick (test builds had the tile there): still detected");
             Telemetry.transPick = null;
             VehicleProfile.Trans s = null; StringBuilder seq = new StringBuilder();
             for (int i = 0; i < 5; i++) { s = VehicleProfile.nextPick(s); seq.append(s == null ? "기본" : VehicleProfile.transName(s)).append(' '); }

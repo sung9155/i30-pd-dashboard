@@ -50,7 +50,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-22";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-22.1";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -229,7 +229,7 @@ final class Flow {
             String device = prop(adb, "ro.product.device");
             String no = refuse(product, device, mode);
             if (no != null) throw new Stop(no);
-            if (!product.equals("pd_kr")) ui.say("다른 차종: " + product + (product.equals("ad_kr") ? " (시험)" : " (기록만)"));
+            if (!product.equals("pd_kr")) ui.say("다른 차종: " + product + (product.equals("ad_kr") ? " (시험 · 실차에서 확인 전)" : " (기록만)"));
             String board = device.contains("daudiopluslow") ? "D-Audio Plus LOW (블루링크 없음)"
                     : device.contains("daudioplus") ? "D-Audio Plus (블루링크)" : "확인 안 됨 (" + device + ")";
             ui.say("차 연결됨: " + board + " / 빌드 " + prop(adb, "ro.build.version.incremental"));

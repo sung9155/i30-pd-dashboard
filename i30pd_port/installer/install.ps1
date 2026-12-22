@@ -827,7 +827,7 @@ foreach($k in 'ro.product.name','ro.product.device','ro.build.product','ro.build
 $build = $pv['ro.build.version.incremental']; $device = $pv['ro.product.device']
 $board = if($device -match 'daudiopluslow'){ 'D-Audio Plus LOW (블루링크 없음)' } elseif($device -match 'daudioplus'){ 'D-Audio Plus (블루링크)' } else { "확인 안 됨 ($device)" }
 Note "내비: $board / 빌드 $build / USB $($pv['sys.usb.state'])" DarkGray
-if($pv['ro.product.name'] -ne 'pd_kr'){ Note "다른 차종: $($pv['ro.product.name']) $(if($pv['ro.product.name'] -eq 'ad_kr'){ '(시험)' } else { '(기록만)' })" Yellow }
+if($pv['ro.product.name'] -ne 'pd_kr'){ Note "다른 차종: $($pv['ro.product.name']) $(if($pv['ro.product.name'] -eq 'ad_kr'){ '(시험 · 실차에서 확인 전)' } else { '(기록만)' })" Yellow }
 $cur = Versions
 Note "차에 설치된 버전: $cur" DarkGray
 # 받을 버전을 바로 아래에: 정식은 차의 대시보드와 이름이 같으면 그 사실을 알린다(테스트 빌드 이름은 릴리스 정보에 없다).

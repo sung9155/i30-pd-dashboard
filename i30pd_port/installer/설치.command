@@ -679,7 +679,7 @@ case "$device" in
   *)               board="확인 안 됨 ($device)" ;;
 esac
 note "내비: $board / 빌드 $build / USB $usbst"
-carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $([ "$carp" = ad_kr ] && echo '(시험)' || echo '(기록만)')"
+carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $([ "$carp" = ad_kr ] && echo '(시험 · 실차에서 확인 전)' || echo '(기록만)')"
 # 차에 깔린 두 앱의 버전 한 줄. 1.5-i18n = 릴리스 이름을 넣기 전(v1.16.0까지)의 대시보드.
 versions() {
   local apk n o=''

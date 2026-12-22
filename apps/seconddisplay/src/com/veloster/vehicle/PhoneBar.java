@@ -126,7 +126,10 @@ public final class PhoneBar extends ClusterKit {
     private int linkCol(){return in.link==0?OK:in.link==1?REPLAY:in.link==2||in.link==4?AMBER:danger();}
 
     private void paint(Canvas c,float w){
-        float t=6,b=H-6,cy=H/2,base=cy+6;
+        // The middle of the bar above its line (the last dp, H-0.5): buttons, icons and digits on it (owner 12-22, as the car's
+        // header): before, the faces and icons sat 0.5 dp low and the clock and gear digits 1.1 dp. base: digits 18 to 24 dp
+        // (about 0.71 of the size tall) on the middle; the words (13 to 15 dp, Hangul sits lower) 1 to 2 dp above it.
+        float cy=(H-1)/2,t=cy-(H-12)/2,b=cy+(H-12)/2,base=cy+6.5f;
         line(c,PAD,H-0.5f,w-PAD,H-0.5f,1,LINE);
         if(wd[LOGO]>0&&in.logoN){p.setStyle(Paint.Style.FILL);PitRenderer.drawN(c,p,x[LOGO],t,H-12);}   // the dashboard header's N (설정 → 상단 바 로고 → N)
         else if(wd[LOGO]>0){float k=(H-12)/38f,lx=x[LOGO];line(c,lx+6*k,t+8*k,lx,t+27*k,4,RED);line(c,lx+14*k,t+8*k,lx+8*k,t+27*k,4,BLUE);
@@ -134,16 +137,16 @@ public final class PhoneBar extends ClusterKit {
         if(wd[LINK]>0){button(c,x[LINK],t,wd[LINK],b-t,false);linkChip(c,x[LINK],t,b);}
         if(wd[SIGNAL]>0){float sx=x[SIGNAL];int col=in.link==0?OK:in.link==2||in.link==4?AMBER:danger();
             for(int k=0;k<4;k++){float bh=6+k*4;fill(c,sx+k*5.5f,cy+9-bh,sx+k*5.5f+3.5f,cy+9,k<in.quality?col:0xff2a3033);}}
-        if(wd[METHOD]>0)text(c,t(in.method),x[METHOD],base-1,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        if(wd[METHOD]>0)text(c,t(in.method),x[METHOD],base-2,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         if(wd[HZ]>0)unit(c,x[HZ]+wd[HZ],base,String.valueOf(in.hz),hzUnit(),12,18,in.link==0||in.link==1?WHITE:MUTED);
         if(wd[MS]>0)unit(c,x[MS]+wd[MS],base,in.ms<0?"—":String.valueOf(Math.min(999,in.ms)),"ms",12,18,in.ms>300?AMBER:WHITE);
-        if(wd[REC]>0)text(c,"● REC",x[REC],base-1,13,danger(),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        if(wd[PAGE]>0){button(c,x[PAGE],t,wd[PAGE],b-t,false);text(c,t(in.page),x[PAGE]+wd[PAGE]/2,base,15,WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        if(wd[REC]>0)text(c,"● REC",x[REC],base-2,13,danger(),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        if(wd[PAGE]>0){button(c,x[PAGE],t,wd[PAGE],b-t,false);text(c,t(in.page),x[PAGE]+wd[PAGE]/2,base-1,15,WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             dot(c,x[PAGE]+wd[PAGE]/2,b-4,2,BLUE);}   // B: the car header's current tab (a grey face, an accent dot under it)
         if(wd[MUSIC]>0)music(c,x[MUSIC],t,wd[MUSIC],b-t);
-        if(wd[GEAR]>0){button(c,x[GEAR],t,wd[GEAR],b-t,false);bold(c,in.gear,x[GEAR]+wd[GEAR]/2,base+1,18,WHITE,Paint.Align.CENTER);}
+        if(wd[GEAR]>0){button(c,x[GEAR],t,wd[GEAR],b-t,false);bold(c,in.gear,x[GEAR]+wd[GEAR]/2,base,18,WHITE,Paint.Align.CENTER);}
         if(wd[SPEED]>0)unit(c,x[SPEED]+wd[SPEED],base+2,fmt("%.0f",in.speed),speedUnit()==0?"":in.unit,speedUnit(),24,WHITE);
-        if(wd[CLOCK]>0)bold(c,in.clock,x[CLOCK]+wd[CLOCK],base+1,18,WHITE,Paint.Align.RIGHT);
+        if(wd[CLOCK]>0)bold(c,in.clock,x[CLOCK]+wd[CLOCK],base,18,WHITE,Paint.Align.RIGHT);
         if(wd[BATT]>0)battery(c,x[BATT],cy);
         if(wd[MENU]>0){float mx=x[MENU],mw=wd[MENU];
             if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,INK,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
@@ -159,8 +162,8 @@ public final class PhoneBar extends ClusterKit {
         if(in.art!=null&&!in.art.isRecycled())blit(c,in.art,0,0,in.art.getWidth(),in.art.getHeight(),al,at,al+s,at+s);
         else{fill(c,al,at,al+s,at+s,BTN_ON);text(c,"♪",al+s/2,at+s*0.68f,s*0.5f,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
         float tx=al+s+7,tw=l+w-tx-6;if(tw<20)return;
-        text(c,cut(in.title,tw,13,Typeface.DEFAULT_BOLD),tx,t+h*0.45f,13,WHITE,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        if(!in.artist.isEmpty())text(c,cut(in.artist,tw,11,Typeface.DEFAULT),tx,t+h*0.82f,11,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,cut(in.title,tw,13,Typeface.DEFAULT_BOLD),tx,t+h*0.42f,13,WHITE,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        if(!in.artist.isEmpty())text(c,cut(in.artist,tw,11,Typeface.DEFAULT),tx,t+h*0.79f,11,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     private String cut(String s,float w,float size,Typeface f){
         if(width(s,size,f)<=w)return s;
@@ -191,7 +194,7 @@ public final class PhoneBar extends ClusterKit {
     private void linkChip(Canvas c,float l,float t,float b){
         float cy=(t+b)/2;int col=linkCol();
         float k=chipPad();if(in.link!=2||blink(now,1000))dot(c,l+k+4,cy,4.5f,col);else ring(c,l+k+4,cy,4,1.5f,col);
-        text(c,t(STATE[in.link]),l+k+8+6,cy+5,14,in.link==0?WHITE:col,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,t(STATE[in.link]),l+k+8+6,cy+5.5f,14,in.link==0?WHITE:col,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     /** A number right-aligned at r with its unit (us sp) after it (the number's slot sized by need()). */
     private void unit(Canvas c,float r,float base,String v,String u,float us,float size,int color){

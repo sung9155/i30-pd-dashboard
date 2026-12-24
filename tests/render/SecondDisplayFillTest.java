@@ -14,7 +14,8 @@ import java.util.*;
  *  dashboard page and look drawn, then placed as Board does (Pages.placed) on phones of 16:9 to 21:9 and on tablets, both ways up, under
  *  the 상단바 and without it. Fails on an empty band at an edge or between two rows, a value card that only fills (WAITING: the owner's pick
  *  to come), a word cut by a piece's edge, a bit of one in another piece, a word left out (LEFT), one too small, a piece scaled unevenly,
- *  and on ink outside the part of itself a page shows lying down (Pages.drawn). -Dfill.table=true: every page x phone; -Dfill.out=DIR: the pictures. */
+ *  and on ink outside the part of itself a page shows lying down (Pages.drawn). The phone's own pages (PhonePage) on the same phones: see own().
+ *  -Dfill.table=true: every page x phone; -Dfill.out=DIR: the pictures. */
 public final class SecondDisplayFillTest {
     /** The widest empty band beside, over or between the pieces, % of that side (a tablet: a phone's upright design is long for it); the smallest word, dp, on a phone 360 dp wide or more; a piece's two scales apart, %. */
     static final float EDGE=8.5f,EDGE_TABLET=19,MIN_DP=4.5f,STRETCH=.5f;
@@ -100,9 +101,29 @@ public final class SecondDisplayFillTest {
                             if(q[0]/q[2]>=360&&g[0]>=.97f&&g[2]*x.size/q[2]<least){least=g[2]*x.size/q[2];tiny="\""+x.s+"\""+on;}}}
                     if(waits)waited.add((port?"":"-")+s);if(table)System.out.printf(Locale.US,"%s: smallest word %.1f dp %s%n",at,least,tiny);if(least<MIN_DP)bad(at+": "+tiny+" "+least+" dp");}
             }PitRenderer.look(s,was);}
+        int own=0;float[] was=CarEngine.stats.numbers();CarEngine.stats.maxG=CarEngine.stats.maxBoost=1.88f;CarEngine.stats.maxRpm=6888;
+        for(String lang:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lang,lang);
+            for(final int k:new int[]{PhonePage.DRIVE,PhonePage.PERF,PhonePage.STATUS,PhonePage.TELEMETRY,PhonePage.HUD,PhonePage.HUD_CRUISE})for(float[] q:SHAPES)for(boolean port:new boolean[]{true,false})for(boolean hide:new boolean[]{false,true}){
+                final int w=(int)(port?q[0]:q[1]),h=(int)((port?q[1]:q[0])-(hide?0:Pages.barDp(q[0]/q[2])*q[2]));final Telemetry fm=m;final long ft=t;own++;
+                String f=own(w,h,q[2],c->PhonePage.draw(c,k,w,h,fm.snapshot(ft),fm,VehicleProfile.PETROL_DCT,ft));if(!f.isEmpty())bad(PhonePage.NAMES[k]+" "+lang+" on "+w+" x "+h+":"+f);}}
+        CarEngine.stats.take(was);com.veloster.i18n.UiText.configure("ko","ko");
         ClusterKit.phone=phone;for(int s:WAITING)if(!waited.contains(""+s))bad("WAITING "+s+": it fills now, take it off the list");
         StringBuilder out=new StringBuilder();for(Map.Entry<String,Integer> e:bad.entrySet())out.append(e.getKey()).append(e.getValue()>1?" ("+e.getValue()+" phones)":"").append('\n');
         check(bad.isEmpty(),bad.size()+" faults\n"+out);
-        System.out.println("PASS SecondDisplayFillTest: "+looks+" looks both ways up on "+2*SHAPES.length+" phones, "+n+" placements; "+WAITING.size()+" still filled with cards");
+        System.out.println("PASS SecondDisplayFillTest: "+looks+" looks both ways up on "+2*SHAPES.length+" phones, "+n+" placements; "+WAITING.size()+" still filled with cards; "+own+" of the phone's own pages");
+    }
+    /** A page of the phone's own (PhonePage, ReportPage) drawn w x h px, d px a dp: what is wrong with its words, "" for nothing. One outside the page, on
+     *  another, under MIN_DP, or a number smaller than the unit after it (a card too small for its layout: 텔레메트리's speed on a tablet, 12-25). */
+    static String own(int w,int h,float d,FaceOverlapTest.Draw page){
+        final List<FaceOverlapTest.Ink> k=new ArrayList<FaceOverlapTest.Ink>();final List<float[]> b=new ArrayList<float[]>();StringBuilder o=new StringBuilder();
+        Canvas.textHook=(x,f)->{if(!x.trim().isEmpty()){k.add(FaceOverlapTest.ink(x,f));b.add(f);}};
+        try{page.on(new Canvas(new BufferedImage(1,1,BufferedImage.TYPE_INT_RGB).createGraphics()));}finally{Canvas.textHook=null;}
+        for(int i=0;i<k.size();i++){FaceOverlapTest.Ink t=k.get(i);float[] p=b.get(i);String s=" \""+t.s+"\" at "+Math.round(p[0])+","+Math.round(p[2]);
+            if(t.box.getMinX()<0||t.box.getMinY()<0||t.box.getMaxX()>w||t.box.getMaxY()>h)o.append(s).append(" outside;");
+            if(t.size/d<MIN_DP&&Math.min(w,h)/d>=360)o.append(s).append(" ").append(t.size/d).append(" dp;");
+            for(int j=0;j<k.size();j++){float[] q=b.get(j);String n=k.get(j).s;
+                if(j<i){java.awt.geom.Rectangle2D x=t.box.createIntersection(k.get(j).box);if(x.getWidth()>1&&x.getHeight()>1)o.append(s).append(" on \"").append(n).append("\";");}
+                if(j!=i&&q[2]==p[2]&&q[1]<=p[0]+1&&p[0]-q[1]<p[3]&&q[3]<p[3]&&Character.isDigit(n.charAt(n.length()-1))&&!Character.isDigit(t.s.charAt(0)))o.append(s).append(" larger than its number \"").append(n).append("\";");}}
+        return o.toString();
     }
 }

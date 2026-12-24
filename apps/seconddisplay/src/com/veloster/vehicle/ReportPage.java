@@ -43,7 +43,9 @@ public final class ReportPage extends ClusterKit {
     @Override protected void draw(Canvas c){
         fill(c,0,0,W,H,BG);
         if(W>=H){float a=Math.max(230,W*0.27f),l=Math.max(250,W*0.30f);
-            carCard(c,G,G,G+a,H-G);report(c,2*G+a,G,W-2*G-l,H-G);list(c,W-G-l,G,W-G,H-G);}
+            if(W-a-l-4*G<300){float x=W-2*G-l,d=(H-3*G)*0.62f;report(c,G,G,x,G+d);carCard(c,G,2*G+d,x,H-G);}   // a tablet: no room for three columns, the car under the drive as upright
+            else{carCard(c,G,G,G+a,H-G);report(c,2*G+a,G,W-2*G-l,H-G);}
+            list(c,W-G-l,G,W-G,H-G);}
         else{float d=H*0.42f,s=H*0.24f;
             report(c,G,G,W-G,G+d);carCard(c,G,2*G+d,W-G,2*G+d+s);list(c,G,3*G+d+s,W-G,H-G);}
     }
@@ -51,13 +53,20 @@ public final class ReportPage extends ClusterKit {
         SpareCell.panel(c,p,path,this.r,l,t,r,b,col(PANEL),col(edge),edge==LINE?1:2);
         if(label!=null)text(c,t(label),l+14,t+28,19,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
     }
-    /** A label over a value with its unit, the value as big as the box takes (the template's width keeps it from jumping). */
-    private void stat(Canvas c,float l,float t,float r,float b,String label,String value,String unit,int color){
+    /** The largest value: under B's thin digits (Look.VALUE), so the numbers on this page, each fitted to its box, are one weight. */
+    private static final float MOST=Look.VALUE-1;
+    /** The size a value takes in a box w x h under its label, beside its unit (short ones as wide as 888: no jumping). */
+    private float fit(float w,float h,String value,String unit){
+        float ls=Math.max(11,Math.min(16,h*0.24f)),uw=unit.isEmpty()?0:width(unit,Math.max(10,ls*0.85f),Typeface.DEFAULT)+5;
+        return Math.min(MOST,Math.min(h-ls-6,(w-uw)/Math.max(.01f,width(value.length()<4?"888":value,1,Typeface.DEFAULT_BOLD))));
+    }
+    /** A label over a value with its unit, the value as big as the box takes. */
+    private void stat(Canvas c,float l,float t,float r,float b,String label,String value,String unit,int color){stat(c,l,t,r,b,label,value,unit,color,MOST);}
+    private void stat(Canvas c,float l,float t,float r,float b,String label,String value,String unit,int color,float most){
         float ls=Math.max(11,Math.min(16,(b-t)*0.24f));
-        text(c,t(label),l,t+ls,ls,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        float us=unit.isEmpty()?0:Math.max(10,ls*0.85f),uw=unit.isEmpty()?0:width(unit,us,Typeface.DEFAULT)+5;
-        float room=r-l-uw,size=Math.min(b-t-ls-6,room/Math.max(.01f,width(value.length()<4?"888":value,1,Typeface.DEFAULT_BOLD)));size=Math.max(10,Math.min(size,46));
-        float y=Math.min(b-4,t+ls+4+size*0.95f);   // right under its label, not at the foot of a tall cell
+        fitText(c,t(label),l,t+ls,ls,r-l,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        float us=unit.isEmpty()?0:Math.max(10,ls*0.85f),uw=unit.isEmpty()?0:width(unit,us,Typeface.DEFAULT)+5,size=Math.max(10,Math.min(most,fit(r-l,b-t,value,unit)));
+        float y=Math.min(b-4,t+ls+4+Math.min(most,b-t-ls-6)*0.95f);   // under its label, not at the foot of a tall cell; a long value kept small by its width stands on its row's line
         bold(c,value,l,y,size,color,Paint.Align.LEFT);
         if(uw>0)text(c,unit,l+width(value,size,face(size,color))+5,y,us,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
@@ -77,7 +86,7 @@ public final class ReportPage extends ClusterKit {
         double[] v=lc.v;double ml=lc.maintLeft();
         boolean life=Telemetry.DCT_LIFE_KNOWN&&(!Double.isNaN(v[LastCar.LIFE_ODD])||in.clutch.n>0);int cells=life?7:6;   // a DCT: its clutch life, which opens the trend; wide: 4 + 3, not a third row
         int cols=r-l>(b-t)*1.3f?(cells>6?4:3):2,rows=(cells+cols-1)/cols;float x0=l+14,y0=t+40,cw=(r-l-28)/cols,ch=(b-12-y0)/rows;
-        for(int i=0;i<cells;i++){float cl=x0+(i%cols)*cw,ct=y0+(i/cols)*ch,cr=cl+cw-10,cb=ct+ch-6;
+        for(int i=0;i<cells;i++){float cl=x0+(i%cols)*cw,ct=y0+(i/cols)*ch,cr=i==cells-1?x0+cols*cw-10:cl+cw-10,cb=ct+ch-6;   // the last one takes the rest of its row
             switch(i){
                 case 0:stat(c,cl,ct,cr,cb,"주행거리",f("%,.0f",v[LastCar.ODO]),"km",ink);break;
                 case 1:stat(c,cl,ct,cr,cb,"연료",f("%.0f",v[LastCar.FUEL]),"%",warn(v[LastCar.FUEL]<15,old));break;
@@ -98,6 +107,8 @@ public final class ReportPage extends ClusterKit {
     }
 
     // ---- the drive's report ----
+    /** Its twelve values at their longest. */
+    private static final String[] LONGEST={"888.8","8:88","888","888","88.8","888","8.88","8888","888","888","88","88"};
     private void report(Canvas c,float l,float t,float r,float b){
         if(in.clutchOpen){panel(c,l,t,r,b,null,ACC);ClutchGraph.draw(c,l,t,r,b,in.clutch,false);return;}
         DriveLog.Trip d=in.sel;
@@ -105,17 +116,17 @@ public final class ReportPage extends ClusterKit {
         if(in.driving)text(c,t("주행 중"),r-14,t+28,17,OK,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
         if(d==null){text(c,t("기록 없음"),(l+r)/2,(t+b)/2,22,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             text(c,t("연결 후 주행 시 자동 생성"),(l+r)/2,(t+b)/2+28,16,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);return;}
-        if(!in.driving)text(c,(d.car>0?t("차 요약")+" · ":"")+when(d.start),r-14,t+28,17,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // 차 요약: the car's own sums (TripSummary, ACC off)
+        if(!in.driving)fitText(c,(d.car>0?t("차 요약")+" · ":"")+when(d.start),r-14,t+28,17,r-l-38-width(t("주행 리포트"),19,Typeface.DEFAULT),ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // 차 요약: the car's own sums (TripSummary, ACC off)
         String[] lab={"거리","주행 시간","평균","최고","연비","승차감","부스트","RPM","냉각수","유온","급가속","급제동"};
         String[] val={f("%.1f",d.km),hm(d.ms),f("%.0f",d.avgKmh()),f("%.0f",d.maxKmh),f("%.1f",d.kmPerL()),d.smooth<0?"—":String.valueOf(d.smooth),
             f("%.2f",d.maxBoost),f("%.0f",d.maxRpm),f("%.0f",d.maxCool),f("%.0f",d.maxOil),String.valueOf(d.launches),String.valueOf(d.brakes)};
         String[] unit={"km","","km/h","km/h","km/L","%","bar","rpm","°C","°C","",""};
-        float y0=t+40,gh=Math.max(90,(b-t)*0.36f);int cols=3;float best=0;   // 3, 4 or 6 a row: the largest numbers
-        for(int n=3;n<=6;n+=n/4+1){float z=(b-12-gh-y0)*n/12-6;z=Math.min(z-Math.max(11,Math.min(16,z*0.24f))-6,((r-l-28)/n-36)/2.24f);if(z>best){best=z;cols=n;}}
+        float y0=t+40,gh=Math.max(90,(b-t)*0.36f);int cols=3;float best=0;   // 3, 4 or 6 a row: the largest size all twelve fit in, the same whatever the drive
+        for(int n=3;n<=6;n+=n/4+1){float z=MOST;for(int i=0;i<12;i++)z=Math.min(z,fit((r-l-28)/n-10,(b-12-gh-y0)*n/12-6,LONGEST[i],unit[i]));if(z>best){best=z;cols=n;}}
         int rows=12/cols;float cw=(r-l-28)/cols,ch=(b-12-gh-y0)/rows;
         for(int i=0;i<12;i++){float cl=l+14+(i%cols)*cw,ct=y0+(i/cols)*ch;
             int ink=i==5&&d.smooth>=0?(d.smooth>=80?OK:d.smooth>=50?TEXT:AMBER):i>=10&&!val[i].equals("0")?AMBER:TEXT;
-            stat(c,cl,ct,cl+cw-10,ct+ch-6,lab[i],val[i],unit[i],ink);}
+            stat(c,cl,ct,cl+cw-10,ct+ch-6,lab[i],val[i],unit[i],ink,best);}
         float gt=b-12-gh,gm=gt+gh/2;
         graph(c,l+14,gt,r-14,gm-4,d.kmh,"km/h",ACC,d.bucket);graph(c,l+14,gm+4,r-14,b-12,d.rpm,"rpm",AMBER,d.bucket);
         if(d.kmh!=null&&d.kmh.length<2)text(c,t("그래프 없음"),(l+r)/2,(gt+gm)/2+5,15,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);   // the car's summary alone: the phone was away
@@ -155,7 +166,7 @@ public final class ReportPage extends ClusterKit {
             bold(c,when(d.start),l+14,y+30,20,on?ACC:TEXT,Paint.Align.LEFT);
             bold(c,f("%.1f",d.km)+" km",r-14,y+30,20,TEXT,Paint.Align.RIGHT);
             String s=hm(d.ms)+" · "+f("%.0f",d.avgKmh())+" km/h"+(Double.isNaN(d.kmPerL())?"":" · "+f("%.1f",d.kmPerL())+" km/L")+(d.smooth<0?"":" · "+d.smooth+" %");
-            text(c,s,l+14,y+58,15,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+            fitText(c,s,l+14,y+58,15,r-l-28,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
             in.rows.add(new float[]{l*k,Math.max(lt,y)*k,r*k,Math.min(b,y+ROW)*k});in.rowTrip.add(d);}
         c.restore();
     }
@@ -163,6 +174,6 @@ public final class ReportPage extends ClusterKit {
         panel(c,l,t,r,b,label,LINE);
         double kpl=s[3]>0.01?s[2]/s[3]:Double.NaN;
         stat(c,l+14,t+34,r-14,t+70,"",f("%.1f",s[0]),"km",TEXT);
-        text(c,hm((long)s[1])+(Double.isNaN(kpl)?"":" · "+f("%.1f",kpl)+" km/L"),l+14,b-10,14,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        fitText(c,hm((long)s[1])+(Double.isNaN(kpl)?"":" · "+f("%.1f",kpl)+" km/L"),l+14,b-10,14,r-l-28,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
 }

@@ -19,11 +19,19 @@ public final class OutletPaceTest {
         final Telemetry m=new Telemetry();
         final Clock out=new Clock();
         CarOutlet.open=true;
-        Thread c=new Thread(){public void run(){try{CarOutlet.stream(out);}catch(java.io.IOException e){throw new RuntimeException(e);}}};c.start();
+        Thread c=new Thread(){public void run(){try{CarOutlet.stream(out);}catch(java.io.IOException e){throw new RuntimeException(e);}}};
+        // Both ahead of the PC's other programs (Windows; Linux ignores it): at 100 % CPU the outlet's thread waited up to 36 ms for its turn, 1-3 ms so (12-24)
+        c.setPriority(Thread.MAX_PRIORITY);Thread.currentThread().setPriority(Thread.MAX_PRIORITY);c.start();
         Thread.sleep(200);
-        int n=37;long t0=System.currentTimeMillis();   // 3 s of hscan: one chunk every 81 ms
-        for(int i=0;i<n;i++){long due=t0+i*81L;long w=due-System.currentTimeMillis();if(w>0)Thread.sleep(w);
-            long now=System.currentTimeMillis();m.tm(0,800+i*50,true,now);m.tm(7,i,true,now);CarEngine.tick(m,now,0);}
+        // One state before the 37, not counted: a new JVM's first tick reads its classes and sets up JDK 17's string joining (neither is
+        // the outlet's pace), 14-20 ms of the 20 allowed below on a PC at rest too (12-24: over it in 2 of 15 runs; the other states 0.3-0.8 ms).
+        {long now=System.currentTimeMillis();m.tm(0,800,true,now);m.tm(7,1,true,now);CarEngine.tick(m,now,0);}
+        for(int i=0;i<100;i++){Thread.sleep(20);synchronized(out){if(!out.states.isEmpty()){out.states.clear();break;}}}
+        int n=37;long t0=System.currentTimeMillis(),last=0;   // 3 s of hscan: one chunk every 81 ms
+        // Held up itself (a busy PC), the source goes on as the engine does, never closer than MIN_GAP_MS. It used to make up for it with
+        // ticks 0.01 ms apart, which the engine cannot: the outlet sends the newest, so 35 or 36 of the 37 went out (12-24).
+        for(int i=0;i<n;i++){long due=Math.max(t0+i*81L,last+CarEngine.Pace.MIN_GAP_MS);long w=due-System.currentTimeMillis();if(w>0)Thread.sleep(w);
+            long now=last=System.currentTimeMillis();m.tm(0,800+i*50,true,now);m.tm(7,i,true,now);CarEngine.tick(m,now,0);}
         Thread.sleep(150);
         int sent;synchronized(out){sent=out.states.size();}
         long quiet=System.currentTimeMillis();int beats0=out.beats;

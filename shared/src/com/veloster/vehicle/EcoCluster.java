@@ -369,9 +369,40 @@ final class EcoCluster extends ClusterKit {
     private static volatile int tid;
     private static void build(){
         int d;synchronized(KEEP){d=drops;}
-        if(asphalt==null){Bitmap[] b=buildAsphalt();synchronized(KEEP){if(d==drops)asphalt=b;else recycle(b);}}
-        Bitmap cs=CAR,ps=PAINT;int paint=CarPaint.body()[0];
-        if(cs!=null&&ps!=null&&(car==null||carFor!=paint)){Bitmap b=tint(cs,ps,paint);synchronized(KEEP){if(d==drops){car=b;carFor=paint;}else recycle(b);}}
+        if(asphalt==null){Bitmap[] b=read("road",0,PH,AH);if(b==null)write("road",0,b=buildAsphalt());synchronized(KEEP){if(d==drops)asphalt=b;else recycle(b);}}
+        int paint=CarPaint.body()[0];if(car!=null&&carFor==paint)return;
+        Bitmap[] k=read("car",paint,1,240);
+        if(k==null){
+            if(CAR==null&&source!=null)source.run();
+            Bitmap cs=CAR,ps=PAINT;if(cs==null||ps==null){source=null;return;}   // no pictures to paint: the road alone
+            write("car",paint,k=new Bitmap[]{tint(cs,ps,paint)});}
+        synchronized(KEEP){if(d==drops){car=k[0];carFor=paint;}else recycle(k);}
+    }
+    // ---- the built pictures on the disk (3.7 MB): the next start, and each way back to the dashboard, reads them (0.2 s of CPU on the
+    // 4.2 emulator) instead of building them again (1.3 s). A file is of one install, one font (the plate's letters) and one paint
+    // (key), and whole (its sum): any other is built and written over. Written to NAME.tmp, then renamed. ----
+    private static volatile java.io.File disk;private static volatile long install;private static volatile Runnable source;
+    /** The car's app: the folder, this install, and what reads CAR and PAINT from the APK, run only when the car must be painted
+     *  (their 1.6 MB stay out of memory otherwise). Not called (the phone, the PC previews): built each time. */
+    static void keepIn(java.io.File dir,long made,Runnable pictures){install=made;disk=dir;source=pictures;}
+    private static long key(int paint){return ThumbDisk.mix(ThumbDisk.mix(PitRenderer.fontKey(),install),paint);}
+    private static Bitmap[] read(String name,int paint,int n,int h){
+        if(disk==null)return null;java.io.File f=new java.io.File(disk,name);Bitmap[] o=new Bitmap[n];java.io.DataInputStream in=null;boolean ok=false;
+        try{in=new java.io.DataInputStream(new java.io.FileInputStream(f));if(in.readLong()!=key(paint))return null;
+            byte[] px=new byte[AW*h*4];java.util.zip.CRC32 sum=new java.util.zip.CRC32();
+            for(int i=0;i<n;i++){in.readFully(px);sum.update(px,0,px.length);o[i]=bitmap(AW,h);o[i].copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(px));}
+            ok=in.readLong()==sum.getValue();return ok?o:null;}
+        catch(java.io.IOException e){return null;}   // none yet, or cut short
+        finally{if(in!=null)try{in.close();}catch(java.io.IOException e){/* read */}if(!ok){recycle(o);f.delete();}}
+    }
+    private static void write(String name,int paint,Bitmap[] b){
+        if(disk==null)return;java.io.File t=new java.io.File(disk,name+".tmp");java.io.DataOutputStream o=null;
+        try{disk.mkdirs();o=new java.io.DataOutputStream(new java.io.FileOutputStream(t));o.writeLong(key(paint));
+            byte[] px=new byte[b[0].getRowBytes()*b[0].getHeight()];java.util.zip.CRC32 sum=new java.util.zip.CRC32();
+            for(Bitmap x:b){x.copyPixelsToBuffer(java.nio.ByteBuffer.wrap(px));sum.update(px,0,px.length);o.write(px);}
+            o.writeLong(sum.getValue());o.close();o=null;if(!t.renameTo(new java.io.File(disk,name)))t.delete();}
+        catch(java.io.IOException e){t.delete();}   // no room: built again next time
+        finally{if(o!=null)try{o.close();}catch(java.io.IOException e){/* deleted */}}
     }
     /** The pictures this screen draws now are built; if not, async: one build started off this thread (the screen draws a plain
      *  road, the 화면 list leaves this preview for a later frame), else built here. */
@@ -383,7 +414,9 @@ final class EcoCluster extends ClusterKit {
         int t=tid;if(t!=0){tid=0;try{android.os.Process.setThreadPriority(t,5);}catch(RuntimeException e){/* just ended */}}
         return false;
     }
-    private static boolean built(){return asphalt!=null&&(CAR==null||PAINT==null||car!=null&&carFor==CarPaint.body()[0]);}
+    private static boolean built(){return asphalt!=null&&(car!=null&&carFor==CarPaint.body()[0]||source==null&&(CAR==null||PAINT==null));}
+    /** The car is in the picture (the 화면 list keeps no preview without it). */
+    static boolean painted(){return car!=null;}
     /** Out of sight: the road, the car and the two APK images too (1.6 MB): VehicleDash reads them again on the way back. They
      *  follow no setting but the car colour, so a settings change (trim) keeps them. UI thread. */
     static void drop(){synchronized(KEEP){drops++;recycle(asphalt);asphalt=null;car=recycle(car);CAR=recycle(CAR);PAINT=recycle(PAINT);}}

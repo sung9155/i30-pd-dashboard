@@ -994,8 +994,9 @@ public final class VehicleDash extends View implements Runnable {
         EcoCluster.async=true;
         final boolean eco=!ecoHidden(),arcade=(hidden&(1L<<ClusterPicker.ARCADE))==0,neon=(hidden&(1L<<ClusterPicker.NEON))==0;final VehicleProfile prof=DATA.profile();
         final android.content.Context a=activity;
+        EcoCluster.keepIn(new java.io.File(a.getCacheDir(),"eco"),shotBuild(a),new Runnable(){public void run(){   // off the start (speed_start), and only to paint the car: a start after the first reads it painted
+            EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}});
         new Thread(new Runnable(){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-            if(eco&&EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}   // off the start (speed_start); 에코 draws without them until here
             if(eco)try{EcoCluster.warm();}catch(RuntimeException e){/* the draw builds them */}
             if(arcade)renderer.warm(ClusterPicker.ARCADE,prof,SystemClock.elapsedRealtime());
             if(neon)renderer.warm(ClusterPicker.NEON,prof,SystemClock.elapsedRealtime());}},"screen-warm").start();}

@@ -1463,7 +1463,7 @@ public final class PitRenderer {
     private static Typeface fontOf;private static long fontIs;
     /** The unit's font: the widths of a line of it (regular and bold), and the font list's and folder's dates (a new set of the same
      *  widths). The app reads the font at its start, so once a run. */
-    private static long fontKey(){
+    static synchronized long fontKey(){
         if(fontOf!=null&&fontOf==Typeface.DEFAULT)return fontIs;
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);long h=5;p.setTextSize(200);
         for(int b=0;b<2;b++){p.setTypeface(b==0?Typeface.DEFAULT:Typeface.DEFAULT_BOLD);h=ThumbDisk.mix(h,Float.floatToIntBits(p.measureText("RPM 0123456789 km/h 계기판")));h=ThumbDisk.mix(h,Float.floatToIntBits(p.measureText("ABCDEFGabcdefg 속도")));}
@@ -1520,7 +1520,7 @@ public final class PitRenderer {
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.RGB_565);   // as it is kept: a stored one and a fresh one are the same px
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));if(own){tc.scale(TW/800f,TW/800f);tc.translate(0,-52);drawBodyFor(tc,s);}else picture(tc,s,TW,TW*428/800f);
                 thumbs[s]=b;thumbKey[s]=key;
-                if(d!=null&&!own&&(s!=ClusterPicker.ECO||!EcoCluster.coins||EcoCluster.CAR!=null))d.write("s"+s,key,b);   // 에코's car not read yet: this run's only
+                if(d!=null&&!own&&(s!=ClusterPicker.ECO||!EcoCluster.coins||EcoCluster.painted()))d.write("s"+s,key,b);   // 에코's car not read yet: this run's only
             }catch(Throwable e){thumbs[s]=null;}
         }
         return thumbs[s];

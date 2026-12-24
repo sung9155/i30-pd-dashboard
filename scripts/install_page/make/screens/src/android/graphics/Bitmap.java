@@ -21,6 +21,10 @@ public class Bitmap {
     public int getPixel(int x,int y){int[] p=new int[1];J.read(c,p,0,1,x,y,1,1);return p[0];}
     public void getPixels(int[] px,int off,int stride,int x,int y,int w,int h){J.read(c,px,off,stride,x,y,w,h);}
     public void setPixels(int[] px,int off,int stride,int x,int y,int w,int h){J.write(c,px,off,stride,x,y,w,h);}
+    /** The app keeps the eco road and car in a file with these (EcoCluster.keepIn); the page keeps none and never gets here. */
+    public int getRowBytes(){return w*4;}
+    public void copyPixelsToBuffer(java.nio.Buffer b){throw new UnsupportedOperationException();}
+    public void copyPixelsFromBuffer(java.nio.Buffer b){throw new UnsupportedOperationException();}
     /** A picture the page has loaded, by its asset path. */
     public static Bitmap art(String path){JSObject c=J.art(path);return c==null?null:new Bitmap(c,Config.ARGB_8888);}
 }

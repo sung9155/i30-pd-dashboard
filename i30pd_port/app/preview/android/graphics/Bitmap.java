@@ -26,8 +26,11 @@ public class Bitmap {
     public void setPixels(int[] px,int off,int stride,int x,int y,int w,int h){img.setRGB(x,y,w,h,px,off,stride);}
     public int getRowBytes(){return img==null?0:img.getWidth()*(getConfig()==Config.RGB_565?2:4);}
     public int getByteCount(){return getRowBytes()*getHeight();}
-    public void copyPixelsToBuffer(java.nio.Buffer b){short[] d=((java.awt.image.DataBufferUShort)img.getRaster().getDataBuffer()).getData();((java.nio.ByteBuffer)b).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(d);}   // RGB_565 only
-    public void copyPixelsFromBuffer(java.nio.Buffer b){short[] d=((java.awt.image.DataBufferUShort)img.getRaster().getDataBuffer()).getData();((java.nio.ByteBuffer)b).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(d);}
+    /** Raw pixels: 16-bit for RGB_565, else ints (the unit's byte order differs, but both ways are the same here). */
+    public void copyPixelsToBuffer(java.nio.Buffer b){if(getConfig()!=Config.RGB_565){((java.nio.ByteBuffer)b).asIntBuffer().put(((java.awt.image.DataBufferInt)img.getRaster().getDataBuffer()).getData());return;}
+        short[] d=((java.awt.image.DataBufferUShort)img.getRaster().getDataBuffer()).getData();((java.nio.ByteBuffer)b).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(d);}
+    public void copyPixelsFromBuffer(java.nio.Buffer b){if(getConfig()!=Config.RGB_565){((java.nio.ByteBuffer)b).asIntBuffer().get(((java.awt.image.DataBufferInt)img.getRaster().getDataBuffer()).getData());return;}
+        short[] d=((java.awt.image.DataBufferUShort)img.getRaster().getDataBuffer()).getData();((java.nio.ByteBuffer)b).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(d);}
     /** Preview only: a PNG the renderer reads as an app resource. */
     public static Bitmap of(BufferedImage i){BufferedImage a=new BufferedImage(i.getWidth(),i.getHeight(),BufferedImage.TYPE_INT_ARGB);a.getGraphics().drawImage(i,0,0,null);return new Bitmap(a);}
 }

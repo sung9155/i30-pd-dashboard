@@ -25,7 +25,8 @@ public final class HudPageTest {
         RemoteState rs=new RemoteState();rs.apply(v,"PETROL","DCT",10000);
         PhonePage.overKmh=chime>=0?chime:scene==2?110:scene==0?110:0;
         BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
-        PhonePage.draw(new Canvas(img.createGraphics()),kind,w,h,CarEngine.state.samples,rs.model,CarEngine.state.profile,10400);   // 10400: the blinks (800, 160 ms) on
+        Example.on(true);   // its clock stands still: pictures are compared, and a minute turning between two failed 크루징 (CI, 12-25)
+        try{PhonePage.draw(new Canvas(img.createGraphics()),kind,w,h,CarEngine.state.samples,rs.model,CarEngine.state.profile,10400);}finally{Example.on(false);}   // 10400: the blinks (800, 160 ms) on
         return img;
     }
 

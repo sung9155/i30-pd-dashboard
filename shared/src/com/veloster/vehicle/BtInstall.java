@@ -39,14 +39,17 @@ public final class BtInstall {
         if(app!=null)return;app=c.getApplicationContext();
         BtUpdate.out=new BtUpdate.Log(){public void i(String s){android.util.Log.i("VehicleDash",s);}};
         final File dir=new File(app.getFilesDir(),"bt-update");
-        android.content.SharedPreferences p=app.getSharedPreferences(PREFS,0);
+        final android.content.SharedPreferences p=app.getSharedPreferences(PREFS,0);
         final String want=p.getString("pending",null);
         if(want!=null){p.edit().remove("pending").commit();UsbInstaller.clean(app);}   // the last process started an install and ended (replaced, or killed)
         BtUpdate.init(dir,CHECK);BtUpdate.selfBusy=true;
         new Thread("bt-update-self"){public void run(){   // this app's APK sha256: the phone compares it with the release's
             try{android.content.pm.PackageInfo pi=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
                 BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appBuilt=BuildOrder.built(new File(pi.applicationInfo.sourceDir));
-                File f=new File(pi.applicationInfo.sourceDir);BtUpdate.appSha=BtUpdate.sha256(f);BtUpdate.appFile=f;
+                File f=new File(pi.applicationInfo.sourceDir);   // its sum is kept by path, size and time: an installed APK does not change in place (an install just done: taken anew)
+                String at=f.getPath()+"|"+f.length()+"|"+f.lastModified(),sum=want==null&&at.equals(p.getString("self_at",null))?p.getString("self_sha",null):null;
+                if(sum==null){sum=BtUpdate.sha256(f);p.edit().putString("self_at",at).putString("self_sha",sum).apply();}
+                BtUpdate.appSha=sum;BtUpdate.appFile=f;
                 String[] k=prev();if(k!=null&&k[0].equals(pi.versionName))forget();else if(k!=null)BtUpdate.prevName=k[0];}   // appFile: the base a delta copies from; the kept one is this one: gone
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}
             finally{BtUpdate.selfBusy=false;}   // a sums asked meanwhile waited for this

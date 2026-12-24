@@ -1,0 +1,6 @@
+# Addresses people already have (posts, messages, the installers): page#name of the guide as it was up to v1.36.0. None may go away.
+# Read by tests/test_install_page.py (each is there, in both languages) and tools/links.mjs (each opens where it should).
+index: features screens more values cars install dl route s0 s1 s2 s3 s4 s5 codes copied t-win t-phone t-mac t-linux p-win p-phone p-mac p-linux first try-fav try-float try-tile try-gear update phone remove help h-engineer h-password h-notfound h-descriptor h-driver h-novalue h-restart h-button h-nextday faq
+faq: q-password q-restart q-clutch
+details: map screens settings myapps phone installer files
+changes: car phone

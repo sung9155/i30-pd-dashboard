@@ -5,7 +5,7 @@ import java.awt.image.*;
 import java.io.*;
 import java.nio.file.*;
 
-/** 설치 안내's moving screens (docs/install/video, video_preview.sh): the real renderers fed with a drive log at the log's own
+/** Moving screens as films (the older 설치 안내's docs/install/video, video_preview.sh; the page of today draws them live, kit/dash.js): the real renderers fed with a drive log at the log's own
  *  pace, one raw bgr24 frame per video frame on stdout. Blocks have no clock of their own: the socket sends one every
  *  40.75 ms (a log's whole time / its blocks), so block n is at n * BLOCK. The odometer is a made-up number, the clock
  *  stands at 12:00; what the log has not (coolant, oil, fuel, music) shows as on a car that has not sent it. */

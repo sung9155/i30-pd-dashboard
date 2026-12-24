@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import javax.imageio.ImageIO;
 
-/** The pictures of 설치 안내's "처음 쓰는 법" (docs/install/img/first, guide_preview.sh): the real renderers fed with a drive log,
+/** The pictures of 설치 안내's "처음 쓰는 법" (docs/install/kit/first, guide_preview.sh): the real renderers fed with a drive log,
  *  one picture per press, Korean and English. The odometer is a made-up number. */
 public final class GuidePreview {
     static Telemetry model;static long now;static File out;static String lang;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Usage: video_preview.sh <this repo root> <hscan log> <start s> <turn s> <out dir> : 설치 안내's films and their first pictures
-# (docs/install/video: classic, race and neon; .en for the two with Korean tabs). JDK + ffmpeg, no device, no sound.
+# Usage: video_preview.sh <this repo root> <hscan log> <start s> <turn s> <out dir> : films of the screens and their first pictures
+# (docs/install/video: classic, race and neon; .en for the two with Korean tabs; 설치 안내 still uses the neon one, kit/neon.mp4). JDK + ffmpeg, no device, no sound.
 # The film is SECS of the log from <start>, as a loop: its last FADE seconds go over into its beginning, and it is cut open
 # at <turn> (seconds into the film), a lively place, so the poster is one too.
 set -euo pipefail

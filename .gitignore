@@ -29,3 +29,5 @@ i30pd_port/installer/android/build/
 engine_mycar/
 engine_rec/
 *.mycar.wav
+# TeaVM jars fetched by scripts/install_page/make/teavm_get.py
+scripts/install_page/make/lib/

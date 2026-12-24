@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: guide_preview.sh <this repo root> <out dir> : the pictures of 설치 안내 "처음 쓰는 법" as PNG (GuidePreview.java).
-# docs/install/img/first/*.webp are these at quality 86 (scripts/install_guide3d/README.md).
+# docs/install/kit/first/*.webp are made with it by scripts/install_page/make/pictures.py.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT

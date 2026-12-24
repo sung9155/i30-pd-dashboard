@@ -9,10 +9,8 @@ npm run build
 ```
 
 - 모양은 모두 코드로 만든 것입니다. 받아 온 모델·사진·상표 그림은 없습니다.
-- 3D가 안 되는 곳에서는 `docs/install/img/guide/*.webp`(이 3D를 찍은 그림)가 그대로 보입니다. 모양을 바꾸면 이 그림도 다시 찍습니다.
-- 기기 고르기 · 진행 표시 · 누르기 연습은 `docs/install/guide.js`에 있습니다.
-- "처음 쓰는 법" 체험은 `docs/install/first.js`(3D 없음), 그림 `docs/install/img/first/*.webp`는 앱의 그리기 코드로 만듭니다: `i30pd_port/app/preview/guide_preview.sh`의 PNG를 webp(품질 86)로 저장. 앱 화면 모양이 바뀌면 다시 만들고 `.hot` 자리도 맞춥니다.
-- 움직이는 화면은 `docs/install/video.js`, 영상 `docs/install/video/`는 주행 기록을 앱의 그리기 코드에 넣어 만듭니다: `i30pd_port/app/preview/video_preview.sh <레포> <hscan 기록> <시작 초> <이음매 초> docs/install/video` (Roboto는 `PREVIEW_FONTS`). 100 km/h를 넘는 구간은 스크립트가 거절합니다.
+- 쓰는 곳은 설치 안내의 `docs/install/kit/car.js`입니다 (`scripts/install_page/README.md`).
+- 3D가 안 되는 곳에서는 `docs/install/kit/pic/*.webp`(이 3D를 찍은 그림)가 그대로 보입니다. 모양을 바꾸면 이 그림도 다시 찍습니다: `scripts/install_page/tools/solid.mjs`, 콘솔 그림은 `poster.mjs`와 `console.py`.
 
 ## 치수의 근거
 

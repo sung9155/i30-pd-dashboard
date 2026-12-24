@@ -438,6 +438,7 @@ public final class PitRenderer {
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target){
         draw(c,width,height,cluster,model,now,target,false,null);
     }
+    private Telemetry.Sample[] own=new Telemetry.Sample[0];
     /** 마지막 화면 (LastShot): this draw shows the page as it opens before any car value ('—'), for the next start's picture. */
     public boolean blank;
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
@@ -446,7 +447,8 @@ public final class PitRenderer {
         // the engine's tick (CarEngine) took the snapshot and judged it; its last one up to CarEngine.STALE_MS; without one (host previews, the engine stopped) the judging alone
         CarEngine.CarState st=blank?CarEngine.judge(LastShot.blank(),model.profile(),target,now):CarEngine.fresh(now)?CarEngine.state:null;   // 마지막 화면: no car value (the trips not counted)
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}
-        samples=st.samples.clone();profile=st.profile;   // a copy: Glide below changes the rpm in it
+        if(own.length!=st.samples.length)own=st.samples.clone();else System.arraycopy(st.samples,0,own,0,own.length);
+        samples=own;profile=st.profile;   // a copy (one array, every frame's): Glide below changes the rpm in it
         ClusterKit.snapAt=st.at;ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).

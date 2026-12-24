@@ -34,9 +34,13 @@ public final class Tiles {
     /** The driver's choices, -1 = the default; VehicleDash fills it from preferences.
      *  ponytail: one static table for the one dashboard; pass it through the renderers if there are ever two. */
     public static final int[][] picked={{-1,-1,-1,-1,-1,-1,-1,-1},{-1,-1,-1,-1},{-1,-1},{-1,-1,-1,-1},{-1,-1,-1}};
+    /** The defaults of the last car asked for, made once: signal() asks tile by tile, frame by frame. */
+    private static final class Own{final VehicleProfile car;final int[][] of=new int[KEYS.length][];Own(VehicleProfile p){car=p;for(int l=0;l<of.length;l++)of[l]=defaults(l,p);}}
+    private static volatile Own own;
+    private static int own(int layout,int i,VehicleProfile p){Own o=own;if(o==null||o.car!=p)own=o=new Own(p);return o.of[layout][i];}
     /** What tile i of a layout shows on this car: the pick if this car has it, else the default. */
     public static int signal(int layout,int i,VehicleProfile p){
-        int s=Telemetry.pick(picked[layout][i]);return s>=0&&available(s,p)&&(layout!=TRIPLE||dial(s))?s:defaults(layout,p)[i];
+        int s=Telemetry.pick(picked[layout][i]);return s>=0&&available(s,p)&&(layout!=TRIPLE||dial(s))?s:own(layout,i,p);
     }
     /** 트리플 게이지's values: the ones with a dial scale (TripleCluster). */
     private static final int[] DIALS={Telemetry.BOOST,1,2,Telemetry.INTAKE,CLUTCH,Telemetry.CAT_TEMP,Telemetry.BAT_VOLTAGE,0,Telemetry.ENGINE_LOAD};

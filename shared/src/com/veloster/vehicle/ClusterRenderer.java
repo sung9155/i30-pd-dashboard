@@ -132,14 +132,10 @@ public final class ClusterRenderer {
         bigItalic(c,modeLine(),400,382,20,BLUE,Paint.Align.CENTER);
         }
         // Bottom line: six labelled readouts, then the warning lamps.
-        float lat=v(11);
-        String[] bl={"BATT","FUEL","CAR AVG","RANGE","ODO","LAT G"};
-        String[] bv={fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+"V",fmt("%.1f",v(Telemetry.FUEL_RATE))+"L/h",fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L",
-            fmt("%.0f",v(Telemetry.RANGE))+"km",fmt("%.0f",v(Telemetry.ODOMETER))+"km",fmt("%.2f",Float.isNaN(lat)?Float.NaN:Math.abs(lat))};
         if(layer==ALL){if(lk<4)fill(c,12,394,788,395,LINE);
             for(int i=0;i<6;i++){float x=12+776*(i+.5f)/6;
-                text(c,bl[i],x,409,lk>=4?13:10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);val(c,bv[i],x,lk>=4?425:428,16,WHITE,Paint.Align.CENTER);}}
-        else for(int i=0;i<6;i++)val(c,bv[i],12+776*(i+.5f)/6,lk>=4?425:428,16,WHITE,Paint.Align.CENTER);   // live: the values over bottomStill's captions
+                text(c,BOTTOM[i],x,409,lk>=4?13:10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);val(c,foot(i),x,lk>=4?425:428,16,WHITE,Paint.Align.CENTER);}}
+        else for(int i=0;i<6;i++)val(c,foot(i),12+776*(i+.5f)/6,lk>=4?425:428,16,WHITE,Paint.Align.CENTER);   // live: the values over bottomStill's captions
         warnings(c,436,472);
         if(now<bannerUntil){   // the look's name for 1.8 s after a step (as ClusterKit.lookBanner)
             int at=classicAt(lk);String l="‹  "+com.veloster.i18n.UiText.t(CLASSIC_NAMES[at])+"  "+(at+1)+"/"+CLASSIC_NAMES.length+"  ›";
@@ -572,6 +568,10 @@ public final class ClusterRenderer {
 
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
+    /** The bottom line's readouts, unit and all in one format: Telemetry.format keeps the text while the value stands. */
+    private static final int[] FOOT_SIG={Telemetry.BAT_VOLTAGE,Telemetry.FUEL_RATE,Telemetry.AVG_FUEL,Telemetry.RANGE,Telemetry.ODOMETER,11};
+    private static final String[] FOOT_FMT={"%.1fV","%.1fL/h","%.1fkm/L","%.0fkm","%.0fkm","%.2f"},FOOT_NONE={"—V","—L/h","—km/L","—km","—km","—"};
+    private String foot(int i){float x=v(FOOT_SIG[i]);return Float.isNaN(x)?FOOT_NONE[i]:Telemetry.format(FOOT_FMT[i],i==5?Math.abs(x):x);}
     private void fill(Canvas c,float l,float t,float rr,float b,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawRect(l,t,rr,b,p);}
     private void bigItalic(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){
         text(c,str,x,y,size,color,align,Typeface.DEFAULT_BOLD,1,-0.2f);

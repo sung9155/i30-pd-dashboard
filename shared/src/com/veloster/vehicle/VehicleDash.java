@@ -396,7 +396,7 @@ public final class VehicleDash extends View implements Runnable {
         if(!dataFrames||picker||graphs||screen<0||screen>=64||(VALUES_ONLY>>>screen&1)==0)return false;
         CarEngine.CarState st=CarEngine.state;
         return st!=null&&st.look==drawnLook&&now-drawnAt<IDLE_MS&&!Glide.anyMoving(now)&&!fade.running(now)&&!GearRpm.fading(now)
-            &&!(st.cue!=null&&st.cue.shift)&&!renderer.entering()&&!header.flinging()&&!touching&&!(introStart>0&&now-introStart<1500)&&!mediaState.snapshot(now).notice&&(PitRenderer.maintBanner==null||PitRenderer.maintBannerUntil!=0&&now>=PitRenderer.maintBannerUntil);
+            &&!(st.cue!=null&&st.cue.shift)&&!renderer.entering()&&!header.flinging()&&!touching&&!(introStart>0&&now-introStart<1500)&&!mediaState.notice(now)&&(PitRenderer.maintBanner==null||PitRenderer.maintBannerUntil!=0&&now>=PitRenderer.maintBannerUntil);
     }
     /** engineMain, a new state: a sleeping screen (its last tick skipped) draws it now. */
     private void dataWake(){CarEngine.CarState st=CarEngine.state;if(asleep&&st!=null&&st.look!=drawnLook&&getVisibility()==VISIBLE){asleep=false;removeCallbacks(this);run();}}
@@ -1795,7 +1795,7 @@ public final class VehicleDash extends View implements Runnable {
             else if(symmetric&&page==PitRenderer.PAGE_RECORDS)delay=100;   // the live run timer shows tenths; nothing else moves
             else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MUSIC))delay=renderer.musicMoving()?pace(50):200;   // 음악: the bar, the lyric line and a small drive strip, 5 a second; a crossfade and the title sliding in at the race pages' pace
             else if(symmetric&&page>=PitRenderer.PAGE_RACE)delay=pace(50);  // shift blink, upshift pop, live run timers
-            else if(!(cluster&&media&&!gauges) && mediaState.snapshot(now).notice)delay=16;
+            else if(!(cluster&&media&&!gauges) && mediaState.notice(now))delay=16;
             else delay=pace(100);   // the tab pages: needles and bars
             if(introStart>0&&now-introStart<1500&&PitRenderer.screenFx)delay=Math.min(delay,33);
             if(!picker&&renderer.entering())delay=Math.min(delay,pace(33));   // 진입 연출: about a second   // smooth the welcome sweep
@@ -2686,7 +2686,7 @@ public final class VehicleDash extends View implements Runnable {
         if(s<0)return;
         screen=s;showCluster();invalidate();
     }
-    private boolean overviewCovered(float y){return y>=347&&mediaState.snapshot(SystemClock.elapsedRealtime()).notice;}
+    private boolean overviewCovered(float y){return y>=347&&mediaState.notice(SystemClock.elapsedRealtime());}
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
         if(neonPage!=null&&neonPage.view().getParent()!=null)neonPage.keepBar();   // a touch here came through 네온 드라이브's header gap

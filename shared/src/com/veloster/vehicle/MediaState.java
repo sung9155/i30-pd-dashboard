@@ -254,16 +254,24 @@ public final class MediaState {
         boolean on=false;for(Track t:tracks)if(t!=null&&key.equals(ArtCache.key(t.artist,t.title))){t.info=in;on|=t==(active>=0?tracks[active]:null);}
         return on;
     }
-    public synchronized Snapshot snapshot(long now){
-        if(active<0)return new Snapshot(this,now,"","","",-1,-1,-1,false,0,null);
+    /** snapshot(now).notice without the snapshot: the frame's pacing asks it every tick. */
+    public synchronized boolean notice(long now){return active>=0&&noticed(settled(now),now);}
+    private boolean noticed(Track t,long now){return t.title.length()>0 && now<noticeUntil;}
+    /** The playing track, its change announced once it has stood SETTLE_MS. */
+    private Track settled(long now){
         Track t=tracks[active];
         if(pendingAt>=0 && now-pendingAt>=SETTLE_MS){
             String key=active+"\n"+t.title+"\n"+t.artist;
             if(!announced.equals(key)){announced=key;noticeUntil=pendingAt+SETTLE_MS+NOTICE_MS;}
             pendingAt=-1;
         }
+        return t;
+    }
+    public synchronized Snapshot snapshot(long now){
+        if(active<0)return new Snapshot(this,now,"","","",-1,-1,-1,false,0,null);
+        Track t=settled(now);
         return new Snapshot(this,now,SOURCES[active],t.title,t.artist,t.position,t.duration,
-            t.timeAt<0?-1:Math.max(0,now-t.timeAt),t.title.length()>0 && now<noticeUntil,
+            t.timeAt<0?-1:Math.max(0,now-t.timeAt),noticed(t,now),
             Math.max(0,now-(noticeUntil-NOTICE_MS)),t);
     }
     public static String time(long ms){

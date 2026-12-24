@@ -99,6 +99,23 @@ public final class FloatService extends Service implements Runnable {
         registerReceiver(hubFront,new android.content.IntentFilter(HUB_FRONT));
         VehicleDash.maintAttach(this);VehicleDash.recordsAttach(this);   // 기록실: circuit laps are kept with the window alone (GPS from settle)
     }
+    /** The boot rush is over for this process: the main thread's priority back, and that of the graphics driver's threads. The window's
+     *  first frame made them in the rush, and a native thread keeps its maker's nice and CPU group for good (libGLES_mali: pthread_create
+     *  without attributes): in the car (12-22, 12-23) they stayed at nice 10, in the background group with 5 % of the CPU, so every
+     *  screen and the window waited for them, 21 ms at each wake-up (0.3 ms without a boot rush). They carry the process's own name. */
+    static void rushOver(){
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
+        int me=android.os.Process.myPid(),n=0;String own=comm(me);String[] all=new java.io.File("/proc/self/task").list();
+        if(all!=null)for(String s:all)try{int id=Integer.parseInt(s);
+            if(id!=me&&android.os.Process.getThreadPriority(id)>=android.os.Process.THREAD_PRIORITY_BACKGROUND&&own.equals(comm(id))){android.os.Process.setThreadPriority(id,android.os.Process.THREAD_PRIORITY_DEFAULT);n++;}
+        }catch(RuntimeException gone){/* ended meanwhile */}
+        if(n>0)android.util.Log.i("VehicleDash","graphics threads back from the boot rush: "+n);
+    }
+    /** A thread's name (/proc), its own text when it is gone. */
+    private static String comm(int tid){
+        try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader("/proc/self/task/"+tid+"/comm"));try{return String.valueOf(r.readLine());}finally{r.close();}}
+        catch(java.io.IOException e){return "?"+tid;}
+    }
     /** The boot rush (BootQuiet): one tick a second, OBD not started yet; rpm, speed and coolant come already (boot_hscan). */
     private boolean rush;
     /** The hidden boot_hscan (TEST set boot_hscan false): the same boots with and without them, to compare the stock start-up in the car. */
@@ -106,7 +123,7 @@ public final class FloatService extends Service implements Runnable {
     private boolean firstDue;private long upAt;   // one log line a boot: when the window came up, and when its rpm did
     private final Runnable slow=new Runnable(){public void run(){if(!alive)return;FloatService.this.run();handler.postDelayed(this,BootQuiet.SLOW_TICK_MS);}};
     private final Runnable settle=new Runnable(){public void run(){
-        if(!alive)return;rush=false;handler.removeCallbacks(slow);android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);VehicleDataClient.hold(FloatService.this,FloatService.class,true);Choreographer.getInstance().postFrameCallback(frame);}};   // the car data, the engine tick and GPS after the boot rush
+        if(!alive)return;rush=false;handler.removeCallbacks(slow);rushOver();VehicleDataClient.hold(FloatService.this,FloatService.class,true);Choreographer.getInstance().postFrameCallback(frame);}};   // the car data, the engine tick and GPS after the boot rush
     public int onStartCommand(Intent intent,int flags,int startId){
         VehicleDash.loadFloat(prefs());
         if(FloatPanel.shape==FloatPanel.OFF||DashboardActivity.resumed){stopSelf();return START_NOT_STICKY;}   // also when it is restarted with the dashboard up

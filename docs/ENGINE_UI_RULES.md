@@ -153,6 +153,7 @@
 ## 4. 순정 우선
 
 **4-1. 부팅 때 순정 CarPlay(Dipo)보다 앞서지 않는다.** 부팅 수신기 우선순위 올리기 금지, 무거운 시작은 `BootQuiet`·FloatService 부팅 러시 뒤로. 엔진 스레드도 첫 hold 때(러시 뒤) 만든다.
+- 러시가 끝나면 메인 스레드뿐 아니라 그래픽 드라이버 스레드도 보통 우선순위로 되돌린다(`FloatService.rushOver`, 플로팅 `settle`·계기판 `onResume`). 드라이버가 만든 스레드는 만든 쪽의 우선순위를 물려받아, 러시 때 첫 창을 그리면 주행 내내 배경(CPU 5 %)에 남았다(12-24).
 - 예외는 hscan 받기 하나(owner 12-23, `VehicleDataClient.early`): 플로팅이 뜨면(우리 차 부팅 약 38초) 회전수·속도·냉각수는 90초를 기다리지 않고 바로 연결한다. 해석 스레드는 배경 우선순위, 창은 그대로 1초에 한 번, OBD·엔진 틱·GPS·소리는 90초 뒤 그대로. 순정 CarPlay·블루투스 시작이 늦어지면 되돌린다. 숨은 값 `boot_hscan`(기본 `true`)으로 켬/끔을 차에서 비교한다.
 - 계기판을 열 때(부팅 아님)만: 설정 파일·번역표 미리 읽기(`VehicleDash.startWarm`), 엔진 시작 중 첫 화면에 필요 없는 것(폰 업데이트 결과·폰 설정·곡 줄·내비 목적지·음원팩·단속 카메라·터널 수신기)은 첫 프레임 뒤(`afterFirstFrame`, 최대 3초). 값 받기(hold)·GPS·ACC·출구는 그대로 바로(speed_start 12-20).
 - 왜: owner 결정(11-30). 12-04·12-05 부팅 로그에서 Dipo가 계기판보다 먼저 = 정상.
@@ -216,6 +217,7 @@
 | `OBD micom status 2F: <hex>, acc A[, asking]` / `OBD replies back after N s` | ObdLive | 마이컴이 외부 진단기로 봤다는 상태 패킷(시동 직후에 물었을 때만 나옴, 뒤로 답이 끊김) · 무응답이 풀리면 몇 초 만인지 | 0이어야 함 |
 | `... \| obd ... \| listen[ A/S]` | 5 s status·1분 진단 줄 | 남의 진단기가 엔진에 묻는 중. S = 그동안 우리가 엔진에 보낸 요청, A = 답 | 진단기를 꽂았을 때만 |
 | `Float: first value N.N s after boot (window M.M s, boot_hscan on\|off)` | FloatService | 플로팅 창이 뜬 때와 첫 회전수가 보인 때(부팅 뒤 초). 줄이 찍힌 시각 − N = 부팅 시각 | 부팅마다 1번 |
+| `graphics threads back from the boot rush: N` | FloatService.rushOver | 부팅 양보 때 만들어진 그래픽 드라이버 스레드 N개를 보통 우선순위로 되돌림(4-1, 12-24) | 부팅 뒤 1번까지, 이미 보통이면 없음 |
 | `FLOAT long press: My Apps` | FloatService | 플로팅 0.7초 길게 눌러 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길) | 누를 때만 |
 | `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex> \| tcu 01A9: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7`·`01A9` 마지막 응답 전체(우리 요청이든 진단기 것이든). 01A9 = DCT 클러치 잔량 원시값 2바이트(12-22 확정, `100 − 바이트 × 100 ÷ 108`) | 01A7 30 s, 01A5 60 s, 01A6·01A9 300 s마다 갱신 |
 | `BTOUT connected <주소> in N ms, carplay on\|off\|unknown` / `BTOUT <이유> (after N ms), retry in S s, carplay ...` / `BTOUT carplay on\|off: next try within 5 s` · 폰(tag `SecondDisplay`) `CAR LINK <시각> [xN] <결과>, carplay ...` | CarBtOut (`LinkRetry`) | 폰 연결 시도와 그때 카플레이가 켜져 있었는지(12-24). 순정 `DiPOManager.getDiPOConnectStatus()`(4 = 켜짐)를 연결 스레드에서 시도할 때와 쉬는 동안 5초마다만 읽음, 연결 중에는 안 읽음, 못 읽으면 `unknown`. 카플레이가 켜지거나 끝나면 다음 시도를 5초 안으로 한 번(1분에 한 번까지), 그다음 다시 10·20·30초. 최근 결과 8개(주소·이름 없음)는 연결 때 폰으로 가서(`{"btlog":1,..}`) 문제 신고의 `차 연결 시도`에, 차 오류 기록의 `-- phone link --`에 들어감 | 시도마다 1번, 실차 확인 남음 |

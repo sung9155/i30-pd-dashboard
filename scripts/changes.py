@@ -4,7 +4,9 @@ assets/changes.txt). build.py checks the format on every build and, for the phon
 its entry on top; release.py stops a stable or test release whose dashboard has no new entry.
 
   python scripts/changes.py          # check the file and print the newest build of each app
+  python scripts/changes.py --page   # main only (testing): write docs/install/changes.html and changes.en.html (the guide's 업데이트 내역)
 """
+import html
 import re
 import sys
 import zipfile
@@ -108,6 +110,61 @@ def asset(text, keep=KEEP):
     return data
 
 
+# The install guide's 업데이트 내역 page. Same words as the apps, so nothing is written twice; tests/test_install_page.py fails
+# when changes.txt moved on without `--page`. Made on main; beta keeps main's copy.
+REPO = "https://github.com/sung9155/i30-pd-dashboard/releases"
+PAGE = {
+    "ko": dict(file="changes.html", h="업데이트 내역", title="업데이트 내역 · i30 PD 계기판", desc="i30 PD 계기판과 폰 앱의 정식 버전마다 바뀐 것", skip="내역으로 건너뛰기",
+               sub="정식 버전만, 새것이 위입니다. 테스트 버전에 먼저 들어간 것은 여기에 없습니다.", car="계기판 (차)", phone="폰 앱 i30 보조화면", now="최신",
+               old="그 전 버전은 GitHub의 <a href=\"%s\">모든 릴리스</a>에 있습니다.", how="업데이트하는 법"),
+    "en": dict(file="changes.en.html", h="What's new", title="What's new · i30 PD Dashboard", desc="What changed in each stable version of the i30 PD dashboard and the phone app", skip="Skip to the list",
+               sub="Stable versions only, newest first. Things still in the test version are not listed.", car="Dashboard (car)", phone="Phone app i30 Second Display", now="latest",
+               old="Older versions are under <a href=\"%s\">All releases</a> on GitHub.", how="How to update"),
+}
+
+
+def testing(entries):
+    """beta's file: every test build is in it, so the guide's page of stable builds is not made there."""
+    return any(build.startswith("test") for build, *_ in entries["car"])
+
+
+def page(entries, lang):
+    """The guide's 업데이트 내역 page of one language: every stable build of docs/changes.txt, in the frame of the other pages
+    (scripts/install_page)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("install_page", Path(__file__).with_name("install_page") / "build.py")
+    guide = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guide)
+    t, k, parts = PAGE[lang], ("ko", "en").index(lang), []
+    for app in APPS:
+        out = []
+        for i, (build, date, lines) in enumerate(e for e in entries[app] if not e[0].startswith("test")):
+            name = f'<a href="{REPO}/tag/{build}">{build}</a>' if app == "car" else build
+            now = f" <b>{t['now']}</b>" if i == 0 else ""
+            rows = "".join(f"<li>{html.escape(x[k], quote=False)}</li>" for x in lines)
+            out.append(f'<article id="{app}-{build}"><h3>{name}{now} <time datetime="{date}">{date}</time></h3><ul>{rows}</ul></article>')
+        if app == "car":
+            out.append(f"<p>{t['old'] % REPO}</p>")
+        parts.append(f'<section id="{app}"><h2>{t[app]}</h2><div class="say2 log">\n' + "\n".join(out) + "</div></section>")
+    other = ("en", "English") if lang == "ko" else ("ko", "한국어")
+    return guide.read(lang, "changes", t["title"], t["desc"], f"""<body>
+<!-- scripts/changes.py --page, from docs/changes.txt: not edited by hand -->
+<a class="skip" href="#car">{t['skip']}</a>
+@DOCK
+<main>
+<header class="top"><a class="tongue" href="@there" hreflang="{other[0]}" lang="{other[0]}">{other[1]}</a><h1>{t['h']}</h1><p class="lead">{t['sub']} <a href="./index@X.html#update">{t['how']}</a></p></header>
+<div class="doc">
+""" + "\n".join(parts) + """
+</div>
+</main>
+@FOOT""")
+
+
 if __name__ == "__main__":
+    if "--page" in sys.argv:
+        if testing(load()):
+            sys.exit(f"{FILE}: test builds are in it (beta); the guide's 업데이트 내역 page is made on main")
+        for lang, t in PAGE.items():
+            (FILE.parent / "install" / t["file"]).write_text(page(load(), lang), encoding="utf-8", newline="\n")
     for a, es in load().items():
         print(a, f"{len(es)} builds, newest", es[0][0] if es else None)

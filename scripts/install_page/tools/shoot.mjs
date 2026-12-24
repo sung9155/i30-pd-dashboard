@@ -1,0 +1,9 @@
+// Pictures of the guide: node shoot.mjs <page.html> <w>x<h>[@dpr][d(ark)][c(alm)][n(o script)] <out prefix> <step> ...
+// step: name=js runs js, waits, takes the picture out_name.png; js alone only runs; ~800 waits. The clock is held at 12:00.
+import {open, sleep} from "./cdp.mjs"; import {serve, ROOT} from "./serve.mjs"; const [page, size, out, ...steps] = process.argv.slice(2), [, w, h, d = 1, f = ""] = size.match(/(\d+)x(\d+)(?:@([\d.]+))?([dcn]*)/);
+const s = await serve(ROOT + "docs/install", 0), p = await open({width: +w, height: +h, dpr: +d, mobile: +w < 700, dark: f.includes("d"), calm: f.includes("c"), args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]});
+await p.cdp("Page.addScriptToEvaluateOnNewDocument", {source: "{const D=Date,o=D.now(),t=new D(2026,11,24,12,0,0).getTime()-o;window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+t)}static now(){return D.now()+t}}}"});
+if (f.includes("n")) await p.cdp("Emulation.setScriptExecutionDisabled", {value: true});
+await p.goto(`http://127.0.0.1:${s.address().port}/${page}`, 1500);
+for (const x of steps) { if (x[0] === "~") { await sleep(+x.slice(1)); continue; } const m = x.match(/^([\w-]+)=([^=][\s\S]*)$/) || [, null, x]; if (m[2] !== "0") try { const r = await p.js(m[2].startsWith("await") || m[2].includes(";") ? `(async()=>{${m[2]}})()` : m[2]); if (r !== undefined && r !== null && typeof r !== "object") console.log(m[1] || ">", r); } catch (e) { console.log("!", m[1], String(e).slice(0, 300)); } if (m[1]) { await sleep(500); await p.shot(`${out}_${m[1]}.png`); } }
+if (p.errs.length) console.log("errs", p.errs.slice(0, 4)); const bad = p.logs.filter(l => l.startsWith("error") && !l.includes("favicon")); if (bad.length) console.log(bad.slice(0, 4)); if (!f.includes("n")) console.log("wide?", await p.js("document.documentElement.scrollWidth+'/'+innerWidth")); await p.close(); s.close();

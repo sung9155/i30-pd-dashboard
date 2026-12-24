@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Details · i30 PD Dashboard</title>
+<meta name="description" content="Menus, settings, My Apps, the phone app and the installers of the i30 PD dashboard">
+<link rel="alternate" hreflang="ko" href="https://sung9155.github.io/i30-pd-dashboard/install/details.html">
+<link rel="alternate" hreflang="en" href="https://sung9155.github.io/i30-pd-dashboard/install/details.en.html">
+<link rel="icon" href="./img/icon.png" sizes="96x96">
+<link rel="apple-touch-icon" href="./img/icon180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="i30 PD dashboard">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://sung9155.github.io/i30-pd-dashboard/install/details.en.html">
+<meta property="og:title" content="Details · i30 PD Dashboard">
+<meta property="og:description" content="Menus, settings, My Apps, the phone app and the installers of the i30 PD dashboard">
+<meta property="og:image" content="https://sung9155.github.io/i30-pd-dashboard/install/img/og.en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The dashboard on the screen of an i30">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#212428">
+<style>:root{--air:#c6cccd;--sheet:#e8eae8;--lift:#f6f7f5;--ink:#15181b;--ink2:#454c51;--line:#b7bdbf;--plastic:#212428;--plastic2:#2e3237;--satin:#b7bcc1;--lamp:#8f4e00;--red:#c3251c;--ok:#0c6a45;--ring:#ffb020;--face:P,"Apple SD Gothic Neo","Segoe UI",W,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color-scheme:light}@media (prefers-color-scheme:dark){:root:not([data-mode=light]){--air:#20262b;--sheet:#121518;--lift:#1b1f23;--ink:#eef0ee;--ink2:#aeb5b8;--line:#363d42;--plastic:#0c0e10;--plastic2:#1f2327;--lamp:#ffb950;--red:#ff7a6e;--ok:#5fd6a0;color-scheme:dark}}:root[data-mode=dark]{--air:#20262b;--sheet:#121518;--lift:#1b1f23;--ink:#eef0ee;--ink2:#aeb5b8;--line:#363d42;--plastic:#0c0e10;--plastic2:#1f2327;--lamp:#ffb950;--red:#ff7a6e;--ok:#5fd6a0;color-scheme:dark}@font-face{font-family:W;font-weight:400;src:local("Malgun Gothic");size-adjust:86%}@font-face{font-family:W;font-weight:700;src:local("Malgun Gothic Bold");size-adjust:85%}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:var(--sheet);color:var(--ink);font:400 17px/1.6 var(--face);word-break:keep-all;overflow-wrap:anywhere;padding-bottom:calc(74px + env(safe-area-inset-bottom))}:lang(en){word-break:normal}:lang(ko){word-break:keep-all}h1,h2,h3,h4,h5{margin:0;line-height:1.2;letter-spacing:-.03em;font-weight:700;text-wrap:balance}p,ul,ol,dl,dd,figure{margin:0}h2{font-size:28px}h3{font-size:22px}a{color:inherit;text-underline-offset:.18em}b{font-weight:700}button,input,select,summary{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}img{max-width:100%}code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.95em;background:var(--lift);padding:.05em .35em;border-radius:5px;overflow-wrap:anywhere}pre{margin:12px 0 0;padding:12px 14px;border-radius:10px;background:var(--plastic);color:#f1f3f4;white-space:pre-wrap}pre code{background:none;padding:0}:focus-visible{outline:3px solid var(--ring);outline-offset:3px;border-radius:6px}[hidden]{display:none!important}html:not(.js) .js-only{display:none!important}.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:99;background:var(--lift);padding:12px 16px}.keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.key{min-height:46px;padding:6px 16px;border:0;border-radius:9px;background:linear-gradient(#d3d7da,#aeb4b9);color:#14171a;font-weight:700;font-size:16px;line-height:1.25;box-shadow:0 1px 0 #fff9 inset,0 2px 4px #0005;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;text-align:center}.key:active{transform:translateY(1px);box-shadow:0 1px 1px #0006}.key[aria-pressed=true],.key[aria-checked=true]{background:#fff;box-shadow:0 0 0 2px var(--plastic),0 0 0 4px var(--ring)}.key.dark{background:linear-gradient(#3a3f45,#25292d);color:#fff;box-shadow:0 1px 0 #fff2 inset,0 2px 4px #0006}.key.big{min-height:56px;font-size:18px;padding:8px 24px}.key.lit{background:linear-gradient(#ffc557,#f7a406);color:#1b1204;box-shadow:0 1px 0 #fff8 inset,0 2px 5px #0006}.key:disabled{opacity:.4;cursor:default}.dock{position:fixed;z-index:9;left:0;right:0;bottom:0;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:var(--plastic);display:flex;gap:7px;box-shadow:0 -2px 0 #565d63}.dock .key{flex:1;padding:0 4px;min-height:52px;white-space:nowrap}.dock .key[aria-current]{box-shadow:0 1px 0 #fff9 inset,0 2px 4px #0005,0 -3px 0 var(--ring) inset}.dock .stop{background:linear-gradient(#d23b30,#a11f16);color:#fff}.brand{display:none}.lead{margin-top:10px;color:var(--ink2)}.fine{margin-top:10px;font-size:15px;color:var(--ink2)}.good,.care{margin-top:14px;padding-left:14px;border-left:5px solid var(--ok)}.care{border-color:var(--red)}.good>b:first-child{color:var(--ok)}.care>b:first-child{color:var(--red)}.spec{margin-top:18px}.spec dt{font-weight:700;margin-top:16px}.spec dd{color:var(--ink2);margin-top:2px}.spec+p{margin-top:20px}.plan{width:100%;border-collapse:collapse;margin-top:18px;font-size:16px}.plan th,.plan td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-top:1px solid var(--line)}.plan th{font-weight:700}.plan thead th{border:0;font-size:15px;color:var(--ink2);padding-top:0}.plan tbody th{width:9.5em}.plan .st{font-weight:700;white-space:nowrap}details{border-top:1px solid var(--line)}summary{min-height:50px;padding:9px 0;display:flex;align-items:center;gap:4px;font-weight:700;cursor:pointer;line-height:1.35}summary::-webkit-details-marker{display:none}summary::before{content:"+";flex:none;width:24px;font-weight:400;font-size:23px;line-height:1}details[open]>summary::before{content:"−"}details>p,details>ol,details>ul{padding:0 0 14px 28px}details>ol,details>ul{padding-left:50px}.steps{padding-left:26px;margin-top:10px}.steps li{padding-left:5px;margin-top:8px}.steps li::marker{font-weight:700}.files{display:grid;gap:10px;margin-top:16px}.files a{display:flex;flex-direction:column;justify-content:center;min-height:66px;padding:10px 58px 10px 18px;border-radius:12px;background:linear-gradient(#ffc557,#f7a406);color:#1b1204;text-decoration:none;position:relative;box-shadow:0 1px 0 #fff8 inset,0 2px 5px #0005;line-height:1.35}.files a::after{content:"";position:absolute;right:20px;top:50%;width:22px;height:24px;margin-top:-12px;background:linear-gradient(currentColor,currentColor) 50% 100%/22px 3px no-repeat,linear-gradient(currentColor,currentColor) 50% 0/3px 14px no-repeat,conic-gradient(from -45deg at 50% 100%,currentColor 90deg,#0000 0) 50% 9px/16px 8px no-repeat}.files a b{font-size:18px}.files a span{font-size:15px;overflow-wrap:anywhere}.doc{border-top:1px solid var(--line)}.doc>section{padding:44px 20px;scroll-margin-top:0}.doc>section+section{border-top:1px solid var(--line)}.doc h3{margin-top:30px;font-size:20px}.doc .say2>:first-child{margin-top:14px}.doc p+p{margin-top:12px}.doc h3+details{margin-top:10px}.doc h3+p{margin-top:8px}.doc details{scroll-margin-top:90px}.tongue{position:absolute;z-index:3;right:8px;top:8px;min-height:44px;padding:0 12px;display:flex;align-items:center;font-weight:700;font-size:15px}.foot{padding:34px 20px 26px;font-size:15px;color:var(--ink2);border-top:1px solid var(--line)}.foot nav{display:flex;flex-wrap:wrap;gap:4px 20px}.foot nav a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:var(--ink);font-weight:700}.foot p{margin-top:10px;max-width:62em}@media (max-width:719px),(min-width:900px) and (max-width:1199px),(max-width:1199px) and (max-height:500px){.cars thead{position:absolute;left:-999px}.cars tr{display:block;padding:14px 0;border-top:1px solid var(--line)}.cars tbody th,.cars td{display:block;border:0;padding:0;width:auto}.cars tbody th{font-size:18px}.cars td{color:var(--ink2)}.cars .st{color:var(--ink);margin-top:2px}.cars .none{display:none}}@media (min-width:640px) and (min-height:501px){.doc>section{padding-inline:40px}}@media (min-width:900px),(min-width:640px) and (max-height:500px){html{scroll-padding:76px 0 0}body{padding-bottom:0}h2{font-size:36px}.dock{top:0;bottom:auto;padding:10px max(34px,3vw);box-shadow:0 2px 0 #565d63;justify-content:flex-end}.dock .key{flex:none;min-width:104px;min-height:46px;padding:0 14px}.brand{display:flex;align-items:center;margin-right:auto;color:#fff;font-weight:700;font-size:19px;text-decoration:none}.doc>section{padding:64px 5vw;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:5vw;scroll-margin-top:-36px}.doc h2{position:sticky;top:96px;align-self:start}.doc .say2>:first-child{margin-top:0}.doc .say2{max-width:50em}.doc .spec:not(.two){display:grid;grid-template-columns:11em 1fr;gap:12px 24px}.doc .spec:not(.two) dt,.doc .spec:not(.two) dd{margin:0}.doc .spec.two{display:block;columns:2;column-gap:36px}.doc .spec.two dt{break-after:avoid;break-inside:avoid;margin-top:0;padding-top:14px}.doc .spec.two dd{break-inside:avoid;break-before:avoid}.doc .files{max-width:440px}.doc details{scroll-margin-top:34px}.tongue{top:74px;right:3vw}.foot{padding:40px max(34px,5vw)}}@media (min-width:640px) and (max-height:500px){.dock{padding:5px 16px}.dock .key{min-height:44px;min-width:84px}.brand{font-size:17px}h2{font-size:25px}.doc>section{padding:30px 20px}.tongue{top:54px;right:8px;align-items:flex-start;padding-top:3px}}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation-duration:.01ms!important;transition:none!important}}@media print{.dock,.stage,.hero .car{display:none!important}}.top{position:relative;padding:46px 20px 30px;background:linear-gradient(var(--air) 60%,var(--sheet))}.top h1{font-size:clamp(31px,9.1vw,42px)}.top .lead{max-width:34em}.top+.doc{border-top:0}.pages .key{white-space:normal;font-size:15px;line-height:1.15}.doc details p a{font-weight:700}.doc details p+p{margin-top:0}@media (min-width:640px) and (min-height:501px){.top{padding-inline:40px}}@media (min-width:900px),(min-width:640px) and (max-height:500px){.top{padding:calc(66px + 7vh) 5vw 44px}.top h1{font-size:clamp(42px,4.5vw,64px)}.top .lead{font-size:19px}.pages .key{font-size:16px;padding:0 18px}}@media (min-width:640px) and (max-height:500px){.top{padding:74px 20px 20px}.top h1{font-size:34px}.top .lead{font-size:16px}.pages .key{padding:0 12px;font-size:15px}}.jump{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:12px}.jump a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;font-weight:700}.views{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0 32px}.views a{display:flex;gap:14px;padding:9px 0;text-decoration:none;line-height:1.4}.views img{flex:none;width:116px;height:auto;align-self:flex-start;border-radius:5px;background:#000}.views b{display:block;font-size:18px;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}.views span{color:var(--ink2);font-size:15px}.views b{color:var(--ink)}.views small{display:block}.views+p{margin-top:9px}.shot,.pane>img{display:block;width:100%;height:auto;margin-top:18px;border-radius:8px}.js .pane>img{display:none}.head{position:relative;margin:18px -20px 0;padding:9px 0;background:var(--plastic)}.head img{display:block;width:100%;height:auto}#hots{position:absolute;inset:9px 0}#hots button{position:absolute;padding:0;border:0;border-radius:7px;background:none}#setkeys{display:grid;grid-template-columns:repeat(3,1fr)}#setkeys .key{padding:4px 6px;font-size:15px;line-height:1.2}.set{scroll-margin-top:20px}.sub{margin-top:10px}.files2 a{display:block;width:fit-content;padding:9px 0;min-width:44px;overflow-wrap:anywhere}.cars td b,.files2 a{color:var(--ink)}.log article{margin-top:30px;scroll-margin-top:20px}.log h3{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.log h3 a{padding:10px 0;margin:-10px 0}.log h3 b{font-size:15px;color:var(--ok)}.log time{font-size:15px;font-weight:400;color:var(--ink2);letter-spacing:0}.log ul{margin-top:8px;padding-left:20px}.log li{margin-top:4px}.log article+p{margin-top:28px}@media (hover:hover){#hots button:hover{box-shadow:0 0 0 2px var(--ring)}}@media (min-width:640px){.views{grid-template-columns:1fr 1fr}#setkeys{grid-template-columns:repeat(4,1fr)}}@media (min-width:640px) and (min-height:501px){.head{margin-inline:-40px}}@media (min-width:900px),(min-width:640px) and (max-height:500px){.head{margin-inline:0;padding:12px;border-radius:14px;box-shadow:0 0 0 3px var(--satin)}.head img{border-radius:4px}#hots{inset:12px}#setkeys{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}.set,.log article{scroll-margin-top:14px}}</style>
+<noscript><style>@font-face{font-family:P;font-weight:400;src:url(./kit/a4.woff2) format("woff2");font-display:swap}@font-face{font-family:P;font-weight:700;src:url(./kit/a7.woff2) format("woff2");font-display:swap}</style></noscript>
+<script>if([].at&&window.HTMLDialogElement)document.documentElement.className="js"</script>
+</head>
+<body>
+<a class="skip" href="#map">Skip to the content</a>
+<nav class="dock pages" aria-label="Pages"><a class="brand" href="./index.en.html">i30 PD Dashboard</a><a class="key" href="./index.en.html">Install</a><a class="key" href="./faq.en.html">FAQ</a><a class="key" href="./details.en.html" aria-current="page">Details</a><a class="key" href="./changes.en.html">What's new</a></nav>
+<main>
+<header class="top"><a class="tongue" href="details.html" hreflang="ko" lang="ko">한국어</a><h1>Details</h1><p class="lead">What is where. <span class="js-only">You can press your way through the settings as in the car.</span></p>
+<nav class="jump" aria-label="On this page"><a href="#map">At a glance</a><a href="#screens">Screens</a><a href="#settings">Settings</a><a href="#myapps">My Apps</a><a href="#phone">Phone app</a><a href="#installer">Installer</a><a href="#files">Files</a></nav></header>
+<div class="doc">
+<section id="map"><h2>At a glance</h2><div class="say2">
+<p class="lead">Two apps go into the car. Everything else either puts them there or is optional.</p>
+<table class="plan cars"><thead><tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><th scope="row">Dashboard</th><td class="st">The car's head unit</td><td>39 screens, the settings, the floating window over the map</td></tr>
+<tr><th scope="row">My Apps</th><td class="st">The car's head unit</td><td>The speedometer button at the edge, opening with ☆ or MODE, USB update, removal</td></tr>
+<tr><th scope="row">Installer</th><td class="st">Laptop</td><td>First install, update, removal, diagnostic log. Windows, Mac, Linux</td></tr>
+<tr><th scope="row">Installer app</th><td class="st">Android phone</td><td>Installs from a phone instead of a laptop. Needs an OTG adapter</td></tr>
+<tr><th scope="row">i30 Second Display</th><td class="st">Android phone</td><td>Optional. The dashboard, drive logs and lyrics on the phone. Updates the car's apps over Bluetooth</td></tr>
+<tr><th scope="row">Update, font pack</th><td class="st">USB stick (FAT32)</td><td>Optional. Installs the next version without a laptop, adds 8 fonts</td></tr></tbody></table></div></section>
+
+<section id="screens"><h2>The 39 screens</h2><div class="say2">
+<p class="lead">Press a screen to see it move in the install guide. In the car, the order and the favourites are set under <a href="#set-screens">Settings, [Screens]</a>.</p>
+<h3>Dashboards</h3><ul class="views"><li><a href="./index.en.html#d8"><img src="./kit/still/8.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Classic</b> Stepped rpm and a big gear<small>Looks: Default, Stock, 3D, Digital</small></span></a></li>
+<li><a href="./index.en.html#d5"><img src="./kit/still/5.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Race</b> Shift lights and steering</span></a></li>
+<li><a href="./index.en.html#d25"><img src="./kit/still/25.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>RPM</b> A big dial with downshift targets<small>Looks: Default, Minimal ring, Race bar, N performance, Glass</small></span></a></li>
+<li><a href="./index.en.html#d40"><img src="./kit/still/40.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Triple Gauge</b> Three needles and their peaks</span></a></li>
+<li><a href="./index.en.html#d26"><img src="./kit/still/26.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Analog</b> Round needle dials<small>Looks: Classic, Digital, Minimal, Arc, Race</small></span></a></li>
+<li><a href="./index.en.html#d3"><img src="./kit/still/3.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>F1</b> A big gear and shift lights</span></a></li>
+<li><a href="./index.en.html#d7"><img src="./kit/still/7.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Show</b> Big rpm and boost in the middle</span></a></li>
+<li><a href="./index.en.html#d10"><img src="./kit/still/10.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Rally</b> White frames and big numbers</span></a></li>
+<li><a href="./index.en.html#d19"><img src="./kit/still/19.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Engine</b> Airliner engine dials</span></a></li>
+<li><a href="./index.en.html#d17"><img src="./kit/still/17.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Night</b> A big speed that does not glare<small>Looks: Default, Speed only, RPM line, Extra dark</small></span></a></li>
+<li><a href="./index.en.html#d13"><img src="./kit/still/13.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>HUD</b> A fighter&#x27;s HUD</span></a></li></ul>
+<h3>Driving and records</h3><ul class="views"><li><a href="./index.en.html#d4"><img src="./kit/still/4.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Perf</b> Speed, gear and G in one place</span></a></li>
+<li><a href="./index.en.html#d23"><img src="./kit/still/23.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Lambda</b> Λ-shaped rpm, speed, rev matching<small>Looks: Default, Dial, Bar</small></span></a></li>
+<li><a href="./index.en.html#d38"><img src="./kit/still/38.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Boost</b> Boost needle and graph<small>Looks: Big dial, Race ring, Wide arc, LED bar, Digital, Boost·RPM</small></span></a></li>
+<li><a href="./index.en.html#d37"><img src="./kit/still/37.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>N Apex</b> Corner, engine and tyres<small>Looks: Corner, Engine, Tyres</small></span></a></li>
+<li><a href="./index.en.html#d36"><img src="./kit/still/36.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Powertrain</b> Rpm for every gear, clutch heat</span></a></li>
+<li><a href="./index.en.html#d33"><img src="./kit/still/33.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Power · Torque</b> Curves of what your car has made<small>Looks: Dyno, Traction, Power band, Full throttle, Wheel dyno</small></span></a></li>
+<li><a href="./index.en.html#d18"><img src="./kit/still/18.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Drag</b> A start tree and split times</span></a></li>
+<li><a href="./index.en.html#d16"><img src="./kit/still/16.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>G circle</b> Acceleration and cornering G</span></a></li>
+<li><a href="./index.en.html#d6"><img src="./kit/still/6.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Records</b> 0 to 100 and rolling runs</span></a></li>
+<li><a href="./index.en.html#d22"><img src="./kit/still/22.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Circuit</b> Track map and lap times</span></a></li></ul>
+<h3>Old digital and neon</h3><ul class="views"><li><a href="./index.en.html#d9"><img src="./kit/still/9.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Retro</b> An orange LCD</span></a></li>
+<li><a href="./index.en.html#d32"><img src="./kit/still/32.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Retro 9</b> Nine old digital clusters<small>Looks: Twin pods, Green arcs, Curved tach, LED matrix, Rainbow, Perspective road, Amber triple, Twin circles, VFD</small></span></a></li>
+<li><a href="./index.en.html#d12"><img src="./kit/still/12.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>80s</b> Green fluorescent digits</span></a></li>
+<li><a href="./index.en.html#d27"><img src="./kit/still/27.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Synthwave</b> Pink and blue neon<small>Looks: Sunset, Midnight</small></span></a></li>
+<li><a href="./index.en.html#d29"><img src="./kit/still/29.webp" alt="" width="400" height="240" loading="lazy"><span><b>Neon Drive</b> An evening road in pixels</span></a></li></ul>
+<h3>Music</h3><ul class="views"><li><a href="./index.en.html#d34"><img src="./kit/still/34.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Music</b> Album art and lyrics</span></a></li>
+<li><a href="./index.en.html#d39"><img src="./kit/still/39.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>N Amp</b> Spectrum, next tracks and car values<small>Looks: Default, Three-panel amp, Wide deck, Round radio, Video player, Cinema</small></span></a></li>
+<li><a href="./index.en.html#d20"><img src="./kit/still/20.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Cassette</b> A turning tape and level needles<small>Looks: Sound level, Pedal and boost</small></span></a></li></ul>
+<h3>For fun</h3><ul class="views"><li><a href="./index.en.html#d11"><img src="./kit/still/11.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Taxi</b> A meter with Korean regional fares<small>Looks: Default, Pro-1</small></span></a></li>
+<li><a href="./index.en.html#d15"><img src="./kit/still/15.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Arcade</b> An 8-bit road bending as you steer</span></a></li>
+<li><a href="./index.en.html#d14"><img src="./kit/still/14.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>8-bit</b> An 8-bit road from the side</span></a></li>
+<li><a href="./index.en.html#d21"><img src="./kit/still/21.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Warp</b> Driving between the stars</span></a></li></ul><p><b>My car 3D</b> An i30 N whose wheels, doors and lamps follow the car. 14 paints, your own plate, backdrops</p>
+<h3>Values and upkeep</h3><ul class="views"><li><a href="./index.en.html#d0"><img src="./kit/still/0.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Overview</b> Every value at a glance</span></a></li>
+<li><a href="./index.en.html#d1"><img src="./kit/still/1.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Gauges</b> Six values of your choice</span></a></li>
+<li><a href="./index.en.html#d2"><img src="./kit/still/2.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Graphs</b> Lines over time</span></a></li>
+<li><a href="./index.en.html#d24"><img src="./kit/still/24.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Eco</b> Fuel economy and what it costs</span></a></li>
+<li><a href="./index.en.html#d30"><img src="./kit/still/30.en.webp" alt="" width="400" height="240" loading="lazy"><span><b>Service</b> Service intervals<small>Looks: Service, Tyres, Status</small></span></a></li></ul>
+<h3>The top bar</h3>
+<dl class="spec"><dt>Clock</dt><dd>24-hour or 12-hour</dd><dt>Favourite tabs</dt><dd>Press to open. Slide sideways if there are many</dd><dt>▦ Screen list</dt><dd>Every screen that is on, as pictures</dd><dt>Gear</dt><dd>Settings</dd><dt>House</dt><dd>To the stock home screen. The dashboard keeps running behind it</dd></dl>
+<h3>On a screen</h3>
+<dl class="spec"><dt>Swipe sideways</dt><dd>The next screen</dd><dt>Press</dt><dd>The next look. On screens with cells, how that cell is drawn (number, bar)</dd><dt>Press and hold</dt><dd>Choose what the cell shows. On Overview, the order and size of the cards</dd></dl></div></section>
+
+<section id="settings"><h2>Settings</h2><div class="say2">
+<p class="lead">Press the gear on the dashboard's top bar. <span class="js-only">Here, press the list at the left of the picture or the keys below it.</span></p>
+<div class="head js-only" id="head"><img alt="" width="800" height="480" loading="lazy"><div id="hots" aria-hidden="true"></div></div>
+<div class="keys js-only" id="setkeys" role="group" aria-label="Settings tabs"></div>
+
+<div class="set" id="set-screens"><h3>Screens</h3><div class="pane" data-p="screens"><img src="./kit/set/screens.en.webp" alt="Settings: Screens" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>The yellow line</dt><dd>Screens above it are favourites (★) on the top bar; those below are only in the ▦ list</dd>
+<dt>▲ ▼ and ☰</dt><dd>Move a row one step, or hold and drag it</dd>
+<dt>On</dt><dd>Press to turn a screen off; it leaves the list too</dd></dl></div></div>
+
+<div class="set" id="set-mode"><h3>Screen options</h3><div class="pane" data-p="mode" data-tab="Upper part" data-go="mode_end:420,442,122,38"><img src="./kit/set/mode.en.webp" alt="Settings: Screen options, upper part" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Mode colour</dt><dd>ECO green, SPORT orange</dd>
+<dt>Mode screen</dt><dd>Changing the drive mode opens the screen chosen for ECO, NORMAL or SPORT</dd>
+<dt>Top bar</dt><dd>Logo (off, i30 PD, N), 24-hour or 12-hour clock, weather, guidance</dd></dl></div>
+<div class="pane" data-p="mode_end" data-tab="Lower part"><img src="./kit/set/mode_end.en.webp" alt="Settings: Screen options, lower part" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Music colour</dt><dd>From the album art, or the theme</dd>
+<dt>Triple Gauge colour</dt><dd>Theme, white, red, blue</dd>
+<dt>Ice warning</dt><dd>A band when the road may be icy</dd>
+<dt>Screen transition</dt><dd>Movement when a screen opens or changes</dd>
+<dt>Tape change motion</dt><dd>On Cassette, when the album changes</dd>
+<dt>Start taxi meter at launch</dt><dd>As soon as the dashboard opens, parked too</dd></dl></div></div>
+
+<div class="set" id="set-float"><h3>Floating</h3><div class="pane" data-p="float0" data-tab="Enable" data-go="float1:648,62,68,36;float2:720,62,68,36"><img src="./kit/set/float0.en.webp" alt="Settings: Floating, Enable" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Floating</dt><dd>A small window over the map or CarPlay, only while the dashboard is not on screen</dd>
+<dt>Hide My apps button</dt><dd>Hides the speedometer button at the edge while the window is up</dd>
+<dt>Music strip</dt><dd>The playing track under the window</dd>
+<dt>Power band strip</dt><dd>Where the engine pulls, under the window</dd>
+<dt>Change value</dt><dd>Press a cell in the preview, then choose its value</dd>
+<dt>Speed camera slot</dt><dd>Shows the camera in this cell while the stock navigation warns of one</dd></dl></div>
+<div class="pane" data-p="float1" data-tab="Shape" data-go="float0:576,62,68,36;float2:720,62,68,36"><img src="./kit/set/float1.en.webp" alt="Settings: Floating, Shape" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Shape</dt><dd>20 of them: cards, strips, capsules and more</dd>
+<dt>Cells</dt><dd>1, 2, 4</dd>
+<dt>Look</dt><dd>As the dashboard, or automatic, day, night</dd></dl></div>
+<div class="pane" data-p="float2" data-tab="Size" data-go="float0:576,62,68,36;float1:648,62,68,36"><img src="./kit/set/float2.en.webp" alt="Settings: Floating, Size" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Size</dt><dd>One step at a time with − +</dd>
+<dt>Scale</dt><dd>80~150 %</dd>
+<dt>Opacity</dt><dd>How much of the map shows through</dd></dl></div></div>
+
+<div class="set" id="set-theme"><h3>Theme</h3><div class="pane" data-p="theme"><img src="./kit/set/theme.en.webp" alt="Settings: Theme" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>21 colours</dt><dd>Changes at once. Screens with colours of their own, such as Retro and Cassette, stay as they are</dd>
+<dt>Follow drive mode</dt><dd>A theme of its own for ECO, NORMAL and SPORT</dd></dl></div></div>
+
+<div class="set" id="set-paint"><h3>Car · plate</h3><div class="pane" data-p="paint"><img src="./kit/set/paint.en.webp" alt="Settings: Car · plate" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>14 paints</dt><dd>For My car 3D and the pixel cars</dd>
+<dt>8-bit screen sky</dt><dd>Automatic: follows the wipers, the outside temperature and daytime lamps</dd>
+<dt>Plates</dt><dd>The letters on the wide plate (3D) and the narrow one (pixel cars)</dd>
+<dt>Transmission</dt><dd>On Default the app tells by itself. Choose only if it is wrong</dd></dl></div></div>
+
+<div class="set" id="set-lang"><h3>Lang. · units</h3><div class="pane" data-p="lang"><img src="./kit/set/lang.en.webp" alt="Settings: Lang. · units" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Language</dt><dd>System, Korean, English</dd>
+<dt>Show the true speed</dt><dd>Takes out the speedometer's error, measured by GPS. Off by default</dd>
+<dt>Torque unit</dt><dd>N·m, kgf·m, lb·ft</dd>
+<dt>RPM number step</dt><dd>How finely the number moves. Needles and bars stay as they are</dd>
+<dt>Slope unit</dt><dd>Stop on level ground and press [Zero on level ground] to set it to 0</dd>
+<dt>App version · Update history</dt><dd>What changed in the last five versions</dd></dl></div></div>
+
+<div class="set" id="set-font"><h3>Fonts</h3><div class="pane" data-p="font"><img src="./kit/set/font.en.webp" alt="Settings: Fonts" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>What you can choose</dt><dd>The factory fonts and 2 in the app. 8 more with the <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/docs/FONTS.md">font pack</a> (Korean)</dd>
+<dt>Apply selected font</dt><dd>Shows after a reboot, in the stock menus too</dd></dl></div></div>
+
+<div class="set" id="set-rpm"><h3>RPM</h3><div class="pane" data-p="rpm"><img src="./kit/set/rpm.en.webp" alt="Settings: RPM" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Shift target</dt><dd>The rpm that lights SHIFT on Race and the F1 lamps</dd>
+<dt>Redline</dt><dd>Where the red zone begins</dd>
+<dt>Cold limit, Cold rpm</dt><dd>A line on the rpm gauge while the engine is cold: your value below 60 °C, until 80 °C</dd>
+<dt>Race power band</dt><dd>The bottom line of the Race screen</dd>
+<dt>RPM bar torque shading</dt><dd>Learns the torque your car makes and shades the rpm bar with it</dd>
+<dt>Vehicle weight, Dyno correction</dt><dd>Used by the wheel dyno</dd></dl></div></div>
+
+<div class="set" id="set-sound"><h3>Engine sound</h3><div class="pane" data-p="sound0" data-tab="Engine" data-go="sound1:383,60,200,44;sound3:588,60,200,44"><img src="./kit/set/sound0.en.webp" alt="Settings: Engine sound, Engine" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>12 engines</dt><dd><a href="./index.en.html#sound">Hear them here</a></dd>
+<dt>Off, Dashboard, Always</dt><dd>Off by default. Dashboard: only while it is on screen. Always: behind other screens too</dd>
+<dt>Preview</dt><dd>Listen while parked</dd></dl></div>
+<div class="pane" data-p="sound1" data-tab="Sound sliders" data-go="sound0:178,60,200,44;sound3:588,60,200,44;sound2:486,109,302,41"><img src="./kit/set/sound1.en.webp" alt="Settings: Engine sound, Sound sliders" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Exhaust</dt><dd>Stock, sport, resonator delete, straight</dd>
+<dt>Levels</dt><dd>Engine share, pop rate, turbo whistle, blow-off</dd></dl></div>
+<div class="pane" data-p="sound2" data-tab="Details" data-go="sound0:178,60,200,44;sound3:588,60,200,44;sound1:178,109,302,41"><img src="./kit/set/sound2.en.webp" alt="Settings: Engine sound, Details" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>One by one</dt><dd>Bass, pop run length, limiter, shift crack, downshift bubble</dd>
+<dt>Louder over music</dt><dd>Raises the engine while music plays, with the speakers on Auto</dd>
+<dt>Defaults</dt><dd>Every engine back to where it was</dd></dl></div>
+<div class="pane" data-p="sound3" data-tab="Playback" data-go="sound0:178,60,200,44;sound1:383,60,200,44"><img src="./kit/set/sound3.en.webp" alt="Settings: Engine sound, Playback" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Speakers</dt><dd>Auto, front</dd>
+<dt>Give way to prompts and calls</dt><dd>During guidance: as it is, lower or stop. Calls always stop it</dd>
+<dt>Louder with speed</dt><dd>Off, low, medium, high</dd>
+<dt>Response, Latency compensation</dt><dd>Less delay between pedal and sound. If it breaks up, go back to Normal</dd></dl></div></div>
+
+<div class="set" id="set-fx"><h3>Alert sounds</h3><div class="pane" data-p="fx" data-tab="Upper part" data-go="fx_end:420,442,122,38"><img src="./kit/set/fx.en.webp" alt="Settings: Alert sounds, upper part" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Shift beep</dt><dd>Sounds at the shift target. Always: with the floating window too</dd>
+<dt>Match sounds</dt><dd>Sounds when a blip hits the rpm for the lower gear. Choose the screens, and a sound for 1, 2 and 3 gears down</dd></dl></div>
+<div class="pane" data-p="fx_end" data-tab="Lower part"><img src="./kit/set/fx_end.en.webp" alt="Settings: Alert sounds, lower part" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Chime speed, Chime sound</dt><dd>Repeats while you are over the speed you set. Off by default</dd>
+<dt>Screen sounds</dt><dd>Eco coins, cassette clicks, drag start tones</dd>
+<dt>Effects volume</dt><dd>Coins, cassette, drag and chime together</dd></dl></div></div>
+
+<div class="set" id="set-navi"><h3>Navi</h3><div class="pane" data-p="navi" data-tab="Upper part" data-go="navi_end:420,442,122,38"><img src="./kit/set/navi.en.webp" alt="Settings: Navi, upper part" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Navigation patch</dt><dd>Changes the stock navigation app in this car and installs it as an update. Optional, and at your own risk</dd>
+<dt>Restore factory</dt><dd>Before any navigation or system update. Removes the patch only; navigation data stays</dd>
+<dt>Alerts (OSD)</dt><dd>The navigation's alerts in the dashboard's look. Needs the patch</dd></dl></div>
+<div class="pane" data-p="navi_end" data-tab="Lower part"><img src="./kit/set/navi_end.en.webp" alt="Settings: Navi, lower part" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Guidance card</dt><dd>The next turn on My car 3D and Neon Drive. No patch needed</dd>
+<dt>Road map, Limits · cameras</dt><dd>Added to the card. Needs the patch</dd>
+<dt>Opacity</dt><dd>Opaque, solid, normal, light</dd></dl></div></div>
+
+<div class="set" id="set-diag"><h3>Diagnostics</h3><div class="pane" data-p="diag" data-tab="Diagnostics" data-go="diag_dev:178,399,610,51"><img src="./kit/set/diag.en.webp" alt="Settings: Diagnostics" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>Read trouble codes</dt><dd>Engine, transmission, brakes, steering, airbag, body. Reads only, clears nothing</dd>
+<dt>Phone link</dt><dd>Choose the phone for i30 Second Display. <a href="./index.en.html#phone">The steps</a></dd>
+<dt>Settings backup (USB)</dt><dd>Export to a USB stick, import from it</dd>
+<dt>My Apps</dt><dd>Opens it</dd>
+<dt>Connection</dt><dd>Why values read "—", and when it happened before</dd></dl></div>
+<div class="pane" data-p="diag_dev" data-tab="Developer items" data-go="diag:178,60,610,72"><img src="./kit/set/diag_dev.en.webp" alt="Settings: Diagnostics, Developer items" width="800" height="480" loading="lazy"><dl class="spec">
+<dt>USB debugging</dt><dd>Lets a laptop connect without engineer mode. A USB CarPlay dongle does not work while it is on</dd>
+<dt>USB debugging at start-up</dt><dd>Turns it on at every start. Best left off</dd>
+<dt>Clearing</dt><dd>Test files; the power curve and runs. Settings stay</dd></dl></div></div>
+</div></section>
+
+<section id="myapps"><h2>My Apps</h2><div class="say2">
+<p class="lead">A small app installed with the dashboard. It looks after the buttons that open the dashboard, and removal.</p>
+<p>To open it: hold the speedometer button at the edge, hold the floating window, or go to the dashboard's Settings → Diagnostics → My Apps.</p>
+<img class="shot" src="./kit/pic/myapps.en.webp" alt="My Apps: a large Dashboard key and six tools at the left; switches for the shortcut button, ☆ and MODE, and removal at the right" loading="lazy" width="800" height="480">
+<dl class="spec">
+<dt>Shortcut button</dt><dd>The round speedometer button at the edge. Press for the dashboard, hold for My Apps. It can hide on the dashboard</dd>
+<dt>☆ button → Dashboard</dt><dd>Opens the dashboard with the ☆ button beside the screen. ☆ can keep its own function while the dashboard is up</dd>
+<dt>MODE → Dashboard</dt><dd>Opens it with MODE on the steering wheel. Hold for My Apps</dd>
+<dt>Brightness</dt><dd>Separate levels for full day, day with lights on, and night. Off by default; not checked in a car yet</dd>
+<dt>Changed factory settings</dt><dd>Lists the factory settings this app has changed and puts them back one by one</dd>
+<dt>Tools</dt><dd>USB debug, Bluetooth, Engineering, USB update, Save log, Restart (the head unit only)</dd>
+<dt>Remove the dashboard apps</dt><dd>Removal without a laptop. Hold the red button for 3 seconds. <a href="./index.en.html#remove">The steps</a></dd></dl></div></section>
+
+<section id="phone"><h2>Phone app i30 Second Display</h2><div class="say2">
+<p class="lead">For Android phones. The dashboard works without it. <a href="./index.en.html#phone">Get it and link it</a></p>
+<dl class="spec">
+<dt>Dashboard</dt><dd>The car's screens on the phone, upright or sideways; pages with your own tiles; a HUD to reflect in the windscreen</dd>
+<dt>☷ Page list</dt><dd>Choose and order the pages. Press another screen to see it at once, hold to add it</dd>
+<dt>Drive log</dt><dd>Records by itself; drag the bar to replay; drive reports</dd>
+<dt>Lyrics</dt><dd>Finds the lyrics of the track playing in the car, for the phone and the car's screen</dd>
+<dt>Navi destination</dt><dd>Search on the phone, send it to the stock navigation. Only while stopped</dd></dl>
+<h3>The phone app's settings</h3>
+<table class="plan cars"><tbody>
+<tr><th scope="row">This phone</th><td><b>Screen · Night</b> colours and theme, units, orientation, keep the screen on, 3D quality, dim at night<br><b>Alerts</b> shift light, warning beep<br><b>Connection · Drive log</b> connect to car, open when the car starts, record on connect, log size and how long to keep it</td></tr>
+<tr><th scope="row">Sent to the car</th><td>Car screen, floating, sound, maintenance · backup. Change it, then <b>[Apply to car]</b></td></tr>
+<tr><th scope="row">App</th><td><b>Update</b> check for new versions, send the car's apps over Bluetooth, choose stable or test<br><b>Report · App info</b> see what will be sent, then send. No account needed</td></tr></tbody></table></div></section>
+
+<section id="installer"><h2>The installer</h2><div class="say2">
+<p class="lead">A window on Windows and Mac, a terminal on Linux. <a href="./index.en.html#dl">Get it</a></p>
+<img class="shot" src="./kit/set/installer.webp" alt="The Windows installer: what to do on the car's screen at the top, stable or test and the buttons below" loading="lazy" width="740" height="780">
+<dl class="spec">
+<dt><span lang="ko">정식, 테스트</span> (stable, test)</dt><dd>The version to install. Stable is chosen to begin with</dd>
+<dt><span lang="ko">설치</span> (Install)</dt><dd>Downloads the dashboard and My Apps and puts them in the car. Skips what is already there</dd>
+<dt><span lang="ko">삭제</span> (Remove)</dt><dd>Removes both apps. Also the first step when going from test back to stable</dd>
+<dt><span lang="ko">진단 기록</span> (diagnostic log)</dt><dd>Saves the car's state and the apps' logs to a file. Phone numbers and MAC addresses are masked</dd>
+<dt><span lang="ko">4번: 10초 → 1초</span> (No. 4)</dt><dd>Closes the start-up notice after about 1 second. Only on the 2026-01 build with Bluelink</dd>
+<dt><span lang="ko">5번: 원래대로</span> (No. 5)</dt><dd>Undoes No. 4. Always before a head unit software update</dd>
+<dt><span lang="ko">USB 업데이트 메모리 만들기</span> (make a USB update stick)</dt><dd>A stick that installs the next version without a laptop. If it is not FAT32, it asks twice before formatting</dd>
+<dt><span lang="ko">계기판 띄우기, 내 앱 띄우기</span> (open them)</dt><dd>Opens the dashboard or My Apps on the car's screen when its button is gone</dd>
+<dt><span lang="ko">이전 버전으로</span> (previous version)</dt><dd>Goes back a version if a new one misbehaves</dd>
+<dt><span lang="ko">업데이트</span> (Update, yellow)</dt><dd>Shows only when there is a newer installer</dd></dl>
+<p>If the window does not open, double-click <code lang="ko">설치.cmd</code> in the <code>files</code> folder (<code lang="ko">설치.command</code> on a Mac) for the same things as a numbered menu. On Linux: <code>install.sh</code>, <code>uninstall.sh</code> and <code>diag.sh</code>.</p></div></section>
+
+<section id="files"><h2>Files and where they go</h2><div class="say2">
+<h3>Downloads</h3><p>Each one is the latest stable version. To install you only need one installer; it fetches the apps. <a href="https://github.com/sung9155/i30-pd-dashboard/releases">Older versions</a></p>
+<table class="plan cars files2"><tbody>
+<tr><th scope="row">Installers</th><td><a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-windows.zip">i30pd-installer-windows.zip</a> <a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-mac.zip">i30pd-installer-mac.zip</a> <a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-linux.zip">i30pd-installer-linux.zip</a> <a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-android.apk">i30pd-installer-android.apk</a></td></tr>
+<tr><th scope="row">The car's apps</th><td><a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/dashboard-i30pd-platform.apk">dashboard-i30pd-platform.apk</a> <a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/myapps-i30pd-platform.apk">myapps-i30pd-platform.apk</a></td></tr>
+<tr><th scope="row">Phone app</th><td><a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/seconddisplay.apk">seconddisplay.apk</a></td></tr>
+<tr><th scope="row">USB update</th><td><a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30-usb-update.zip">i30-usb-update.zip</a> <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/docs/USB_UPDATE.md">How to use it (Korean)</a></td></tr>
+<tr><th scope="row">Font pack (about 13 MB)</th><td><a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-fonts.zip">i30pd-fonts.zip</a> <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/docs/FONTS.md">How to use it (Korean)</a></td></tr></tbody></table>
+<h3>Where things are kept</h3>
+<table class="plan cars"><tbody>
+<tr><th scope="row">The car's storage</th><td><code>i30dashboard/settings.txt</code> settings backup; after a reinstall it asks whether to restore<br><code>i30dashboard/fonts/</code> font pack</td></tr>
+<tr><th scope="row">USB stick</th><td><code>i30-update/</code> the update; the car offers to install it when plugged in<br><code>i30dashboard/fonts/</code> font pack<br><code>i30pd_settings.json</code> settings backup</td></tr>
+<tr><th scope="row">Installer logs</th><td>Mac <code>~/Library/Logs/i30pd-installer/</code><br>Linux <code>~/.local/state/i30pd-installer/</code></td></tr></tbody></table></div></section>
+</div>
+</main>
+<footer class="foot"><nav aria-label="Other pages"><a href="./index.en.html">Install guide</a><a href="./faq.en.html">FAQ</a><a href="./details.en.html">Details</a><a href="./changes.en.html">What's new</a><a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md">Command line (Korean)</a><a href="https://github.com/sung9155/i30-pd-dashboard">Source</a><a href="https://github.com/sung9155/i30-pd-dashboard/releases">All releases</a><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/test">Test version</a><a href="details.html" hreflang="ko" lang="ko">한국어</a></nav>
+<p>A private project, not connected with Hyundai Motor Company. Hyundai, i30 and N are its trademarks. This site collects no visits and sets no cookies.</p>
+<p>Original app <a href="https://github.com/reikop/veloster-n-dashboard">reikop/veloster-n-dashboard</a> (MIT). 3D car model "<a href="https://sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f">hyundai i30 n</a>" amogusstrikesback2 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted). Maps © OpenStreetMap contributors (ODbL). Fonts Pretendard, Chakra Petch (OFL 1.1), Roboto, Droid Sans Mono (Apache 2.0). This page three.js (MIT), TeaVM (Apache 2.0). Playback of Calm stock+ <a href="https://github.com/jihoon-seo/de22ev-ves">jihoon-seo/de22ev-ves</a> (MIT).</p></footer>
+<script>addEventListener("load",()=>Promise.all([400,700].map(w=>new FontFace("P",`url(${(window.I30_KIT||{})["a"+w/100+".woff2"]||"./kit/a"+w/100+".woff2"})`,{weight:w}).load())).then(a=>a.forEach(f=>document.fonts.add(f)),()=>{}))</script>
+<script>{const open=()=>{let d;try{d=document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}if(d?.tagName==="DETAILS"){d.open=true;d.scrollIntoView()}};addEventListener("hashchange",open);open()}</script>
+<script>
+{ // The settings on the details page, pressed as on the head unit. Without this every tab lies open with its picture.
+const q = (s, e = document) => e.querySelector(s), qa = (s, e = document) => [...e.querySelectorAll(s)], sets = qa(".set"), panes = qa(".pane"), shot = q("#head img"), hots = q("#hots");
+const first = s => q(".pane", s), key = (name, to, box) => { const b = document.createElement("button"); b.type = "button"; b.className = "key"; b.textContent = name; b.onclick = () => show(to); box.append(b); return b; };
+const keys = sets.map(s => key(q("h3", s).textContent, first(s), q("#setkeys")));
+const subs = new Map(sets.flatMap(s => { const mine = qa(".pane", s); if (mine.length < 2) return []; const box = document.createElement("div"); box.className = "keys sub"; box.setAttribute("role", "group"); box.setAttribute("aria-label", q("h3", s).textContent); q("h3", s).after(box); return mine.map(p => [p, key(p.dataset.tab, p, box)]); }));
+// Where the real screen is pressed, in the picture's 800 x 480: its left column on every picture, and what data-go adds (to:x,y,w,h;…)
+const ROWS = [75, 106, 136, 169, 200, 232, 263, 296, 327, 358, 391, 421];
+const hot = (to, x, y, w, h) => { const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1; b.style.cssText = `left:${x / 8}%;top:${y / 4.8}%;width:${w / 8}%;height:${h / 4.8}%`; b.onclick = () => show(to); hots.append(b); };
+function show(p) {
+  const s = p.closest(".set"), i = q("img", p); for (const x of panes) x.hidden = x !== p; sets.forEach((x, n) => { x.hidden = x !== s; keys[n].setAttribute("aria-pressed", x === s); }); for (const [x, b] of subs) b.setAttribute("aria-pressed", x === p);
+  shot.src = i.src; shot.alt = i.alt; hots.replaceChildren(); sets.forEach((x, n) => hot(first(x), 12, ROWS[n] - 15, 152, 30)); for (const g of (p.dataset.go || "").split(";").filter(Boolean)) { const [to, at] = g.split(":"); hot(q(`[data-p=${to}]`), ...at.split(",").map(Number)); }
+}
+show(panes[0]);
+const land = () => { const s = sets.find(x => "#" + x.id === location.hash); if (s) { show(first(s)); q("#head").scrollIntoView({block: "center"}); } }; addEventListener("hashchange", land); land();
+}
+</script>
+</body>
+</html>

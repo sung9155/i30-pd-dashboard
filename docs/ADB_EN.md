@@ -20,7 +20,7 @@ Work while parked with the screen accessible. Installation does not require Vari
 This sequence was identified in downloaded build 260114. If your screen differs, do not guess coordinates or substitute unrelated menus.
 
 1. Open **Settings → SW information/update**.
-2. On the lower update-button row, tap the **left hidden area five times, then the right hidden area once**, within ten seconds of the first tap. These are taps, not long presses.
+2. On the lower update-button row, tap the **left hidden area five times, then the right hidden area once**, without a pause and within three seconds (the Storage screen, with the same hidden areas, allows no more). These are taps, not long presses.
 3. The code describes 60×60dp touch views at the bottom of the end containers. Exact vehicle-screen pixel coordinates are not established; they are not necessarily the full screen's corners. After a failed attempt, wait more than ten seconds before retrying. Do not increase the count: ten/fifteen left taps have separate actions.
 4. The password selection uses the **device's calendar year**, not the update filename date. The last digit of the year picks it; in the analyzed 2026-01-14 build the values are **2026: `0567`; 2027: `1278`**. `0567` was confirmed on a vehicle in 2026; `1278` comes from the code and has not been confirmed on a vehicle. If the device date is wrong, try the other year's password too. Other builds have a different table (the 2020 build's values are entirely different).
 

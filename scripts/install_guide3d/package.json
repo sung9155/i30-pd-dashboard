@@ -1,0 +1,9 @@
+{
+  "name": "install-guide3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild guide3d.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=../../docs/install/guide3d.js"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}

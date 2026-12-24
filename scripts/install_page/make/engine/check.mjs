@@ -1,0 +1,8 @@
+// synth.js against the app's own classes: node check.mjs <Ref's file>. Every engine and exhaust must be the same numbers; 차분한 순정+ within 30 dB.
+import fs from "node:fs"; const kit = new URL("../../../../docs/install/kit/", import.meta.url), W = {}; new Function("exports", fs.readFileSync(new URL("synth.js", kit), "utf8"))(W);
+const f = fs.readFileSync(process.argv[2]), ref = new Float32Array(f.buffer, f.byteOffset, f.length / 4), pack = fs.readFileSync(new URL("calm.bin", kit)); W.pack(new Int8Array(pack.buffer, pack.byteOffset, pack.length));
+if (W.engines() !== 11 || W.exhausts() !== 4) throw new Error("engines");
+let at = 0, worst = 0, ms = 0; for (let v = 0; v < 45; v++) { W.open(11025, v < 44 ? v >> 2 : -1, v % 4); let e2 = 0, s2 = 0, peak = 0;
+  for (let i = 0; i < 120; i++) { const t = i / 20, rpm = t < 1 ? 800 : t < 4 ? 800 + (t - 1) * 1800 : Math.max(800, 6200 - (t - 4) * 2700), p = t < 1 ? 0 : t < 4 ? .8 : 0; const t0 = performance.now(); W.set(rpm, p, p, t < 2.5 ? 3 : 4); const b = W.render(551, .7); ms += performance.now() - t0; for (const x of b) { const r = ref[at++]; e2 += (x - r) ** 2; s2 += r * r; peak = Math.max(peak, Math.abs(x)); if (!(x === x)) throw new Error("NaN"); } }
+  const db = 10 * Math.log10(s2 / Math.max(1e-30, e2)); if (v < 44) worst = Math.max(worst, e2); console.log(v < 44 ? `engine ${v >> 2} exhaust ${v % 4}` : "calm", "rms", Math.sqrt(s2 / 66120).toFixed(4), "peak", peak.toFixed(3), "signal to error", db.toFixed(1), "dB"); if (v === 44 && db < 30) throw new Error("calm"); }
+console.log("worst difference of the synth", worst, "| cost", (ms / (45 * 6000) * 100).toFixed(2), "% of real time"); if (worst > 1e-6) process.exit(1);

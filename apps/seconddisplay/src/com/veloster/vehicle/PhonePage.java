@@ -78,8 +78,8 @@ public final class PhonePage extends ClusterKit {
     // ---- 상태 ----
     /** The car from above with the tyres' pressure and temperature, the temperatures, battery, fuel, the clutches around. */
     private void statusCar(Canvas c){
-        if(land()){float cw=(W-4*G)*0.3f,mw=(W-4*G)*0.4f;
-            cells(c,G,G,G+cw,H-G,LAND_L);tpms(c,2*G+cw,G,2*G+cw+mw,H-G);cells(c,3*G+cw+mw,G,W-G,H-G,LAND_R);}
+        if(land()){float cw=(W-4*G)*0.3f,mw=(W-4*G)*0.4f;boolean five=cw<260;   // a tablet: half a cell is too narrow for a number, so one a row as upright
+            cells(c,G,G,G+cw,H-G,five?PORT_L:LAND_L);tpms(c,2*G+cw,G,2*G+cw+mw,H-G);cells(c,3*G+cw+mw,G,W-G,H-G,five?PORT_R:LAND_R);}
         else{float ch=(H-4*G)*0.34f;
             tpms(c,G,G,W-G,G+ch);float y=2*G+ch,m=(W-G)/2;
             cells(c,G,y,m,H-G,PORT_L);cells(c,m+G,y,W-G,H-G,PORT_R);}
@@ -122,6 +122,7 @@ public final class PhonePage extends ClusterKit {
     private void number(Canvas c,String txt,String template,String unit,float l,float t,float r,float b,int color){
         float us=unit==null?0:Math.max(16,Math.min(26,(b-t)*0.3f)),uw=unit==null?0:width(unit,us,Typeface.DEFAULT)+8;
         float size=fit(template,r-l-uw,b-t);
+        if(us>size/2){size=Math.max(8,Math.min(b-t,(r-l-8)/Math.max(.01f,width(template,1,Typeface.DEFAULT_BOLD)+width(unit,.5f,Typeface.DEFAULT))));us=size/2;uw=width(unit,us,Typeface.DEFAULT)+8;}   // a narrow box: the unit gives way with the number
         bold(c,txt,r-uw,b-size*0.1f,size,color,Paint.Align.RIGHT);
         if(unit!=null)text(c,unit,r,b-size*0.1f,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
@@ -131,7 +132,7 @@ public final class PhonePage extends ClusterKit {
         float h=b-t,us=Math.max(16,Math.min(26,h*0.2f)),uw=width(unit,us,Typeface.DEFAULT)+8,w=r-l-32-uw,tw=Math.max(.01f,width(template,1,Typeface.DEFAULT_BOLD));
         float nw=Math.max(width(t(name),20,Typeface.DEFAULT),note==null?0:width(note,18,Typeface.DEFAULT))+16;
         float under=Math.min((h-38)/0.74f,w/tw),beside=Math.min((h-12)/0.74f,(w-nw)/tw),size=Math.max(8,Math.max(under,beside));   // 0.74: a digit's height
-        if(note!=null)text(c,note,beside>under?l+16:r-16,beside>under?t+52:t+30,18,MUTED,beside>under?Paint.Align.LEFT:Paint.Align.RIGHT,Typeface.DEFAULT);
+        if(note!=null){if(beside>under)text(c,note,l+16,t+52,18,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);else fitText(c,note,r-16,t+30,18,r-l-42-width(t(name),20,Typeface.DEFAULT),MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);}
         bold(c,txt,r-16-uw,b,size,TEXT,Paint.Align.RIGHT);text(c,unit,r-16,b,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
     private void segbar(Canvas c,float l,float t,float r,float b,float frac,int n,int on){
@@ -187,13 +188,13 @@ public final class PhonePage extends ClusterKit {
     private void pedals(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,null,0);
         float m=(t+b)/2,x=l+16,w=r-16-x;
-        float th=v(9),br=v(10);
-        pedal(c,t("가속"),fmt("%.0f",th)+" %",x,w,r,t,m-4,Float.isNaN(th)?0:Glide.bar(9,th)/100,ACC);
-        pedal(c,t("브레이크"),fmt("%.1f",br)+" bar",x,w,r,m,b-8,Float.isNaN(br)?0:br/80,RED);
+        float th=v(9),br=v(10),most=(w-10)/Math.max(.01f,Math.max(width(t("가속"),1,Typeface.DEFAULT),width(t("브레이크"),1,Typeface.DEFAULT))+width("88.8 bar",1.1f,Typeface.DEFAULT_BOLD));
+        pedal(c,t("가속"),fmt("%.0f",th)+" %",x,w,r,t,m-4,Float.isNaN(th)?0:Glide.bar(9,th)/100,ACC,most);
+        pedal(c,t("브레이크"),fmt("%.1f",br)+" bar",x,w,r,m,b-8,Float.isNaN(br)?0:br/80,RED,most);
     }
-    /** One pedal in t..b: the name and value on a line, the bar under it (a short panel shrinks the text, never overlaps it). */
-    private void pedal(Canvas c,String name,String value,float x,float w,float r,float t,float b,float f,int color){
-        float h=b-t,s=Math.max(11,Math.min(20,h*0.42f)),base=t+6+s,bt=Math.min(b-4,base+Math.max(4,h*0.1f));
+    /** One pedal in t..b: the name and value on a line, the bar under it (a short or narrow panel shrinks the text, never overlaps it; most: the largest both rows take). */
+    private void pedal(Canvas c,String name,String value,float x,float w,float r,float t,float b,float f,int color,float most){
+        float h=b-t,s=Math.max(11,Math.min(Math.min(20,most),h*0.42f)),base=t+6+s,bt=Math.min(b-4,base+Math.max(4,h*0.1f));
         text(c,name,x,base,s,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         text(c,value,r-16,base,s*1.1f,TEXT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
         segbar(c,x,bt,x+w,b,f,30,color);
@@ -219,7 +220,8 @@ public final class PhonePage extends ClusterKit {
         if(!Float.isNaN(lat)&&!Float.isNaN(lon))dot(c,cx+R*clamp(lat,-1.2f,1.2f)/1.2f*1.2f,cy-R*clamp(lon,-1.2f,1.2f)/1.2f*1.2f,R*0.08f,RED);
         float g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
         bold(c,fmt("%.2f",g),r-16,t+34,26,TEXT,Paint.Align.RIGHT);
-        if(!Float.isNaN(mg))text(c,"MAX "+fmt("%.2f",mg),r-16,b-14,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        boolean one=width(t("횡")+" +0.00   "+t("종")+" +0.00",18,Typeface.DEFAULT)+width("MAX 0.00",18,Typeface.DEFAULT)+12<=r-l-32;   // a narrow card: MAX on a line of its own
+        if(!Float.isNaN(mg))text(c,"MAX "+fmt("%.2f",mg),r-16,one?b-14:b-38,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         text(c,t("횡")+" "+fmt("%+.2f",lat)+"   "+t("종")+" "+fmt("%+.2f",lon),l+16,b-14,18,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     /** A 240° boost dial, -0.2 .. the scale's top (owner 12-16), the zero and the MAX marked. */
@@ -257,7 +259,7 @@ public final class PhonePage extends ClusterKit {
         round(c,cx-cw/2,cy-ch/2,cx+cw/2,cy+ch/2,cw*0.3f,PANEL2);outline(c,cx-cw/2,cy-ch/2,cx+cw/2,cy+ch/2,cw*0.3f,2,LINE);
         round(c,cx-cw*0.36f,cy-ch*0.24f,cx+cw*0.36f,cy-ch*0.06f,8,ACC_DIM);   // windscreen
         round(c,cx-cw*0.36f,cy+ch*0.22f,cx+cw*0.36f,cy+ch*0.34f,8,ACC_DIM);   // rear glass
-        float vs=Math.min(64,Math.min((r-l)/2-cw/2-60,ch*0.2f)*0.9f);
+        float vs=Math.min(68,Math.min(ch*0.27f,((r-l)/2-cw/2-44)/Math.max(.01f,width("88",1,Typeface.DEFAULT_BOLD))));   // the room beside the car
         for(int i=0;i<4;i++){boolean right=i%2==1,rear=i>=2;float ty=cy+(rear?ch*0.28f:-ch*0.28f),tx=cx+(right?1:-1)*cw/2;
             float v=v(ps[i]);int w=warn(ps[i],v);
             round(c,tx-10,ty-ch*0.1f,tx+10,ty+ch*0.1f,6,w>0?warnCol(w,TEXT):MUTED);
@@ -486,6 +488,10 @@ public final class PhonePage extends ClusterKit {
             gTrail(c,x,G,x+u*0.85f,top);x+=u*0.85f+G;
             pedalPanel(c,x,G,W-G,top);
             tracePanel(c,G,top+G,W-G,H-G);}
+        else if(H<W*1.55f){float a=(H-4*G)*0.35f,y1=G+a,y2=y1+G+a,m=G+(W-3*G)*0.6f;   // a short page (a tablet upright): the car and G share a row
+            wheelPanel(c,G,G,m,y1);pedalPanel(c,m+G,G,W-G,y1);
+            carPanel(c,G,y1+G,m,y2);gTrail(c,m+G,y1+G,W-G,y2);
+            tracePanel(c,G,y2+G,W-G,H-G);}
         else{float a=H-5*G,y1=G+a*0.3f,y2=y1+G+a*0.2f,y3=y2+G+a*0.22f,m=G+(W-3*G)*0.6f;
             wheelPanel(c,G,G,m,y1);pedalPanel(c,m+G,G,W-G,y1);
             carPanel(c,G,y1+G,W-G,y2);
@@ -494,8 +500,8 @@ public final class PhonePage extends ClusterKit {
     }
     /** label left, value and unit right, on baseline y (no value: "—"). */
     private void row(Canvas c,String label,String value,String unit,float l,float r,float y,float size){
-        text(c,t(label),l,y,size*0.85f,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         float uw=unit==null?0:width(unit,size*0.75f,Typeface.DEFAULT)+6;
+        fitText(c,t(label),l,y,size*0.85f,r-l-uw-8-width("+88.8",size,Typeface.DEFAULT_BOLD),MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         if(unit!=null)text(c,unit,r,y,size*0.75f,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         bold(c,value,r-uw,y,size,TEXT,Paint.Align.RIGHT);
     }
@@ -504,8 +510,8 @@ public final class PhonePage extends ClusterKit {
     private void wheelPanel(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"조향",0);
         float a=v(Telemetry.STEERING),rs=Math.max(13,Math.min(20,(b-t)*0.075f));
-        text(c,"°",r-16,t+34,22,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
-        bold(c,fmt("%+.0f",a),r-30,t+34,Math.min(30,(r-l)*0.45f/Math.max(.01f,width("+888",1,Typeface.DEFAULT_BOLD))),TEXT,Paint.Align.RIGHT);
+        float as=Math.min(30,Math.min((r-l)*0.45f,r-l-54-width(t("조향"),20,Typeface.DEFAULT))/Math.max(.01f,width("+888",1,Typeface.DEFAULT_BOLD)));
+        text(c,"°",r-16,t+34,Math.min(22,as*0.74f),MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);bold(c,fmt("%+.0f",a),r-30,t+34,as,TEXT,Paint.Align.RIGHT);
         float bottom=b-12-2*(rs+8),by=bottom-12,wt=t+44,R=Math.min((r-l)*0.42f,(by-8-wt)/2);
         float cx=(l+r)/2,cy=(wt+by-8)/2;
         if(R>8){c.save();c.translate(cx,cy);c.rotate(Float.isNaN(a)?0:a);int ink=Float.isNaN(a)?TRACK:TEXT;
@@ -531,11 +537,14 @@ public final class PhonePage extends ClusterKit {
         float bst=v(Telemetry.BOOST);
         text(c,"bar",r-16,t+30,16,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         bold(c,fmt("%.2f",bst),r-16-width("bar",16,Typeface.DEFAULT)-6,t+30,20,TEXT,Paint.Align.RIGHT);
-        text(c,t("부스트"),r-22-width("bar",16,Typeface.DEFAULT)-width("-0.00",20,Typeface.DEFAULT_BOLD),t+30,15,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-        float top=t+40,bot=yb-rs-12,gx=l+(r-l)*0.62f;
-        number(c,fmt("%.0f",v(7)),"888","km/h",l+16,top,gx-8,bot,TEXT);
+        float br=r-22-width("bar",16,Typeface.DEFAULT)-width("-0.00",20,Typeface.DEFAULT_BOLD);float room=br-l-26-width(t("속도"),20,Typeface.DEFAULT);
+        if(room>=width(t("부스트"),10,Typeface.DEFAULT))fitText(c,t("부스트"),br,t+30,15,room,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);   // a narrow card: bar says it
+        float foot=yb-rs-12,gx=l+(r-l)*0.62f,w=gx-l-24,tw=Math.max(.01f,width("888",1,Typeface.DEFAULT_BOLD)),us=clamp((foot-t)*0.2f,16,26),uw=width("km/h",us,Typeface.DEFAULT)+8;
+        float beside=Math.min((foot-t-12)/0.74f,(w-uw-width(t("속도"),20,Typeface.DEFAULT)-12)/tw),under=Math.min((foot-t-46-us)/0.74f,w/tw);   // a low card: the number beside its name, a tall one: under it, over its unit (0.74: a digit's height)
+        boolean low=beside>=under;float y=low?foot:foot-us-6;
+        bold(c,fmt("%.0f",v(7)),low?gx-8-uw:gx-8,y,Math.max(8,low?beside:under),TEXT,Paint.Align.RIGHT);text(c,"km/h",gx-8,foot,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         String g=gear();boolean dig=manualGate(g)||g.length()==1&&Character.isDigit(g.charAt(0));
-        float gs=fit("M8",r-16-gx,bot-top);bold(c,g,(gx+r-16)/2,bot-gs*0.1f,gs,dig?ACC:TEXT,Paint.Align.CENTER);
+        bold(c,g,(gx+r-16)/2,y,fit("M8",r-16-gx,(y-t-40)/0.74f),dig?ACC:TEXT,Paint.Align.CENTER);
         float rpm=v(0),max=prof.maxRpm,red=prof.redline,tgt=shiftTarget>0?shiftTarget:red;
         text(c,"rpm",l+16,yb-8,rs*0.8f,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         bold(c,fmt("%.0f",rpm),l+20+width("rpm",rs*0.8f,Typeface.DEFAULT)+width("8888",rs,Typeface.DEFAULT_BOLD),yb-8,rs,TEXT,Paint.Align.RIGHT);
@@ -580,16 +589,16 @@ public final class PhonePage extends ClusterKit {
      *  accelerator is the pedal, not the throttle. */
     private void pedalPanel(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"페달",0);
-        float cw=(r-l-32-G)/2,bar=v(10),sw=v(Telemetry.BRAKE_SWITCH),acc=v(9);
+        float cw=(r-l-32-G)/2,vs=Math.min(28,cw/(width("888",1,Typeface.DEFAULT_BOLD)+width("bar",0.55f,Typeface.DEFAULT)+0.1f));   // both columns in one size: their bars side by side
+        float ns=Math.min(17,cw/Math.max(.01f,Math.max(width(t("브레이크"),1,Typeface.DEFAULT_BOLD),width(t("가속"),1,Typeface.DEFAULT_BOLD)))),bar=v(10),sw=v(Telemetry.BRAKE_SWITCH),acc=v(9);
         boolean press=!Float.isNaN(bar);boolean on=Telemetry.braking(sw,bar);
         float bf=press?bar/Trail.BRAKE_FULL:Float.isNaN(sw)?0:on?1:0;
-        pedal(c,l+16,t,l+16+cw,b,t("브레이크"),press?fmt("%.0f",bar):Float.isNaN(sw)?"—":t(on?"켬":"끔"),press?"bar":null,bf,RED,on);
-        pedal(c,r-16-cw,t,r-16,b,t("가속"),fmt("%.0f",acc),"%",Float.isNaN(acc)?0:Glide.bar(9,acc)/100,OK,false);
+        pedal(c,l+16,t,l+16+cw,b,t("브레이크"),press?fmt("%.0f",bar):Float.isNaN(sw)?"—":t(on?"켬":"끔"),press?"bar":null,bf,RED,on,vs,ns);
+        pedal(c,r-16-cw,t,r-16,b,t("가속"),fmt("%.0f",acc),"%",Float.isNaN(acc)?0:Glide.bar(9,acc)/100,OK,false,vs,ns);
     }
     /** One pedal column: the value on top, a segmented bar filling from the bottom, the name under it. */
-    private void pedal(Canvas c,float l,float t,float r,float b,String name,String value,String unit,float f,int color,boolean lit){
-        float w=r-l,vs=Math.min(28,w/Math.max(.01f,width("888",1,Typeface.DEFAULT_BOLD)+(unit==null?0:width(unit,0.55f,Typeface.DEFAULT)+0.1f)));
-        float ns=Math.min(17,w/Math.max(.01f,width(name,1,Typeface.DEFAULT_BOLD))),vy=t+40+vs,ny=b-12;
+    private void pedal(Canvas c,float l,float t,float r,float b,String name,String value,String unit,float f,int color,boolean lit,float vs,float ns){
+        float w=r-l,vy=t+40+vs,ny=b-12;
         float uw=unit==null?0:width(unit,vs*0.55f,Typeface.DEFAULT)+4,tw=width(value,vs,Typeface.DEFAULT_BOLD)+uw;
         bold(c,value,(l+r)/2-tw/2,vy,vs,TEXT,Paint.Align.LEFT);
         if(unit!=null)text(c,unit,(l+r)/2+tw/2,vy,vs*0.55f,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);

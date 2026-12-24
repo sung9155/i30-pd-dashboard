@@ -1085,6 +1085,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.46] 2026-12-25
+텔레메트리: 속도 숫자 크게 | Telemetry: a much larger speed
+상태: 타이어 숫자 크게 | Status: larger tyre numbers
+리포트: 숫자 크기 · 굵기 통일 | Report: numbers in one size and weight
+태블릿: 겹치거나 너무 작던 글자 고침 | Tablets: fixed words overlapping or far too small
+
 [phone 2.45] 2026-12-25
 내 차: 차를 더 크게 (가로 · 세로) | My Car: the car itself larger, both ways up
 

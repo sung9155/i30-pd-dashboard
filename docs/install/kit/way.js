@@ -5,14 +5,16 @@ import {mine, guess, set, tick, forget, read, write} from "./save.js";
 import {$, $$, H, wide, way, stages, look, cover, tour, start, pick, onpart, part} from "./page.js";
 const S = stages[1], still = $("#scr2 img.still"), homeSrc = still.src, homeAlt = still.alt, box = {unit: $("#unit"), frame: $("#frame"), three: $("#three")}, coach = $("#coach"), move = $("#move"), prev = $("#prev"), cant = $("#cant"), done = $("#done"), auto = $("#auto"), route = $("#route"), mycase = $("#mycase");
 // ---- who needs what
-const env = () => mine.env || guess, pc = () => env() !== "phone", is = list => list.split(" ").some(k => k === "pc" ? pc() : k === "usbc" ? pc() && mine.usbc === true : k === "adapter" ? !pc() || mine.usbc === true : k === env());
+// aa: an A–A cable, ac: an A–C cable with adapters. small: the phone or laptop takes USB-C only, so its end needs an adapter
+const env = () => mine.env || guess, pc = () => env() !== "phone", ac = () => mine.cable === "ac", small = () => !pc() || mine.usbc === true, WHO = {pc, ac, aa: () => !ac(), usba: () => !small(), usbc: () => pc() && small(), adapter: () => ac() || small()}, is = list => list.split(" ").some(k => WHO[k] ? WHO[k]() : k === env());
 const cards = $$("#case .act, .step .act"), asks = c => c.classList.contains("ask"), fin = $("#fin"), step = c => c.closest(".step");
 const fits = c => { for (let e = c; e && e.id !== "install"; e = e.parentElement) if (e.dataset.if && !is(e.dataset.if)) return false; return true; };
 const list = () => cards.filter(fits), todo = () => list().find(c => !mine.acts[c.id]) || fin;
 const suit = () => { for (const e of $$("[data-if]")) if (!cards.includes(e)) e.hidden = !is(e.dataset.if); };
 // the older guide ticked whole steps: its marks become ticks here, once
 { const old = read("done"); if (old && !Object.keys(mine.acts).length) for (const s in old) if (old[s]) for (const c of $$(`#${CSS.escape(s)} .act`)) if (c !== fin) tick(c.id); if (old) write("done", null); }
-let cur, unit, solids = {}, showing = 0;
+if (mine.acts["q-bring"] && !mine.cable) tick("q-cable");   // on the way since before there was this question: an A–A cable, and no way back
+let cur, unit, solids = {}, showing = 0, show; const calm = matchMedia("(prefers-reduced-motion:reduce)");
 // ---- one card
 const label = $("#where");
 const NAMES = {car: {dct: t("i30 1.6 터보 DCT", "i30 1.6 turbo DCT"), mt: t("i30 1.6 터보 수동", "i30 1.6 turbo manual"), 14: t("i30 1.4 터보", "i30 1.4 turbo"), diesel: t("i30 디젤", "i30 diesel"), ad: t("아반떼 AD", "Avante AD")}, env: {win: t("윈도우 노트북", "Windows laptop"), phone: t("안드로이드 폰", "Android phone"), mac: t("맥", "Mac"), linux: t("리눅스", "Linux")}};
@@ -48,22 +50,33 @@ const note = H("div", {className: "stale", hidden: true}, H("p", {textContent: t
 const stale = () => { const s = step(cur)?.id, last = Math.max(0, ...$$("#s1 .act, #s2 .act, #s3 .act").map(c => mine.acts[c.id] || 0)); note.hidden = !(["s1", "s2", "s3"].includes(s) && last && Date.now() - last > 18e5); };
 // ---- what the stage shows
 const only = k => { for (const n in box) box[n].hidden = n !== k; };
-const SOLID = {cable: ["cable", "all", "cable"], ad: ["cable", "ad", "adapter"], port: ["connect", "port", "port"], car: ["connect", "car", "plug"], dev: ["connect", "dev", () => pc() ? "laptop" : "phone"], all: ["connect", "all", () => pc() ? "laptop" : "phone"], finish: ["finish", "out", "finish"]};
-const ALT = {cable: t("위는 양쪽이 넓적한 A–A 케이블, 아래는 양쪽이 작은 C–C 케이블", "Above, an A–A cable with wide plugs; below, a C–C cable with small ones"), adapter: t("USB-C 젠더", "A USB-C adapter"), port: t("기어 앞 수납칸. 넓적한 USB 구멍 오른쪽에 둥근 AUX 구멍", "The tray ahead of the gear lever: the wide USB port, and the round AUX to its right"), plug: t("차의 USB 구멍에 꽂힌 케이블", "The cable in the car's USB port"), laptop: t("노트북 옆 USB 구멍에 꽂힌 케이블", "The cable in the laptop's USB port"), phone: t("폰, 젠더, 케이블이 이어진 모습", "Phone, adapter and cable joined"), finish: t("차의 USB 구멍에서 뺀 케이블", "The cable out of the car's USB port"), window: t("윈도우 설치기 창", "The Windows installer"), press: t("설치기에서 정식을 고르고 설치를 누르는 곳", "Where to choose 정식 (stable) and press 설치 (install)")};
+const gear = () => (pc() ? "laptop" : "phone") + (!small() ? "" : ac() ? "_ac" : pc() ? "_c" : ""), chain = () => ["chain", "apart", `chain_${!pc() ? "phone" : small() ? "c" : "a"}`], SOLID = {pick: () => ["cable", "pick", "pick"], bring: () => ac() ? chain() : SOLID.cable(), cable: () => ["cable", "all", ac() ? "cable_ac" : "cable"], ad: () => ac() ? chain() : ["cable", "ad", "adapter"], port: () => ["connect", "port", "port"], car: () => ["connect", "car", ac() ? "plug_ac" : "plug"], dev: () => ["connect", "dev", gear()], all: () => ["connect", "all", gear()], finish: () => ["finish", "out", "finish"]};
+const ALT = {cable: t("위는 양쪽이 넓적한 A–A 케이블, 아래는 양쪽이 작은 C–C 케이블", "Above, an A–A cable with wide plugs; below, a C–C cable with small ones"), adapter: t("USB-C 젠더", "A USB-C adapter"), pick: t("위는 A–A 케이블, 아래는 A–C 케이블과 젠더", "Above, an A–A cable; below, an A–C cable with its adapters"), cable_ac: t("위는 한쪽이 넓적하고 한쪽이 작은 A–C 케이블, 아래는 양쪽이 작은 C–C 케이블", "Above, an A–C cable with one wide and one small plug; below, a C–C cable with small ones"), plug_ac: t("케이블의 C 쪽에 젠더를 끼워 차의 USB 구멍에 꽂은 모습", "The cable's C end in its adapter, in the car's USB port"),
+  chain_phone: t("왼쪽: 차 USB, 차 쪽 젠더, 케이블의 C 쪽. 오른쪽: 폰, 폰 쪽 젠더, 케이블의 A 쪽", "Left: the car's USB, the car adapter, the cable's C end. Right: the phone, the phone adapter, the cable's A end"), chain_c: t("왼쪽: 차 USB, 차 쪽 젠더, 케이블의 C 쪽. 오른쪽: 노트북, 노트북 쪽 젠더, 케이블의 A 쪽", "Left: the car's USB, the car adapter, the cable's C end. Right: the laptop, the laptop adapter, the cable's A end"), chain_a: t("왼쪽: 차 USB, 차 쪽 젠더, 케이블의 C 쪽. 오른쪽: 노트북, 케이블의 A 쪽", "Left: the car's USB, the car adapter, the cable's C end. Right: the laptop, the cable's A end"), port: t("기어 앞 수납칸. 넓적한 USB 구멍 오른쪽에 둥근 AUX 구멍", "The tray ahead of the gear lever: the wide USB port, and the round AUX to its right"), plug: t("차의 USB 구멍에 꽂힌 케이블", "The cable in the car's USB port"), laptop: t("노트북 옆 USB 구멍에 꽂힌 케이블", "The cable in the laptop's USB port"), phone: t("폰, 젠더, 케이블이 이어진 모습", "Phone, adapter and cable joined"), finish: t("차의 USB 구멍에서 뺀 케이블", "The cable out of the car's USB port"), window: t("윈도우 설치기 창", "The Windows installer"), press: t("설치기에서 정식을 고르고 설치를 누르는 곳", "Where to choose 정식 (stable) and press 설치 (install)")};
+ALT.phone_ac = ALT.phone; ALT.laptop_c = ALT.laptop_ac = t("노트북 옆 USB-C 구멍에 젠더, 젠더에 케이블이 꽂힌 모습", "The adapter in the laptop's USB-C port, the cable in the adapter");
 const kitPic = n => (window.I30_KIT || {})[`pic/${n}.webp`] || new URL(`./pic/${n}.webp`, import.meta.url).href;
-function picture(n, desk) { const i = $("img", box.three); i.src = kitPic(n); i.alt = ALT[n]; box.three.classList.toggle("desk", !!desk); only("three"); }
+function picture(n, desk) { const i = $("img", box.three), whole = n.startsWith("chain"); i.src = kitPic(n + (EN && whole ? ".en" : "")); i.alt = ALT[n]; box.three.classList.toggle("desk", !!desk); box.three.classList.toggle("whole", whole); only("three"); }
 async function see(card) {
-  const mark = ++showing, [kind, what] = (card.dataset.see || "home").split(":"), solo = kind === "window" && ["win", "mac"].includes(env()) ? "window" : kind === "run" && ["win", "mac"].includes(env()) ? "press" : null, solid = SOLID[kind === "window" ? "dev" : kind === "run" || kind === "all" && asks(card) ? "all" : kind];
-  coach.hidden = kind !== "unit"; if (kind !== "live") { if (tour.slot === S.scr) tour.into(null); still.src = homeSrc; still.alt = homeAlt; } look(S, "screen");
+  const mark = ++showing, [kind, what] = (card.dataset.see || "home").split(":"), solo = kind === "window" && ["win", "mac"].includes(env()) ? "window" : kind === "run" && ["win", "mac"].includes(env()) ? "press" : null, solid = SOLID[kind === "window" ? "dev" : kind === "run" ? "all" : kind]?.();
+  const joined = kind === "ad" && ac(); coach.hidden = kind !== "unit"; if (joined) assemble(null, -1); box.three.classList.toggle("ac", ac()); if (kind !== "live") { if (tour.slot === S.scr) tour.into(null); still.src = homeSrc; still.alt = homeAlt; } look(S, "screen");
   for (const k in solids) solids[k].then(g => g && (g.el.hidden = true, g.stage.labels.forEach(l => l.el.style.display = "none"))); box.three.classList.remove("live");
   if (solo) return picture(solo, true);
   if (kind === "live") { only(); tour.n = 8; tour.into(S.scr); tour.show(8); return tour.live && tour.wake(); }
   if (kind === "home") { only(card.id === "q-nav" ? "frame" : ""); if (card.id === "q-nav") box.frame.replaceChildren(H("i", {className: "hot", style: "left:66.5%;top:70%;width:32.5%;height:28.5%"})); return; }
   if (kind === "unit") { if (!unit) { const {Unit} = await import("./unit.js"); if (mark !== showing) return; only("unit"); unit = new Unit(box.unit, say); } only("unit"); return unit.play(what, card.hasAttribute("data-still")); }
-  const [scene3, at, pic] = solid; picture(typeof pic === "function" ? pic() : pic); const {scene} = await import("./car.js"), g = await (solids[scene3] ||= scene(scene3, box.three, state(at))); if (mark !== showing || !g) return;
-  g.el.hidden = false; g.stage.labels.forEach(l => l.el.style.display = ""); g.el.setAttribute("aria-label", $("img", box.three).alt); box.three.classList.add("live"); g.go(at, state(at));
+  const [scene3, at, pic] = solid; picture(pic); const {scene} = await import("./car.js"); if (mark !== showing) return;   // or a scene nobody waits for any more would stay on top
+  const g = await (solids[scene3] ||= scene(scene3, box.three, state(at))); if (mark !== showing || !g) return;
+  g.el.hidden = false; g.stage.labels.forEach(l => l.el.style.display = ""); g.el.setAttribute("aria-label", $("img", box.three).alt); box.three.classList.add("live"); g.go(at, state(at)); g.el.onpointerdown = joined ? () => assemble(g, -1) : null; if (joined) assemble(g, calm.matches ? -1 : 0);
 }
-const state = at => ({step: at, env: env(), usbc: mine.usbc === true, adapter: !pc() || mine.usbc === true});
+const state = at => ({step: at, env: env(), usbc: mine.usbc === true, adapter: small(), ac: ac()});
+/** An A–C cable and its adapters: put together and plugged in, once by itself and again on a press; a hand on it stops it.
+ *  k: which moment, -1: at rest. g: the 3D, or null while there is only its picture. */
+function assemble(g, k, mark = showing) {
+  if (mark !== showing) return; clearTimeout(show); const rest = k < 0 || k > 3, dev = pc() ? t("노트북", "the laptop") : t("폰", "the phone"), at = ["apart", "fit", "car", "dev", "apart"][k]; if (at) g.go(at, state(at));
+  const words = [t(`왼쪽 끝은 차로, 오른쪽 끝은 ${dev}으로 갑니다.`, `The left end goes to the car, the right end to ${dev}.`), small() ? t("1. 케이블 양 끝에 젠더를 끼웁니다.", "1. Put an adapter on each end of the cable.") : t("1. 케이블 C 쪽에 젠더를 끼웁니다.", "1. Put the adapter on the cable's C end."), t("2. C 쪽을 차 USB에 꽂습니다.", "2. Plug the C end into the car's USB."), t(`3. A 쪽을 ${dev}에 꽂습니다.`, `3. Plug the A end into ${dev}.`)];
+  coach.hidden = false; coach.className = "coach"; coach.replaceChildren(H("span", {textContent: words[rest ? 0 : k]}), ...(g ? [H("button", {type: "button", className: "key", textContent: rest ? t("순서 보기", "Show how") : t("멈춤", "Stop"), onclick: () => assemble(g, rest ? 0 : -1)})] : []));
+  if (!rest) show = setTimeout(assemble, k ? 2600 : 1800, g, k + 1, mark);
+}
 /** The practice speaks under the screen. Getting there only opens the way to the next practice: the tick is for the car. */
 function say({text, kind, reached}) { coach.className = "coach" + (kind === "bad" ? " bad" : reached ? " ok" : ""); const n = next(cur), more = reached && n.dataset.see?.startsWith("unit:") ? H("button", {className: "key", type: "button", textContent: t("다음 연습", "Next"), onclick: () => go(n)}) : null; coach.replaceChildren(H("span", {textContent: text}), ...(more ? [more] : [])); }
 // ---- the answers beside the step

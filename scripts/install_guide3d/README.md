@@ -9,6 +9,8 @@ npm run build
 ```
 
 - 모양은 모두 코드로 만든 것입니다. 받아 온 모델·사진·상표 그림은 없습니다.
+- 장면은 네 가지입니다: `cable`(고르기), `chain`(A–C 케이블에 젠더를 끼워 차와 기기를 잇는 순서), `connect`(차와 기기에 꽂기), `finish`(빼기).
+- A–C 케이블일 때만 젠더에 색이 있습니다: 차 쪽은 호박색, 폰이나 노트북 쪽은 파랑. 글과 이름표의 색도 같습니다(`page.css`의 `.tocar .todev`).
 - 쓰는 곳은 설치 안내의 `docs/install/kit/car.js`입니다 (`scripts/install_page/README.md`).
 - 3D가 안 되는 곳에서는 `docs/install/kit/pic/*.webp`(이 3D를 찍은 그림)가 그대로 보입니다. 모양을 바꾸면 이 그림도 다시 찍습니다: `scripts/install_page/tools/solid.mjs`, 콘솔 그림은 `poster.mjs`와 `console.py`.
 

@@ -75,7 +75,7 @@ The supported target returns `jsn_kr`, `17`, and `eng.vmadmin.20250902.081552`, 
 
 ## Cables and repeated connection failures
 
-The successful vehicle USB-A female-port setup used an A-A cable/adapter arrangement. An A-C cable plus a C-to-A female HOST adapter can have different USB-role behavior. **The A-A connector shape alone does not establish suitability or safe wiring.** This guide does not prescribe arbitrary host-to-host power connections or cutting wires.
+The successful vehicle USB-A female-port setup used an A-A cable/adapter arrangement. An A-C cable plus a C-to-A female HOST adapter can have different USB-role behavior. Many users report success with the C end of an A-C cable in an adapter with a USB-C socket and a USB-A plug, that adapter in the car, and the A end going to the PC (not tested by us; [picture](install/kit/pic/chain_phone.en.webp)). **The A-A connector shape alone does not establish suitability or safe wiring.** This guide does not prescribe arbitrary host-to-host power connections or cutting wires.
 
 Keep a known working cable/adapter/port combination and check USB enumeration. A Mac charging, or no longer charging, is not evidence of ADB. If debug is ON but no device appears, one check is debug OFF → disconnect → ON → reconnect; it is not a universal fix.
 

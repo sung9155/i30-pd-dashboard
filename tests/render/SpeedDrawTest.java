@@ -9,6 +9,7 @@ import java.awt.image.BufferedImage;
 public final class SpeedDrawTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static BufferedImage img(){return new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);}
+    static BufferedImage shot(PitRenderer r,boolean f1,Telemetry m,long now){BufferedImage i=img();r.draw(new Canvas(i.createGraphics()),800,480,f1,m,now,0,false,null);return i;}
     static int diff(BufferedImage x,BufferedImage y){int n=0;for(int j=0;j<480;j++)for(int i=0;i<800;i++)if(x.getRGB(i,j)!=y.getRGB(i,j))n++;return n;}
 
     /** A state of plain values (no turn lamp, no shift cue), published as the engine's tick does. */
@@ -60,12 +61,13 @@ public final class SpeedDrawTest {
         check(only.size()>=20&&only.contains(0)&&only.contains(4),"VALUES_ONLY not read from VehicleDash: "+only);
         PitRenderer perf=null;
         for(int scr:only){PitRenderer r=new PitRenderer();if(scr==ClusterPicker.GAUGES)r.setGaugeLayout(new GaugeLayout());else if(scr>ClusterPicker.F1){r.setSymmetric(true);r.setPage(ClusterPicker.page(scr));}
-            if(scr==4)perf=r;boolean f1=scr==ClusterPicker.F1;BufferedImage x0=null;
-            for(int pass=0;pass<3;pass++){t+=1000;hold(m,t);x0=img();r.draw(new Canvas(x0.createGraphics()),800,480,f1,m,t,0,false,null);}   // its needles at rest
-            for(int ms:new int[]{33,99,165}){BufferedImage y0=img();r.draw(new Canvas(y0.createGraphics()),800,480,f1,m,t+ms,0,false,null);int nd=diff(x0,y0);check(nd==0,"screen "+scr+" moved by itself: "+nd+" px "+ms+" ms after the same state");}}
-        LapTimer lap=new LapTimer();lap.tap(t);perf.setLap(lap);BufferedImage l0=img(),l1=img();
-        perf.draw(new Canvas(l0.createGraphics()),800,480,false,m,t+33,0,false,null);perf.draw(new Canvas(l1.createGraphics()),800,480,false,m,t+66,0,false,null);
-        check(diff(l0,l1)>0,"퍼포먼스's running lap stands still: this check sees nothing");
+            if(scr==4)perf=r;boolean f1=scr==ClusterPicker.F1;
+            for(int pass=0;pass<2;pass++){t+=1000;hold(m,t);shot(r,f1,m,t);}   // its needles at rest
+            for(int ms:new int[]{33,99,165}){BufferedImage x0,y0;long sec;
+                do{t+=1000;hold(m,t);sec=System.currentTimeMillis()/1000;x0=shot(r,f1,m,t);y0=shot(r,f1,m,t+ms);}while(System.currentTimeMillis()/1000!=sec);   // a clock on it turned in between (엔진's seconds, the header's minute): both again
+                int nd=diff(x0,y0);check(nd==0,"screen "+scr+" moved by itself: "+nd+" px "+ms+" ms after the same state");}}
+        LapTimer lap=new LapTimer();lap.tap(t);perf.setLap(lap);
+        check(diff(shot(perf,false,m,t+33),shot(perf,false,m,t+66))>0,"퍼포먼스's running lap stands still: this check sees nothing");
         System.out.println("  "+only.size()+" screens of values alone: the same state, the same picture");
         System.out.println("PASS SpeedDrawTest");
     }

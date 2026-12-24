@@ -114,6 +114,7 @@ final class CarView extends FrameLayout implements Runnable {
         super(context);
         this.high = high; frameMs = high ? 16 : FRAME_MS;
         renderer.high = high;
+        if (samples >= 0) renderer.hand = CarCamera.HAND_PHONE;   // the phone
         this.signals = signals; this.feedAvailable = feedAvailable; this.host = host;
         prefs = context.getSharedPreferences(PREFS, 0);
         // another type under a key (a hand-edited USB import: SettingsBackup keeps the file's type for a key never saved here) threw on every open

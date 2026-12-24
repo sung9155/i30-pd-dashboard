@@ -390,6 +390,23 @@ public class Car3DTest {
         check(tour.update(true, 2, 1, 34600) && tour.shot == 0, "wraps; 1 km/h keeps it going");
         check(!tour.update(true, 0, 0, 35100) && tour.shot < 0, "stopped");
         check(!tour.update(true, Float.NaN, 0, 37000), "no speed");
+        // 내 차 on a phone (2026-12-25): a quarter larger than the car's own view, and turned any way it still fits an upright screen
+        check(CarCamera.fov(CarCamera.HAND, 800 / 480f) == 36, "the car's own view as it was");
+        double up = 1080 / 1776., half = Math.tan(Math.toRadians(CarCamera.fov(CarCamera.HAND_PHONE, (float) up) / 2)) * up, wide = 0;
+        check(Math.tan(Math.toRadians(CarCamera.fov(CarCamera.HAND, (float) up) / 2)) * up / half > 1.2, "larger upright");
+        check(Math.tan(Math.toRadians(18)) / Math.tan(Math.toRadians(CarCamera.fov(CarCamera.HAND_PHONE, 2) / 2)) > 1.2, "larger on its side");
+        for (int yaw = 0; yaw < 360; yaw += 5) {
+            double sy = Math.sin(Math.toRadians(yaw)), cy = Math.cos(Math.toRadians(yaw)), sp = Math.sin(Math.toRadians(5)), cp = Math.cos(Math.toRadians(5));
+            for (CarModel.Chunk c : m.chunks) {
+                java.nio.ByteBuffer v = c.vertexData.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+                boolean own = c.motion != 0;   // wheels and hinged parts: from their pivot
+                for (int i = 0; i < c.vertices; i++) {   // from the target (0, .58, -.1), the eye 6 m off
+                    double x = v.getFloat(i * CarModel.STRIDE) + (own ? c.px : 0), y = v.getFloat(i * CarModel.STRIDE + 4) + (own ? c.py : 0) - .58, z = v.getFloat(i * CarModel.STRIDE + 8) + (own ? c.pz : 0) + .1;
+                    wide = Math.max(wide, Math.abs(x * cy - z * sy) / (6 - (x * sy * cp + y * sp + z * cy * cp)));
+                }
+            }
+        }
+        check(wide < half * .98 && wide > half * .85, "the whole car across an upright phone, and it fills it: " + wide + " of " + half);
         CarState inf = new CarState();
         DriveSignals.Snapshot wild = new DriveSignals.Snapshot(); wild.live = true; wild.steerDeg = Float.POSITIVE_INFINITY;
         inf.update(wild, 0, 0, 0, 1000);

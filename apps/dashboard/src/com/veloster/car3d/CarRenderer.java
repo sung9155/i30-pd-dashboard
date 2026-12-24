@@ -27,7 +27,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     /** The automatic camera (CarCamera, from upstream af19dfe3): its shot (-1 = the hand camera) and pose, eye xyz, target xyz, fov. */
     private final float[] tracking = new float[7], pose = new float[7];
     private int shot = -1;
-    private float baseFov = 36f, projectionFov, skyYaw;
+    private float baseFov = CarCamera.HAND, projectionFov, skyYaw;
+    /** The hand camera's fov on a 5 : 3 screen (CarCamera.HAND; the phone: HAND_PHONE), set before the first frame. */
+    float hand = CarCamera.HAND;
     private final float[] glow = new float[CarState.GROUPS];
     /** Swing of each hinged part, degrees (CarState.hingeDeg); hinge points from the mesh. */
     private final float[] hinge = new float[CarState.OPENINGS];
@@ -119,15 +121,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         width = Math.max(1, w); height = Math.max(1, h);
         android.util.Log.i("Car3D", "render size " + width + "x" + height);   // next to the frame times (page car3d)
         GLES20.glViewport(0, 0, width, height);
-        // 36 degrees up and down on the car's 5 : 3; a narrower screen (the phone upright) keeps that view's width instead,
-        // so the car's length still fits.
-        baseFov = fov(36f); projectionFov = 0;
+        baseFov = fov(hand); projectionFov = 0;
     }
-    /** A view's vertical fov on this screen: on a narrower one (the phone upright) it keeps that view's width instead. */
-    private float fov(float f) {
-        float aspect = width / (float) height;
-        return aspect >= 1.66f ? f : (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(f / 2)) * (5f / 3) / aspect));
-    }
+    private float fov(float f) { return CarCamera.fov(f, width / (float) height); }
 
     // ---- CarProbe: the shading levels (3 cube-map reflection, 2 the panorama reflection before it, 1 no backdrop
     // reflection, 0 flat colours), built when first asked for ------------------------------------------------------------

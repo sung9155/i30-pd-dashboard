@@ -87,7 +87,7 @@
 - 어기면: 신호가 끊겼는데 화면·소리가 옛 값으로 계속 판단.
 - 확인: `CarEngineTest` "hscan 끊김" 시험(3초 뒤 차속·RPM 무효, 차임·변속음 안 울림), 실차는 `| hscan` 끊김 때 화면 '—'.
 
-**2-4. '—'의 이유와 값 나이는 같은 기준(`Sample.valid`·`ageMs`)으로만 보인다(owner 12-19).** 요청 주기는 그대로.
+**2-4. '—'의 이유와 값 나이는 같은 기준(`Sample.valid`·`Sample.age(스냅샷 시각)`)으로만 보인다(owner 12-19).** 요청 주기는 그대로.
 - '—' 이유(`CarEngine.why`, 틱에서 판단 → `CarState.why`): 이번 시동에 받은 차속이 2.5초 끊김 = `hscan 끊김`, OBD 요청이 `SILENT_MAX` 연속 무응답(`ObdSchedule.deadAt`) = `OBD 응답 없음`. **상단 바·폰 연결 칩에는 띄우지 않는다**(owner 12-19 "생각보다 자주 남"). 차는 메인(`engineMain`)이 바뀔 때마다 `WhyLog`에 한 줄(시각·이유·길이, 최근 5개, 메모리만) → 설정 → 진단 → `연결 상태`(지금 · 최근 끊김). 폰은 상태 줄 `"why"`와 자기 연결 끊김을 `WhyLog`에 → 설정 → 연결 · 주행 기록(`차 값:` 줄과 끊김 줄).
 - 느린 값 나이(`Telemetry.old`): 느린 값(60초, OBD·냉각수 등)은 30초(`OLD_MS`)부터 숫자 칸(클래식·레이스·F1·레트로)의 글자를 한 단계 흐리게(MUTED, 레트로는 어두운 호박색), 60초에 '—'. 빠른 값은 흐림 없이 2.5초에 '—'.
 - 확인: `CarEngineTest`(이유·나이)·`WhyLogTest`·`NaviChipTest`(칩에 없음), K88 `launch` 뒤 `hscan cut` → `WHY hscan` 줄 · `settings 11` · `tap DIAG_LINK` · `rows`(기록 줄), 출발 끝나고 30초(냉각수 흐림).

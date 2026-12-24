@@ -117,7 +117,7 @@ public final class CircuitTrackTest {
         String vd=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/VehicleDash.java")),"UTF-8");
         check(vd.contains("Gps.hold(engineCtx,ENGINE,on)"),"GPS runs with the engine tick (데이터 엔진 2단계)");
         String ce=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/CarEngine.java")),"UTF-8");
-        check(ce.contains("CircuitTrack.NOW.expire(fx)")&&ce.contains("CircuitTrack.NOW.lateral(lg.value,fx-lg.ageMs)"),"GPS outage and lateral G from the engine's main half, screen or not");
+        check(ce.contains("CircuitTrack.NOW.expire(fx)")&&ce.contains("CircuitTrack.NOW.lateral(lg.value,fx-lg.age(now))"),"GPS outage and lateral G from the engine's main half, screen or not");
         for(int c=0;c<Circuits.count();c++)sectors(c,false);
         for(int c=0;c<Circuits.count();c++)if(!Circuits.directionKnown(c)){sectors(c,true);break;}
         cornerBounds();

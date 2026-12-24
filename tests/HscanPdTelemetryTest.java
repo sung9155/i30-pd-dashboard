@@ -68,10 +68,10 @@ public final class HscanPdTelemetryTest {
         sg.hscanPd(0xc7,0x02,b(0,100,0,0),5000);sg.hscanPd(0xc7,0x1f,b(0,0xa0,0x30,0,0,0,0,0),5000);
         int[][] cases={{6000,4499,0},{6000,4500,1},{6000,5950,15},{3000,2000,0},{3000,2250,1},{3000,2990,15}};
         for(int[] k:cases){int q=k[1]*4;sg.hscanPd(0xc7,0x08,b(0,0,q&255,q>>8,0,0,0,0),5000);
-            com.veloster.vehicle.ShiftGuide.Cue cue=com.veloster.vehicle.ShiftGuide.evaluate(sg.snapshot(5000),k[0],pet);
+            com.veloster.vehicle.ShiftGuide.Cue cue=com.veloster.vehicle.ShiftGuide.evaluate(sg.snapshot(5000),k[0],pet,5000);
             check(cue.leds==k[2]&&!cue.shift,"target "+k[0]+" at "+k[1]+" rpm: "+k[2]+" LEDs (got "+cue.leds+")");}
         sg.hscanPd(0xc7,0x08,b(0,0,(3000*4)&255,(3000*4)>>8,0,0,0,0),5000);
-        check(com.veloster.vehicle.ShiftGuide.evaluate(sg.snapshot(5000),3000,pet).shift,"3000 target reached in 3rd: SHIFT");
+        check(com.veloster.vehicle.ShiftGuide.evaluate(sg.snapshot(5000),3000,pet,5000).shift,"3000 target reached in 3rd: SHIFT");
         // Manual (6MT): a nonzero EMS_H12 shift-indicator gear (0x10 byte6 bits 2-5) marks the manual; the gear itself
         // comes from rpm / speed (EMS11 / CLU11) against the 6MT ratios. EMS and TCU slot values are not displayed.
         Telemetry mt=new Telemetry();

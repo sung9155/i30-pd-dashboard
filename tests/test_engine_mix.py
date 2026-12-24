@@ -142,7 +142,7 @@ public class StreamTypeParameter {
     'com/veloster/vehicle/Telemetry.java': '''package com.veloster.vehicle; public class Telemetry {
  public static final int BOOST=17,GEAR_SELECTOR=30;public static final long FAST_STALE_MS=2500;
  public static class Sample {public boolean valid=true;public float value;public long ageMs;Sample(float f){value=f;}
-  public Sample(float v,boolean ok,boolean diff,boolean seen,boolean old,long age){value=v;valid=ok;ageMs=age;}}
+  public Sample(float v,boolean ok,boolean diff,boolean seen,boolean old,long age){value=v;valid=ok;ageMs=age;}public long age(long at){return ageMs;}}
  private final VehicleProfile p=new VehicleProfile();public VehicleProfile profile(){return p;}
  public Sample sample(int i,long now){return new Sample(i==0?2500:i==9?40:i==7?60:i==BOOST?.5f:3);}
 }''',

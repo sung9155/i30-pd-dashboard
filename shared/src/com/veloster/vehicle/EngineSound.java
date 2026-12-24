@@ -164,7 +164,7 @@ final class EngineSound implements Runnable {
     /** The micom path this stream holds open (-1 = none): ShiftBeep's own track must not close it under us when its beep ends. */
     static volatile int pathType=-1;
     EngineSound(Context context,final Telemetry data){this.context=context;this.data=data;
-        src=new Source(){public void sample(int i,long now,Val o){Telemetry.Sample x=data.sample(i,now);o.value=x.value;o.valid=x.valid;o.ageMs=x.ageMs;}public VehicleProfile profile(){return data.profile();}};}
+        src=new Source(){public void sample(int i,long now,Val o){Telemetry.Sample x=data.sample(i,now);o.value=x.value;o.valid=x.valid;o.ageMs=x.age(now);}public VehicleProfile profile(){return data.profile();}};}
     /** The :sound process's: values from the app (SoundLink.Fed), never a link of its own. */
     EngineSound(Context context,Source src){this.context=context;this.data=null;this.src=src;}
     /** One per process (2026-11-30): the dashboard view and the floating window drive the same synth, so 엔진 사운드 = 항상

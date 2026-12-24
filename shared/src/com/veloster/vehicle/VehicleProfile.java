@@ -46,9 +46,10 @@ public final class VehicleProfile {
     }
 
     /** Every fuel x gearbox x turbo, one shared instance each (the redline is set on all). */
-    private static final VehicleProfile[] ALL = new VehicleProfile[Fuel.values().length * Trans.values().length * 2];
+    private static final int TRANS = Trans.values().length;   // before ALL (at uses it); values() copies the array each call, and every tick and frame asks for the profile
+    private static final VehicleProfile[] ALL = new VehicleProfile[Fuel.values().length * TRANS * 2];
     static { for (Fuel f : Fuel.values()) for (Trans t : Trans.values()) for (int na = 0; na < 2; na++) ALL[at(f, t, na == 0)] = new VehicleProfile(f, t, na == 0); }
-    private static int at(Fuel f, Trans t, boolean turbo) { return (f.ordinal() * Trans.values().length + t.ordinal()) * 2 + (turbo ? 0 : 1); }
+    private static int at(Fuel f, Trans t, boolean turbo) { return (f.ordinal() * TRANS + t.ordinal()) * 2 + (turbo ? 0 : 1); }
 
     public static final VehicleProfile PETROL_DCT = of(Fuel.PETROL, Trans.DCT);
     public static final VehicleProfile PETROL_MT  = of(Fuel.PETROL, Trans.MT);

@@ -345,7 +345,7 @@ public final class VehicleDash extends View implements Runnable {
         String no=CarOutlet.phoneSounds()?"폰 소리 중":!revStill()?"정차 중에만":null;
         if(no!=null){renderer.revNote=no;renderer.revNoteUntil=SystemClock.elapsedRealtime()+2500;postDelayed(new Runnable(){public void run(){invalidate();}},2600);return;}
         renderer.revNote=null;RevPreview.held=true;soundPlay();invalidate();}
-    private static boolean revStill(){Telemetry.Sample v=DATA.sample(7,SystemClock.elapsedRealtime());return RevPreview.still(v.valid,v.ageMs,v.value);}
+    private static boolean revStill(){long now=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,now);return RevPreview.still(v.valid,v.age(now),v.value);}
     /** Off at once; with 엔진 사운드 off (or the view gone) the sound stops here, not at the next tick. */
     private void revStop(){if(!RevPreview.held)return;RevPreview.held=false;soundPlay();invalidate();}
     /** The one rule for a running preview (each engine tick): the pane in view, the car still, the phone not playing. */
@@ -1965,7 +1965,7 @@ public final class VehicleDash extends View implements Runnable {
     static final String DYNO_KEY="dyno_results";
     private static final VirtualDyno dyno=new VirtualDyno();
     private static void dynoTick(Telemetry.Sample[] s,long now,SharedPreferences p){
-        Telemetry.Sample v=s[7];long at=v.valid&&v.ageMs<1000?now-v.ageMs:now;   // the speed's own arrival: hscan comes in bursts
+        Telemetry.Sample v=s[7];long at=v.valid&&v.age(now)<1000?now-v.age(now):now;   // the speed's own arrival: hscan comes in bursts
         VirtualDyno.Result r=dyno.feed(at,pv(s,7),pv(s,0),pv(s,8),pv(s,9),pv(s,Telemetry.BRAKE_SWITCH),pv(s,12),pv(s,Telemetry.POWER),pv(s,Telemetry.AMBIENT),pv(s,Telemetry.INTAKE));
         VirtualDyno.pulling=dyno.recording();
         if(r==null)return;
@@ -1998,12 +1998,12 @@ public final class VehicleDash extends View implements Runnable {
     private static long fuelLevelAt=Long.MIN_VALUE/2,fuelSavedAt=Long.MIN_VALUE/2;private static int fuelSaved=-1;
     private static void fuelTick(Telemetry.Sample[] s,MaintItems.Store st,long now){
         FuelCheck f=FuelCheck.shared();Telemetry.Sample lv=s[Telemetry.FUEL_LEVEL];boolean refuel=false;
-        if(lv.valid&&lv.ageMs<1000&&now-fuelLevelAt>=10000){fuelLevelAt=now;int n=f.refuels.size();long last=n==0?0:f.refuels.get(n-1).wall;
+        if(lv.valid&&lv.age(now)<1000&&now-fuelLevelAt>=10000){fuelLevelAt=now;int n=f.refuels.size();long last=n==0?0:f.refuels.get(n-1).wall;
             f.level(lv.value,System.currentTimeMillis(),pv(s,Telemetry.ODOMETER));
             int m=f.refuels.size();if(m>0&&f.refuels.get(m-1).wall!=last){refuel=true;FuelCheck.Refuel r=f.refuels.get(m-1);MaintenanceCluster.stale=true;
                 android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"FUEL refuel %.0f%%->%.0f%% %.1f L odo %.0f",r.from,r.to,r.litres,r.odo));}}
         Telemetry.Sample sp=s[Telemetry.SPARK];
-        if(sp.valid&&sp.ageMs<300)f.spark(sp.value,pv(s,0),pv(s,Telemetry.ENGINE_LOAD),pv(s,2),pv(s,Telemetry.INTAKE));
+        if(sp.valid&&sp.age(now)<300)f.spark(sp.value,pv(s,0),pv(s,Telemetry.ENGINE_LOAD),pv(s,2),pv(s,Telemetry.INTAKE));
         if(f.version()!=fuelSaved&&(refuel||now-fuelSavedAt>=60000||now<fuelSavedAt)){fuelSavedAt=now;fuelSaved=f.version();st.put(FuelCheck.KEY,f.encode());}
     }
     private static String maintTick(Telemetry.Sample[] s,long now){

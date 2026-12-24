@@ -130,9 +130,9 @@ public final class Telemetry {
     /** How long slot i keeps its last value before it reads stale. */
     /** 느린 값 나이 (owner 12-19 C2): a slow value (STALE_MS, not one of hscan's fast ones) shown OLD_MS after it came is one
      *  step dimmer on the value tiles: an OBD value asked every 60 s, or coolant with hscan stopped, does not read as live. The
-     *  same clock as Sample.valid (ageMs, staleMs): dim at OLD_MS, '—' at STALE_MS. The asking does not change. */
+     *  same clock as Sample.valid (Sample.age, staleMs): dim at OLD_MS, '—' at STALE_MS. The asking does not change. */
     public static final long OLD_MS = STALE_MS/2;
-    public static boolean old(Sample s,int i){return s!=null&&s.valid&&!s.stale&&i>=0&&i<FAST.length&&staleMs(i)==STALE_MS&&s.ageMs>=OLD_MS;}
+    public static boolean old(Sample s,int i){return s!=null&&s.valid&&!s.stale&&i>=0&&i<FAST.length&&staleMs(i)==STALE_MS&&(s.dim||s.t>=OLD_MS);}
     public static long staleMs(int i){return i==DCT_GEAR_ODD||i==DCT_GEAR_EVEN?GearRpm.GEARS_FRESH_MS:i>=DCT_LIFE_ODD&&i<=DCT_LIFE_LOW?LIFE_STALE_MS:FAST[i]?FAST_STALE_MS:STALE_MS;}
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
@@ -312,13 +312,21 @@ public final class Telemetry {
         float power,torque,boost;
         boolean valid;
     }
+    /** One value of a snapshot. While nothing of it moves the next snapshots hand out the same object (sample), so it keeps when
+     *  the value came, not how old it was: ask age() with its snapshot's own time. */
     public static final class Sample {
         public final float value;
-        public final long ageMs;
         public final boolean valid, changed, seen, stale;
-        public Sample(float v, boolean ok, boolean diff, boolean received, boolean old,long age) {
-            ageMs=age;value=v; valid=ok; changed=diff; seen=received; stale=old;
+        /** OLD_MS or older in its snapshot (Telemetry.old). */
+        final boolean dim;
+        /** 0 or more: an age told outright; below 0: ~ the time the value came. */
+        private final long t;
+        public Sample(float v, boolean ok, boolean diff, boolean received, boolean old,long age) {this(v,ok,diff,received,old,false,age);}
+        private Sample(float v, boolean ok, boolean diff, boolean received, boolean old,boolean dim,long t) {
+            this.t=t;this.dim=dim;value=v; valid=ok; changed=diff; seen=received; stale=old;
         }
+        /** How old the value was (ms) in the snapshot taken at `at` (CarEngine.CarState.at); Long.MAX_VALUE: never received. */
+        public long age(long at){return t>=0?t:Math.max(0,at-~t);}
     }
     private float boostGood=Float.NaN,boostLast=Float.NaN;private long boostGoodAt;
     /**
@@ -455,12 +463,18 @@ public final class Telemetry {
     }
     // Many signals have no source on this car. They share one sample instead of a new object each, every frame (from upstream 760eed8f).
     private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
+    /** The last one handed out for each signal: given again while the value, its time and its flags are the same (every snapshot
+     *  made ~100 of them, most equal to the last). */
+    private final Sample[] made=new Sample[LABELS.length];
     public synchronized Sample sample(int i, long now) {
         if(!seen[i])return NEVER;
-        boolean stale=seen[i] && now-times[i]>=staleMs(i);   // 01A5's gears 2.5 s (an old one is the shafts' estimate's to replace; the phone gets null), hscan's fast values 2.5 s, the rest 60 s
+        boolean stale=now-times[i]>=staleMs(i);   // 01A5's gears 2.5 s (an old one is the shafts' estimate's to replace; the phone gets null), hscan's fast values 2.5 s, the rest 60 s
         // brake pressure rests at 1-2 bar with the pedal up; with the switch known released every screen reads 0, not "slightly pressed"
         float v=i==10&&valid[BRAKE_SWITCH]&&values[BRAKE_SWITCH]==0&&now-times[BRAKE_SWITCH]<FAST_STALE_MS?0:values[i];
-        return new Sample(v, valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
+        boolean ok=valid[i]&&!stale,diff=changed[i]&&!stale,dim=ok&&staleMs(i)==STALE_MS&&now-times[i]>=OLD_MS;
+        long t=~times[i];Sample k=made[i];
+        if(k!=null&&k.t==t&&k.valid==ok&&k.changed==diff&&k.stale==stale&&k.dim==dim&&Float.floatToRawIntBits(k.value)==Float.floatToRawIntBits(v))return k;
+        return made[i]=new Sample(v,ok,diff,true,stale,dim,t);
     }
     public synchronized Sample[] snapshot(long now) {
         Sample[] result=new Sample[LABELS.length];

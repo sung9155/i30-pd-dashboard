@@ -551,14 +551,14 @@ public final class FloatPanel {
         if(q==null)return Float.NaN;
         if(q==demo){switch(sig){case READY:return 4;case SLIP2:TWO[0]=0;TWO[1]=850;slipDrives=1;return 850;default:TWO[0]=2400;TWO[1]=5050;return 5050;}}   // the settings' example: 3rd, 4th waiting
         if(sig==SLIP2){ObdSchedule.wantGears();float so=raw(q,Telemetry.DCT_SLIP_ODD),se=raw(q,Telemetry.DCT_SLIP_EVEN),g=raw(q,8);TWO[0]=Math.abs(so);TWO[1]=Math.abs(se);
-            Telemetry.Sample go=Telemetry.DCT_GEAR_ODD<q.length?q[Telemetry.DCT_GEAR_ODD]:null;boolean fr=go!=null&&go.valid&&go.ageMs<=GearRpm.GEARS_FRESH_MS;
+            Telemetry.Sample go=Telemetry.DCT_GEAR_ODD<q.length?q[Telemetry.DCT_GEAR_ODD]:null;boolean fr=go!=null&&go.valid;   // valid: under GEARS_FRESH_MS old (Telemetry.staleMs)
             slipDrives=GearRpm.drives(raw(q,Telemetry.GEAR_SELECTOR),Float.isNaN(g)?0:(int)g,so,se,fr?raw(q,Telemetry.DCT_GEAR_ODD):Float.NaN,fr?raw(q,Telemetry.DCT_GEAR_EVEN):Float.NaN);
             return Float.isNaN(TWO[0])?TWO[1]:Float.isNaN(TWO[1])?TWO[0]:Math.max(TWO[0],TWO[1]);}
         VehicleProfile p=gearProf;if(p==null)return Float.NaN;
         GearRpm.fill(p,CarEngine.stats.ratios,PK);float g=raw(q,8),kmh=raw(q,7);int cur=Float.isNaN(g)?0:(int)g;
         if(cur<1||cur>p.topGear)return Float.NaN;
         if(sig==READY){ObdSchedule.wantGears();Telemetry.Sample go=Telemetry.DCT_GEAR_ODD<q.length?q[Telemetry.DCT_GEAR_ODD]:null;
-            int r=GearRpm.waiting(cur,raw(q,Telemetry.DCT_GEAR_ODD),raw(q,Telemetry.DCT_GEAR_EVEN),go!=null&&go.valid&&go.ageMs<=GearRpm.GEARS_FRESH_MS,
+            int r=GearRpm.waiting(cur,raw(q,Telemetry.DCT_GEAR_ODD),raw(q,Telemetry.DCT_GEAR_EVEN),go!=null&&go.valid,
                 raw(q,Telemetry.DCT_SHAFT_ODD),raw(q,Telemetry.DCT_SHAFT_EVEN),PK);return r>0?r:Float.NaN;}
         TWO[0]=cur<p.topGear?gearRpm(kmh,cur+1):Float.NaN;TWO[1]=gearRpm(kmh,cur-1);
         return TWO[1];}

@@ -103,6 +103,8 @@ abstract class ClusterKit {
     /** 주행 중 (speed above 0; PitRenderer sets it every frame, from the car's samples on the phone too): a look step takes
      *  two taps, the first only shows the look's name, a second within 1.8 s steps (owner 12-14, M2). Parked: one tap. */
     static volatile boolean driving;
+    /** When the snapshot being drawn was taken (CarEngine.CarState.at; PitRenderer sets it every frame): a sample's age counts from it. */
+    static volatile long snapAt;
     private static Object armedBy;private static long armedUntil;
     /** True when the look should step now; false for a first tap while driving (the caller shows its banner only). */
     static boolean lookArmed(Object who,long now){

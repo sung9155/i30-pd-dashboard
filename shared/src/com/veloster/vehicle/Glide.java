@@ -38,8 +38,8 @@ public final class Glide {
     /** Once a frame, beside rpm(): where each bar's signal is by now. */
     public static void bars(Telemetry.Sample[] s,long snapAt,long now){
         for(int k=0;k<BARS.length;k++){int i=BARS[k];Telemetry.Sample r=i<s.length?s[i]:null;
-            if(r==null||!r.valid||r.ageMs==Long.MAX_VALUE||Float.isNaN(r.value)){BAR_GLIDE[k].reset();barRaw[k]=barNow[k]=Float.NaN;continue;}
-            barRaw[k]=r.value;float g=BAR_GLIDE[k].value(r.value,snapAt-r.ageMs,now);barNow[k]=i==Telemetry.BOOST?g:Math.max(0,i==9?Math.min(100,g):g);}
+            if(r==null||!r.valid||r.age(snapAt)==Long.MAX_VALUE||Float.isNaN(r.value)){BAR_GLIDE[k].reset();barRaw[k]=barNow[k]=Float.NaN;continue;}
+            barRaw[k]=r.value;float g=BAR_GLIDE[k].value(r.value,snapAt-r.age(snapAt),now);barNow[k]=i==Telemetry.BOOST?g:Math.max(0,i==9?Math.min(100,g):g);}
     }
     /** A bar's or needle's position for signal sig whose shown value is v (Telemetry.displayValue of this frame's sample):
      *  the glided value in the same units; anything else (another signal, a value not from this frame) as it is. */
@@ -56,11 +56,11 @@ public final class Glide {
      *  it moved with each frame and the trend was thrown away on the second one). */
     public static void rpm(Telemetry.Sample[] s,long snapAt,long now){
         Telemetry.Sample r=s[0];float v=rpm(r,snapAt,now);
-        if(!Float.isNaN(v))s[0]=new Telemetry.Sample(v,true,r.changed,r.seen,r.stale,r.ageMs);
+        if(!Float.isNaN(v))s[0]=new Telemetry.Sample(v,true,r.changed,r.seen,r.stale,r.age(snapAt));
     }
     /** The same, the value alone (no copy of the snapshot): NaN when the rpm is not valid. The phone's dial (2026-12-08). */
     public static float rpm(Telemetry.Sample r,long snapAt,long now){
-        if(!r.valid||r.ageMs==Long.MAX_VALUE){RPM.reset();return Float.NaN;}
-        return RPM.value(r.value,snapAt-r.ageMs,now);
+        if(!r.valid||r.age(snapAt)==Long.MAX_VALUE){RPM.reset();return Float.NaN;}
+        return RPM.value(r.value,snapAt-r.age(snapAt),now);
     }
 }

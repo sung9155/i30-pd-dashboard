@@ -51,7 +51,7 @@ public final class CarEngine {
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){this(at,seq,s,p,target,ColdRpm.temp(s));}
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){
             this.at=at;this.seq=seq;samples=s;profile=p;shiftTarget=ShiftGuide.target(target,p);
-            cue=ShiftGuide.evaluate(s,shiftTarget,p);downs=RevMatch.downs(s,p);
+            cue=ShiftGuide.evaluate(s,shiftTarget,p,at);downs=RevMatch.downs(s,p);
             clutchIn=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
             cold=ColdRpm.limit(temp,p);why=why(s);
             long h=shiftTarget*31L+downs*7L+cold+(clutchIn?1:0)+why*3L+(cue==null?0:cue.leds*2L+(cue.shift?1:0))*11L+System.identityHashCode(p);
@@ -113,7 +113,7 @@ public final class CarEngine {
         long now=st.at;Telemetry.Sample[] samples=st.samples;VehicleProfile profile=st.profile;
         Telemetry.Sample sp=samples[7];
         Telemetry.Sample yw=samples[Telemetry.YAW],bs=samples[Telemetry.BRAKE_SWITCH],bp=samples[10];
-        speedCal.update(now,sp.valid&&sp.ageMs<=500?sp.value:Float.NaN,yw.valid?yw.value:Float.NaN,Telemetry.braking(bs.valid?bs.value:Float.NaN,bp.valid?bp.value:Float.NaN),
+        speedCal.update(now,sp.valid&&sp.age(now)<=500?sp.value:Float.NaN,yw.valid?yw.value:Float.NaN,Telemetry.braking(bs.valid?bs.value:Float.NaN,bp.valid?bp.value:Float.NaN),
             GpsFix.seq,GpsFix.fresh()?GpsFix.speedKmh:Float.NaN,GpsFix.accuracy);
         float r=speedCal.ratio();Telemetry.speedScale=speedCalOn&&!Float.isNaN(r)?r:1;
         stats.dct=profile.trans==VehicleProfile.Trans.DCT&&profile.fuel==VehicleProfile.Fuel.PETROL;stats.update(samples,now);
@@ -123,10 +123,10 @@ public final class CarEngine {
         int dn=DOWN.fire(scoped?st.downs:0,now);downGear=dn;downSound=dn>0?downSounds[dn-1]:-1;   // the blip landed on a gear's target
         CircuitTrack.NOW.speed(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN);   // a lap's top speed between fixes (the laps are timed in Gps.fix)
         {long fx=System.nanoTime()/1000000;Telemetry.Sample lg=samples[11];   // the fix clock: a lap given up after 5 s without GPS, a corner's lateral G
-            CircuitTrack.NOW.expire(fx);if(lg.valid)CircuitTrack.NOW.lateral(lg.value,fx-lg.ageMs);}
+            CircuitTrack.NOW.expire(fx);if(lg.valid)CircuitTrack.NOW.lateral(lg.value,fx-lg.age(now));}
         chimeDue=chime.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now);   // rang() once it played
         {Telemetry.Sample g=samples[Telemetry.DPF_REGEN],r0=samples[0],so=samples[Telemetry.DPF_SOOT];
-            dpf.feed(g.valid?g.value:Float.NaN,now-g.ageMs,r0.valid?r0.value:Float.NaN,so.valid?so.value:Float.NaN,now,System.currentTimeMillis());}
+            dpf.feed(g.valid?g.value:Float.NaN,now-g.age(now),r0.valid?r0.value:Float.NaN,so.valid?so.value:Float.NaN,now,System.currentTimeMillis());}
         return true;
     }
     /** Both halves on one thread (host tests, InputLog.replay). */

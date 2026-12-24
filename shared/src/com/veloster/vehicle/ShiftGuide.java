@@ -30,17 +30,17 @@ public final class ShiftGuide {
             float y=KNEE+(1-KNEE)*(float)Math.tanh((a-KNEE)/(1-KNEE));return x<0?-y:y;
         }
     }
-    public static Cue evaluate(Telemetry.Sample[] s,int target) { return evaluate(s,target,VehicleProfile.PETROL_DCT); }
-    public static Cue evaluate(Telemetry.Sample[] s,int target,VehicleProfile p) {
+    /** at: when the snapshot s was taken. */
+    public static Cue evaluate(Telemetry.Sample[] s,int target,VehicleProfile p,long at) {
         target=clamp(target,p.shiftMin,p.shiftTop());
-        boolean fresh=s[0].valid && s[0].ageMs<=500;
+        boolean fresh=s[0].valid && s[0].age(at)<=500;
         // 15 LEDs over the last quarter below the target: 4500-6000 at 6000 (100 rpm each, as before), 2250-3000 at
         // 3000, so a low everyday target does not light the bar from idle.
         float window=target/4f;
         int leds=fresh?Math.max(0,Math.min(15,(int)Math.floor((s[0].value-(target-window))/(window/15))+1)):0;
-        boolean moving=s[7].valid && s[7].ageMs<=500 && s[7].value>0;
+        boolean moving=s[7].valid && s[7].age(at)<=500 && s[7].value>0;
         // No upshift cue out of the top gear: 7th on the DCT, 6th on the 6MT (profile.topGear).
-        boolean gear=s[8].valid && s[8].ageMs<=500 && s[8].value>=1 && s[8].value<p.topGear;
+        boolean gear=s[8].valid && s[8].age(at)<=500 && s[8].value>=1 && s[8].value<p.topGear;
         return new Cue(leds,fresh && moving && gear && s[0].value>=target);
     }
 }

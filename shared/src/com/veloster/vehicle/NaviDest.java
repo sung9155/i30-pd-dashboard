@@ -56,7 +56,7 @@ public final class NaviDest {
         synchronized(t){
             if(t.rearCamera())return "moving";
             Telemetry.Sample v=t.sample(7,now);
-            if(!v.valid||v.ageMs<0||v.ageMs>=2500)return "wait";
+            if(!v.valid||v.age(now)>=2500)return "wait";
             return v.value==0?"ready":"moving";
         }
     }

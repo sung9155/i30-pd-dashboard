@@ -40,7 +40,7 @@ public final class PhoneCar {
             public float[] g() {
                 long now = SystemClock.uptimeMillis();
                 Telemetry.Sample x = t.sample(11, now), y = t.sample(12, now);   // 횡가속, 종가속: as VehicleDash.gSensor
-                return new float[]{y.valid && y.ageMs < 2000 ? y.value : Float.NaN, x.valid && x.ageMs < 2000 ? x.value : Float.NaN};
+                return new float[]{y.valid && y.age(now) < 2000 ? y.value : Float.NaN, x.valid && x.age(now) < 2000 ? x.value : Float.NaN};
             }
             public boolean plateButton() { return false; }
             public void plate(Runnable after) { }

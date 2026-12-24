@@ -149,7 +149,7 @@ final class SoundLink {
 
     static void values(DataOutputStream out,Telemetry data)throws IOException{
         long now=SystemClock.elapsedRealtime();out.writeByte('V');
-        for(int k:SIGS){Telemetry.Sample x=data.sample(k,now);out.writeFloat(x.value);out.writeBoolean(x.valid);out.writeInt((int)Math.min(Integer.MAX_VALUE,x.ageMs));}
+        for(int k:SIGS){Telemetry.Sample x=data.sample(k,now);out.writeFloat(x.value);out.writeBoolean(x.valid);out.writeInt((int)Math.min(Integer.MAX_VALUE,x.age(now)));}
         VehicleProfile p=data.profile();out.writeByte(p.fuel.ordinal());out.writeByte(p.trans.ordinal());out.writeFloat(p.redline);out.writeBoolean(RevPreview.held);
     }
     static void settings(DataOutputStream out,EngineSound s)throws IOException{

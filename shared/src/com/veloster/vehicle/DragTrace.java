@@ -27,8 +27,10 @@ final class DragTrace {
     }
 
     void record(long elapsed,float kmh,float revs,Telemetry.Sample gear,Telemetry.Sample clutch){record(elapsed,kmh,revs,0,gear,clutch);}
-    /** rpmAge: how old revs is (its packet), so a shift's RPM is the one before / after the gear's packet. */
-    void record(long elapsed,float kmh,float revs,long rpmAge,Telemetry.Sample gear,Telemetry.Sample clutch){
+    void record(long elapsed,float kmh,float revs,long rpmAge,Telemetry.Sample gear,Telemetry.Sample clutch){record(elapsed,kmh,revs,rpmAge,gear,clutch,0);}
+    /** rpmAge: how old revs is (its packet), so a shift's RPM is the one before / after the gear's packet; snapAt: when the
+     *  snapshot gear and clutch come from was taken (Telemetry.Sample.age). */
+    void record(long elapsed,float kmh,float revs,long rpmAge,Telemetry.Sample gear,Telemetry.Sample clutch,long snapAt){
         if(elapsed<0||elapsed>20000)return;
         int ms=(int)elapsed;
         if(ms<=WINDOW_MS){
@@ -47,9 +49,9 @@ final class DragTrace {
         // Neutral during a manual shift is not a change. Time the new forward gear from its
         // packet timestamp, independently of chart sampling and of the advisory shift light.
         // 6MT: the clutch pedal switch (valid only on a manual car); its release is when the new gear takes the drive.
-        if(clutch!=null&&clutch.valid){boolean down=clutch.value>0;if(clutchDown&&!down)clutchUpAt=Math.max(0,ms-(int)clutch.ageMs);clutchDown=down;}
-        if(!gear.valid||gear.ageMs>500||gear.value<1||gear.value>7)return;
-        int g=(int)gear.value,received=Math.max(0,ms-(int)gear.ageMs);
+        if(clutch!=null&&clutch.valid){boolean down=clutch.value>0;if(clutchDown&&!down)clutchUpAt=Math.max(0,ms-(int)clutch.age(snapAt));clutchDown=down;}
+        if(!gear.valid||gear.age(snapAt)>500||gear.value<1||gear.value>7)return;
+        int g=(int)gear.value,received=Math.max(0,ms-(int)gear.age(snapAt));
         if(previousGear!=0&&previousGear!=g&&received-lastGearAt<=1500){
             if(clutchUpAt>=0&&clutchUpAt<=received&&received-clutchUpAt<=1500)received=clutchUpAt;   // the manual's release, not the calculated gear's settling
             clutchUpAt=-1;

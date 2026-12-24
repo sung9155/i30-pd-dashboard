@@ -23,7 +23,7 @@ public final class PdSignals extends DriveSignals {
     /** A sample received within FRESH_MS, else null (Telemetry's own staleness is a minute: too slow for lamps). */
     private Telemetry.Sample fresh(int i, long now) {
         Telemetry.Sample x = t.sample(i, now);
-        return x.valid && x.ageMs < FRESH_MS ? x : null;
+        return x.valid && x.age(now) < FRESH_MS ? x : null;
     }
 
     private static boolean on(Telemetry.Sample x) { return x != null && x.value >= 0.5f; }

@@ -102,7 +102,7 @@ final class DragCluster extends ClusterKit {
         else stoppedAt=-1;
         long green=treeAt<0?-1:treeAt+2000;
         if(launchAt<0&&treeAt>=0){
-            long pressedAt=now-s[9].ageMs;   // the accelerator's packet, not this frame's time
+            long pressedAt=now-s[9].age(snapAt);   // the accelerator's packet, not this frame's time
             if(!pedals)pedalReady=false;else if(gas<=1)pedalReady=true;
             if(pedalReady&&!brake&&gas>=3&&pressedAt>=treeAt){
                 launchAt=pressedAt;launch=0;offMs=0;moved=false;foul=launchAt<green;detail=false;
@@ -118,7 +118,7 @@ final class DragCluster extends ClusterKit {
             if(launch!=0&&st.launchAt==launch){cur[1]=st.launch60;cur[2]=st.launch100;cur[3]=st.eighthS;cur[4]=st.eighthTrap;}
         }
         float e=launchAt<0?Float.NaN:(now-launchAt)/1000f,dist=dist();
-        if(launchAt>=0&&!Float.isNaN(v))trace.record(now-launchAt,v,revs(),s[0].ageMs,s[8],prof.trans==VehicleProfile.Trans.MT?s[Telemetry.CLUTCH]:null);
+        if(launchAt>=0&&!Float.isNaN(v))trace.record(now-launchAt,v,revs(),s[0].age(snapAt),s[8],prof.trans==VehicleProfile.Trans.MT?s[Telemetry.CLUTCH]:null,snapAt);
         if(launchAt>=0&&e>20)finish();   // also with no speed coming in: the run must end and the key work again
         boolean staged=treeAt>=0&&launchAt<0;
         float since=treeAt<0?-1:(now-treeAt)/1000f;
@@ -247,7 +247,7 @@ final class DragCluster extends ClusterKit {
         if(live)fill(c,288,192,288+492*clamp(dist/201,0,1),195,ink);
     }
 
-    private float revs(){return s[0].ageMs<=500?v(0):Float.NaN;}
+    private float revs(){return s[0].age(snapAt)<=500?v(0):Float.NaN;}
 
     /** Use the live F1 cue even during the lamp test. No simulated RPM or gear advice. */
     private void shiftLights(Canvas c){

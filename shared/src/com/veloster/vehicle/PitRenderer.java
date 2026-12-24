@@ -447,7 +447,7 @@ public final class PitRenderer {
         CarEngine.CarState st=blank?CarEngine.judge(LastShot.blank(),model.profile(),target,now):CarEngine.fresh(now)?CarEngine.state:null;   // 마지막 화면: no car value (the trips not counted)
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}
         samples=st.samples.clone();profile=st.profile;   // a copy: Glide below changes the rpm in it
-        ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
+        ClusterKit.snapAt=st.at;ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
         shiftTarget=st.shiftTarget;cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;
@@ -1477,8 +1477,8 @@ public final class PitRenderer {
     }
     /** Screen s's body (y 52..480) in w x h px, drawn into c with Example's values as it looks parked in the list: no NEW marks, no track. */
     void picture(Canvas c,int s,float w,float h){
-        Bitmap art=ClusterKit.artwork;boolean drv=ClusterKit.driving,quiet=NewMarks.quiet;ShiftGuide.Cue sc=ClusterKit.shiftCue;int cold=ColdRpm.shown;
-        Example.on(true);NewMarks.quiet=true;ClusterKit.artwork=null;ClusterKit.driving=false;
+        Bitmap art=ClusterKit.artwork;boolean drv=ClusterKit.driving,quiet=NewMarks.quiet;ShiftGuide.Cue sc=ClusterKit.shiftCue;int cold=ColdRpm.shown;long snap=ClusterKit.snapAt;
+        Example.on(true);NewMarks.quiet=true;ClusterKit.artwork=null;ClusterKit.driving=false;ClusterKit.snapAt=Example.NOW;
         try{
             PitRenderer m=maker;if(m==null)m=maker=new PitRenderer();
             if(m.thModel==null||m.profile!=profile||m.shiftFor!=shiftTarget){m.profile=profile;m.shiftFor=shiftTarget;m.thModel=Example.data(profile);}
@@ -1486,7 +1486,7 @@ public final class PitRenderer {
             m.samples=st.samples;m.shiftTarget=st.shiftTarget;m.cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;m.frameTime=Example.NOW;m.overviewLayout=overviewLayout;m.clock12=clock12;
             c.save();c.scale(w/800f,h/428f);c.translate(0,-52);
             try{m.drawBodyFor(c,s);}finally{c.restore();m.letGo(s);}
-        }finally{Example.on(false);NewMarks.quiet=quiet;ClusterKit.artwork=art;ClusterKit.driving=drv;ClusterKit.shiftCue=sc;ColdRpm.shown=cold;}
+        }finally{Example.on(false);NewMarks.quiet=quiet;ClusterKit.artwork=art;ClusterKit.driving=drv;ClusterKit.shiftCue=sc;ColdRpm.shown=cold;ClusterKit.snapAt=snap;}
     }
     private int shiftFor;
     /** What screen s kept to draw its one picture. */

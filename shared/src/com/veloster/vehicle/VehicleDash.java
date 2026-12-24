@@ -383,17 +383,24 @@ public final class VehicleDash extends View implements Runnable {
     // IDLE_MS still comes (the clock, a value getting old). The pace stays the ceiling: never more frames than before.
     static final long IDLE_MS=500;
     /** The screens drawn from the values alone (their blinks run on the shift cue or the turn lamps, which come with new
-     *  states): 게이지 · F1 · 레이스 · 쇼 · 클래식 · 레트로 · 랠리 · 80년대 · 야간 · 엔진 · 람다 · RPM · 아날로그 · 파워트레인.
+     *  states): 전체 조망 · 게이지 · F1 · 퍼포먼스 · 레이스 · 기록 · 쇼 · 클래식 · 레트로 · 랠리 · 80년대 · 야간 · 엔진 · 람다 · RPM · 아날로그 ·
+     *  정비 · 출력·토크 · 파워트레인 · 트리플 게이지. While a clock runs on one of them (clockRuns) it draws every tick.
      *  Screens with motion of their own (8비트, 아케이드, 워프, 신스웨이브, 카세트, 드래그, 서킷, 네온, 그래프, 부스트's graph, trails)
      *  draw every tick as before. */
-    static final long VALUES_ONLY=1L<<ClusterPicker.GAUGES|1L<<ClusterPicker.F1|1L<<5|1L<<7|1L<<ClusterPicker.CLASSIC|1L<<9|1L<<10|1L<<12
-        |1L<<ClusterPicker.NIGHT|1L<<19|1L<<ClusterPicker.MANUAL|1L<<ClusterPicker.TACHO|1L<<ClusterPicker.ANALOG|1L<<ClusterPicker.TRAIN;
+    static final long VALUES_ONLY=1L<<ClusterPicker.OVERVIEW|1L<<ClusterPicker.GAUGES|1L<<ClusterPicker.F1|1L<<4|1L<<5|1L<<6|1L<<7|1L<<ClusterPicker.CLASSIC|1L<<9|1L<<10|1L<<12
+        |1L<<ClusterPicker.NIGHT|1L<<19|1L<<ClusterPicker.MANUAL|1L<<ClusterPicker.TACHO|1L<<ClusterPicker.ANALOG|1L<<ClusterPicker.MAINT|1L<<ClusterPicker.POWER|1L<<ClusterPicker.TRAIN|1L<<ClusterPicker.TRIPLE;
+    /** The screen shown counts by itself: 퍼포먼스's lap timer, a run timed on 기록, the blinking dot of a recording on 출력·토크. */
+    private boolean clockRuns(){DriveStats d=CarEngine.stats;
+        return screen==4?lap.state()==LapTimer.RUNNING:screen==6?d.running[0]||d.running[1]||d.running[2]||d.brakeRunning||d.quarterRunning
+            :screen==ClusterPicker.POWER&&(PowerCurve.shared().recording()||VirtualDyno.pulling);}
+    private boolean clocked;
     /** Off while /sdcard/i30pd_alwaysdraw exists (looked at when the car data starts): every tick draws, to compare in the car. */
     static volatile boolean dataFrames=true;
     private long drawnLook,drawnAt;private boolean asleep;
     /** True when run()'s frame now would show what the last one did (see VALUES_ONLY). */
     private boolean sameFrame(long now){
         if(!dataFrames||picker||graphs||screen<0||screen>=64||(VALUES_ONLY>>>screen&1)==0)return false;
+        boolean was=clocked;clocked=clockRuns();if(was||clocked)return false;   // was: the frame that shows where it stopped
         CarEngine.CarState st=CarEngine.state;
         return st!=null&&st.look==drawnLook&&now-drawnAt<IDLE_MS&&!Glide.anyMoving(now)&&!fade.running(now)&&!GearRpm.fading(now)
             &&!(st.cue!=null&&st.cue.shift)&&!renderer.entering()&&!header.flinging()&&!touching&&!(introStart>0&&now-introStart<1500)&&!mediaState.notice(now)&&(PitRenderer.maintBanner==null||PitRenderer.maintBannerUntil!=0&&now>=PitRenderer.maintBannerUntil);

@@ -145,7 +145,7 @@
 
 **3-9. 무거운 그리기 뒤엔 다음 프레임을 미룬다(`CarEngine.afterFrame`, 300 ms 초과 시).** 막힘 때 eglSwapBuffers에 프레임이 쌓이지 않게.
 
-**3-10. 계기판도 새 값이 올 때 그린다(owner 12-20 speed_draw).** 값만 보이는 화면(`VehicleDash.VALUES_ONLY`)은 `CarState.seq`가 그대로면 다음 틱을 건너뛰고, 엔진이 새 값을 내면(`engineMain` → `dataWake`) 바로 그린다. 바늘 보간(`Glide.anyMoving`)·색 전환·변속 신호·진입 연출·끌기·알림 띠 동안은 매 틱, 그 밖에도 500 ms마다 한 장(시계·깜빡임).
+**3-10. 계기판도 새 값이 올 때 그린다(owner 12-20 speed_draw).** 값만 보이는 화면(`VehicleDash.VALUES_ONLY`)은 `CarState.seq`가 그대로면 다음 틱을 건너뛰고, 엔진이 새 값을 내면(`engineMain` → `dataWake`) 바로 그린다. 바늘 보간(`Glide.anyMoving`)·색 전환·변속 신호·진입 연출·끌기·알림 띠 동안과 화면이 스스로 시간을 셀 때(`clockRuns`: 랩 타이머, 기록 측정 중, 출력·토크 기록 중)는 매 틱, 그 밖에도 500 ms마다 한 장(시계·깜빡임).
 - 왜: 정차·엔진 꺼짐에 같은 그림을 초당 십여 장 다시 그림. 주기(3-1)·요청 주기는 그대로.
 - 어기면: 애니메이션 화면이 멈춘 듯 보임 → 그런 화면은 목록에 넣지 않는다.
 - 확인: `/sdcard/i30pd_alwaysdraw`로 실차 A/B, `status draw ... over N frames` N과 끊김.

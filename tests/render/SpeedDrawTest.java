@@ -11,7 +11,13 @@ public final class SpeedDrawTest {
     static BufferedImage img(){return new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);}
     static int diff(BufferedImage x,BufferedImage y){int n=0;for(int j=0;j<480;j++)for(int i=0;i<800;i++)if(x.getRGB(i,j)!=y.getRGB(i,j))n++;return n;}
 
-    public static void main(String[] a){
+    /** A state of plain values (no turn lamp, no shift cue), published as the engine's tick does. */
+    static void hold(Telemetry m,long t){
+        for(float[] x:new float[][]{{0,2100},{7,62},{9,22},{10,0},{2,88},{8,4},{Telemetry.BOOST,.1f},{11,.1f},{12,-.1f},{Telemetry.INTAKE,31},{Telemetry.TPMS_FL,34},{Telemetry.TPMS_FR,34},{Telemetry.TPMS_RL,33},{Telemetry.TPMS_RR,33},{Telemetry.BAT_VOLTAGE,14.1f},{Telemetry.ODOMETER,12345}})m.tm((int)x[0],x[1],true,t);
+        CarEngine.tick(m,t,0);
+    }
+
+    public static void main(String[] a)throws Exception{
         Telemetry m=new Telemetry();long t=3_000_000;DriveStats st=new DriveStats();
         TrainCluster tc=new TrainCluster();
         // 3rd gear at 60 km/h, rpm wobbling as a real reading does: the learned ratio moves a little every sample
@@ -45,6 +51,22 @@ public final class SpeedDrawTest {
             check(most<3000&&worst<=64,"screen "+scr+" over its still differs in "+most+" px, up to "+worst);
             if(kit!=null)check(kit.bakes<=2,"80년대 baked its still "+kit.bakes+" times in 40 frames");
         }
+        // ENGINE_UI_RULES 3-10: the screens of VehicleDash.VALUES_ONLY skip their frames while the car's state stays, so the same state a
+        // moment later has to be the same picture; a screen that counts by itself must be in clockRuns (퍼포먼스's lap is)
+        String src=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/VehicleDash.java")),"UTF-8");
+        int at=src.indexOf("long VALUES_ONLY=");java.util.regex.Matcher q=java.util.regex.Pattern.compile("1L<<(?:ClusterPicker\\.([A-Z0-9]+)|([0-9]+))").matcher(src.substring(at,src.indexOf(';',at)));
+        java.util.TreeSet<Integer> only=new java.util.TreeSet<Integer>();
+        while(q.find())only.add(q.group(1)!=null?ClusterPicker.class.getField(q.group(1)).getInt(null):Integer.valueOf(q.group(2)));
+        check(only.size()>=20&&only.contains(0)&&only.contains(4),"VALUES_ONLY not read from VehicleDash: "+only);
+        PitRenderer perf=null;
+        for(int scr:only){PitRenderer r=new PitRenderer();if(scr==ClusterPicker.GAUGES)r.setGaugeLayout(new GaugeLayout());else if(scr>ClusterPicker.F1){r.setSymmetric(true);r.setPage(ClusterPicker.page(scr));}
+            if(scr==4)perf=r;boolean f1=scr==ClusterPicker.F1;BufferedImage x0=null;
+            for(int pass=0;pass<3;pass++){t+=1000;hold(m,t);x0=img();r.draw(new Canvas(x0.createGraphics()),800,480,f1,m,t,0,false,null);}   // its needles at rest
+            for(int ms:new int[]{33,99,165}){BufferedImage y0=img();r.draw(new Canvas(y0.createGraphics()),800,480,f1,m,t+ms,0,false,null);int nd=diff(x0,y0);check(nd==0,"screen "+scr+" moved by itself: "+nd+" px "+ms+" ms after the same state");}}
+        LapTimer lap=new LapTimer();lap.tap(t);perf.setLap(lap);BufferedImage l0=img(),l1=img();
+        perf.draw(new Canvas(l0.createGraphics()),800,480,false,m,t+33,0,false,null);perf.draw(new Canvas(l1.createGraphics()),800,480,false,m,t+66,0,false,null);
+        check(diff(l0,l1)>0,"퍼포먼스's running lap stands still: this check sees nothing");
+        System.out.println("  "+only.size()+" screens of values alone: the same state, the same picture");
         System.out.println("PASS SpeedDrawTest");
     }
 }

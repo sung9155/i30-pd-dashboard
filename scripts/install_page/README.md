@@ -88,6 +88,7 @@ python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O2 -ffast-math -f
 | `node steady.mjs 390x844,1280x800 ko` | 느린 인터넷에서 읽어 내려가는 동안 보이는 것이 밀리지 않는지 |
 | `node offline.mjs ko\|en\|hang\|no3d\|broken` | 인터넷이 끊기거나 멈췄을 때, 3D가 안 될 때, 스크립트가 안 왔을 때 |
 | `node unit.mjs` `node settings.mjs 390x844 ko` | 순정 화면 연습, 설정 그림 |
+| `node looks.mjs 390x844 ko` | 화면마다 모습 단추가 앱의 번호와 맞는지 |
 | `node sound.mjs 0\|1` | 소리를 숫자로만 잼. 들어 보는 시험이 아님 |
 | `node measure.mjs times\|sizes <다른 버전의 docs>` | 첫 화면 시간과 받는 크기. `times`는 다른 일을 멈추고 |
 | `node shoot.mjs index.html 390x844@2 out top=0` | 캡처 |

@@ -36,13 +36,21 @@ html:not(.js) .stage .car{left:calc(-40.6*var(--u));top:calc(-4.4*var(--u))}
 .three{position:absolute;inset:0;background:radial-gradient(#6f7d8c,#39424c)}
 .three>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .three.desk>img{object-fit:contain;padding:4%}
+.three.whole>img{object-fit:contain}   /* both ends of the cable matter */
 .three.live>img{display:none}
 .gl{position:absolute;inset:0;width:100%;height:100%}
 .lab{position:absolute;left:0;top:0;padding:3px 10px;border-radius:6px;background:#111b;color:#fff;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none}
 .lab.port{background:#fff;color:#111}
-.lab.ad.by{margin-left:-3.9em}   /* beside the adapter: on a small screen it would cover it */
+.lab.ad.in-cable{margin-left:-3.9em}   /* beside the adapter: on a small screen it would cover it */
 .lab.port::after{content:"";position:absolute;left:calc(100% - 1px);top:50%;margin-top:-9px;border:solid transparent;border-width:9px 0 9px 16px;border-left-color:#fff}
-.lab.ok{background:#0b6b45}.lab.no{background:#a82318}
+.lab.ok,.lab.mix{background:#0b6b45}.lab.no{background:#a82318}
+/* the A–C cable's adapters: amber goes to the car, blue to the phone or laptop */
+.lab.cu,.lab.ca,.tocar{background:#ffb93f;color:#1b1204}
+.lab.to,.lab.da,.ac .lab.ad,.todev{background:#1d5cc2;color:#fff}
+.lab.in-chain{white-space:pre;text-align:center;line-height:1.3}
+.lab.in-chain:is(.cu,.ca,.c){translate:-50%}.lab.in-chain:is(.da,.a){translate:50%}   /* beside the part, not on it */
+.tocar,.todev{padding:1px 7px;border-radius:5px;white-space:nowrap}
+.do i,.bring i,dd i{font-style:normal;white-space:nowrap}   /* no line end inside USB-C */
 #unit,#frame{position:absolute;inset:0;z-index:2}
 #frame img{position:absolute;inset:0;width:100%;height:100%}
 .hot{position:absolute;padding:0;border:3px solid var(--ring);border-radius:8px;background:#ffb02022;box-shadow:0 0 0 2px #0009;animation:hot 1.1s ease-in-out infinite alternate}
@@ -152,7 +160,7 @@ html:not(.js) .good>span{display:block}
 .act ol.do li{padding-left:4px;margin-top:7px}
 .act ol.do li::marker{font-weight:700}
 .act>div>p,.act>p{margin-top:12px}
-noscript img{display:block;width:100%;max-width:520px;height:auto;margin-top:12px;border-radius:8px}
+noscript img,.pic{display:block;width:100%;max-width:520px;height:auto;margin-top:12px;border-radius:8px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pick .key{min-height:60px;font-size:17px;padding:8px 10px}
 .ports .key{flex-direction:column;gap:6px;padding:14px 10px}
@@ -247,6 +255,7 @@ dialog>p a{display:inline-flex;min-height:44px;align-items:center}
  html:not(.js) .stage{height:44vw}
  html:not(.js) .stage .car{left:calc(-39*var(--u));top:calc(-3*var(--u))}
  .coach{min-height:76px;padding:12px 34px;font-size:18px}
+ .lab.in-chain{font-size:17px}
  .col{padding:0 44px}
  .col>section{padding:52px 0;scroll-margin-top:-10px}
  .js .col :is(a,button,summary,input,select){scroll-margin:10px 0 90px}

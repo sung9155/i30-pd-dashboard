@@ -30,7 +30,7 @@ python tests/test_install_page.py               # 링크, 옛 주소, 글자, �
 | `@LOOKS` `@TURN` | 스크립트가 채울 단추들. 늦게 끼어들어 글을 밀지 않게 처음부터 자리를 둠 |
 | `@X` `@there` `@RELEASE/` `@FORM` `@REPO` `@FOOT` `@DOCK` | `.en`, 다른 언어 쪽, 릴리스 파일, 오류 신고 폼, 레포, 맨 아래, 단추 줄 |
 
-설치 단계 하나는 `<section class="act" id="a-…">`입니다. `data-see`는 차 화면에 보일 것, `data-if`는 필요한 사람(`pc phone win mac linux usbc adapter`), `.no`는 그 단계에서 막혔을 때의 답입니다.
+설치 단계 하나는 `<section class="act" id="a-…">`입니다. `data-see`는 차 화면에 보일 것, `data-if`는 필요한 사람(`pc phone win mac linux`, 노트북의 구멍 `usba usbc`, 고른 케이블 `aa ac`, 젠더가 필요하면 `adapter`), `.no`는 그 단계에서 막혔을 때의 답입니다.
 
 ## 부품 (`docs/install/kit/`)
 
@@ -49,7 +49,7 @@ python tests/test_install_page.py               # 링크, 옛 주소, 글자, �
 | `still/` `big/` `art/` | 화면 그림. 멈춘 그림, 큰 그림, 음악 화면의 앨범 그림 | `tools/stills.mjs` |
 | `set/` `first/` | 설정 그림, 처음 쓰는 법 그림 | `make/pictures.py` |
 | `way/` `pic/home` `pic/myapps` | 순정 화면 그림 | `tools/units.mjs` |
-| `pic/`의 나머지 | 케이블과 단자 그림, 가운데 콘솔 | `tools/solid.mjs`, `tools/poster.mjs` + `tools/console.py` |
+| `pic/`의 나머지 | 케이블과 단자 그림(`chain_*`는 이름표까지 든 그림이라 언어마다 하나), 가운데 콘솔 | `tools/solid.mjs`, `tools/poster.mjs` + `tools/console.py` |
 | `a4·a7.woff2` 외 글꼴 | 본문, 화면 안 글자 | `tools/fonts.py` |
 
 손으로 만든 그림:
@@ -82,7 +82,7 @@ python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O2 -ffast-math -f
 
 | 명령 | 보는 것 |
 | --- | --- |
-| `node walk.mjs 360x640 win ko` | 처음부터 설치 끝까지 실제로 눌러 봄. 창 밖, 가려진 것, 작은 단추 |
+| `node walk.mjs 360x640 win ko` | 처음부터 설치 끝까지 실제로 눌러 봄. 창 밖, 가려진 것, 작은 단추. `360x640a`처럼 `a`를 붙이면 A–C 케이블 + 젠더 길 |
 | `node links.mjs 390x844 ko` | 이미 퍼진 주소 55개가 제자리로 가는지 |
 | `node audit.mjs 390x844d en` | 대비, 누르는 크기, 이름, 키보드, 넘침, 바깥 요청, 누르기 전 소리 |
 | `node steady.mjs 390x844,1280x800 ko` | 느린 인터넷에서 읽어 내려가는 동안 보이는 것이 밀리지 않는지 |
@@ -92,13 +92,14 @@ python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O2 -ffast-math -f
 | `node sound.mjs 0\|1` | 소리를 숫자로만 잼. 들어 보는 시험이 아님 |
 | `node measure.mjs times\|sizes <다른 버전의 docs>` | 첫 화면 시간과 받는 크기. `times`는 다른 일을 멈추고 |
 | `node shoot.mjs index.html 390x844@2 out top=0` | 캡처 |
+| `BIG=1600 node solid.mjs <폴더> chain_c chain_phone` | 글에 붙일 큰 그림(PNG): 어느 끝이 어디로 가는지, 노트북용과 폰용 |
 | `node og.mjs` | 링크 미리보기 그림 `docs/install/img/og.png` |
 | `python tools/onefile.py <폴더>` `node onefile.mjs <폴더>/index_one_file.html` | 인터넷 없이 여는 미리보기(한 파일과 폴더)를 만들고 살펴봄. 공개 전에 보여 줄 때 씀 |
 
 ## 지킬 것
 
 - **옛 주소**: 카페와 릴리스 글에 퍼진 주소와 `#자리`는 `anchors.txt`에 있습니다. 줄을 지우지 않습니다. 자리를 옮기면 새 자리가 옛 이름을 받습니다.
-- **정확성**: 케이블, 누르는 순서, 암호, 파일 이름은 코드와 실차 기록으로 확인한 것만 씁니다. 실차에서 보지 못한 것(2027년 암호, 시계가 `--:--`일 때의 암호, USB-C 젠더)은 글에도 그렇게 적습니다.
+- **정확성**: 케이블, 누르는 순서, 암호, 파일 이름은 코드와 실차 기록으로 확인한 것만 씁니다. 실차에서 보지 못한 것(2027년 암호, 시계가 `--:--`일 때의 암호)은 글에도 그렇게 적습니다. 젠더와 A–C 케이블은 우리가 시험하지 않았으므로 "된다는 사용자 보고가 많습니다"라고만 적습니다.
 - **소리**: 누르기 전에는 소리 객체도 만들지 않습니다. 다른 곳으로 가거나 화면을 끄면 멈춥니다. 녹음은 쓰지 않습니다.
 - **바깥 요청 없음**: 글꼴, 3D, 소리 모두 이 레포에서 나갑니다. 방문 기록을 모으지 않습니다.
 - **출처**: `foot.html`의 원작, 모델, 지도, 글꼴, 라이브러리 고지는 빼지 않습니다.

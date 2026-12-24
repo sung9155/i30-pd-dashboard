@@ -1,4 +1,4 @@
-// 설치 안내 3D: 케이블 비교(cable) · 연결(connect) · 케이블 빼기(finish) · USB 메모리(stick).
+// 설치 안내 3D: 케이블 비교(cable) · A–C 케이블과 젠더(chain) · 연결(connect) · 케이블 빼기(finish) · USB 메모리(stick).
 // 렌더러 하나를 모든 그림이 같이 쓰고 2D 캔버스로 옮긴다. 움직일 때만 그린다.
 // 좌표 단위 cm. 단자는 모두 +Z를 보고, 플러그는 -Z로 꽂힌다(원점 = 다 꽂혔을 때 맞닿는 면).
 import {
@@ -13,7 +13,8 @@ const std = (color, roughness, metalness = 0) => new MeshStandardMaterial({ colo
 const M = {
   steel: std('#cfd2d6', .27, 1), gold: std('#e6b95c', .3, 1), white: std('#e9e8e3', .5), dark: std('#07080a', .9),
   rubber: std('#1b1d21', .52), cable: std('#2c2f35', .5), silver: std('#85898f', .5, .5), alu: std('#a4a9b1', .4, .85), key: std('#15171b', .7),
-  dash: std('#25272b', .72), grain: std('#1b1c1f', .75), tray: std('#0c0d0f', .75), trim: std('#0e1013', .3), glass: std('#07090c', .12), key2: std('#24272c', .5), post: std('#17181b', .55), pad: std('#101114', .95), mark: std('#aab2be', .6), amber: new MeshBasicMaterial({ color: '#ffb020' }), skin: Object.assign(std('#1e2023', .74), { vertexColors: true, transparent: true, side: 2 }), red: std('#c3202c', .5), leather: std('#1c1d20', .62), adapter: std('#5b616a', .38, .8), stick: std('#2b5f9e', .42)
+  dash: std('#25272b', .72), grain: std('#1b1c1f', .75), tray: std('#0c0d0f', .75), trim: std('#0e1013', .3), glass: std('#07090c', .12), key2: std('#24272c', .5), post: std('#17181b', .55), pad: std('#101114', .95), mark: std('#aab2be', .6), amber: new MeshBasicMaterial({ color: '#ffb020' }), skin: Object.assign(std('#1e2023', .74), { vertexColors: true, transparent: true, side: 2 }), red: std('#c3202c', .5), leather: std('#1c1d20', .62), adapter: std('#5b616a', .38, .8), stick: std('#2b5f9e', .42),
+  forCar: std('#d67400', .5), forDev: std('#1450be', .5)   // A–C 케이블의 젠더: 차 쪽, 폰·노트북 쪽
 };
 { // 가죽 무늬: 잔알갱이 요철
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#555'; x.fillRect(0, 0, 256, 256);
@@ -21,7 +22,7 @@ const M = {
   for (let i = 0; i < 1500; i++) { const X = rnd() * 256, Y = rnd() * 256, q = 3 + rnd() * 4, v = 120 + rnd() * 110 | 0; x.fillStyle = `rgb(${v},${v},${v})`; for (const a of [0, -256]) for (const b of [0, -256]) { x.beginPath(); x.ellipse(X + a + (X < 9 ? 256 : 0), Y + b + (Y < 9 ? 256 : 0), q, q * .8, rnd() * 3, 0, 7); x.fill(); } }
   const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(.3, .3); t.anisotropy = 4; M.grain.bumpMap = t; M.grain.bumpScale = .9;
 }
-for (const k of ['dash', 'grain', 'tray', 'post', 'trim', 'key2', 'leather']) M[k].envMapIntensity = .5;
+for (const k of ['dash', 'grain', 'tray', 'post', 'trim', 'key2', 'leather', 'forCar', 'forDev']) M[k].envMapIntensity = .5;
 const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
 const box = (w, h, d, mat, x, y, z) => mesh(new BoxGeometry(w, h, d), mat, x, y, z);
 
@@ -94,13 +95,14 @@ function cableEnd(kind) {
   g.userData = { tail: f + l + rl - .15, r: cr };
   return g;
 }
-function adapter() {                  // USB-C 수 → USB-A 암 젠더
-  const g = new Group(), L = 2.9;
-  g.add(plugC());
-  g.add(mesh(new RoundedBoxGeometry(1.2, .62, .5, 4, .25), M.rubber, 0, 0, .255));
-  g.add(slab(1.75, .92, .3, L - .65, [HOLE_A(0, 0)], M.adapter, L), slab(1.75, .92, .3, .35, [], M.adapter, .65));
-  const p = portA(); p.position.z = L; g.add(p);
-  g.userData = { port: p };
+/** 젠더. 꽂는 쪽이 C면 받는 쪽은 A(폰·C 노트북에 꽂음), 꽂는 쪽이 A면 받는 쪽은 C(차에 꽂음) */
+function adapter(plug = 'C') {
+  const g = new Group(), L = 2.9, c = plug === 'C';
+  g.add(c ? plugC() : plugA());
+  if (c) g.add(mesh(new RoundedBoxGeometry(1.2, .62, .5, 4, .25), M.rubber, 0, 0, .255));
+  const body = [slab(1.75, .92, .3, L - .65, [c ? HOLE_A(0, 0) : HOLE_C(0, 0)], M.adapter, L), slab(1.75, .92, .3, .35, [], M.adapter, .65)]; g.add(...body);
+  const p = c ? portA() : portC(); p.position.z = L; g.add(p);
+  g.userData = { port: p, paint: m => body.forEach(b => b.material = m) };
   return g;
 }
 function memoryStick() {
@@ -111,6 +113,18 @@ function memoryStick() {
 }
 
 // ---- 기기 ----
+const USB_X = -.85, AUX_X = 1.35;   // 칸 가운데에서
+/** 차의 USB·AUX 칸 속(테두리, 단자, 글자). y = 0이 구멍 높이 */
+function sockets() {
+  const g = new Group(), put = (m, x, y, z = .015) => { m.position.set(x, y, z); g.add(m); };
+  const line = (x, y, w, h, r, t, mat) => { const m = slab(w, h, r, .03, [[0, 0, w - t * 2, h - t * 2, Math.max(.01, r - t)]], mat, .025); m.castShadow = false; put(m, x, y, 0); };
+  const port = portA(); put(port, USB_X, 0, -.02); line(0, -.1, 5.7, 3.3, .12, .04, M.dark);
+  line(USB_X, 0, 1.86, 1.12, .3, .055, M.mark); put(mark(1.4, 'USB'), USB_X, .92);
+  line(AUX_X, 0, 1, 1, .5, .055, M.mark); put(mark(1.4, 'AUX'), AUX_X, .92);
+  put(mesh(new TorusGeometry(.2, .04, 10, 30), M.steel), AUX_X, 0, .02); put(mesh(new CylinderGeometry(.17, .17, .02, 20).rotateX(Math.PI / 2), M.dark), AUX_X, 0, -.5);
+  g.userData = { port, holes: y => [HOLE_A(USB_X, y), [AUX_X, y, .44, .44, .22]] };
+  return g;
+}
 function screenMesh(w, h) {
   const c = document.createElement('canvas'); c.width = 1000; c.height = Math.round(1000 * h / w);
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8;
@@ -154,15 +168,12 @@ function carUnit() {
   const pw = waves(2.2, '#5d646f'); pw.rotation.x = -Math.PI / 2; pw.position.set(-4.9, 1.425, -3.6); add(pw);
   { const f = decal(11.4, 12.6, (t, w, h) => { t.fillStyle = '#ffffff12'; for (let i = 0; i < 46; i++) t.fillRect(i * w / 46, 0, w / 100, h); }); f.rotation.x = -Math.PI / 2; f.position.set(4, 1.415, -3.4); add(f); }
   // 단자 기둥: 뒤로 14° 누운 면
-  const post = new Group(), W = 6.2, H = 11.4, U = 4.75, ux = -.85, AX = 1.35; post.position.set(3.2, 1.2, -1.7); post.rotation.x = -.25; add(post);
-  const face = slab(W, H, .3, 1.5, [HOLE_A(ux, U - H / 2), [AX, U - H / 2, .44, .44, .22]], M.post, 0); face.position.y = H / 2; const deep = slab(W, H, .3, 7, [], M.post, -1.5); deep.position.y = H / 2; post.add(face, deep);
+  const post = new Group(), W = 6.2, H = 11.4, U = 4.75, usb = sockets(), { port } = usb.userData; post.position.set(3.2, 1.2, -1.7); post.rotation.x = -.25; add(post);
+  const face = slab(W, H, .3, 1.5, usb.userData.holes(U - H / 2), M.post, 0); face.position.y = H / 2; const deep = slab(W, H, .3, 7, [], M.post, -1.5); deep.position.y = H / 2; post.add(face, deep);
   const foot = mesh(new RoundedBoxGeometry(W + .25, .22, .3, 3, .1), M.key2, 0, .22, .05); post.add(foot);
   const line = (y, w, h, r, t, mat) => { const m = slab(w, h, r, .03, [[0, 0, w - t * 2, h - t * 2, Math.max(.01, r - t)]], mat, .025); m.position.y = y; m.castShadow = false; return m; };
   const put = (m, x, y, z = .015) => { m.position.set(x, y, z); post.add(m); };
-  const port = portA(); port.position.set(ux, U, -.02); post.add(port, line(U - .1, 5.7, 3.3, .12, .04, M.dark));
-  const halo = line(U, 1.86, 1.12, .3, .055, M.mark); halo.position.x = ux; post.add(halo); put(mark(1.4, 'USB'), ux, U + .92);
-  const o = line(U, 1, 1, .5, .055, M.mark); o.position.x = AX; post.add(o); put(mark(1.4, 'AUX'), AX, U + .92);
-  put(mesh(new TorusGeometry(.2, .04, 10, 30), M.steel), AX, U, .02); put(mesh(new CylinderGeometry(.17, .17, .02, 20).rotateX(Math.PI / 2), M.dark), AX, U, -.5); put(box(.42, .14, .03, M.amber), .75, 1.9, .03);
+  put(usb, 0, U, 0); put(box(.42, .14, .03, M.amber), .75, 1.9, .03);
   const cap = new Group(); cap.position.set(0, 8.5, 0); post.add(cap);
   cap.add(mesh(new CylinderGeometry(2, 2.06, .35, 52).rotateX(Math.PI / 2), M.trim, 0, 0, .12), mesh(new TorusGeometry(1.72, .1, 10, 48), M.key2, 0, 0, .3), mesh(new RoundedBoxGeometry(3.7, 1.7, .55, 4, .18), M.key2, .55, 0, .42));
   const v12 = mark(2.5, '12V 180W'); v12.position.set(.5, 0, .71); cap.add(v12);
@@ -219,8 +230,8 @@ function decal(w, h, draw) {
 const mark = (w, text) => decal(w, .55, (t, W, H) => { t.fillStyle = '#d3d8e0'; t.font = `600 ${H * .82}px system-ui,sans-serif`; t.textAlign = 'center'; t.textBaseline = 'middle'; t.fillText(text, W / 2, H * .55); });
 /** 무선충전 표시(점 + 물결). 상표 그림은 쓰지 않는다. */
 const waves = (w, color) => decal(w, w, (t, W) => { t.strokeStyle = t.fillStyle = color; t.lineWidth = W * .07; t.lineCap = 'round'; t.beginPath(); t.arc(W / 2, W / 2, W * .08, 0, 7); t.fill(); for (const q of [.2, .34]) for (const a of [0, Math.PI]) { t.beginPath(); t.arc(W / 2, W / 2, W * q, a - .8, a + .8); t.stroke(); } });
-function laptop(kind) {               // 단자 면이 +Z, 사용자 쪽이 +X
-  const g = new Group(), D = 21, W = 31, H = 1.5, px = 2.5, body = new Group();
+function laptop(kind, px = 2.5) {     // 단자 면이 +Z, 사용자 쪽이 +X
+  const g = new Group(), D = 21, W = 31, H = 1.5, body = new Group();
   body.position.y = H / 2 + .1; g.add(body);
   body.add(slab(D, H, .45, 2.2, [kind === 'C' ? HOLE_C(px, 0) : HOLE_A(px, 0)], M.alu), slab(D, H, .45, W - 2.2, [], M.alu, -2.2));
   const p = kind === 'C' ? portC() : portA(); p.position.set(px, 0, 0); body.add(p);
@@ -231,7 +242,7 @@ function laptop(kind) {               // 단자 면이 +Z, 사용자 쪽이 +X
   const back = mesh(new RoundedBoxGeometry(.6, 20, W, 3, .28), M.alu, 0, 10.2, 0); lid.add(back);
   lid.add(box(.02, 19, W - .9, M.trim, .3, 10.3, 0));
   const s = screenMesh(29, 17.6); s.rotation.y = Math.PI / 2; s.position.set(.33, 10.5, 0); lid.add(s);
-  g.userData = { port: p, screen: s };
+  g.userData = { port: p, screen: s, lid };
   return g;
 }
 function phone() {
@@ -389,37 +400,65 @@ const way = (car, a, rest) => { const z = car.worldToLocal(a.clone()).z; return 
 
 const build = {
   cable(st, o) {
-    const s = st.scene, items = {};
-    const pair = (kind, z, w) => {
-      const a = cableEnd(kind), b = cableEnd(kind), y = kind === 'A' ? .4 : .32, rr = a.userData.r;
-      a.position.set(-w, y, z); a.rotation.y = 2.2; b.position.set(w, y, z); b.rotation.y = -2.2 + Math.PI * 2; s.add(a, b);
+    const s = st.scene;
+    const pair = (l, r, w) => {
+      const g = new Group(), a = cableEnd(l), b = cableEnd(r), y = k => k === 'A' ? .4 : .32, rr = a.userData.r; s.add(g.add(a, b));
+      a.position.set(-w, y(l), 0); a.rotation.y = 2.2; b.position.set(w, y(r), 0); b.rotation.y = -2.2 + Math.PI * 2;
       // rotation: 단자 입이 왼쪽 앞·오른쪽 앞을 본다
       const [pa, da] = tailOf(a), [pb, db] = tailOf(b), R0 = 2.5;
       const pts = [pa, pa.clone().addScaledVector(da, 1.1)];
-      for (let i = 0; i <= 14; i++) { const q = -Math.PI * .82 + i / 14 * Math.PI * 3.64; pts.push(V(Math.sin(q) * (R0 + .1 * i / 14), rr + (i > 6 ? rr * 2.1 * Math.min(1, (i - 6) / 2) * (i > 12 ? .5 : 1) : 0), z - 2.6 - Math.cos(q) * -R0 * .8)); }
+      for (let i = 0; i <= 14; i++) { const q = -Math.PI * .82 + i / 14 * Math.PI * 3.64; pts.push(V(Math.sin(q) * (R0 + .1 * i / 14), rr + (i > 6 ? rr * 2.1 * Math.min(1, (i - 6) / 2) * (i > 12 ? .5 : 1) : 0), -2.6 - Math.cos(q) * -R0 * .8)); }
       pts.push(pb.clone().addScaledVector(db, 1.1), pb);
       for (const p of pts) p.y = Math.max(p.y, rr);
-      s.add(mesh(new TubeGeometry(new CatmullRomCurve3(pts, false, 'centripetal'), 260, rr, 14), M.cable));
-      return { a, b };
+      g.add(mesh(new TubeGeometry(new CatmullRomCurve3(pts, false, 'centripetal'), 260, rr, 14), M.cable));
+      return { g, a, b };
     };
-    const A = pair('A', -1.2, 7.4), C = pair('C', 6.6, 7);
-    const ad = adapter(); ad.position.set(-2.6, .5, 9.6); ad.rotation.y = -1.05; s.add(ad); items.ad = ad;
-    const lo = o.label('ok'), ln = o.label('no'); st.label(lo, A.a, V(0, 1.9, 4)); st.label(ln, C.a, V(0, 1.7, 4));
-    const la = o.label('ad'); st.label(la, ad, V(0, 1.5, 1.4));
-    st.place = () => { const k = o.state.step; ad.visible = o.state.adapter; la.hidden = !ad.visible || k === 'a' || k === 'c'; lo.hidden = k === 'c' || k === 'ad'; ln.hidden = k === 'a' || k === 'ad'; };
+    const A = pair('A', 'A', 7.4), C = pair('C', 'C', 7), X = pair('C', 'A', 7.4), ad = adapter(), ca = adapter('A'); ca.userData.paint(M.forCar); ad.position.set(-2.6, .5, 9.6); ad.rotation.y = -1.05; s.add(ad, ca);
+    const lo = o.label('ok'), ln = o.label('no'), lx = o.label('mix'), la = o.label('ad'); st.label(lo, A.a, V(0, 1.9, 4)); st.label(lx, X.a, V(0, 1.9, 4)); st.label(ln, C.a, V(0, 1.7, 4)); st.label(la, ad, V(0, 1.5, 1.4));
+    // all: 쓸 케이블(A–A 또는 A–C)과 안 되는 C–C · pick: A–A와 A–C(다른 점은 차 쪽 젠더 하나) · ad: 폰·노트북 쪽 젠더 가까이
+    st.place = () => {
+      const k = o.state.step, ac = !!o.state.ac, two = !!o.state.adapter, pick = k === 'pick', mix = pick || ac;
+      A.g.visible = pick || !ac; X.g.visible = mix; C.g.visible = !pick; A.g.position.z = -1.2; C.g.position.z = 6.6; X.g.position.z = pick ? 6.6 : -1.2;
+      ca.visible = pick; la.hidden = !(ad.visible = two && !pick && !ac); if (pick) { X.a.updateWorldMatrix(true, false); ca.position.copy(X.a.localToWorld(V(0, 0, -4.1))).setY(.47); ca.rotation.y = X.a.rotation.y; }   // C 쪽 단자 앞 1.2 cm
+      lo.hidden = !A.g.visible || k === 'ad'; lx.hidden = !mix; ln.hidden = pick || k === 'ad';
+    };
     st.views = {
       all: { t: [0, 0, 2.4], yaw: 0, pitch: .86, d: 37, fit: 1.35 },
-      a: { t: [-7.3, .5, -1.9], yaw: -.62, pitch: .42, d: 11, fit: 1.2 },
-      c: { t: [-6.9, .4, 5.9], yaw: -.62, pitch: .42, d: 9.5, fit: 1.2 },
+      pick: { t: [-1.6, 0, 2.6], yaw: 0, pitch: .86, d: 36, fit: 1.35 },
       ad: { t: [-2, .4, 9.4], yaw: .75, pitch: .5, d: 13, fit: 1.2 }
     };
-    st.goal = () => ({ cam: o.state.adapter || o.state.step !== 'all' ? st.views[o.state.step] : { ...st.views.all, t: [0, 0, .9], d: 33 }, val: {} });
+    st.goal = () => ({ cam: o.state.step === 'all' && !(o.state.adapter && !o.state.ac) ? { ...st.views.all, t: [0, 0, .9], d: 33 } : st.views[o.state.step], val: {} });
+  },
+  /** A–C 케이블 하나로 이을 때: 왼쪽 끝은 차, 오른쪽 끝은 폰·노트북. apart → fit(젠더를 끼움) → car → dev. 카메라는 그대로 두고 부품만 움직인다 */
+  chain(st, o) {
+    const s = st.scene, X = 4.1, Z = -6.2, GAP = 1.9, L = 2.9, usb = sockets(), panel = new Group();
+    panel.add(usb, slab(6, 3.7, .3, 1.5, usb.userData.holes(0), M.post), slab(6, 3.7, .3, 1, [], M.post, -1.5)); panel.position.set(-X - USB_X, 1.35, Z);
+    const ca = adapter('A'), ad = adapter(), c = cableEnd('C'), a = cableEnd('A'), wire = mesh(new BoxGeometry(.01, .01, .01), M.cable), devs = {};
+    ca.userData.paint(M.forCar); ad.userData.paint(M.forDev); s.add(panel, ca, ad, c, a, wire);
+    const dev = () => {
+      const k = o.state.env === 'phone' ? 'phone' : o.state.usbc ? 'C' : 'A';
+      if (!devs[k]) { const g = devs[k] = k === 'phone' ? phone() : laptop(k, -7.4); if (g.userData.lid) g.userData.lid.visible = false; else g.userData.screen.userData.paint((x, w, h) => { x.fillStyle = '#17325c'; x.fillRect(0, 0, w, h); }); g.position.set(k === 'phone' ? X : X + 7.4, 0, Z); s.add(g); }
+      for (const n in devs) devs[n].visible = n === k;
+      return devs[k];
+    };
+    const lab = (k, obj, x, y, z) => st.label(o.label(k), obj, V(x, y, z)), dl = { el: o.label('to'), obj: panel, at: V() }; st.labels.push(dl);
+    lab('cu', panel, -3.3, 1.35, 0); lab('ca', ca, -1.1, .2, 1.4); lab('c', c, -.9, .2, 1.4); lab('a', a, 1, .2, 1.6); lab('da', ad, 1.1, .2, 1.6); const da = st.labels.at(-1).el;
+    st.place = () => {
+      const g = dev(), v = st.val, two = o.state.env === 'phone' || !!o.state.usbc, off = GAP * (2 - v.fit); ad.visible = two; da.hidden = !two;
+      seat(ca, usb.userData.port, v.car * off); seat(c, ca.userData.port, v.fit * GAP);
+      if (two) { seat(ad, g.userData.port, v.dev * off); seat(a, ad.userData.port, v.fit * GAP); } else seat(a, g.userData.port, v.dev * (GAP * 2 + L));
+      dl.obj = g.userData.port; dl.at = V(0, .6, -3);
+      const [p, d] = tailOf(c), [q, e] = tailOf(a), r = c.userData.r, arc = [1, 2, 3, 4, 5, 6, 7].map(i => { const k = i / 8, w = k * Math.PI; return V(-X * Math.cos(w), r + (p.y - r) * (1 - k) ** 4 + (q.y - r) * k ** 4, mix(p.z, q.z, k) + .9 + 1.7 * Math.sin(w)); });
+      wire.geometry.dispose(); wire.geometry = new TubeGeometry(new CatmullRomCurve3([p, p.clone().addScaledVector(d, .7), ...arc, q.clone().addScaledVector(e, .7), q], false, 'centripetal'), 90, r, 12);
+    };
+    const AT = { apart: [1, 1, 1], fit: [0, 1, 1], car: [0, 0, 1], dev: [0, 0, 0] };
+    st.goal = () => { const [fit, car, dev] = AT[o.state.step]; return { cam: { t: [0, .6, -.2], yaw: 0, pitch: .86, d: 28.6, fit: 1.66 }, val: { fit, car, dev } }; };
   },
   connect(st, o) {
     const s = st.scene, car = carUnit(); car.position.set(-19, 0, -8); car.rotation.y = .38; s.add(car);
-    const devs = {}, plugs = [cableEnd('A'), cableEnd('A')], ad = adapter(); s.add(...plugs, ad);
+    const devs = {}, plugs = [cableEnd('A'), cableEnd('A')], ad = adapter(), ca = adapter('A'), c = cableEnd('C'), first = new Group(); ca.userData.paint(M.forCar); first.add(plugs[0], ca, c); s.add(first, plugs[1], ad);   // 차 바로 다음이 차에 꽂을 것 (kit/car.js)
     const rope = new Rope(plugs[0].userData.r, s, a => way(car, a, o.state.env === 'phone' ? [[8.2, 2, 17], [10.5, 1.8, 24], [16, .3, 27]] : [[8.6, 2, 16], [13.4, 1.2, 20], [17, .3, 20]]), solidOf(car)); st.ropes = [rope];
-    const lp = o.label('port'), ld = o.label('dev'), la = o.label('ad'); st.label(lp, car.userData.port, V(-7, .6, 1)); st.label(la, ad, V(0, 4.2, 1.6));
+    const lp = o.label('port'), ld = o.label('dev'), la = o.label('ad'), lc = o.label('ca'); st.label(lp, car.userData.port, V(-7, .6, 1)); st.label(la, ad, V(0, 4.2, 1.6)); st.label(lc, ca, V(-5.4, -1.6, 2.4));
     const dl = { el: ld, obj: car, at: V() }; st.labels.push(dl);
     const dev = () => {
       const k = o.state.env === 'phone' ? 'phone' : o.state.usbc ? 'C' : 'A';
@@ -441,11 +480,12 @@ const build = {
       st.wake();
     };
     st.place = () => {
-      const g = dev(), v = st.val, a = uses(); ad.visible = a; la.hidden = !a || o.state.step === 'all'; paint(g);
-      seat(plugs[0], car.userData.port, v.car * OUT); if (shape !== (shape = [o.state.env === 'phone', a].join())) rope.p = null;
+      const g = dev(), v = st.val, a = uses(), x = !!o.state.ac; ad.visible = a; la.hidden = !a || o.state.step === 'all'; lc.hidden = !x || o.state.step !== 'car'; paint(g);
+      plugs[0].visible = !x; ca.visible = c.visible = x; ad.userData.paint(x ? M.forDev : M.adapter);
+      seat(x ? ca : plugs[0], car.userData.port, v.car * OUT); seat(c, ca.userData.port, 0); if (shape !== (shape = [o.state.env === 'phone', a, x].join())) rope.p = null;
       if (a) { seat(ad, g.userData.port, v.ad * OUT); seat(plugs[1], ad.userData.port, v.dev * OUT); } else seat(plugs[1], g.userData.port, v.dev * OUT);
       dl.obj = g; dl.at = o.state.env === 'phone' ? V(0, 5.5, -13) : V(-14, 22.5, -15);
-      rope.ends(...tailOf(plugs[0]), ...tailOf(plugs[1]));
+      rope.ends(...tailOf(x ? c : plugs[0]), ...tailOf(plugs[1]));
     };
     const near = (obj, z, yaw, pitch, d) => { obj.updateWorldMatrix(true, false); const p = V(0, 0, z).applyMatrix4(obj.matrixWorld); return { t: [p.x, p.y, p.z], yaw, pitch, d, fit: 1.35 }; };
     st.goal = () => {

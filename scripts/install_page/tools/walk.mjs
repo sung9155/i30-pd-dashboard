@@ -1,8 +1,8 @@
 // Goes the whole way as a visitor does: real presses on what is on the screen, by its words, every practice included. It stops at
 // what is missing and tells what was out of the window, covered or too small to press.
-// node walk.mjs <w>x<h>[d][c] <win|mac|linux|phone> [ko|en] [folder for the pictures]
+// node walk.mjs <w>x<h>[d][c][a] <win|mac|linux|phone> [ko|en] [folder for the pictures]   a: an A–C cable with adapters, and a laptop with nothing but USB-C
 import {open, sleep} from "./cdp.mjs"; import {serve, ROOT} from "./serve.mjs"; import fs from "node:fs";
-const [size, env, lang = "ko", dir] = process.argv.slice(2), [, w, h, f] = size.match(/(\d+)x(\d+)([dc]*)/), s = await serve(ROOT + "docs/install", 0), en = lang === "en", T = (ko, e) => en ? e : ko;
+const [size, env, lang = "ko", dir] = process.argv.slice(2), [, w, h, f] = size.match(/(\d+)x(\d+)([dca]*)/), s = await serve(ROOT + "docs/install", 0), en = lang === "en", ac = f.includes("a"), T = (ko, e) => en ? e : ko;
 const p = await open({width: +w, height: +h, dpr: 1, mobile: +w < 700, dark: f.includes("d"), calm: f.includes("c"), args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]});
 await p.cdp("Page.addScriptToEvaluateOnNewDocument", {source: "{const D=Date,o=D.now(),t=new D(2026,11,24,12,0,0).getTime()-o;window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+t)}static now(){return D.now()+t}}}"});
 await p.goto(`http://127.0.0.1:${s.address().port}/index${en ? ".en" : ""}.html`, 1200); if (dir) fs.mkdirSync(dir, {recursive: true});
@@ -18,7 +18,7 @@ async function tap(q, wait = 350) {
 }
 const t0 = Date.now(); await shot("top"); if (+w < 900) await tap("css:.spot.lit", 1300); else await tap("css:.go0 .lit", 1300);
 await tap(T("처음 설치", "First install")); await shot("q-nav"); await tap(T("네, 비슷합니다", "Yes, like this")); await shot("q-car"); await tap(T("i30 1.6 터보 DCT", "i30 1.6 turbo DCT")); await sleep(500); await shot("q-env");
-await tap({win: T("윈도우 노트북", "Windows laptop"), mac: T("맥", "Mac"), linux: T("리눅스", "Linux"), phone: T("안드로이드 폰", "Android phone")}[env]); if (env !== "phone") { await shot("q-usb"); await tap(env === "mac" ? T("작은 타원형만", "Small ovals") : T("넓적한 구멍", "A wide one")); } await sleep(500); await shot("q-bring"); await tap(T("다 챙겼어요", "Got them"), 700);
+await tap({win: T("윈도우 노트북", "Windows laptop"), mac: T("맥", "Mac"), linux: T("리눅스", "Linux"), phone: T("안드로이드 폰", "Android phone")}[env]); if (env !== "phone") { await shot("q-usb"); await tap(ac || env === "mac" ? T("작은 타원형만", "Small ovals") : T("넓적한 구멍", "A wide one")); } await sleep(500); await shot("q-cable"); await tap(ac ? T("A–C 케이블 + 젠더", "A–C cable + adapters") : T("A–A 케이블", "A–A cable")); await sleep(500); await shot("q-bring"); await tap(T("다 챙겼어요", "Got them"), 700);
 const seen = []; for (let k = 0; k < 40; k++) {
   const id = await act(); if (id === "fin" || seen.includes(id)) break; seen.push(id); await sleep(250);
   const look = await p.js(`(()=>{const r=e=>{const b=e.getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom)]},c=document.getElementById(${JSON.stringify(id)}),st=document.querySelectorAll(".stage")[1].getBoundingClientRect(),h=c.querySelector("h3,h4"),d=c.querySelector(".do"),v=[...c.querySelectorAll(".do")].find(e=>e.checkVisibility())||d,b=document.querySelector("#done"),k=innerWidth<900&&innerHeight>500?st.bottom:66;return {head:!!h&&r(h)[0]>=k-1&&r(h)[1]<=innerHeight,todo:!!v&&r(v)[0]<innerHeight-60,done:!b.hidden&&r(b)[1]<=innerHeight&&r(b)[0]>0,stage:Math.round(st.height),see:c.dataset.see}})()`);

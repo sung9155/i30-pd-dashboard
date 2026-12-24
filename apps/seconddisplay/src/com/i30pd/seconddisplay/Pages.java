@@ -828,7 +828,16 @@ public final class Pages {
             b.append('}');}
         b.append(']');
     }
-    private static String n(double d){return Double.isNaN(d)?"null":String.format(Locale.US,"%.4f",d).replaceAll("0+$","").replaceAll("\\.$",".0");}
+    /** d with up to four decimals ("0.25", "3.0"). Written by hand but for a fifth decimal on the edge: a page set makes hundreds of
+     *  them, and a Formatter and two patterns each were most of the time to compare or send one. */
+    private static String n(double d){
+        double x=Math.abs(d)*1e4;long k=Math.round(x);
+        if(!(x<1e11&&Math.abs(x-k)<.499))return Double.isNaN(d)?"null":String.format(Locale.US,"%.4f",d).replaceAll("0+$","").replaceAll("\\.$",".0");
+        StringBuilder b=new StringBuilder(12);if(d<0||1/d<0)b.append('-');b.append(k/10000).append('.');int f=(int)(k%10000);
+        if(f==0)return b.append('0').toString();
+        for(int q=1000;f>0;q/=10){b.append((char)('0'+f/q));f%=q;}
+        return b.toString();
+    }
     static String q(String s){
         StringBuilder b=new StringBuilder("\"");
         for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\').append(c);else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}

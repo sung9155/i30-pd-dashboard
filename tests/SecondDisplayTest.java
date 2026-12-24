@@ -22,7 +22,17 @@ public final class SecondDisplayTest {
         while(x.find()){n++;check(java.util.Arrays.asList(x.group(1).split("\\|")).contains("uiMode"),"configChanges without uiMode: "+x.group(1));}
         check(n>0,"configChanges found");
     }
+    /** Pages.n writes a page set's numbers by hand: the same text as the format it stands for. */
+    private static void numbers()throws Exception{
+        java.lang.reflect.Method n=Pages.class.getDeclaredMethod("n",double.class);n.setAccessible(true);java.util.Random r=new java.util.Random(7);
+        double[] s={0,-0.0,1,-1,.1,.0001,-.0001,.00005,-.00005,.99995,.99999,9999999.99995,1e7,1e9,1e12,1e-8,-1e-8,.0625,.03125,Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY,Float.MAX_VALUE};
+        for(int i=0;i<s.length+200000;i++){
+            double d=i<s.length?s[i]:i%4==0?(r.nextInt(2000001)-1000000)/1e4:i%4==1?(float)((r.nextInt(2000001)-1000000)/1e4):i%4==2?r.nextFloat()*1000:(r.nextInt(2000001)-1000000)/1e4+(r.nextInt(201)-100)*1e-6;
+            String was=Double.isNaN(d)?"null":String.format(java.util.Locale.US,"%.4f",d).replaceAll("0+$","").replaceAll("\\.$",".0");
+            check(was.equals(n.invoke(null,d)),"number "+d+": "+n.invoke(null,d)+", was "+was);}
+    }
     public static void main(String[] args)throws Exception{
+        numbers();
         adapter();pages();recorder();manifest();arrives();
         System.out.println("PASS: SecondDisplayTest");
     }

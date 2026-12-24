@@ -142,11 +142,13 @@ def read(lang, name, title, desc, body):
     return shell(lang, name, title, desc, body, css("base.css", "text.css"), script=FONTS + OPEN + (f"<script>\n{own.read_text(encoding='utf-8')}</script>\n" if own.exists() else ""))
 
 
-def changes(lang):
+def changes():
+    """업데이트 내역, {file name: text}. Nothing on beta: main's copy is there (changes.testing)."""
     spec = importlib.util.spec_from_file_location("changes", HERE.parent / "changes.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    return m.PAGE[lang]["file"], m.page(m.load(), lang)
+    entries = m.load()
+    return {} if m.testing(entries) else {t["file"]: m.page(entries, lang) for lang, t in m.PAGE.items()}
 
 
 def pages():
@@ -162,7 +164,7 @@ def pages():
             pre = '<link rel="preload" as="image" type="image/avif" href="./kit/pic/console_s.avif" media="(max-width:899px) and (min-height:501px),(max-width:639px)" fetchpriority="high">\n<link rel="preload" as="image" type="image/avif" href="./kit/pic/console.avif" media="(min-width:900px),(min-width:640px) and (max-height:500px)" fetchpriority="high">\n'
             out[file] = shell(lang, name, pick(title, lang), pick(desc, lang), body, css("base.css", "page.css"), preload=pre, script=FONTS + STEPS)
     out["sw.js"] = worker(out)
-    out |= dict(map(changes, ("ko", "en")))   # after sw.js: the store holds no change history, and `changes.py --page` alone keeps it right
+    out |= changes()   # after sw.js: the store holds no change history, and `changes.py --page` alone keeps it right
     return out
 
 

@@ -69,7 +69,6 @@ def load(name, path):
     return m
 
 
-@unittest.skipUnless((DOCS / "install").is_dir(), "beta has no guide pages")
 class InstallPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -94,16 +93,18 @@ class InstallPageTests(unittest.TestCase):
                 bad.append(f"{f.name}: ids differ from {en.name}: {set(p.ids) ^ set(self.pages[en].ids)}")
         self.assertEqual([], bad)
 
-    @unittest.skipUnless((DOCS / "install/changes.html").is_file(), "no 업데이트 내역 page yet")
     def test_changes_page_is_current(self):
         changes = load("changes", DOCS.parent / "scripts/changes.py")
+        builds = changes.load()
+        if changes.testing(builds):
+            self.skipTest("beta: main's copy, made from main's docs/changes.txt")
         for lang, t in changes.PAGE.items():
-            self.assertEqual(changes.page(changes.load(), lang), (DOCS / "install" / t["file"]).read_text(encoding="utf-8"),
+            self.assertEqual(changes.page(builds, lang), (DOCS / "install" / t["file"]).read_text(encoding="utf-8"),
                              "docs/changes.txt changed: run python scripts/changes.py --page")
 
     def test_pages_are_current(self):
         for name, text in load("install_page", MAKE / "build.py").pages().items():
-            self.assertTrue((DOCS / "install" / name).read_text(encoding="utf-8") == text, f"{name}: run python scripts/install_page/build.py")
+            self.assertTrue((DOCS / "install" / name).read_text(encoding="utf-8") == text, f"{name} is made from scripts/install_page/src: edit there, then run python scripts/install_page/build.py")
 
     def test_addresses_people_have(self):
         """Posts, messages and the installers point at these."""

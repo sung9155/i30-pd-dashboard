@@ -8,7 +8,7 @@ python scripts/install_page/build.py --check    # 원고와 다른 쪽이 있으
 python tests/test_install_page.py               # 링크, 옛 주소, 글자, 외부 요청, 두 언어
 ```
 
-`docs/install/*.html`과 `sw.js`는 직접 고치지 않습니다. 업데이트 내역은 `docs/changes.txt`를 `scripts/changes.py`가 같은 틀에 넣은 것입니다.
+`docs/install/*.html`과 `sw.js`는 직접 고치지 않습니다. 업데이트 내역은 `docs/changes.txt`를 `scripts/changes.py`가 같은 틀에 넣은 것이고, `main`에서만 만듭니다(`beta`의 `changes.txt`에는 test 판도 있어서, `beta`에는 `main`의 것이 그대로 있습니다).
 
 ## 원고 (`src/`)
 
@@ -106,9 +106,10 @@ python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O2 -ffast-math -f
 
 ## 공개
 
-`main`의 `docs/`가 GitHub Pages로 나갑니다. `.github/workflows/pages.yml`은 `beta`에 push할 때, 매일 한 번, 직접 실행할 때 돕니다. 그래서 `main`에 올리면 곧 공개된 것입니다.
+`main`의 `docs/`가 GitHub Pages로 나갑니다. `.github/workflows/pages.yml`은 `beta`에 push할 때, 매일 한 번, 직접 실행할 때 돌고, 언제나 `main`의 것을 올립니다. 그래서 `main`에 올리면 곧 공개된 것입니다. `beta`에도 같은 페이지를 둡니다. 거기서 고친 글은 정식 때 `main`과 함께 나갑니다. 바로 나가야 하는 글은 `main`에도 올립니다.
 
 1. 최신 `main` 위로 맞추고 `python scripts/changes.py --page`, `build.py`, `python scripts/test.py`.
 2. `main`에 push. 바로 내보내려면 Actions → Pages → Run workflow.
 3. 공개 주소에서 `#s1`, `#p-win`, `#h-password`, `faq.html#q-password` 같은 옛 주소와 영어 쪽을 열어 봅니다.
-4. 며칠 뒤 옛 안내의 파일을 지웁니다. 열어 둔 옛 페이지가 깨지지 않게 바로 지우지 않습니다: `docs/install/`의 `first.js guide.css guide.js video.js video/ img/first/ img/guide/`와 `img/`의 그림 중 `icon.png icon180.png og.png og.en.png installer_window.png`가 아닌 것(`installer_window.png`는 위 그림의 원본). 그때 `neon.mp4`의 원본 `video/neon.mp4`는 git 기록에서 꺼내 씁니다.
+4. `beta`에도 같은 커밋을 올립니다.
+5. 며칠 뒤 옛 안내의 파일을 지웁니다(`beta`에는 `video.js video/`만 있습니다. 나머지를 넣으면 다음 정식 때 `main`에 되살아납니다). 열어 둔 옛 페이지가 깨지지 않게 바로 지우지 않습니다: `docs/install/`의 `first.js guide.css guide.js video.js video/ img/first/ img/guide/`와 `img/`의 그림 중 `icon.png icon180.png og.png og.en.png installer_window.png`가 아닌 것(`installer_window.png`는 위 그림의 원본). 그때 `neon.mp4`의 원본 `video/neon.mp4`는 git 기록에서 꺼내 씁니다.

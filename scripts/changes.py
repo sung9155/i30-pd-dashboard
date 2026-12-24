@@ -4,7 +4,7 @@ assets/changes.txt). build.py checks the format on every build and, for the phon
 its entry on top; release.py stops a stable or test release whose dashboard has no new entry.
 
   python scripts/changes.py          # check the file and print the newest build of each app
-  python scripts/changes.py --page   # main only: write docs/install/changes.html and changes.en.html (the guide's 업데이트 내역)
+  python scripts/changes.py --page   # main only (testing): write docs/install/changes.html and changes.en.html (the guide's 업데이트 내역)
 """
 import html
 import re
@@ -111,7 +111,7 @@ def asset(text, keep=KEEP):
 
 
 # The install guide's 업데이트 내역 page. Same words as the apps, so nothing is written twice; tests/test_install_page.py fails
-# when changes.txt moved on without `--page`.
+# when changes.txt moved on without `--page`. Made on main; beta keeps main's copy.
 REPO = "https://github.com/sung9155/i30-pd-dashboard/releases"
 PAGE = {
     "ko": dict(file="changes.html", h="업데이트 내역", title="업데이트 내역 · i30 PD 계기판", desc="i30 PD 계기판과 폰 앱의 정식 버전마다 바뀐 것", skip="내역으로 건너뛰기",
@@ -123,9 +123,14 @@ PAGE = {
 }
 
 
+def testing(entries):
+    """beta's file: every test build is in it, so the guide's page of stable builds is not made there."""
+    return any(build.startswith("test") for build, *_ in entries["car"])
+
+
 def page(entries, lang):
     """The guide's 업데이트 내역 page of one language: every stable build of docs/changes.txt, in the frame of the other pages
-    (scripts/install_page, main only like the page itself)."""
+    (scripts/install_page)."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("install_page", Path(__file__).with_name("install_page") / "build.py")
     guide = importlib.util.module_from_spec(spec)
@@ -157,6 +162,8 @@ def page(entries, lang):
 
 if __name__ == "__main__":
     if "--page" in sys.argv:
+        if testing(load()):
+            sys.exit(f"{FILE}: test builds are in it (beta); the guide's 업데이트 내역 page is made on main")
         for lang, t in PAGE.items():
             (FILE.parent / "install" / t["file"]).write_text(page(load(), lang), encoding="utf-8", newline="\n")
     for a, es in load().items():

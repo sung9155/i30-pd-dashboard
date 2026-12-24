@@ -27,6 +27,7 @@ python tests/test_install_page.py               # 링크, 옛 주소, 글자, �
 | `@SCREENS` `@VIEWS(8 5 …)` | 화면 전체 목록, 고른 화면 (이름과 설명은 `kit/screens.js`) |
 | `@SET(이름\|한국어\|English)` | 설정 그림 `kit/set/` |
 | `@PIC(폴더/이름\|한국어\|English)` | 스크립트가 없을 때만 나오는 그림 |
+| `@LOOKS` `@TURN` | 스크립트가 채울 단추들. 늦게 끼어들어 글을 밀지 않게 처음부터 자리를 둠 |
 | `@X` `@there` `@RELEASE/` `@FORM` `@REPO` `@FOOT` `@DOCK` | `.en`, 다른 언어 쪽, 릴리스 파일, 오류 신고 폼, 레포, 맨 아래, 단추 줄 |
 
 설치 단계 하나는 `<section class="act" id="a-…">`입니다. `data-see`는 차 화면에 보일 것, `data-if`는 필요한 사람(`pc phone win mac linux usbc adapter`), `.no`는 그 단계에서 막혔을 때의 답입니다.
@@ -77,19 +78,21 @@ python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O2 -ffast-math -f
 
 ## 살펴보기 (`tools/`)
 
-크롬을 소리 끈 채 띄워서 봅니다. Node 22 이상. 한 번에 3개까지만 함께 돌립니다.
+크롬을 소리 끈 채 띄워서 봅니다. Node 22 이상. 한 번에 3개까지만 함께 돌립니다. 크롬의 임시 프로필은 `TEMP` 아래에 만들고 끝나면 지웁니다. 시스템 드라이브가 좁으면 `TEMP`, `TMP`, `TMPDIR`를 다른 드라이브로 돌려 놓고 씁니다.
 
 | 명령 | 보는 것 |
 | --- | --- |
 | `node walk.mjs 360x640 win ko` | 처음부터 설치 끝까지 실제로 눌러 봄. 창 밖, 가려진 것, 작은 단추 |
 | `node links.mjs 390x844 ko` | 이미 퍼진 주소 55개가 제자리로 가는지 |
 | `node audit.mjs 390x844d en` | 대비, 누르는 크기, 이름, 키보드, 넘침, 바깥 요청, 누르기 전 소리 |
-| `node offline.mjs ko\|en\|hang\|no3d` | 인터넷이 끊기거나 멈췄을 때, 3D가 안 될 때 |
+| `node steady.mjs 390x844,1280x800 ko` | 느린 인터넷에서 읽어 내려가는 동안 보이는 것이 밀리지 않는지 |
+| `node offline.mjs ko\|en\|hang\|no3d\|broken` | 인터넷이 끊기거나 멈췄을 때, 3D가 안 될 때, 스크립트가 안 왔을 때 |
 | `node unit.mjs` `node settings.mjs 390x844 ko` | 순정 화면 연습, 설정 그림 |
 | `node sound.mjs 0\|1` | 소리를 숫자로만 잼. 들어 보는 시험이 아님 |
 | `node measure.mjs times\|sizes <다른 버전의 docs>` | 첫 화면 시간과 받는 크기. `times`는 다른 일을 멈추고 |
 | `node shoot.mjs index.html 390x844@2 out top=0` | 캡처 |
 | `node og.mjs` | 링크 미리보기 그림 `docs/install/img/og.png` |
+| `python tools/onefile.py <폴더>` `node onefile.mjs <폴더>/index_one_file.html` | 인터넷 없이 여는 미리보기(한 파일과 폴더)를 만들고 살펴봄. 공개 전에 보여 줄 때 씀 |
 
 ## 지킬 것
 

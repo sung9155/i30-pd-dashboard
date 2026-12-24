@@ -10,7 +10,6 @@ export const SETS = [
   [...list(0, [["핫해치 4기통", "Hot hatch I4"], ["부등장 박서", "Unequal boxer"], ["고회전 6기통", "High-rev I6"], ["머슬카 V8", "Muscle V8"], ["미드십 V8", "Mid-engine V8"], ["레이스카 V10", "Race V10"], ["GT V12", "GT V12"], ["크루저 V트윈", "Cruiser V-twin"]]),
    ...list(1, [["2.0 직렬 4기통", "2.0 Inline-4"], ["2.0 박서 터보", "2.0 Boxer turbo"], ["2.6 직렬 6 터보", "2.6 I6 turbo"], ["4.0 박서 6기통", "4.0 Flat-6"], ["7.0 V8 크로스", "7.0 V8 cross"], ["4.5 V8 플랫", "4.5 V8 flat"], ["3.0 V10 포뮬러", "3.0 V10 formula"], ["6.5 V12", "6.5 V12"], ["1.3 로터리", "1.3 Rotary"]])]];
 /** The stable app's exhausts; 차분한 순정+ has its own. */
-export const PIPES = [["순정", "Stock"], ["스포츠", "Sport"], ["중통 제거", "Resonator delete"], ["풀 배기", "Straight"]].map(p => t(...p));
 export const CALM = 11, hasPipes = e => e.kind === 2 && e.i !== CALM;
 /** The three makers, brought to one loudness (A-weighted level of a full-throttle pull, scripts/install_page/tools/sound.mjs). */
 const LEVEL = [1.9, .9, .52];

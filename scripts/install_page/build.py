@@ -110,7 +110,7 @@ def shell(lang, name, title, desc, body, style, *, alt=None, script="", preload=
 # what a link to a closed answer has to do (the first page's way.js does it there)
 OPEN = """<script>{const open=()=>{let d;try{d=document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}if(d?.tagName==="DETAILS"){d.open=true;d.scrollIntoView()}};addEventListener("hashchange",open);open()}</script>
 """
-FONTS = """<script>addEventListener("load",()=>{for(const w of[400,700])new FontFace("P",`url(${(window.I30_KIT||{})["a"+w/100+".woff2"]||"./kit/a"+w/100+".woff2"})`,{weight:w}).load().then(f=>document.fonts.add(f),()=>{})})</script>
+FONTS = """<script>addEventListener("load",()=>Promise.all([400,700].map(w=>new FontFace("P",`url(${(window.I30_KIT||{})["a"+w/100+".woff2"]||"./kit/a"+w/100+".woff2"})`,{weight:w}).load())).then(a=>a.forEach(f=>document.fonts.add(f)),()=>{}))</script>
 """
 
 
@@ -131,7 +131,7 @@ def fill(text, lang):
     text = re.sub(r"@VIEWS\(([\d ]+)\)", lambda m: views(lang, m[1].split()), text)
     text = re.sub(r"@SET\((\w+)\|([^|)]+)\|([^)]+)\)", r'<img src="./kit/set/\1@X.webp" alt="{{설정 화면: \2|Settings: \3}}" width="800" height="480" loading="lazy">', text)
     text = re.sub(r"@PIC\(([\w/]+)\|([^|)]+)\|([^)]+)\)", lambda m: f'<noscript><img src="./kit/{m[1]}{"@X" if (OUT / "kit" / f"{m[1]}.en.webp").exists() else ""}.webp" alt="{{{{{m[2]}|{m[3]}}}}}" width="800" height="480" loading="lazy"></noscript>', text)   # what the car's screen shows with scripts
-    for k, v in {"@FOOT": (SRC / "foot.html").read_text(encoding="utf-8").strip(), "@RELEASE/": RELEASE, "@FORM": FORM, "@REPO": REPO, "@SCREENS": wall(lang), "@X": "" if lang == "ko" else ".en"}.items():
+    for k, v in {"@LOOKS": "".join(f'<button class="key" type="button" aria-pressed="{"false" if i else "true"}">{n}</button>' for i, n in enumerate(screens(lang)["8"][2])), "@TURN": '<div class="turn js-only"><button class="key" type="button" disabled>{{이전|Back}}</button><span></span><button class="key" type="button">{{다음|Next}}</button></div>', "@FOOT": (SRC / "foot.html").read_text(encoding="utf-8").strip(), "@RELEASE/": RELEASE, "@FORM": FORM, "@REPO": REPO, "@SCREENS": wall(lang), "@X": "" if lang == "ko" else ".en"}.items():
         text = text.replace(k, v)
     return text
 

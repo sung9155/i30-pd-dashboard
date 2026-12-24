@@ -1,7 +1,10 @@
 /* What every page of the guide has: colours, letters, keys, tables, the key row and the foot. */
-:root{--air:#c6cccd;--sheet:#e8eae8;--lift:#f6f7f5;--ink:#15181b;--ink2:#454c51;--line:#b7bdbf;--plastic:#212428;--plastic2:#2e3237;--satin:#b7bcc1;--lamp:#8f4e00;--red:#c3251c;--ok:#0c6a45;--ring:#ffb020;--face:P,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color-scheme:light}
+:root{--air:#c6cccd;--sheet:#e8eae8;--lift:#f6f7f5;--ink:#15181b;--ink2:#454c51;--line:#b7bdbf;--plastic:#212428;--plastic2:#2e3237;--satin:#b7bcc1;--lamp:#8f4e00;--red:#c3251c;--ok:#0c6a45;--ring:#ffb020;--face:P,"Apple SD Gothic Neo","Segoe UI",W,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-mode=light]){--air:#20262b;--sheet:#121518;--lift:#1b1f23;--ink:#eef0ee;--ink2:#aeb5b8;--line:#363d42;--plastic:#0c0e10;--plastic2:#1f2327;--lamp:#ffb950;--red:#ff7a6e;--ok:#5fd6a0;color-scheme:dark}}
 :root[data-mode=dark]{--air:#20262b;--sheet:#121518;--lift:#1b1f23;--ink:#eef0ee;--ink2:#aeb5b8;--line:#363d42;--plastic:#0c0e10;--plastic2:#1f2327;--lamp:#ffb950;--red:#ff7a6e;--ok:#5fd6a0;color-scheme:dark}
+/* Windows' own Korean letters, as wide as ours: when P arrives a line breaks where it did before */
+@font-face{font-family:W;font-weight:400;src:local("Malgun Gothic");size-adjust:86%}
+@font-face{font-family:W;font-weight:700;src:local("Malgun Gothic Bold");size-adjust:85%}
 *{box-sizing:border-box}
 /* scroll-padding: what the keyboard reaches must not stop under the key row */
 html{scroll-behavior:smooth;scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%;text-size-adjust:100%}

@@ -72,6 +72,7 @@ i.hot{pointer-events:none}
 .now{margin:20px 0 0;display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
 .now b{font-size:24px;letter-spacing:-.03em;line-height:1.2}
 .now span{color:var(--ink2)}
+:lang(en) .now b{flex-basis:100%}   /* always two lines: the dial below must not move under a finger */
 .tuner{position:relative;margin:12px -20px 0;background:var(--plastic);height:84px}
 .tuner::after{content:"";position:absolute;left:50%;bottom:0;height:30px;width:4px;margin-left:-2px;border-radius:2px 2px 0 0;background:#ff3d2e;pointer-events:none}
 .dial{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 50%;overscroll-behavior-x:contain}

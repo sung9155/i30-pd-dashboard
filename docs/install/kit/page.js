@@ -55,11 +55,11 @@ onpart(id => { for (const a of $$(".dock .key[href]")) a.getAttribute("href") ==
 // ---- the sound: fetched when the panel is first touched, heard only after 시동
 const kv = $("#kv"), ke = $("#ke"), ign = $("#ign"), stop = $(".stop"), gas = $("#gas"), en = $("#en"), er = $("#er"), pipes = $("#pipes"); let E, eng, set = 0;
 const sounding = () => !!eng?.playing;
-const NOTE = [t("정식 v1.36.0에 들어 있는 소리입니다.", "These are in the stable version, v1.36.0."), t("test 버전에만 들어 있는 새 소리입니다.", "New sounds, only in the test version so far.")];
+const NOTE = [$("#sn").textContent, t("test 버전에만 들어 있는 새 소리입니다.", "New sounds, only in the test version so far.")];
 const PEDAL = v => { gas.value = v; gas.style.setProperty("--p", v / 100); $("#gp").textContent = Math.round(v) + " %"; if (sounding()) tour.foot(v / 100); };
-const names = async () => { if (E) return; E = await import("./engine.js"); eng = new E.Engine(); eng.onrpm = r => { if (sounding()) er.textContent = `${Math.round(r / 50) * 50} rpm`; };
-  eng.onchange = () => { const on = sounding(); stop.hidden = !on; ign.textContent = on ? t("끄기", "Stop") : t("시동", "Start"); if (!on) { er.textContent = t("멈춤", "Stopped"); tour.neutral(false); tour.foot(null); } };
-  pipes.replaceChildren(...E.PIPES.map((p, i) => H("button", {className: "key", type: "button", role: "radio", "aria-checked": String(!i), textContent: p, onclick: () => engine(+ke.firstElementChild.value, i)}))); };
+let ready; const names = () => ready ||= (async () => { E = await import("./engine.js"); eng = new E.Engine(); eng.onrpm = r => { if (sounding()) er.textContent = `${Math.round(r / 50) * 50} rpm`; };
+  eng.onchange = () => { const on = sounding(); stop.hidden = !on; ign.textContent = on ? t("끄기", "Stop") : t("시동", "Start"); if (!on) { er.textContent = t("멈춤", "Stopped"); tour.neutral(false); tour.foot(null); } }; })().catch(e => { ready = null; throw e; });
+[...pipes.children].forEach((b, i) => { b.tabIndex = i ? -1 : 0; b.onclick = async () => { await names(); engine(+ke.firstElementChild.value, i); }; });
 const fillSet = n => { set = n; const L = E.SETS[n]; for (const b of $$("[data-pack]")) b.setAttribute("aria-checked", +b.dataset.pack === n); ke.firstElementChild.max = L.length - 1; en.replaceChildren(...L.map((e, i) => H("option", {value: i, textContent: e.name}))); $("#sn").textContent = NOTE[n]; };
 async function engine(i, pipe = eng.pipe) { const L = E.SETS[set], n = (i + L.length) % L.length, e = L[n]; ke.firstElementChild.value = en.value = n; ke.style.setProperty("--v", n / (L.length - 1)); pipes.hidden = !E.hasPipes(e); for (const [k, b] of [...pipes.children].entries()) { b.setAttribute("aria-checked", k === pipe); b.tabIndex = k === pipe ? 0 : -1; } try { await eng.choose(e, pipe); } catch { er.textContent = FAIL; } }
 const FAIL = t("이 브라우저에서는 안 됩니다", "Not in this browser");

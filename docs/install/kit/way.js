@@ -14,7 +14,7 @@ const suit = () => { for (const e of $$("[data-if]")) if (!cards.includes(e)) e.
 { const old = read("done"); if (old && !Object.keys(mine.acts).length) for (const s in old) if (old[s]) for (const c of $$(`#${CSS.escape(s)} .act`)) if (c !== fin) tick(c.id); if (old) write("done", null); }
 let cur, unit, solids = {}, showing = 0;
 // ---- one card
-const label = H("p", {className: "where", id: "where"}, H("span"), H("span")); route.before(label);
+const label = $("#where");
 const NAMES = {car: {dct: t("i30 1.6 터보 DCT", "i30 1.6 turbo DCT"), mt: t("i30 1.6 터보 수동", "i30 1.6 turbo manual"), 14: t("i30 1.4 터보", "i30 1.4 turbo"), diesel: t("i30 디젤", "i30 diesel"), ad: t("아반떼 AD", "Avante AD")}, env: {win: t("윈도우 노트북", "Windows laptop"), phone: t("안드로이드 폰", "Android phone"), mac: t("맥", "Mac"), linux: t("리눅스", "Linux")}};
 function paint() {
   const all = list(), here = all.filter(c => step(c) === step(cur) && asks(c) === asks(cur)), s = step(cur), i = all.indexOf(cur);
@@ -84,7 +84,7 @@ document.addEventListener("click", e => { const a = e.target.closest("a[href^='#
 addEventListener("popstate", () => location.hash && land(location.hash));
 // ---- first steps: the app's own pictures, pressed as in the car
 const lessons = $$(".lesson"), lessonBar = $("#lessons"), seen = read("first") || {}; let lesson = lessons[0], at = 0, drop = [68, 12.9];
-for (const l of lessons) { lessonBar.append(H("button", {className: "key", type: "button", textContent: $("h3", l).textContent, onclick: () => teach(l)})); $(".frames", l).after(H("div", {className: "turn"}, H("button", {className: "key", type: "button", textContent: t("이전", "Back"), onclick: () => teach(l, at - 1)}), H("span"), H("button", {className: "key", type: "button", onclick: () => forth()}))); }
+lessons.forEach((l, k) => { lessonBar.children[k].onclick = () => teach(l); const [back, on] = $$(".turn button", l); back.onclick = () => teach(l, at - 1); on.onclick = () => forth(); });
 const frames = l => $$(".frames li", l), forth = () => { const f = frames(lesson); if (at < f.length - 1) return teach(lesson, at + 1); teach(lessons[(lessons.indexOf(lesson) + 1) % lessons.length]); };
 export function teach(l, i = 0, focus = true) { lesson = l; const f = frames(l); at = Math.max(0, Math.min(f.length - 1, i)); if (!at) drop = [68, 12.9]; for (const x of lessons) x.classList.toggle("on", x === l); f.forEach((x, k) => x.classList.toggle("on", k === at)); const last = at === f.length - 1; if (last) { seen[l.id] = 1; write("first", seen); }
   [...lessonBar.children].forEach((b, k) => { b.setAttribute("aria-pressed", lessons[k] === l); b.classList.toggle("been", !!seen[lessons[k].id]); });

@@ -1019,11 +1019,12 @@ public final class VehicleDash extends View implements Runnable {
     public static void trimStandalone(Activity a){VehicleDash d=current.get();boolean go=d!=null&&d.activity==a&&!d.resumed;
         android.util.Log.i("VehicleDash","trim: "+(go?"screens let go":d==null?"no dashboard":d.activity!=a?"other activity":"still resumed"));
         if(go){d.renderer.trim();d.invalidate();TaxiZones.release();d.carPage=null;d.neonPage=null;giveBack();}}   // invalidate: no display list may keep a recycled bitmap; 내 차 / 네온 드라이브 are already down (pause)
-    /** After a trim: collect now, twice (bitmap finalizers run late), so the let-go pixels leave the heap at once; Dalvik hands
+    /** After a trim: collect now, and once more 5 s on: the let-go bitmaps' finalizers run after the first (a second right behind
+     *  it freed nothing more and stopped the app again), so their pixels leave the heap with the next; Dalvik hands
      *  free heap pages back to the system by itself after a collection (Android 4.2 has no VMRuntime.trimHeap to force it).
      *  On the V141 emulator: live heap 9.7 MB -> 5.3 MB, the process 13 MB -> about 9 MB once the pages went back. Off the UI thread. */
     private static void giveBack(){new Thread("vn-trim"){public void run(){
-        try{for(long wait:new long[]{500,5000}){Thread.sleep(wait);System.gc();System.runFinalization();System.gc();}
+        try{for(long wait:new long[]{500,5000}){Thread.sleep(wait);System.gc();}
             android.util.Log.i("VehicleDash","trim: collected, "+(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1024+" KB in use");}
         catch(InterruptedException e){/* the app is going away */}
     }}.start();}

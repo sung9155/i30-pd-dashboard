@@ -34,6 +34,7 @@ public final class TimeStack {
 
     /** n strips of sig over l..rr x t..b (one panel), the last window ms; dp: phone px per dp. */
     public void draw(Canvas c,float l,float t,float rr,float b,int[] sig,int n,long window,Telemetry model,long now,float dp){
+        dp*=Math.max(1,(rr-l)/dp/400);   // wider than a phone upright (a tablet): the text as much larger, as the rest of the page
         int acc=Theme.current().accent;
         r.set(l,t,rr,b);p.setStyle(Paint.Style.FILL);p.setColor(T(PANEL));c.drawRoundRect(r,5*dp,5*dp,p);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(EDGE));c.drawRoundRect(r,5*dp,5*dp,p);p.setStyle(Paint.Style.FILL);

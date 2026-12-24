@@ -363,9 +363,9 @@ final class RetroCluster extends ClusterKit {
     private static final float[] CG_X={62,62,738,738},CG_Y={148,395,148,395};
     private static final String[] CG_NAME={"VOLTS","TEMP","OIL","BOOST"},CG_LO={"L","C","C","-"},CG_HI={"H","H","H","+"};
     private static float cgDeg(int g,int i){float a=(i+0.5f)*130f/14;return g<2?205+a:155-a;}
-    /** 폰 세로 (overlay): the dials are placed apart (Pages.rounds), so the corner ones clear the screen's edge and the gear, which
+    /** 폰 세로 (overlay): the dials are placed apart (Pages.rounds), so the corner ones clear the screen's edge (on a phone lying down too) and the gear, which
      *  sits over both large dials' rims on the car, is under the tach's numbers. */
-    private static float cgX(int g){return CG_X[g]+(!overlay?0:g<2?12:-12);}
+    private static float cgX(int g){return CG_X[g]+(!overlay&&!phone?0:g<2?12:-12);}
     /** Corner segment i of 14 is a warning one (low / high volts, hot water / oil, the top of the boost range). */
     private static boolean cgWarn(int g,int i){return g==0?i<2||i>=13:i>=11;}
     private float cgValue(int g){return g==0?v(Telemetry.BAT_VOLTAGE):g==1?v(2):g==2?v(1):v(Telemetry.BOOST);}

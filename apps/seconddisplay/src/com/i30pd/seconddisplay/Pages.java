@@ -370,6 +370,14 @@ public final class Pages {
         float b=h>w&&dots(pg.screen)?h-Math.round(14*d):h;
         List<float[]> ps=designed(pg,w,b,sub)?placeOwn(pg,w,b,sub):scene(pg.screen,sub)?cut(WHOLE,w,b):cut(fit(pg,w,b,sub),w,b,SPARE_MIN_DP*d,tileSize(tileLayout(pg.screen)));
         if(b<h)for(float[] o:ps)if(o[8]==0&&o[5]+o[7]>b-1)o[7]=h-o[5];
+        return ground(ps,pg.screen,sub);
+    }
+    /** What fills the gaps where the car screen's edge column is not the page's ground: 레트로 9종's dials, lamps and their shadows reach it (그린 아크's rims came out as pipes
+     *  beside the dials) and its ground is one plain colour, the strip under the header; 클래식 디지털's grid has a line on that column. */
+    private static List<float[]> ground(List<float[]> ps,int s,int sub){
+        for(float[] o:ps)if(o[8]==0){
+            if(s==ClusterPicker.RETRO8){o[0]=20;o[1]=52.3f;o[2]=700;o[3]=1.5f;}
+            else if(s==ClusterPicker.CLASSIC&&sub==3&&o[0]==0)o[0]=2;}
         return ps;
     }
     /** placeOwn's pieces moved clear of a notch or hole: l, t px in from the page's w x h, the ground still under all of it. */

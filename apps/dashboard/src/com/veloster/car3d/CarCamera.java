@@ -24,6 +24,15 @@ public final class CarCamera {
 
     public void reset() { shot = -1; lean = 0; }
 
+    /** The hand camera's vertical fov, degrees: the car's own screen, and a phone's: there the car is a quarter larger, and
+     *  turned any way it still fits an upright screen at the usual distance (Car3DTest). */
+    public static final float HAND = 36, HAND_PHONE = 29;
+    /** A view's vertical fov on a screen this wide for its height: on one narrower than the car's 5 : 3 (the phone upright)
+     *  it keeps that view's width instead. */
+    public static float fov(float f, float aspect) {
+        return aspect >= 1.66f ? f : (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(f / 2)) * (5f / 3) / aspect));
+    }
+
     /** A small deadband avoids repeated starts in slow traffic. Invalid speed stops the tour. */
     public boolean update(boolean enabled, float speed, float lateralG, long time) {
         if (!enabled || !(speed >= (shot < 0 ? 4f : 1f)) || Float.isInfinite(speed)) {

@@ -29,11 +29,11 @@ final class PageCeremony {
         if(screen==DRAG||screen==CASSETTE||screen==RETRO||screen==ClusterPicker.TRIPLE)return;
         float travel=DashMotion.remaining(t,0,.46f);
         if(screen==ClusterPicker.GRAPHS||screen==ClusterPicker.TAXI||screen==6)c.translate(-26*travel,0);   // 6: 기록
-        else{float z=1-(screen==21?.15f:.075f)*travel;c.translate(400*(1-z),(tall?730:266)*(1-z));c.scale(z,z);}   // 21: 워프
+        else{float z=1-(screen==21?.15f:.075f)*travel;c.translate(400*(1-z),(tall?730:(52+foot(screen))/2)*(1-z));c.scale(z,z);}   // 21: 워프
     }
 
-    /** The body's foot: the car's 480, or 가사 전체 화면's own in the phone's shape. */
-    private static float foot(int screen){return screen==ClusterPicker.MUSIC&&MusicCluster.full?52+MusicCluster.bodyH:480;}
+    /** The body's foot: the car's 480, or 음악's own in the phone's shape. */
+    private static float foot(int screen){return screen==ClusterPicker.MUSIC?MusicCluster.foot():480;}
     /** 폰 세로 (PlateKit.port): each card's top edge {left, right, y}, in the order the phone has them. */
     private static final float[][] PORT_PERF={{26,774,58},{26,774,546},{26,774,858},{26,774,1126}},
         PORT_RECORDS={{26,774,58},{26,380,388},{420,774,388},{26,380,690},{420,774,690},{26,774,992}};
@@ -165,7 +165,7 @@ final class PageCeremony {
                 scan(c,20,92,555,455,delay(t,.15f),accent);
                 break;
             case ClusterPicker.MUSIC:
-                if(MusicCluster.full){float u=MusicCluster.uk;rails(c,24,776,52+56*u,t,accent);break;}   // 가사 전체 화면: along its progress line
+                if(MusicCluster.rail()>0){rails(c,24,776,MusicCluster.rail(),t,accent);break;}   // 가사 전체 화면, 폰 세로: along the progress line
                 glint(c,17,53,287,332,delay(t,.1f));
                 rails(c,300,780,363,t,accent);
                 break;

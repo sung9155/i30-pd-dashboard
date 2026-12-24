@@ -710,9 +710,6 @@ public final class Pages {
             case 4:   // 퍼포먼스 (owner 12-23): its own drawing 800 wide (PerformanceRenderer, tall()): rpm · speed · gear, pedals · G, the temperatures, the lap timer; boost and power on a taller phone
                 return grow(new float[][]{{1,0,52,800,488},{1,0,540,800,312},{1,0,852,800,268},{1,0,1120,800,TALL_PERF-1120}},
                     new int[]{com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.POWER,com.veloster.vehicle.Telemetry.TORQUE},new int[]{1,com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.FUEL_LEVEL});
-            case ClusterPicker.MUSIC:return new float[][][]{   // 음악 (owner 12-12 3rd): the art with its keys on top, the lyrics, the drive cell
-                {{.62f,6,52,290,422},{1,294,52,498,308},{1,294,360,498,114}},
-                {{.76f,6,52,290,422},{1,294,52,498,308},{1,294,360,498,114}}};
             case ClusterPicker.MAINT:return new float[][][]{   // 정비: the tabs, the items, the records
                 {{1,0,52,800,46},{1,256,96,544,384},{.55f,6,96,250,384}}};
             default:return null;}   // ponytail: 8비트 · 아케이드 draw one pixel scene at a whole scale (Board.pixelDash), no pieces: whole, tiles under it

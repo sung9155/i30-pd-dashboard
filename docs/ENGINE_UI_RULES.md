@@ -140,7 +140,8 @@
 - 음악 화면은 값이 올 때만 바뀌게(owner 12-12 2차 "너무 끊기네"): 가사 노래방 채우기·떠다니는 색 덩어리 없음, 가사는 줄 단위로만. 차는 평소 5장/s, 곡 바뀜 크로스페이드·제목 밀려 들어옴 동안만 `pace(50)`(`PitRenderer.musicMoving`), 폰도 그때만 매 프레임(`Board` 2048). 차 연동 효과(RPM·페달 따라 아트 테두리 빛, 변속 빨간 깜빡임)는 실차에서 끊겨 뺌(owner 12-12 3차), 설정·폰 동기화 항목도 없음.
 - 음악 화면 설정(owner 12-12 3차): 가사 칸 오른쪽 위 톱니(한 장에 구움) → 가사 칸 위에 창. 가사 싱크는 곡마다(`LyricSync`, 키 = 가수·제목·길이 초, 0.5초 단위·길게 누르면 0.15초마다, 시간 가사만, 최근 100곡), 가사 글씨(1·1.25·1.5·1.8배, 설정 화면에서 옮김). 저장은 pit_vehicle_ui `lyric_sync`(문자열 하나)·`lyric_size`, 폰과는 설정 동기화 경로(`CarOutlet.SYNC`·`RemoteEdits`). 창이 닫혀 있으면 더 그리는 것 없음, 플로팅 가사도 같은 싱크(`Snapshot.lyricMs`).
 - 가사 전체 화면(owner 12-24, "곡 한 줄"): 톱니 왼쪽 ⛶ ↔ 같은 자리 줄이기 버튼. 위 한 줄(작은 표지·제목·가수, 진행 줄) 아래(y 118부터)는 전부 가사 — 지난 줄 하나(한 줄로 줄임)·지금 줄·앞으로 나올 줄. 길안내 띠·알림 띠는 곡 줄만 덮고 가사는 안 가린다(`MusicFullTest`). 싱크·글씨·색은 음악 화면 설정 그대로, 켜짐은 기기마다 따로(`music_full`, `CarOutlet.SYNC`에 넣지 않음), 기본 꺼짐. 배경은 같은 `Still` 한 장(차), 폰은 자기 화면비(`Pages.full`·`PitRenderer.musicShape`)로 흐린 배경만 1/4 크기로 굽고 표지·버튼은 선명하게 매번 그림.
-- 확인: `CrossfadeTest`, `AlbumColorTest`, `MusicLookTest`, `MusicFullTest`.
+- 폰 세로 음악(owner 12-24, "가사 먼저"): 조각 없이 한 장(`MusicCluster.page`, `Board.dash`의 `mf`). 위 작은 표지·곡, 가운데 가사, 차 값 한 칸, 재생 줄, 맨 아래 ⛶ ◀◀ ▶ ▶▶ 톱니(누르는 곳 48 dp 이상, 페이지 점 위). 가사 없으면 표지 → 곡 이름 순으로 키움(카드 추가 없음). 전체 화면도 ⛶·톱니가 같은 자리, 사이는 재생 줄. 늦게 온 가사는 0.35초 한 번에 바뀌고, 다음 곡 가사를 찾는 2.5초는 가사 배치 유지. 연결 끊김은 재생 줄 위. 차·폰 가로는 그대로.
+- 확인: `CrossfadeTest`, `AlbumColorTest`, `MusicLookTest`, `MusicFullTest`, `MusicPortraitTest`.
 
 **3-9. 무거운 그리기 뒤엔 다음 프레임을 미룬다(`CarEngine.afterFrame`, 300 ms 초과 시).** 막힘 때 eglSwapBuffers에 프레임이 쌓이지 않게.
 

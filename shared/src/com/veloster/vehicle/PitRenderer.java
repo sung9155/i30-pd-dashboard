@@ -208,6 +208,8 @@ public final class PitRenderer {
     public static void musicFull(boolean on){MusicCluster.full=on;}
     public static boolean musicFullEdited(){boolean e=MusicCluster.fullEdited;MusicCluster.fullEdited=false;return e;}
     public static void musicShape(int bodyH,boolean port){MusicCluster.shape(bodyH,port);}
+    /** Where 연결 끊김 goes on the phone's page upright: the position bar's y, 0: nowhere of its own. */
+    public float musicBarY(){return symmetric&&more(page) instanceof MusicCluster?((MusicCluster)more[5]).barY():0;}
     public static boolean musicKey(float x,float y){return MusicCluster.key(x,y);}
     public static final String MUSIC_FULL="music_full";
     /** 화면 설명 (Taps): what clusterTap takes on the page on show, from each screen's ClusterKit.taps. */

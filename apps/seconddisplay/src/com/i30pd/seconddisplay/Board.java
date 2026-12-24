@@ -306,7 +306,7 @@ final class Board extends View {
                 if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);}
         }catch(RuntimeException e){p.setColor(D());p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText(com.veloster.vehicle.PhoneText.tr("그리기 오류")+": "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
         finally{c.restore();if(gone)c.restore();}
-        if(gone)awayLabel(c,w,b);   // under the status band on every page
+        if(gone){float by=musicBar(pg);if(by>0)awayLabel(c,w,by+3*dp,17);else awayLabel(c,w,b+34*dp,22);}   // under the status band on every page; 음악 세로: on its position bar, clear of the names
         if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
         if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88000000|D()&0xffffff);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(D());c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
         if(listOpen&&!editing&&!shooting){c.save();c.translate(0,b);List<Pages.Page> l=a.list();String[] n=new String[l.size()],k=new String[l.size()];boolean[] off=new boolean[n.length];
@@ -426,7 +426,7 @@ final class Board extends View {
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
         if(ovEdit&&!shooting&&pg.screen==0)h-=Math.round(OV_BAR*dp);   // 조망 편집: every card above the bar, its chips in reach
-        boolean mf=pg.screen==ClusterPicker.MUSIC&&PitRenderer.musicFull();   // 가사 전체 화면
+        boolean up=h>w,mf=pg.screen==ClusterPicker.MUSIC&&(up||PitRenderer.musicFull());   // 가사 전체 화면, and 음악 세로: drawn in the phone's own shape, one piece
         if((w>h&&(pg.screen==ClusterPicker.MUSIC||pg.screen==ClusterPicker.TAXI)||mf)&&replayBarOn()&&replayBar.top()>bar())h=Math.min(h,Math.round(replayBar.top()-bar()));   // 재생 중 가로 음악 · 택시: their buttons (◀◀ ▶ ▶▶, 운행 시작) above the 재생 바 the whole replay (12-17: under it)
         if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
         if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
@@ -440,7 +440,7 @@ final class Board extends View {
         int pad=h>w&&!own&&pg.screen==ClusterPicker.TAXI?Math.round(14*dp):0;   // 세로 택시: the pieces end over the page dots (12 to 4 dp from the bottom), the radio's frame no longer under them (item 362)
         float ct=pg.screen==0?Math.max(0,safe[1]-bar()):0;   // 전체 조망 fills to the edges: its cards clear of a notch or hole (the bar already is)
         float ft=mf?Math.max(0,safe[1]-bar()):0;
-        if(mf)PitRenderer.musicShape(Pages.fullBody(w-safe[0]-safe[2],h-ft),h>w);
+        if(pg.screen==ClusterPicker.MUSIC)PitRenderer.musicShape(Pages.fullBody(w-safe[0]-safe[2],h-ft),up);
         java.util.List<float[]> ps=mf?Pages.full(w,h,safe[0],ft,safe[2]):pg.screen==0?Pages.moved(Pages.placeOwn(pg,w-safe[0]-safe[2],h-ct,sub),safe[0],ct,w,h):own?Pages.placeOwn(pg,w,h,sub):Pages.cut(Pages.fit(pg,w,h-pad,sub),w,h-pad,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(pad>0)for(int i=ps.size()-1;i>=0;i--){float[] o=ps.get(i);if(o[8]==0){o[7]=h-o[5];break;}}   // the last row's band to the edge under them (the corner piece can fall off the recording: black at 720 x 1280)
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23||Pages.lit(pg.screen,w,h)){pixelDash(c,pg,ps,w,h,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
@@ -700,9 +700,13 @@ final class Board extends View {
         if(a.fresh()||editing||shooting)return false;
         return pg.type==Pages.DASH||pg.type==Pages.FREE||pg.type==Pages.PHONE&&pg.screen!=com.veloster.vehicle.PhonePage.REPORT;
     }
-    private void awayLabel(Canvas c,int w,float top){String t=com.veloster.vehicle.PhoneText.tr("연결 끊김");
-        p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText(t)/2+18*dp,cy=top+34*dp;
-        q.set(w/2f-tw,cy-24*dp,w/2f+tw,cy+16*dp);r.set(q);cell(c,r,T(LINE),1);p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);p.setColor(T(WHITE));c.drawText(t,w/2f,cy+4*dp,p);}
+    /** 음악 세로's position bar on the screen, px (0: another page). */
+    private float musicBar(Pages.Page pg){
+        PitRenderer r=pg.type==Pages.DASH&&pg.screen==ClusterPicker.MUSIC?renderers.get(ClusterPicker.MUSIC):null;float y=r==null||cutNow==null?0:r.musicBarY();if(y<=0)return 0;
+        float[] o=cutNow.get(cutNow.size()-1);return cutTop+o[5]+(y-o[1])*o[7]/o[3];}
+    private void awayLabel(Canvas c,int w,float cy,float sz){String t=com.veloster.vehicle.PhoneText.tr("연결 끊김");float k=sz/22*dp;
+        p.setTextSize(22*k);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText(t)/2+18*k;
+        q.set(w/2f-tw,cy-24*k,w/2f+tw,cy+16*k);r.set(q);cell(c,r,T(LINE),1);p.setTextSize(22*k);p.setTextAlign(Paint.Align.CENTER);p.setColor(T(WHITE));c.drawText(t,w/2f,cy+4*k,p);}
     private final Paint greyPaint=grey();
     private static Paint grey(){Paint g=new Paint(Paint.FILTER_BITMAP_FLAG);android.graphics.ColorMatrix m=new android.graphics.ColorMatrix();m.setSaturation(0);
         android.graphics.ColorMatrix d=new android.graphics.ColorMatrix();d.setScale(.6f,.6f,.6f,1);m.postConcat(d);g.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));return g;}

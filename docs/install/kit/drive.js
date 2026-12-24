@@ -1,13 +1,13 @@
 // The page's own car: a pedal in, the dashboard's values out. No recorded drive, no real place or time: the odometer says 12345.
-// Gear ratios are the app's (GearRpm.DCT_OVERALL); 100 km/h is the end of the road.
+// Gear ratios are the app's (GearRpm.DCT_OVERALL); 100 km/h is the end of the road. Boost stays at -0.02 bar or above, as the real car reports it.
 const RATIO = [16.913, 10.093, 6.594, 4.756, 3.754, 3.083, 2.591], K = 8.1, IDLE = 760, RED = 6500, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export class Drive {
-  constructor() { Object.assign(this, {t: 0, rpm: IDLE, kmh: 0, gear: 1, pedal: 0, brake: 0, foot: 0, stop: 0, boost: -.6, g: 0, lat: 0, steer: 0, shift: 0, from: 0, neutral: false, water: 88, oil: 92, odd: 84, even: 79, km: 12345, peak: -.6}); }
+  constructor() { Object.assign(this, {t: 0, rpm: IDLE, kmh: 0, gear: 1, pedal: 0, brake: 0, foot: 0, stop: 0, boost: -.02, g: 0, lat: 0, steer: 0, shift: 0, from: 0, neutral: false, water: 88, oil: 92, odd: 84, even: 79, km: 12345, peak: -.02}); }
   /** seconds; foot and stop (0..1) are what the visitor holds down. */
   step(dt) {
     dt = Math.min(dt, .05); this.t += dt; const s = this;
     s.pedal += (s.foot - s.pedal) * (1 - Math.exp(-dt / .09)); s.brake += (s.stop - s.brake) * (1 - Math.exp(-dt / .07));
-    const spool = clamp((s.rpm - 1500) / 1700, 0, 1) * s.pedal, want = s.pedal < .04 ? -.62 : -.35 + 1.35 * spool; s.boost += (want - s.boost) * (1 - Math.exp(-dt / (want > s.boost ? .32 : .1)));
+    const spool = clamp((s.rpm - 1500) / 1700, 0, 1) * s.pedal, want = Math.max(-.02, -.35 + 1.35 * spool); s.boost += (want - s.boost) * (1 - Math.exp(-dt / (want > s.boost ? .32 : .1)));
     if (s.neutral) {
       const to = IDLE + (RED + 150 - IDLE) * Math.pow(s.pedal, 1.05); s.rpm += (to - s.rpm) * (1 - Math.exp(-dt / (to > s.rpm ? .16 : .34)));
       if (s.rpm > RED) s.rpm = RED - 180; s.kmh = Math.max(0, s.kmh - 30 * dt); s.g *= Math.exp(-dt / .2);

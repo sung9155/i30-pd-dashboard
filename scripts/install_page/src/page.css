@@ -80,7 +80,7 @@ i.hot{pointer-events:none}
 .dial:focus-visible{outline-offset:-4px}
 .dial button{flex:none;scroll-snap-align:center;border:0;background:repeating-linear-gradient(90deg,#8b9299 0 1px,#0000 1px 11px) 0 100%/100% 13px no-repeat;padding:0 17px 18px;font-size:17px;color:#a7aeb4;min-width:66px;white-space:nowrap}
 .dial button[aria-selected=true]{color:#fff;font-weight:700;font-size:20px}
-#looks{min-height:46px}
+#looks{min-height:46px}#looks p{margin:auto 0}
 .feet{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .pedal{min-height:76px;border:3px solid var(--satin);border-radius:12px;background:repeating-linear-gradient(0deg,#3a3f44 0 5px,#15181a 5px 11px);color:#fff;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;text-shadow:0 1px 3px #000,0 0 8px #000;box-shadow:0 5px 0 #00000059;transition:transform .08s,box-shadow .08s}
 .pedal:active,.pedal.on{transform:translateY(4px);box-shadow:0 1px 0 #00000059;border-color:var(--ring)}

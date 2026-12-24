@@ -70,7 +70,7 @@ python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O2 -ffast-math -f
 ## 새 정식이 나오면
 
 1. 바뀐 화면이 있으면 `make/teavm.sh screens`, 엔진음이 바뀌었으면 `make/teavm.sh engine`, 이어서 `make/en.py`. `patch.py`가 고치던 줄이 없어졌으면 그 자리에서 멈춥니다.
-2. 새 화면이나 모습은 `kit/screens.js`에 한 줄, 그림은 `tools/stills.mjs <번호>`.
+2. 새 화면이나 모습은 `kit/screens.js`에 한 줄, 그림은 `tools/stills.mjs <번호>`. 모습이 여럿인 화면은 앱의 `PitRenderer.LOOK_SCREENS`에 있습니다. 네온 드라이브(영상), 서킷의 와인딩(GPS), 트리플 게이지의 색(설정)은 일부러 뺐습니다.
 3. 설정이나 첫 사용 화면이 바뀌었으면 `make/pictures.py`. 눌리는 자리(`details.js`, 원고의 `data-at`)도 맞춥니다.
 4. 글에서 버전 이름을 찾아 고칩니다: `grep -rn "v1\.36" scripts/install_page/src docs/install/kit/*.js`.
 5. 글이 바뀌었으면 `tools/fonts.py`, 그다음 `build.py`, 시험.

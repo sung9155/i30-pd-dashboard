@@ -14,16 +14,16 @@ for (const s of stages) { s.car.style.transition = "none"; look(s); new ResizeOb
 /** How much of the window's top the car covers. */
 export const cover = s => wide.matches ? stages[0].el.offsetTop && parseFloat(getComputedStyle(s.el).top) || 66 : s.el.offsetHeight;
 // ---- the dashboard: first on the opening's screen, then on the one that stays
-const dial = $("#dial"), looks = $("#looks");
+const dial = $("#dial"), looks = $("#looks"), SWIPE = t("옆으로 밀면 다음 화면", "Swipe for the next screen");
 export const tour = new Tour((s, look) => {
   $("#nm").textContent = s.name; $("#ab").textContent = s.about;
-  looks.replaceChildren(...(s.looks || []).map((name, i) => H("button", {className: "key", type: "button", textContent: name, "aria-pressed": String(i === look), onclick: () => { start(); tour.show(s.n, i); }})));
+  looks.replaceChildren(...s.looks?.map((name, i) => H("button", {className: "key", type: "button", textContent: name, "aria-pressed": String(i === look), onclick: () => { start(); tour.show(s.n, i); }})) || [H("p", {className: "fine", textContent: SWIPE})]);
   for (const b of dial.children) { const on = +b.dataset.n === s.n; b.setAttribute("aria-selected", on); if (on) { center(b); dial.setAttribute("aria-activedescendant", b.id); } }
   for (const a of $$("#wall a")) +a.dataset.n === s.n ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
 });
 export const start = () => tour.start().catch(() => {});   // without a network the pictures stay
 const s0 = $("#scr0"), s1 = $("#scr1"), edge = $(".edge", s0), tip = $(".tip", s0), home = $(".tohome", s0), homeImg = $("img.still", s0), homeSrc = homeImg.src, homeAlt = homeImg.alt; let open = false;
-edge.onclick = () => { open = true; edge.hidden = true; home.hidden = false; tip.textContent = t("옆으로 밀면 다음 화면", "Swipe for the next screen"); tip.classList.add("low"); tour.into(s0); start(); home.focus({preventScroll: true}); };
+edge.onclick = () => { open = true; edge.hidden = true; home.hidden = false; tip.textContent = SWIPE; tip.classList.add("low"); tour.into(s0); start(); home.focus({preventScroll: true}); };
 home.onclick = () => { open = false; tour.into(null); homeImg.src = homeSrc; homeImg.alt = homeAlt; edge.hidden = tip.hidden = false; tip.textContent = t("눌러 보세요", "Press it"); tip.classList.remove("low"); home.hidden = true; edge.focus({preventScroll: true}); };
 tour.gestures(s0, () => open); tour.gestures(s1);
 s0.addEventListener("pointerup", () => { if (open) setTimeout(() => tip.hidden = tour.n !== 8 || tour.look > 0, 50); });

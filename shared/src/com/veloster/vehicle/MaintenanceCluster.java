@@ -146,7 +146,7 @@ final class MaintenanceCluster extends ClusterKit {
         if(h==null){round(c,L,T,R,B,14,PANEL);text(c,t("정비 기록"),L+16,T+26,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
             dot(c,L+44,T+70,28,TRACK);icon(c,I_CHECK,L+44,T+70,13,SOFT);
             fit(c,t("기록 없음"),L+16,T+134,w,22,WHITE,Paint.Align.LEFT,true);
-            String[] ln={"오른쪽 항목을 눌러","마지막 교환 시점을 넣으면","남은 거리가 여기 보여요"};
+            String[] ln={overlay?"위 항목을 눌러":"오른쪽 항목을 눌러","마지막 교환 시점을 넣으면","남은 거리가 여기 보여요"};
             for(int i=0;i<ln.length;i++)fit(c,t(ln[i]),L+16,T+166+i*22,w,14,SOFT,Paint.Align.LEFT,false);
             return;}
         int st=h.state;

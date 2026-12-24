@@ -65,7 +65,7 @@ public final class WarpShowEngineTest {
 
     /** 쇼 on a phone lying down (Board.pixelDash, Pages.lit): its light round the wider area. */
     static void wide(long t){
-        check(com.i30pd.seconddisplay.Pages.lit(SHOW,2274,1080)&&!com.i30pd.seconddisplay.Pages.lit(SHOW,1080,2274)&&!com.i30pd.seconddisplay.Pages.lit(WARP,2274,1080),"쇼 alone, lying down");
+        check(com.i30pd.seconddisplay.Pages.lit(SHOW,0,2274,1080)&&!com.i30pd.seconddisplay.Pages.lit(SHOW,0,1080,2274)&&!com.i30pd.seconddisplay.Pages.lit(WARP,0,2274,1080),"쇼 alone, lying down");
         Telemetry m=new Telemetry();FaceOverlapTest.set(m,t,0,2480,7,64,8,3,10,70,Telemetry.SPARK,8);
         for(int side=0;side<2;side++){int w=side==0?1000:800,h=side==0?480:580;BufferedImage i=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);PitRenderer.pixelPhone(true,0,(w-800)/4,(h-480)/4);
             try{FaceOverlapTest.page(SHOW).draw(new Canvas(i.createGraphics()),800,480,false,m,t,0,false,null);}finally{PitRenderer.pixelPhone(false,0,0,0);}

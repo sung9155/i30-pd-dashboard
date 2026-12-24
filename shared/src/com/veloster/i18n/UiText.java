@@ -2312,6 +2312,7 @@ public final class UiText {
         EN.put("월넛 쌍바늘","Walnut Meters");
         EN.put("위","Top");
         EN.put("위 줄에 다음 회전 · 300 m 앞부터 크게","Next turn in the top bar · bigger from 300 m");
+        EN.put("위 항목을 눌러","Tap an item above");
         EN.put("위로","Up");
         EN.put("위치 꺼짐 · 검색 결과가 없을 수 있음","Location off · the search may find nothing");
         EN.put("위치를 바꿀 칸","Choose a slot to swap");

@@ -123,7 +123,7 @@ final class AnalogCluster extends ClusterKit {
         }
         if(hot&&lk!=RACE){float y=lk==CLASSIC?C_LAMP_Y:LAMP_Y;dot(c,LAMP_X,y,lk==CLASSIC?13:11,danger());bold(c,"H",LAMP_X,y+5,13,0xffffffff,Paint.Align.CENTER);}
         lookDots(c,lk,STYLE_NAMES.length,470);   // every screen with looks (M2)
-        if(now-styleShownAt<1500&&overlay)ovBand=t("다이얼")+": "+t(STYLE_NAMES[lk]);
+        if(now-styleShownAt<1500&&noted)ovBand=t("다이얼")+": "+t(STYLE_NAMES[lk]);
         else if(now-styleShownAt<1500){round(c,SMX-90,392,SMX+90,422,6,0xcc000000);bold(c,t("다이얼")+": "+t(STYLE_NAMES[lk]),SMX,413,16,0xffffffff,Paint.Align.CENTER);}   // the look just picked
         c.restore();
     }

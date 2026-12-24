@@ -239,15 +239,27 @@ public final class NeonRenderer {
     static float frac(double v) { return (float) (v - Math.floor(v)); }
     static int argb(float a, int rgb) { return ((int) (Math.max(0, Math.min(1, a)) * 255) << 24) | (rgb & 0xffffff); }
     // ---------------------------------------------------------------- frame
+    /** A phone lying down (PhoneNeon.wide, owner 12-24): the scene fills a canvas of any shape instead of its 5 : 3 middle: ext px
+     *  more sky, sea and road past each side of the 800 (under 5 : 3 as much less, CUT at most), the HUD at the canvas's own
+     *  edges, inL and inR canvas px in from them (a notch). Off on the car: ext 0. */
+    private static final float CUT = 60;
+    private boolean fill;
+    private float ext, inL, inR;
+    void fill(boolean on, float inL, float inR) { fill = on; this.inL = inL; this.inR = inR; }
+    /** What the HUD counts its left and right margins from. */
+    private float hudL() { return fill ? inL / viewScale - ext : 0; }
+    private float hudR() { return fill ? W + ext - inR / viewScale : W; }
     public void draw(Canvas c, int width, int height, DriveModel.State s) {
-        float scale = Math.min(width / W, height / H);
+        float scale = Math.min(width / (fill ? W - 2 * CUT : W), height / H), was = ext;
+        ext = fill ? (width / scale - W) / 2 : 0;
         if (scale != baked) bake(scale);
+        else if (ext != was) road = new RoadRenderer((int) W, (int) Math.ceil(ext), HY, H, CAR_Y);
         if (sceneLayer) c.drawColor(0xff05010d);
         int save = c.save();
         viewScale = scale; viewOffX = (width - W * scale) / 2; viewOffY = (height - H * scale) / 2;
         c.translate(viewOffX, viewOffY);
         c.scale(scale, scale);
-        c.clipRect(0, 0, W, H);
+        c.clipRect(-ext, 0, W + ext, H);
         float t = s.now / 1000f;
         if (sceneLayer) {
         road.setCurvature(s.bend * DriveModel.CURVE_MAX);
@@ -272,8 +284,8 @@ public final class NeonRenderer {
         float scroll = (float) (-s.heading * RoadRenderer.F);
         scroll -= (float) Math.floor(scroll / W) * W;
         float sunX = -s.bend * SUN_PAN;
-        drawImage(c, skyT[themeFrom], 0, 0, W, HY, 1f);
-        if (u > 0) drawImage(c, skyT[themeTo], 0, 0, W, HY, u);
+        drawSky(c, skyT[themeFrom], 1f);
+        if (u > 0) drawSky(c, skyT[themeTo], u);
         if (starLevel > 0.01f) drawStars(c, t, scroll, starLevel);
         drawImage(c, sunT[themeFrom], sunX, 0, W + sunX, HY, 1f - u);
         if (u > 0) drawImage(c, sunT[themeTo], sunX, 0, W + sunX, HY, u);
@@ -285,7 +297,7 @@ public final class NeonRenderer {
         if (beaconLevel > 0.01f) drawBeacons(c, t, scroll, beaconLevel);
         drawIdleScenery(c, s, t);   // ambient sky and sea, behind the road and palms
         drawModeSky(c, tint);
-        r.set(0, HY, W, H);
+        r.set(-road.pad, HY, W + road.pad, H);
         pixel.setAlpha(255);
         c.drawBitmap(road.bitmap, null, r, pixel);
         drawHorizon(c, weight(Theme.NIGHT) + 0.5f * weight(Theme.SUNSET));
@@ -311,8 +323,16 @@ public final class NeonRenderer {
     /** Horizon band of a theme (coast or city), wrapped with the heading. */
     private void drawBand(Canvas c, int theme, float scroll, float alpha) {
         Bitmap b = Theme.daylitProps(theme) ? coastT[theme] : cityT[theme];
-        drawImage(c, b, scroll - W, 0, scroll, HY, alpha);
-        drawImage(c, b, scroll, 0, scroll + W, HY, alpha);
+        for (float x = scroll - W - (scroll > W - ext ? W : 0); x < W + ext; x += W) drawImage(c, b, x, 0, x + W, HY, alpha);
+    }
+    /** A theme's sky, mirrored past both sides. */
+    private void drawSky(Canvas c, Bitmap b, float alpha) {
+        drawImage(c, b, 0, 0, W, HY, alpha);
+        if (ext <= 0) return;
+        int save = c.save();
+        c.scale(-1, 1); drawImage(c, b, 0, 0, W, HY, alpha);
+        c.translate(-2 * W, 0); drawImage(c, b, 0, 0, W, HY, alpha);
+        c.restoreToCount(save);
     }
 
     private void drawImage(Canvas c, Bitmap b, float l, float top, float rr, float bottom, float alpha) {
@@ -336,6 +356,8 @@ public final class NeonRenderer {
             float sx = starX[i] + pan;
             sx -= (float) Math.floor(sx / W) * W;
             c.drawRect(sx, starY[i], sx + sz, starY[i] + sz, p);
+            if (sx < ext) c.drawRect(sx + W, starY[i], sx + W + sz, starY[i] + sz, p);
+            if (sx > W - ext) c.drawRect(sx - W, starY[i], sx - W + sz, starY[i] + sz, p);
         }
     }
 
@@ -345,17 +367,19 @@ public final class NeonRenderer {
             float a = (phase < 0.18f ? 1f : 0.15f) * vis;
             float bx = beaconX[i] + pan;
             bx -= (float) Math.floor(bx / W) * W;
-            glow(c, glowRed, bx, beaconY[i], 14, 14, a);
-            p.setColor(argb(a, 0xff5a6e));
-            c.drawRect(bx - 1, beaconY[i] - 1, bx + 1, beaconY[i] + 1, p);
+            for (bx -= bx > W - ext ? W : 0; bx < W + ext; bx += W) {
+                glow(c, glowRed, bx, beaconY[i], 14, 14, a);
+                p.setColor(argb(a, 0xff5a6e));
+                c.drawRect(bx - 1, beaconY[i] - 1, bx + 1, beaconY[i] + 1, p);
+            }
         }
     }
 
     private void drawHorizon(Canvas c, float night) {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.BUTT);
-        p.setStrokeWidth(7); p.setColor(argb(0.33f * night, 0xff3d9a)); c.drawLine(0, HY, W, HY, p);
-        p.setStrokeWidth(2); p.setColor(mix(0x66ffffff, 0xffff8ad0, night)); c.drawLine(0, HY, W, HY, p);
+        p.setStrokeWidth(7); p.setColor(argb(0.33f * night, 0xff3d9a)); c.drawLine(-ext, HY, W + ext, HY, p);
+        p.setStrokeWidth(2); p.setColor(mix(0x66ffffff, 0xffff8ad0, night)); c.drawLine(-ext, HY, W + ext, HY, p);
     }
 
     /** Palms and lamp posts every OBJECT_GAP_M metres, projected with the same curve as the road. */
@@ -365,7 +389,7 @@ public final class NeonRenderer {
         if (d >= 1f) return;
         float city = 1f - d;
         double metres = s.distance * DriveModel.METRES_PER_UNIT;
-        float zNear = road.zAt(H + 40);
+        float zNear = road.zAt(H + 40 + Math.max(0, ext));
         long first = (long) Math.ceil((metres - road.carZ + zNear) / OBJECT_GAP_M);
         long last = (long) Math.floor((metres - road.carZ + OBJECT_FAR_M) / OBJECT_GAP_M);
         for (long n = last; n >= first; n--) {
@@ -380,7 +404,7 @@ public final class NeonRenderer {
                 float hgt = RoadRenderer.F * (isLamp ? LAMP_M : PALM_M) / z;
                 if (hgt < 4) continue;
                 float wid = hgt * (isLamp ? 70f / 300f : 220f / 360f);
-                if (baseX + wid < -20 || baseX - wid > W + 20) continue;
+                if (baseX + wid < -20 - ext || baseX - wid > W + 20 + ext) continue;
                 float fade = Math.min(1f, (baseY - HY) / 30f);
                 boolean mirror = side < 0;
                 // Lamp heads sit on the road side of the pole; palm trunks lean away from the road (as on the coast).
@@ -422,7 +446,7 @@ public final class NeonRenderer {
     /** Coast: tall tropical palms close to both road edges, a second row further out, varied heights. */
     private void drawCoastPalms(Canvas c, DriveModel.State s, float alpha) {
         double metres = s.distance * DriveModel.METRES_PER_UNIT;
-        float zNear = road.zAt(H + 60);
+        float zNear = road.zAt(H + 60 + Math.max(0, ext));
         long first = (long) Math.ceil((metres - road.carZ + zNear) / COAST_GAP_M) - 1;
         long last = (long) Math.floor((metres - road.carZ + OBJECT_FAR_M) / COAST_GAP_M);
         for (long n = last; n >= first; n--) {
@@ -439,7 +463,7 @@ public final class NeonRenderer {
                 float hgt = RoadRenderer.F * COAST_PALM_M * (0.9f + ((h >> 12) & 15) / 15f * 0.55f) / z;
                 if (hgt < 4) continue;
                 float wid = hgt * (220f / 360f);
-                if (baseX + wid < -20 || baseX - wid > W + 20) continue;
+                if (baseX + wid < -20 - ext || baseX - wid > W + 20 + ext) continue;
                 float fade = Math.min(1f, (baseY - HY) / 30f);
                 // Trunks lean away from the road, like palms bent by the sea wind.
                 boolean mirror = side < 0;
@@ -670,8 +694,8 @@ public final class NeonRenderer {
     private void drawModeSky(Canvas c, int tint) {
         float dark = look.value(ModeLook.DARK), wash = look.value(ModeLook.WASH);
         p.setStyle(Paint.Style.FILL);
-        if (dark > 0.01f) { p.setColor(argb(dark, 0x060008)); c.drawRect(-4, -4, W + 4, HY, p); }
-        if (wash > 0.01f) { p.setColor(argb(wash, tint)); c.drawRect(-4, -4, W + 4, HY, p); }
+        if (dark > 0.01f) { p.setColor(argb(dark, 0x060008)); c.drawRect(-4 - ext, -4, W + 4 + ext, HY, p); }
+        if (wash > 0.01f) { p.setColor(argb(wash, tint)); c.drawRect(-4 - ext, -4, W + 4 + ext, HY, p); }
     }
 
     /** Light rails along both road edges with pulses running toward the car. */
@@ -730,8 +754,8 @@ public final class NeonRenderer {
         if (edge > 0.02f) {
             float a = edge * (0.30f + 0.35f * s.throttle + 0.15f * (float) Math.sin(t * 5.2));
             for (int m = 1; m < ModeLook.COUNT; m++) if (look.weight(m) > 0.01f) {
-                glow(c, glowMode[m], 0, H / 2, 300, 760, a * look.weight(m));
-                glow(c, glowMode[m], W, H / 2, 300, 760, a * look.weight(m));
+                glow(c, glowMode[m], -ext, H / 2, 300, 760, a * look.weight(m));
+                glow(c, glowMode[m], W + ext, H / 2, 300, 760, a * look.weight(m));
             }
         }
         float sparks = look.value(ModeLook.SPARKS) * Math.min(1f, s.speedKmh / 30f) * (0.35f + 0.65f * s.throttle);
@@ -760,7 +784,7 @@ public final class NeonRenderer {
         float u = (now - modeAt) / (float) BANNER_MS, ms = now - modeAt;
         int look0 = look.target(), main = ModeLook.TINT[look0], core = ModeLook.HOT[look0];
         p.setStyle(Paint.Style.FILL);
-        if (ms < 420) { p.setColor(argb(0.38f * (1f - ms / 420f), main)); c.drawRect(0, 0, W, H, p); }
+        if (ms < 420) { p.setColor(argb(0.38f * (1f - ms / 420f), main)); c.drawRect(-ext, 0, W + ext, H, p); }
         p.setStyle(Paint.Style.STROKE);
         for (int i = 0; i < 3; i++) {
             float k = (ms - i * 150f) / 800f;
@@ -771,7 +795,7 @@ public final class NeonRenderer {
         float in = Math.min(1f, ms / 260f), out = Math.max(0f, (u - 0.82f) / 0.18f), ease = 1f - (1f - in) * (1f - in), a = 1f - out;
         String name = ModeLook.NAME[look0];
         float cell = name.length() > 6 ? 9.5f : 12.5f, w = PixelFont.widthCells(name) * cell, h = PixelFont.ROWS * cell, y = 118, bh = h + 52;
-        float half = (W / 2 + 10) * ease;
+        float half = (W / 2 + ext + 10) * ease;
         p.setStyle(Paint.Style.FILL);
         p.setColor(argb(0.72f * a, 0x08020c)); c.drawRect(W / 2 - half, y - 34, W / 2 + half, y - 34 + bh, p);
         p.setColor(argb(0.95f * a, main)); c.drawRect(W / 2 - half, y - 36, W / 2 + half, y - 32, p); c.drawRect(W / 2 - half, y - 36 + bh, W / 2 + half, y - 32 + bh, p);
@@ -799,14 +823,14 @@ public final class NeonRenderer {
                 float y = top + 2 + u * (SEA_H - 3);
                 p.setColor(argb(amb * day * 0.55f * (0.3f + 0.7f * u), 0xffffff));
                 float off = (j * 53 + t * 9) % 30;
-                for (float x = -30 + off; x < W; x += 30) {
+                for (float x = -30 - 30 * (int) Math.ceil(Math.max(0, ext) / 30) + off; x < W + ext; x += 30) {
                     if (((int) ((x - off) / 30) + j) % 3 == 0) continue;
                     c.drawRect(x, y, x + 12 + 6 * u, y + 1.2f, p);
                 }
             }
             // Gulls gliding across the sky: pixel "v" shapes with flapping wings.
             for (int i = 0; i < 3; i++) {
-                float gx = -40 + frac(t / (16 + i * 3) + i * 0.37) * (W + 80);
+                float gx = -40 - ext + frac(t / (16 + i * 3) + i * 0.37) * (W + 80 + 2 * ext);
                 float gy = 74 + i * 26 + (float) Math.sin(t * 1.3 + i) * 6;
                 float flap = (float) Math.sin(t * 7 + i * 2) * 3;
                 p.setColor(argb(amb * day * 0.9f, 0x3a3a4c));
@@ -889,7 +913,7 @@ public final class NeonRenderer {
         tripTones[0] = hudLabel; tripTones[1] = hudLine;
         int[] tones = tripTones;
         float[] slot = TRIP_SLOT;
-        float lc = 1.8f, vc = 2.4f, y = 16, x = W - 20;
+        float lc = 1.8f, vc = 2.4f, y = 16, x = hudR() - 20;
         for (float w : slot) x -= w;
         x -= (slot.length - 1) * 14;
         for (int i = 0; i < labels.length; i++) {
@@ -958,7 +982,7 @@ public final class NeonRenderer {
         // Speed: big two-tone digits bottom left with the unit, the accelerator as a block row under them.
         String speed = Float.isNaN(s.shownSpeed) ? "--" : String.valueOf(Math.round(s.mph ? s.shownSpeed / 1.609344f : s.shownSpeed));
         // Speed, unit and accelerator row share one right edge.
-        float cell = 6f, barY = H - 22, y = barY - 10 - PixelFont.ROWS * cell, edge = 20 + ACC_W;
+        float cell = 6f, barY = H - 22, y = barY - 10 - PixelFont.ROWS * cell, edge = hudL() + 20 + ACC_W;
         String unit = s.mph ? "MPH" : "KM/H";
         float unitW = PixelFont.widthCells(unit) * 2.5f;
         pixelText(c, unit, edge - unitW, y + PixelFont.ROWS * cell - 7 * 2.5f, 2.5f, hudLabel, hudLabel);
@@ -967,9 +991,9 @@ public final class NeonRenderer {
         // Right column, bottom up: now playing card, then the gear above it.
         float colBottom = H - 16;
         if (mediaOn && mediaTitle.length() > 0) { drawNowPlaying(c, colBottom); colBottom -= ART_SIZE + 22; }
-        if (gearMode == GEARS_DCT) drawDctGear(c, W - 20, colBottom, s.gear);
-        else if (gearMode == GEARS_MANUAL) drawShiftPattern(c, W - 20, colBottom, s.gear);
-        if (!clockOn) pixelText(c, "NEON DRIVE", 18, 14, 2.2f, hudLabel, 0xffc04ad8);
+        if (gearMode == GEARS_DCT) drawDctGear(c, hudR() - 20, colBottom, s.gear);
+        else if (gearMode == GEARS_MANUAL) drawShiftPattern(c, hudR() - 20, colBottom, s.gear);
+        if (!clockOn) pixelText(c, "NEON DRIVE", hudL() + 18, 14, 2.2f, hudLabel, 0xffc04ad8);
         drawModeLabel(c, s, clockOn ? 84 : 36);
     }
 
@@ -1076,7 +1100,7 @@ public final class NeonRenderer {
      */
     private void drawNowPlaying(Canvas c, float bottom) {
         if (mediaTitle.length() == 0) return;
-        float right = W - 20, artTop = bottom - ART_SIZE, artL = right - ART_SIZE, textR = artL - 12;
+        float right = hudR() - 20, artTop = bottom - ART_SIZE, artL = right - ART_SIZE, textR = artL - 12;
         p.setStyle(Paint.Style.FILL);
         p.setColor(HUD_SHADOW); c.drawRect(artL - 3, artTop - 3, right + 4, artTop + ART_SIZE + 4, p);
         if (mediaArt != null) {
@@ -1127,14 +1151,14 @@ public final class NeonRenderer {
     }
 
     private void drawModeLabel(Canvas c, DriveModel.State s, float y) {
-        if (s.mode == DriveModel.DEMO) pixelText(c, "DEMO", 18, y, 2f, hudLabel, hudLabel);
-        else if (s.mode == DriveModel.WAITING) pixelText(c, "NO SIGNAL", 18, y, 2f, hudLine, hudLine);
-        if (modeShown) pixelText(c, ModeLook.NAME[look.target()], 18, s.mode == DriveModel.LIVE ? y : y + 20, 2.4f, hudTop, hudBottom);
+        if (s.mode == DriveModel.DEMO) pixelText(c, "DEMO", hudL() + 18, y, 2f, hudLabel, hudLabel);
+        else if (s.mode == DriveModel.WAITING) pixelText(c, "NO SIGNAL", hudL() + 18, y, 2f, hudLine, hudLine);
+        if (modeShown) pixelText(c, ModeLook.NAME[look.target()], hudL() + 18, s.mode == DriveModel.LIVE ? y : y + 20, 2.4f, hudTop, hudBottom);
     }
 
     /** Clock top left in the pixel font; the date (may be Korean) falls back to the regular face when needed. */
     private void drawClock(Canvas c) {
-        float x = 18, y = 14, cell = 4f;
+        float x = hudL() + 18, y = 14, cell = 4f;
         float w = pixelText(c, clockTime, x, y, cell, HUD_WHITE, hudLine);
         if (clockSuffix.length() > 0) {
             if (PixelFont.supports(clockSuffix)) pixelText(c, clockSuffix, x + w + 8, y + 14, 2f, hudLabel, hudLabel);
@@ -1289,7 +1313,7 @@ public final class NeonRenderer {
         }
     }
     private void bakeTheme(int th) {
-        float k = Math.max(1f, baked);
+        float k = Math.max(1f, Math.min(2f, baked));   // 2: 1600 px wide at most (a time of day is 3 x 1600 x 560)
         bakeTheme = th;
         skyT[th] = layer(W, HY, k); bakeSky(canvas(skyT[th], W));
         sunT[th] = layer(W, HY, k); bakeSun(canvas(sunT[th], W));
@@ -1313,7 +1337,7 @@ public final class NeonRenderer {
         baked = scale;
         float k = Math.max(1f, scale);
         // The scanline road renders at logical resolution (800 px wide on the head unit).
-        road = new RoadRenderer((int) W, HY, H, CAR_Y);
+        road = new RoadRenderer((int) W, (int) Math.ceil(ext), HY, H, CAR_Y);
         // The time-of-day layers (sky, sun, coast or city; 3 x 800 x 280 ARGB = 2.7 MB a theme) are baked when a theme is
         // shown (bakeTheme): all four took 11 MB at once.
         for (int th = 0; th < Theme.COUNT; th++) { skyT[th] = null; sunT[th] = null; coastT[th] = null; cityT[th] = null; }

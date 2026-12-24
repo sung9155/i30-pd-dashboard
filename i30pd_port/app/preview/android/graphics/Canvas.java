@@ -68,7 +68,7 @@ public class Canvas {
     /** Draws into a Bitmap (the layouts' pixel-art caches). */
     /** Canvases made over a bitmap (a cache baked): FadeBakeTest counts them. */
     public static int bitmapCanvases;
-    public Canvas(Bitmap b){this(b.img.createGraphics());bitmapCanvases++;}
+    public Canvas(Bitmap b){this(b.img.createGraphics());bitmapCanvases++;on=b;}
     // Pixel art: nearest neighbour unless the paint asks for filtering. Album art (no image) draws nothing.
     public void drawBitmap(Bitmap b,Object src,RectF dst,Paint p){ops++;if(b!=null&&b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");
         if(b==null||b.img==null)return;
@@ -99,10 +99,14 @@ public class Canvas {
     /** Test hook: each drawText as (text, {left, right, baseline, size, rgb}) in the target's pixels (FloatFitTest; rgb: the
      *  paint's colour without alpha, exact in a float, LyricSizeTest). */
     public static java.util.function.BiConsumer<String,float[]> textHook;
+    /** The canvas of the text textHook hears, and the bitmap it draws into (null: the picture itself; SecondDisplayFillTest). */
+    public static Canvas drawing;public Bitmap on;
+    /** Turned: textHook's box does not hold for a word along a turned line. */
+    public boolean turned(){return Math.abs(g.getTransform().getShearX())>1e-3;}
     public void drawText(String s,float x,float y,Paint p){ops++;
         apply(p);
         float w=measure(p,s),at=p.align==Paint.Align.CENTER?x-w/2:p.align==Paint.Align.RIGHT?x-w:x;
-        if(textHook!=null&&!s.isEmpty()){AffineTransform t=g.getTransform();double sx=t.getScaleX();
+        if(textHook!=null&&!s.isEmpty()){drawing=this;AffineTransform t=g.getTransform();double sx=t.getScaleX();
             textHook.accept(s,new float[]{(float)(at*sx+t.getTranslateX()),(float)((at+w)*sx+t.getTranslateX()),(float)(y*t.getScaleY()+t.getTranslateY()),(float)(p.size*sx),(float)(p.color&0xffffff)});}
         if(p.shR>0){shadow(s,at,y,p);apply(p);}
         for(int i=0,j;i<s.length();i=j){Font f=fontFor(p,s.charAt(i));

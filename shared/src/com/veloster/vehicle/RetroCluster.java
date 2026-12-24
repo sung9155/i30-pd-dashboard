@@ -44,7 +44,7 @@ final class RetroCluster extends ClusterKit {
         tube.update(RetroFascia.screen(style),entryPhase,v(7),now);
         drawGlass(c);
         // The style name shares the selector recess so it never covers a live warning or dial.
-        if(overlay){ovDot=style;ovDots=COUNT;if(now<bannerUntil)ovBand="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";}   // 폰 세로: over the board
+        if(noted){ovDot=style;ovDots=COUNT;if(now<bannerUntil)ovBand="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";}   // 폰 세로: over the board
         else if(now<bannerUntil){
             String name="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";
             float half=width(name,16,Typeface.DEFAULT_BOLD)/2+18;
@@ -62,7 +62,7 @@ final class RetroCluster extends ClusterKit {
     }
 
     private void drawGlass(Canvas c){
-        int k=style*100000+Math.round(prof.redline/10)*10+Math.round(prof.maxRpm/1000);if(style==8)k=k*31+Math.round(boostTop()*2);   // VFD: its boost figures are in the plate
+        int k=style*100000+Math.round(prof.redline/10)*10+Math.round(prof.maxRpm/1000);if(style==1&&overlay)k=-k;if(style==8)k=k*31+Math.round(boostTop()*2);   // VFD: its boost figures are in the plate
         if(glass==null||glass.isRecycled()||glassKey!=k){
             glass=recycle(glass);
             glass=RetroFascia.plate(ASSETS,style);
@@ -363,6 +363,9 @@ final class RetroCluster extends ClusterKit {
     private static final float[] CG_X={62,62,738,738},CG_Y={148,395,148,395};
     private static final String[] CG_NAME={"VOLTS","TEMP","OIL","BOOST"},CG_LO={"L","C","C","-"},CG_HI={"H","H","H","+"};
     private static float cgDeg(int g,int i){float a=(i+0.5f)*130f/14;return g<2?205+a:155-a;}
+    /** 폰 세로 (overlay): the dials are placed apart (Pages.rounds), so the corner ones clear the screen's edge and the gear, which
+     *  sits over both large dials' rims on the car, is under the tach's numbers. */
+    private static float cgX(int g){return CG_X[g]+(!overlay?0:g<2?12:-12);}
     /** Corner segment i of 14 is a warning one (low / high volts, hot water / oil, the top of the boost range). */
     private static boolean cgWarn(int g,int i){return g==0?i<2||i>=13:i>=11;}
     private float cgValue(int g){return g==0?v(Telemetry.BAT_VOLTAGE):g==1?v(2):g==2?v(1):v(Telemetry.BOOST);}
@@ -371,8 +374,8 @@ final class RetroCluster extends ClusterKit {
     private void arcs0(Canvas c){
         fascia.window(c,148,66,652,105,10,0xff030806);
         for(int i=0;i<4;i++){
-            fascia.bezel(c,CG_X[i],CG_Y[i],73,false);
-            dot(c,CG_X[i],CG_Y[i],66,0xff03130f);
+            fascia.bezel(c,cgX(i),CG_Y[i],73,false);
+            dot(c,cgX(i),CG_Y[i],66,0xff03130f);
         }
         for(int x=252;x<=548;x+=296){
             fascia.bezel(c,x,A_CY,147,false);
@@ -381,12 +384,11 @@ final class RetroCluster extends ClusterKit {
             DialArt.ticks(c,x,A_CY,135,145,250,50,5,7,0xff407b6b);
             DialArt.arc(c,x,A_CY,79,145,250,2,0xff33967d);
             dot(c,x,A_CY,72,0xff020607);
-            for(int i=0;i<5;i++)line(c,x-38+i*16,363,x-31+i*16,375,5,0xff368270);
+            if(!overlay||x<400)for(int i=0;i<5;i++)line(c,x-38+i*16,363,x-31+i*16,375,5,0xff368270);
         }
-        fascia.window(c,365,318,435,428,9,0xff130e06);
-        outline(c,368,321,432,425,7,1,0xff805324);
+        if(!overlay){fascia.window(c,365,318,435,428,9,0xff130e06);outline(c,368,321,432,425,7,1,0xff805324);}
         for(int i=0;i<4;i++){
-            DialArt.arc(c,CG_X[i],CG_Y[i],59,i<2?123:-57,114,2,0xff195343);
+            DialArt.arc(c,cgX(i),CG_Y[i],59,i<2?123:-57,114,2,0xff195343);
         }
         float max=rpmMax();
         for(int i=0;i<48;i++)radial(c,A_SX,A_CY,84,106,arcDeg(i,48),5.5f,A_CG);
@@ -396,13 +398,13 @@ final class RetroCluster extends ClusterKit {
         for(int k=0;k*1000<=max;k++){float d=-125+k*1000/max*250;mono(c,String.valueOf(k),px(A_TX,122,d),py(A_CY,122,d)+5,15,k*1000>prof.redline?0xffa83a2c:A_L,Paint.Align.CENTER);}
         seg7(c,ghost(4),A_TX+53,A_CY-41,35,A_CG,0,false);mono(c,"RPM",A_TX,A_CY+9,13,A_L,Paint.Align.CENTER);
         seg7(c,ghost(3),A_TX+19,A_CY+20,16,A_CG,0,false);mono(c,PU,A_TX,A_CY+50,12,A_L,Paint.Align.CENTER);
-        seg7(c,"8",417,A_CY+50,56,A_OG,0,false);mono(c,"GEAR",400,A_CY+134,12,A_L,Paint.Align.CENTER);
+        if(overlay)seg7(c,"8",A_TX+16,A_CY+68,52,A_OG,0,false);else{seg7(c,"8",417,A_CY+50,56,A_OG,0,false);mono(c,"GEAR",400,A_CY+134,12,A_L,Paint.Align.CENTER);}
         for(int g=0;g<4;g++){
-            for(int i=0;i<14;i++)radial(c,CG_X[g],CG_Y[g],36,54,cgDeg(g,i),4.4f,cgWarn(g,i)?A_RG:A_CG);
-            float tx=g<2?CG_X[g]+6:CG_X[g]-6;Paint.Align al=g<2?Paint.Align.LEFT:Paint.Align.RIGHT;
+            for(int i=0;i<14;i++)radial(c,cgX(g),CG_Y[g],36,54,cgDeg(g,i),4.4f,cgWarn(g,i)?A_RG:A_CG);
+            float tx=g<2?cgX(g)+6:cgX(g)-6;Paint.Align al=g<2?Paint.Align.LEFT:Paint.Align.RIGHT;
             mono(c,CG_NAME[g],tx,CG_Y[g]-8,13,A_L,al);
-            mono(c,CG_LO[g],px(CG_X[g],60,cgDeg(g,0)),py(CG_Y[g],60,cgDeg(g,0))+4,12,A_L,Paint.Align.CENTER);
-            mono(c,CG_HI[g],px(CG_X[g],60,cgDeg(g,13)),py(CG_Y[g],60,cgDeg(g,13))+4,12,A_L,Paint.Align.CENTER);
+            mono(c,CG_LO[g],px(cgX(g),60,cgDeg(g,0)),py(CG_Y[g],60,cgDeg(g,0))+4,12,A_L,Paint.Align.CENTER);
+            mono(c,CG_HI[g],px(cgX(g),60,cgDeg(g,13)),py(CG_Y[g],60,cgDeg(g,13))+4,12,A_L,Paint.Align.CENTER);
             seg7(c,g==0||g==3?"88.8":ghost(3),g<2?tx+50:tx,CG_Y[g]+2,18,A_CG,0,false);
         }
         turns(c,160,640,86,13,A_CG,true);
@@ -420,12 +422,12 @@ final class RetroCluster extends ClusterKit {
         {int i=coldSeg(40);if(i>=0)ringLit(c,A_TX,A_CY,84,106,arcDeg(i,40),6.5f,COLD);}   // 냉간 한계
         seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),A_TX+53,A_CY-41,35,A_C,0,false);
         seg7(c,power(),A_TX+19,A_CY+20,16,A_C,0,false);
-        gearSeg(c,417,A_CY+50,56,A_O);
+        if(overlay)gearSeg(c,A_TX+16,A_CY+68,52,A_O);else gearSeg(c,417,A_CY+50,56,A_O);
         for(int g=0;g<4;g++){
             float x=cgValue(g);int k=lit(x,cgLow(g),cgHigh(g),14);
-            glowStart(CG_X[g],CG_Y[g],36,54);for(int i=0;i<k;i++)glowSeg(c,cgDeg(g,i),4.4f,cgWarn(g,i)?A_R:A_C);glowEnd(c);
-            for(int i=0;i<k;i++)ringLit(c,CG_X[g],CG_Y[g],36,54,cgDeg(g,i),4.4f,cgWarn(g,i)?A_R:A_C);
-            float tx=g<2?CG_X[g]+6:CG_X[g]-6;
+            glowStart(cgX(g),CG_Y[g],36,54);for(int i=0;i<k;i++)glowSeg(c,cgDeg(g,i),4.4f,cgWarn(g,i)?A_R:A_C);glowEnd(c);
+            for(int i=0;i<k;i++)ringLit(c,cgX(g),CG_Y[g],36,54,cgDeg(g,i),4.4f,cgWarn(g,i)?A_R:A_C);
+            float tx=g<2?cgX(g)+6:cgX(g)-6;
             seg7(c,g==0||g==3?(Float.isNaN(x)?"--.-":right(oneDec(clamp(x,-9.9f,99.9f)),4)):num(x,3),g<2?tx+50:tx,CG_Y[g]+2,18,A_C,0,false);
         }
         turns(c,160,640,86,13,A_C,false);

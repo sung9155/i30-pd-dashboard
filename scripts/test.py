@@ -136,7 +136,7 @@ def main():
     sources += [hub / "usb/UsbBundle.java"]
     # 세컨드 디스플레이: the outlet line parser, the pages, the drive recordings and the adapter to the dashboard's renderers
     sd = ROOT / "apps/seconddisplay/src"
-    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "Update", "DriveLog", "LastCar", "DemoDrive", "SoundPreview", "BackupStore", "CarPick", "CarUpdate", "ArtFind", "Polite", "AutoStart", "Transport", "Draft", "ApplyState", "CarScreen", "ThumbCache", "TextDrag", "WxFetch", "ReplaySeek", "DynoScan", "Places", "TileAlarm", "PhoneSoundRule", "PhoneVoice", "LagProbe")] + [sd / "com/veloster/vehicle" / n for n in ("RemoteState.java", "PhoneText.java")]
+    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Pile", "Recorder", "Trace", "Edits", "SmoothCombo", "Update", "DriveLog", "LastCar", "DemoDrive", "SoundPreview", "BackupStore", "CarPick", "CarUpdate", "ArtFind", "Polite", "AutoStart", "Transport", "Draft", "ApplyState", "CarScreen", "ThumbCache", "TextDrag", "WxFetch", "ReplaySeek", "DynoScan", "Places", "TileAlarm", "PhoneSoundRule", "PhoneVoice", "LagProbe")] + [sd / "com/veloster/vehicle" / n for n in ("RemoteState.java", "PhoneText.java")]
     # 네온 드라이브 and 내 차 (ported from upstream): the signals, the model, the i30 sprite; the mesh reader and lamp state.
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont", "ModeLook")]

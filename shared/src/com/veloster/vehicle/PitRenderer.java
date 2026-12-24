@@ -81,6 +81,8 @@ public final class PitRenderer {
     CassetteCluster deck(){return (CassetteCluster)clusterRenderer.kit(ClusterPicker.CASSETTE-ClusterPicker.CLASSIC);}
     /** The phone app: see ClusterKit.phone. */
     public static void onPhone(){ClusterKit.phone=true;}
+    /** The phone: the page's red shift edge is on in the frame just drawn. Its board draws it round its own page (the car body's came out in bits, cut with the pieces). */
+    public static boolean shiftEdge;
     private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster(),train,apex,new BoostCluster(),amp,new TripleCluster(),audio};   // RetroCluster: 레트로 9종 (upstream 6289e95)
     /** Background thread (VehicleDash): the screens that build a lot on first sight draw once off screen (ClusterKit.warm). */
     public void warm(int screen,VehicleProfile p,long now){if(screen==ClusterPicker.ARCADE)clusterRenderer.warm(screen-ClusterPicker.CLASSIC,p,now);else if(screen==ClusterPicker.NEON)neon.warm(p,now);}   // ClusterPicker order: 아날로그, 신스웨이브
@@ -102,13 +104,16 @@ public final class PitRenderer {
     public static void tachoBare(boolean on){TachoCluster.bare=on;}
     /** 폰 세로 (Board, Pages.tall): 퍼포먼스, 기록, 워프, 쇼 and 엔진 in their own arrangement, h car px down to its end (the header's 52 in it); 0: the car's. */
     public static void tall(float h){PlateKit.port=h>0;if(h>0)PlateKit.H=h-52;}
-    /** 폰 세로 (Board): while on, the look dots and name band are noted (ClusterKit.overlay), not drawn; on starts empty. */
-    public static void lookOverlay(boolean on){ClusterKit.overlay=on;if(on){ClusterKit.ovDot=-1;ClusterKit.ovDots=0;ClusterKit.ovBand=null;}}
+    /** 폰 세로 (Board): while on, the look dots and name band are noted (ClusterKit.noted), not drawn; on starts empty. */
+    public static void lookOverlay(boolean on){lookOverlay(on,on);}
+    /** still: the still art is drawn as well, sharp at the phone's px, not taken from its 800 px bitmap (upright). */
+    public static void lookOverlay(boolean on,boolean still){ClusterKit.noted=on;ClusterKit.overlay=still;if(on){ClusterKit.ovDot=-1;ClusterKit.ovDots=0;ClusterKit.ovBand=null;}}
     /** What the last noted frame had: {look, count} (count 0: none), the band's line or null. */
     public static int overlayDot(){return ClusterKit.ovDot;}
     public static int overlayDots(){return ClusterKit.ovDots;}
     public static String overlayBand(){return ClusterKit.ovBand;}
-    public static void pixelPhone(boolean on,int l,int r,int b){PixelCluster.phone=on;PixelCluster.extL=on?l:0;PixelCluster.extR=on?r:0;PixelCluster.extB=on?b:0;}
+    public static void pixelPhone(boolean on,int l,int r,int b){pixelPhone(on,l,r,b,0,0);}
+    public static void pixelPhone(boolean on,int l,int r,int b,int inL,int inR){PixelCluster.phone=on;PixelCluster.extL=on?l:0;PixelCluster.extR=on?r:0;PixelCluster.extB=on?b:0;PixelCluster.inL=inL;PixelCluster.inR=inR;}
     /** The screens PixelCluster draws: 8비트 (side) and 아케이드 (chase). */
     public static boolean pixelScreen(int screen){return screen==ClusterPicker.ARCADE-1||screen==ClusterPicker.ARCADE;}
     private boolean picker,editing;
@@ -569,9 +574,11 @@ public final class PitRenderer {
         else if(mediaPage)drawCombined(c);else if(cluster)drawCluster(c);else drawDashboard(c);
         // Pages without their own shift light (performance, show, every cluster layout) get the race tab's cue from the same
         // shift target: the page edge blinks red (100 ms, as on the race tab).
-        if(stillLayer!=RaceRenderer.STILL&&!PlateKit.port&&graphLayout==null&&gaugeLayout==null&&symmetric&&cue.shift&&(page==PAGE_PERFORMANCE||page==PAGE_SHOW||isCluster(page))
-            &&(frameTime/100)%2==0){
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);paint.setColor(T(RED));c.drawRect(3-PixelCluster.extL*4,55,797+PixelCluster.extR*4,478+PixelCluster.extB*4,paint);   // the phone's widened 8비트 · 아케이드: its edge (else 0)
+        boolean edge=stillLayer!=RaceRenderer.STILL&&!PlateKit.port&&graphLayout==null&&gaugeLayout==null&&symmetric&&cue.shift&&(page==PAGE_PERFORMANCE||page==PAGE_SHOW||isCluster(page)||ClusterKit.phone&&page==PAGE_RACE)
+            &&(frameTime/100)%2==0;
+        if(ClusterKit.phone)shiftEdge=edge;
+        else if(edge){
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);paint.setColor(T(RED));c.drawRect(3,55,797,478,paint);
             paint.setStyle(Paint.Style.FILL);
         }
     }

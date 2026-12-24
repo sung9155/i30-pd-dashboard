@@ -86,7 +86,7 @@ public final class RaceRenderer {
         trip(c);
         // Shift point reached: the whole page edge blinks with the bar and the gear box. Last (2026-12-05: it was under the trip
         // line's box, which a still page draws under it; on top in both, the edge's bottom row is red again)
-        if(lp()&&cue.shift&&blink()){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(T(RED));c.drawRect(3,55,797,478,p);p.setStyle(Paint.Style.FILL);}
+        if(lp()&&cue.shift&&blink()&&!ClusterKit.phone){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(T(RED));c.drawRect(3,55,797,478,p);p.setStyle(Paint.Style.FILL);}
     }
     /** box() for a panel that is PANEL at rest and `fill` when lit: the panel still, the lit fill over it live. */
     private void panelBox(Canvas c,float l,float t,float rr,float b,int fill){

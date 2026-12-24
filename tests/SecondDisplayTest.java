@@ -319,8 +319,9 @@ public final class SecondDisplayTest {
           { Pages.Page an=new Pages.Page();an.type=Pages.DASH;an.screen=com.veloster.vehicle.ClusterPicker.ANALOG;   // 다이얼 레이스 (owner 12-15): its one tacho on top, not cut as the two dials
             check(Pages.rounds(an.screen,Pages.ANALOG_RACE)==null&&Pages.rounds(an.screen,0)!=null&&Pages.fit(an,1080,1794,Pages.ANALOG_RACE)[0][1]==194,"아날로그 레이스 세로: the tacho alone, no two-dial clip");
             for(int sub=0;sub<2;sub++){int whole=0;for(float[] o:Pages.placeOwn(an,1080,1794,sub))if(o[8]>0)for(float[] rd:Pages.rounds(an.screen,sub))if(rd[0]-rd[2]>=o[0]&&rd[0]+rd[2]<=o[0]+o[2]&&rd[1]-rd[2]>=o[1]&&rd[1]+rd[2]<=o[1]+o[3])whole++;check(whole==2,"아날로그 세로 look "+sub+": both dials whole, "+whole);} }}
-        List<float[]> w=Pages.cut(null,1600,856);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-856)<.01,"whole at 800:428: exactly the screen");
-        w=Pages.cut(null,2400,1080);check(Math.abs(w.get(2)[7]-1080)<.01&&Math.abs(w.get(2)[4]-(2400-1080*800/428f)/2)<.01&&w.get(1)[6]==2400,"whole on 20:9: full height, the sides from its own edge band");
+        List<float[]> w=Pages.cut(null,1600,856);check(w.size()==4&&w.get(3)[4]==0&&w.get(3)[5]==0&&Math.abs(w.get(3)[7]-856)<.01,"whole at 800:428: exactly the screen");
+        w=Pages.cut(null,2400,1080);check(Math.abs(w.get(3)[7]-1080)<.01&&Math.abs(w.get(3)[4]-(2400-1080*800/428f)/2)<.01&&w.get(1)[0]==0&&w.get(2)[0]==799&&w.get(1)[6]+w.get(2)[6]==2400,"whole on 20:9: full height, the sides from its own two edges");
+        w=Pages.cut(Pages.rowsFor(3,false),1920,952);check(w.get(3)[0]==0&&w.get(4)[0]==799&&w.get(4)[4]==960,"F1 lying down: its three-piece row between its own two edges, no lighter band at the right");
         { Pages.Page nd=new Pages.Page();nd.type=Pages.DASH;nd.screen=com.veloster.vehicle.ClusterPicker.NEON_DRIVE;
           check(Pages.fit(nd,2400,950)[0][2]==0,"네온 드라이브 whole from y 0: its own clock at the top, no car header"); }
         // the car's header (tabs, clock, its buttons: y 0-52) never on the phone, under its own 상단바 (owner 2026-12-09: two bars)

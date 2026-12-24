@@ -62,7 +62,7 @@ final class TripleCluster extends ClusterKit {
     private static Typeface face(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
 
     @Override protected void draw(Canvas c){
-        pick();long k=key(key(key(key(0x3d,ink),glow),boostTop()),prof.redline+prof.maxRpm);
+        pick();long k=key(key(key(key(0x3d,ink),glow),boostTop()),prof.redline+prof.maxRpm+(noted?.5f:0));
         for(int i=0;i<3;i++){int s=Tiles.signal(Tiles.TRIPLE,i,prof);k=key(key(key(k,s),name(s).hashCode()),Math.round(width("1000",17.2f,face())*64));}
         if(k!=shKey){shKey=k;shN=0;for(int i=0;i<3;i++)figures(i,Tiles.signal(Tiles.TRIPLE,i,prof));}
         still(c,k);
@@ -82,7 +82,7 @@ final class TripleCluster extends ClusterKit {
         disc(c,x,y,r,had()?sh[shAt++]:keep(new LinearGradient(x-r*.35f,y-r,x+r*.35f,y+r,top,bot,Shader.TileMode.CLAMP)));}
     @Override protected void stillPart(Canvas c){
         fill(c,0,52,800,480,BG);shAt=0;
-        for(int i=0;i<3;i++){float l=X[i]-CARD,rr=X[i]+CARD,top=overlay?106:60;round(c,l,top,rr,472,10,CELL);outline(c,l,top,rr,472,10,1,EDGE);}
+        for(int i=0;i<3;i++){float l=X[i]-CARD,rr=X[i]+CARD,top=noted?106:60;round(c,l,top,rr,472,10,CELL);outline(c,l,top,rr,472,10,1,EDGE);}
         for(int i=0;i<3;i++)dial(c,X[i],Y,R0,i,Tiles.signal(Tiles.TRIPLE,i,prof));
     }
     private void dial(Canvas c,float x,float y,float r,int i,int s){

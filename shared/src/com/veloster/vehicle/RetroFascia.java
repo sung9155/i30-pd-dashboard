@@ -38,9 +38,14 @@ final class RetroFascia {
         new Mount("teal",     1f,1f,52)      // VFD: drawn in screen px, no hood
     };
 
+    /** The phone has no plate photo: no opening to fit into, so its faces keep the whole screen (as VFD, 1 : 1; the twin pods,
+     *  whose lamp row starts at y 40, 20 lower: under the header). */
+    private static final Mount LOW = new Mount("blue", 1f,1f,72);
+    private static Mount mount(int style){return !ClusterKit.phone?MOUNTS[style]:style==0?LOW:MOUNTS[8];}
+
     /** The fixed dial marks, live telemetry and entry lights must use precisely the same transform. */
     static void align(Canvas c, int style) {
-        Mount m=MOUNTS[style];
+        Mount m=mount(style);
         c.translate(400*(1-m.scaleX),m.top-52*m.scaleY);
         c.scale(m.scaleX,m.scaleY);
     }
@@ -67,7 +72,7 @@ final class RetroFascia {
 
     // The cached plate is already in mounted coordinates. Undo just that mount for the glass pass.
     static void unalign(Canvas c,int style){
-        Mount m=MOUNTS[style];
+        Mount m=mount(style);
         c.scale(1/m.scaleX,1/m.scaleY);
         c.translate(400*(m.scaleX-1),52*m.scaleY-m.top);
     }

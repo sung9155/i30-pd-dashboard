@@ -33,7 +33,9 @@ public final class PhoneNeon {
         try { renderer.draw(c, w, h, lastState); } finally { renderer.layers(true, !split); }
     }
 
-    /** One frame, w : h = 800 : 480. progress: the track's share played, -1 unknown. */
+    /** Lying down: the scene fills w x h of any shape (NeonRenderer.fill), its HUD l and r px clear of a notch or hole. */
+    public void wide(boolean on, float l, float r) { renderer.fill(on, l, r); }
+    /** One frame, w : h = 800 : 480 (any, wide). progress: the track's share played, -1 unknown. */
     public void draw(Canvas c, int w, int h, Telemetry t, long now, String title, String artist, float progress, Bitmap art) {
         if (t != of) { of = t; signals = new PdSignals(t); }
         boolean dct = signals.transmission() == 1;

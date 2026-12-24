@@ -92,7 +92,7 @@ public final class ClusterRenderer {
         k=k*31+(PowerBand.active(profile.redline)!=null?1:0);k=k*31+System.identityHashCode(Typeface.DEFAULT_BOLD);k=k*31+accent();
         for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++){int sig=Tiles.signal(Tiles.CLASSIC,i,profile);k=k*31+sig;if(sig>=0)k=k*31+Tiles.caption(sig).hashCode()+Tiles.unit(sig).hashCode();}
         int[] cs={BG,PANEL,LINE,TRACK,MUTED,WHITE};for(int x:cs)k=k*31+col(x);
-        return (k*31+validClassic(classic))*31+(split?1:0)+(NewMarks.look(ClusterPicker.CLASSIC,4)?2:0)+(ClusterKit.overlay?4:0);
+        return (k*31+validClassic(classic))*31+(split?1:0)+(NewMarks.look(ClusterPicker.CLASSIC,4)?2:0)+(ClusterKit.noted?4:0);
     }
     public void draw(Canvas c,int layout,Telemetry.Sample[] samples,long frameTime,DriveStats stats,VehicleProfile profile,Telemetry model,MediaState.Snapshot music){
         s=samples;now=frameTime;st=stats;if(profile!=null)prof=profile;
@@ -115,7 +115,7 @@ public final class ClusterRenderer {
         if(lp())lamps(c,sig,name,56,72,true);   // lit or dim, each cell moves
         if(lk>=4)solidTop(c);else if(lk==1)stockTop(c);else if(lk==3)digitalTop(c);else revCurve(c,12,78,788,128);
         int hero=thAcc;
-        if(ClusterKit.overlay){ClusterKit.ovDots=CLASSIC_IDS.length;for(int i=0;i<CLASSIC_IDS.length;i++)if(CLASSIC_IDS[i]==lk)ClusterKit.ovDot=i;}   // 폰 세로: the dots over the board, not cut with the pieces
+        if(ClusterKit.noted){ClusterKit.ovDots=CLASSIC_IDS.length;for(int i=0;i<CLASSIC_IDS.length;i++)if(CLASSIC_IDS[i]==lk)ClusterKit.ovDot=i;}   // 폰 세로: the dots over the board, not cut with the pieces
         // Four tiles each side, hold one to pick what it shows (Tiles): by default coolant / intake / boost / accel on the
         // left, the four tyres in one tile, ambient, fuel and the DCT clutches (a 6MT: engine load) on the right.
         for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++)classicTile(c,Tiles.RECTS[Tiles.CLASSIC][i],Tiles.signal(Tiles.CLASSIC,i,prof),hero);
@@ -124,7 +124,7 @@ public final class ClusterRenderer {
         if(lp())bigItalic(c,fmt("%.0f",v(7)),335,170,34,hero,Paint.Align.CENTER);if(sp())text(c,"km/h",335,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         if(lp())bigItalic(c,fmt("%.0f",RpmText.step(v(0))),465,170,34,WHITE,Paint.Align.CENTER);if(sp())text(c,"rpm",465,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         }else if(lk==3)digitalCentre(c,hero);else if(lk>=4)solidCentre(c,hero);else dialCentre(c,hero);
-        if(sp()&&!ClusterKit.overlay)for(int i=0;i<CLASSIC_NAMES.length;i++){p.setStyle(Paint.Style.FILL);p.setColor(col(CLASSIC_IDS[i]==lk?0xff8a949a:0xff23282b));c.drawCircle(400+(i-(CLASSIC_NAMES.length-1)/2f)*12,133,2.4f,p);
+        if(sp()&&!ClusterKit.noted)for(int i=0;i<CLASSIC_NAMES.length;i++){p.setStyle(Paint.Style.FILL);p.setColor(col(CLASSIC_IDS[i]==lk?0xff8a949a:0xff23282b));c.drawCircle(400+(i-(CLASSIC_NAMES.length-1)/2f)*12,133,2.4f,p);
             if(CLASSIC_IDS[i]!=lk&&NewMarks.look(ClusterPicker.CLASSIC,CLASSIC_IDS[i])){p.setColor(Look.accent());c.drawCircle(400+(i-(CLASSIC_NAMES.length-1)/2f)*12,133,2.8f,p);NewMarks.draw(c,p,400+(CLASSIC_NAMES.length-1)*6+10+NewMarks.W,133,1);}}   // which look; a tap steps them
         if(!lp()){bottomStill(c);return;}
         if(lk==0){
@@ -143,7 +143,7 @@ public final class ClusterRenderer {
         warnings(c,436,472);
         if(now<bannerUntil){   // the look's name for 1.8 s after a step (as ClusterKit.lookBanner)
             int at=classicAt(lk);String l="‹  "+com.veloster.i18n.UiText.t(CLASSIC_NAMES[at])+"  "+(at+1)+"/"+CLASSIC_NAMES.length+"  ›";
-            if(ClusterKit.overlay){ClusterKit.ovBand=l;return;}
+            if(ClusterKit.noted){ClusterKit.ovBand=l;return;}
             p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(18);float w=p.measureText(l)+40;
             p.setStyle(Paint.Style.FILL);p.setColor(0xee101315);r.set(400-w/2,60,400+w/2,96);c.drawRoundRect(r,8,8,p);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(0xff4b5a62);c.drawRoundRect(r,8,8,p);p.setStyle(Paint.Style.FILL);

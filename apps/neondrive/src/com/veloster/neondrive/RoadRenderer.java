@@ -25,18 +25,21 @@ final class RoadRenderer {
     /** Drive mode colour of the rumble strips, edge lines, grid and haze (amount 0 keeps the theme's). */
     void setTint(int rgb, float amount) { tint = 0xff000000 | rgb; tintAmount = amount; }
 
-    final int width, height;
+    /** pad: columns past each side of the 800 (a wide phone, NeonRenderer.fill; negative: left out). x() stays the scene's. */
+    final int width, height, pad;
     final float horizon, carZ, centreX;
     final int[] px;
     final Bitmap bitmap;
     private final float[] rowZ;
     private float k;
 
-    RoadRenderer(int width, float horizon, float bottom, float carY) {
-        this.width = width;
+    RoadRenderer(int width, float horizon, float bottom, float carY) { this(width, 0, horizon, bottom, carY); }
+    RoadRenderer(int scene, int pad, float horizon, float bottom, float carY) {
+        this.pad = pad;
+        width = scene + 2 * pad;
         this.height = Math.max(1, Math.round(bottom - horizon));
         this.horizon = horizon;
-        this.centreX = width / 2f;
+        this.centreX = scene / 2f;
         this.carZ = F * CAM_H / (carY - horizon);
         px = new int[width * height];
         bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
@@ -142,12 +145,12 @@ final class RoadRenderer {
     private void recolour(int entry, int to, float k) { pal[entry] = NeonRenderer.mix(pal[entry], to, k * tintAmount); }
 
     private void fillSpan(int row, float x0, float x1, int color) {
-        int a = Math.max(0, Math.round(x0)), b = Math.min(width, Math.round(x1));
+        int a = Math.max(0, Math.round(x0) + pad), b = Math.min(width, Math.round(x1) + pad);
         if (b > a) Arrays.fill(px, row + a, row + b, color);
     }
 
     private void blendSpan(int row, float x0, float x1, int color, float alpha) {
-        int a = Math.max(0, Math.round(x0)), b = Math.min(width, Math.max(Math.round(x0) + 1, Math.round(x1)));
+        int a = Math.max(0, Math.round(x0) + pad), b = Math.min(width, pad + Math.max(Math.round(x0) + 1, Math.round(x1)));
         for (int i = row + a; i < row + b; i++) px[i] = NeonRenderer.mix(px[i], color, alpha);
     }
 }

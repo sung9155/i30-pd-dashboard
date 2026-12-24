@@ -53,9 +53,10 @@ public final class PhonePage extends ClusterKit {
     // ---- 주행 ----
     /** The RPM screen's dial (shift dots, red zone, the gear inside), speed big beside it, pedals and boost. */
     private void driveDial(Canvas c){
-        float side;
-        if(land()){side=H;dial(c,G,G,side-G,side-G);driveSide(c,side,G,W-G,H-G);}
-        else{side=W;dial(c,G,G,side-G,side-G);driveSide(c,G,side,W-G,H-G);}
+        if(land()){dial(c,G,G,H-G,H-G);driveSide(c,H,G,W-G,H-G);return;}
+        if(H>=W*1.55f){dial(c,G,G,W-G,W-G);driveSide(c,G,W,W-G,H-G);return;}
+        float t=Math.min(W,H-W*0.47f),m=W/2,y=t+(H-G-t)*0.56f;   // a short page (a tablet upright): the speed and the boost side by side under the dial
+        dial(c,G,G,W-G,t-G);speedPanel(c,G,t,m-G/2,y-G);boostPanel(c,m+G/2,t,W-G,y-G);pedals(c,G,y,W-G,H-G);
     }
     private void driveSide(Canvas c,float l,float t,float r,float b){
         float h=b-t,y1=t+h*0.46f,y2=y1+h*0.27f;
@@ -69,7 +70,7 @@ public final class PhonePage extends ClusterKit {
         if(land()){float cw=(W-4*G)/3;
             boostDial(c,G,G,G+cw,H-G);gPanel(c,2*G+cw,G,2*G+2*cw,H-G);
             float x=3*G+2*cw,m=(H-G)/2;peakPanel(c,x,G,W-G,m,Telemetry.POWER,"출력");peakPanel(c,x,m+G,W-G,H-G,Telemetry.TORQUE,"토크");}
-        else{float rh=(H-4*G)/3;
+        else{float a=H-4*G,rh=(a-Math.max(170,Math.min(a*0.25f,200)))/2;   // the two gauges take what the numbers (as wide as their cards) leave
             boostDial(c,G,G,W-G,G+rh);
             gPanel(c,G,2*G+rh,W-G,2*G+2*rh);
             float y=3*G+2*rh,m=(W-G)/2;peakPanel(c,G,y,m,H-G,Telemetry.POWER,"출력");peakPanel(c,m+G,y,W-G,H-G,Telemetry.TORQUE,"토크");}
@@ -124,6 +125,15 @@ public final class PhonePage extends ClusterKit {
         bold(c,txt,r-uw,b-size*0.1f,size,color,Paint.Align.RIGHT);
         if(unit!=null)text(c,unit,r,b-size*0.1f,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
+    /** A named value as large as its panel takes it (b: the number's foot): under the name, or beside it in a low panel. note: a
+     *  small line (MAX) at the right of the name, or under it when the number is beside. */
+    private void value(Canvas c,String name,String note,String txt,String template,String unit,float l,float t,float r,float b){
+        float h=b-t,us=Math.max(16,Math.min(26,h*0.2f)),uw=width(unit,us,Typeface.DEFAULT)+8,w=r-l-32-uw,tw=Math.max(.01f,width(template,1,Typeface.DEFAULT_BOLD));
+        float nw=Math.max(width(t(name),20,Typeface.DEFAULT),note==null?0:width(note,18,Typeface.DEFAULT))+16;
+        float under=Math.min((h-38)/0.74f,w/tw),beside=Math.min((h-12)/0.74f,(w-nw)/tw),size=Math.max(8,Math.max(under,beside));   // 0.74: a digit's height
+        if(note!=null)text(c,note,beside>under?l+16:r-16,beside>under?t+52:t+30,18,MUTED,beside>under?Paint.Align.LEFT:Paint.Align.RIGHT,Typeface.DEFAULT);
+        bold(c,txt,r-16-uw,b,size,TEXT,Paint.Align.RIGHT);text(c,unit,r-16,b,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+    }
     private void segbar(Canvas c,float l,float t,float r,float b,float frac,int n,int on){
         float w=(r-l)/n;frac=clamp(frac,0,1);
         for(int i=0;i<n;i++){float x=l+i*w;fill(c,x+1,t,x+w-2,b,i<frac*n-.001f?on:TRACK);}
@@ -145,7 +155,7 @@ public final class PhonePage extends ClusterKit {
      *  12 shift dots that flash at it, the gear in the middle. */
     private void dial(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,null,0);
-        float cx=(l+r)/2,cy=(t+b)/2+(b-t)*0.03f,R=Math.min(r-l,b-t)*0.42f;
+        float R=Math.min((r-l-24)/1.94f,(b-t-24)/1.97f),cx=(l+r)/2,cy=(t+b)/2+R*0.135f;   // from the dots over the arc (1.12 R) to MAX between its ends (0.85 R)
         float max=prof.maxRpm,red=prof.redline,rpm=v(0),tgt=shiftTarget>0?shiftTarget:red;
         float ring=R*0.86f,wid=R*0.1f;
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(wid);
@@ -168,11 +178,11 @@ public final class PhonePage extends ClusterKit {
         text(c,fmt("%.0f",rpm),cx,cy+R*0.5f,R*0.15f,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         text(c,"rpm",cx,cy+R*0.66f,R*0.09f,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
         float mx=st!=null?st.maxRpm:Float.NaN;
-        if(!Float.isNaN(mx))text(c,"MAX "+Math.round(mx),cx,b-16,18,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
+        if(!Float.isNaN(mx))text(c,"MAX "+Math.round(mx),cx,cy+R*0.84f,Math.max(16,R*0.085f),MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
     }
     private void speedPanel(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"속도",0);
-        number(c,fmt("%.0f",v(7)),"888","km/h",l+16,t+40,r-16,b-8,TEXT);
+        value(c,"속도",null,fmt("%.0f",v(7)),"888","km/h",l,t,r,b-12);
     }
     private void pedals(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,null,0);
@@ -191,9 +201,8 @@ public final class PhonePage extends ClusterKit {
     private void boostPanel(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"부스트",0);
         float v=v(Telemetry.BOOST),top=boostTop(),mx=st!=null?st.maxBoost:Float.NaN;
-        if(!Float.isNaN(mx))text(c,"MAX "+fmt("%.2f",mx),r-16,t+30,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         float bh=Math.min(16,(b-t)*0.12f);
-        number(c,fmt("%.2f",v),"-0.00","bar",l+16,t+40,r-16,b-bh-20,TEXT);
+        value(c,"부스트",Float.isNaN(mx)?null:"MAX "+fmt("%.2f",mx),fmt("%.2f",v),"-0.00","bar",l,t,r,b-bh-22);
         float x0=l+16,x1=r-16,z=x0+(x1-x0)*BoostCluster.scale(0,top);   // -0.2 .. top (owner 12-16), the zero marked
         fill(c,x0,b-bh-10,x1,b-10,TRACK);
         if(!Float.isNaN(v)){float gv=Glide.bar(Telemetry.BOOST,v),x=x0+(x1-x0)*clamp(BoostCluster.scale(gv,top),0,1);fill(c,Math.min(z,x),b-bh-10,Math.max(z,x),b-10,v>0?ACC:MUTED);}
@@ -203,7 +212,7 @@ public final class PhonePage extends ClusterKit {
     /** The race screen's G circle: rings at 0.5 and 1 G, the dot, the max so far. */
     private void gPanel(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"G",0);
-        float lat=v(11),lon=v(12),cx=(l+r)/2,cy=(t+b)/2+14,R=Math.min(r-l,b-t-40)*0.42f;
+        float lat=v(11),lon=v(12),cx=(l+r)/2,cy=(t+b)/2-4,R=Math.min(r-l-32,b-t-40)/2;
         ring(c,cx,cy,R,2,LINE);ring(c,cx,cy,R*0.5f,1.5f,LINE);line(c,cx-R,cy,cx+R,cy,1,LINE);line(c,cx,cy-R,cx,cy+R,1,LINE);
         float mg=st!=null?st.maxG:Float.NaN;
         if(!Float.isNaN(mg))ring(c,cx,cy,R*clamp(mg,0,1.2f)/1.2f*1.2f,2,AMBER);
@@ -217,7 +226,7 @@ public final class PhonePage extends ClusterKit {
     private void boostDial(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"부스트",0);
         float v=v(Telemetry.BOOST),top=boostTop(),mx=st!=null?st.maxBoost:Float.NaN;
-        float cx=(l+r)/2,cy=(t+b)/2+(b-t)*0.08f,R=Math.min((r-l)*0.42f,(b-t-40)*0.45f);
+        float cx=(l+r)/2,R=Math.min((r-l-32)/2.16f,(b-t-28)/1.72f),cy=(t+b)/2+R*0.25f;   // the arc's own box: 1.1 R over its middle, 0.6 R under
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(R*0.12f);this.r.set(cx-R,cy-R,cx+R,cy+R);
         p.setColor(col(TRACK));c.drawArc(this.r,150,240,false,p);
         if(!Float.isNaN(v)){float z=150+240*BoostCluster.scale(0,top),a=150+240*clamp(BoostCluster.scale(Glide.bar(Telemetry.BOOST,v),top),0,1);p.setColor(col(v>0?ACC:MUTED));c.drawArc(this.r,Math.min(z,a),Math.abs(a-z),false,p);}

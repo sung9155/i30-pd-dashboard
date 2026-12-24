@@ -110,8 +110,9 @@ public final class ReportPage extends ClusterKit {
         String[] val={f("%.1f",d.km),hm(d.ms),f("%.0f",d.avgKmh()),f("%.0f",d.maxKmh),f("%.1f",d.kmPerL()),d.smooth<0?"—":String.valueOf(d.smooth),
             f("%.2f",d.maxBoost),f("%.0f",d.maxRpm),f("%.0f",d.maxCool),f("%.0f",d.maxOil),String.valueOf(d.launches),String.valueOf(d.brakes)};
         String[] unit={"km","","km/h","km/h","km/L","%","bar","rpm","°C","°C","",""};
-        int cols=(int)Math.max(3,Math.min(6,Math.floor((r-l-28)/118))),rows=(12+cols-1)/cols;
-        float y0=t+40,gh=Math.max(90,(b-t)*0.36f),cw=(r-l-28)/cols,ch=(b-12-gh-y0)/rows;
+        float y0=t+40,gh=Math.max(90,(b-t)*0.36f);int cols=3;float best=0;   // 3, 4 or 6 a row: the largest numbers
+        for(int n=3;n<=6;n+=n/4+1){float z=(b-12-gh-y0)*n/12-6;z=Math.min(z-Math.max(11,Math.min(16,z*0.24f))-6,((r-l-28)/n-36)/2.24f);if(z>best){best=z;cols=n;}}
+        int rows=12/cols;float cw=(r-l-28)/cols,ch=(b-12-gh-y0)/rows;
         for(int i=0;i<12;i++){float cl=l+14+(i%cols)*cw,ct=y0+(i/cols)*ch;
             int ink=i==5&&d.smooth>=0?(d.smooth>=80?OK:d.smooth>=50?TEXT:AMBER):i>=10&&!val[i].equals("0")?AMBER:TEXT;
             stat(c,cl,ct,cl+cw-10,ct+ch-6,lab[i],val[i],unit[i],ink);}

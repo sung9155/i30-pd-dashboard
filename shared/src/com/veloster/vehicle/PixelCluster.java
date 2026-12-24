@@ -84,8 +84,12 @@ final class PixelCluster extends ClusterKit {
     }   // Arcade backdrop at scene scale (chaseScene)
     /** The phone (i30 보조화면, Board): the scene at a whole number of screen px per scene px, widened past its 200 x 107 by
      *  these scene px left, right and below so it fills the phone's area edge to edge; the sky, ground, road, stars, strips and
-     *  rain reach into them, the HUD stays on the car's 800 x 480. The car: all 0 and phone false, the picture as before. */
-    static int extL,extR,extB;static boolean phone;
+     *  rain reach into them; the HUD's corners go out to the area's (hudX, hudY). The car: all 0 and phone false, the picture as before. */
+    static int extL,extR,extB,inL,inR;static boolean phone;   // inL, inR: under a notch or hole at the side, no HUD there
+    /** The HUD's left, right and bottom parts out to the phone's edges (owner 12-24), screen px; upright the bottom ones stay on the scene, over the status window. */
+    private static float hudL(){return (inL-extL)*4;}
+    private static float hudR(){return (extR-inR)*4;}
+    private static float hudB(){return extB<40?extB*4:0;}
     /** The body and the phone's widening (the car: the body). */
     @Override void body(Canvas c){c.clipRect(-extL*4,52,800+extR*4,480+extB*4);}
     /** A star; the phone's widening repeats the 200 px sky beside it (a wider spread bunched them up). */
@@ -294,7 +298,7 @@ final class PixelCluster extends ClusterKit {
         hud(c,g,rpm,boost,v);
         if(phone&&extB>=40)stats(c);
         musicNotes(c,vk);
-        if(musicPanel())drawMusic(c);
+        if(musicPanel()){c.save();c.translate(hudR(),0);drawMusic(c);c.restore();}
     }
     // ---- Music box (both views): cover, state, title, artist, progress, previous / play-pause / next. Narrow and tall on the
     // right (Arcade: under the banner row; 8-bit: below the speed); the 8-bit view with a cover widens it to a 312 x 122 box.
@@ -680,6 +684,8 @@ final class PixelCluster extends ClusterKit {
     // ---- HUD (both views) -----------------------------------------------------------------------------------
     private void hud(Canvas c,String g,float rpm,float boost,float v){
         if(chase&&game.state!=ArcadeGame.IDLE){gameHud(c);return;}
+        final float hl=hudL(),hr=hudR(),hb=hudB();
+        c.save();c.translate(hl,0);
         sh(c,"LV",20,82,15,W);sh(c,g,56,90,34,Y);
         sh(c,"EXP",20,114,13,W);
         int blocks=24,litN=Float.isNaN(rpm)?0:Math.round(rpm/prof.maxRpm*blocks),red=Math.round(prof.redline/prof.maxRpm*blocks);
@@ -689,33 +695,40 @@ final class PixelCluster extends ClusterKit {
         sh(c,"HP",20,142,13,W);
         float range=v(Telemetry.RANGE),hearts=Float.isNaN(range)?0:range/100;
         for(int i=0;i<5;i++)heart(c,58+i*22,128,clamp(hearts-i,0,1));
+        c.restore();c.save();c.translate(hr,0);
         float odo=v(Telemetry.ODOMETER);
         sh(c,"SCORE",780,82,13,W,Paint.Align.RIGHT);sh(c,Float.isNaN(odo)?"-------":Fmt.f("%07d",(int)odo),780,104,18,Y,Paint.Align.RIGHT);
         sh(c,Fmt.f("COIN x%03d",coins),780,128,13,Y,Paint.Align.RIGHT);
         Calendar k=wallClock();sh(c,Fmt.f("TIME %02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),780,150,13,W,Paint.Align.RIGHT);
+        c.restore();c.save();c.translate(0,chase?hb:0);
         boolean hot=!Float.isNaN(boost)&&boost>0.4f;
         int tb=Float.isNaN(boost)?0:Math.round(clamp(BoostCluster.scale(boost,boostTop()),0,1)*12);
         float ty=chase?436:168;
         if(chase){   // chase view: black plates under the turbo and speed readouts, so they sit apart from the car and the kerbs
             String bs=Float.isNaN(boost)?"-.-BAR":Fmt.f("%+.1fBAR",Math.abs(boost)<0.05f?0f:boost),sp0=Float.isNaN(v)?"---":Fmt.f("%03d",Math.round(v));
             float lw=Math.max(146+fontWidth(bs,11),20+fontWidth("TURBO",13))+8;
-            fill(c,12,414,lw,468,0xff000000);outline(c,13,415,lw-1,467,0,2,W);
-            float rl=720-fontWidth(sp0,36)-10;fill(c,rl,420,788,472,0xff000000);outline(c,rl+1,421,787,471,0,2,W);}
+            fill(c,12+hl,414,lw+hl,468,0xff000000);outline(c,13+hl,415,lw-1+hl,467,0,2,W);
+            float rl=720+hr-fontWidth(sp0,36)-10;fill(c,rl,420,788+hr,472,0xff000000);outline(c,rl+1,421,787+hr,471,0,2,W);}
+        c.translate(hl,0);
         sh(c,"TURBO",20,ty,13,hot?(blink(now,300)?0xffff8a3a:Y):0xff7a7a8a);
         float bx=chase?20:84,by=chase?ty+8:ty-12;
         for(int i=0;i<12;i++){fill(c,bx+i*10,by,bx+9+i*10,by+14,0xff000000);fill(c,bx+1+i*10,by+1,bx+8+i*10,by+13,i<tb?(i>8?0xffff8a3a:0xff3ad8ff):0xff2a2a3a);}
         sh(c,Float.isNaN(boost)?"-.-BAR":Fmt.f("%+.1fBAR",Math.abs(boost)<0.05f?0f:boost),chase?146:210,chase?by+12:ty,11,hot?W:0xff9a9aaa);   // the pressure now (vacuum below 0)
+        c.translate(hr-hl,0);
         String sp=Float.isNaN(v)?"---":Fmt.f("%03d",Math.round(v));
         if(chase){sh(c,sp,720,464,36,W,Paint.Align.RIGHT);sh(c,"KM/H",780,464,13,W,Paint.Align.RIGHT);}
         else{sh(c,sp,720,214,40,W,Paint.Align.RIGHT);sh(c,"KM/H",780,214,13,W,Paint.Align.RIGHT);}
+        c.restore();
         String msg=message(rpm,v);
         if(chase){
             if(msg!=null){float w=fontWidth(msg,17)+28;fill(c,400-w/2,164,400+w/2,194,0xff000000);outline(c,400-w/2+2,166,400+w/2-2,192,0,2,Y);
                 sh(c,msg,400,186,17,blink(now,500)?Y:W,Paint.Align.CENTER);
                 if(HINT.equals(msg))pedals(c,204,false);}
         }else{
-            fill(c,20,410,780,468,0xff000000);outline(c,24,414,776,464,0,4,W);outline(c,31,421,769,457,0,2,W);
-            sh(c,msg!=null?msg:mode==SPORT?"BATTLE MODE... PUSH IT!":mode==ECO?"ECO RUN... EASY ON THE GAS":"CRUISING...",46,446,17,W);if(blink(now,600))sh(c,"v",752,448,15,Y);
+            c.save();c.translate(0,hb);
+            fill(c,20+hl,410,780+hr,468,0xff000000);outline(c,24+hl,414,776+hr,464,0,4,W);outline(c,31+hl,421,769+hr,457,0,2,W);
+            sh(c,msg!=null?msg:mode==SPORT?"BATTLE MODE... PUSH IT!":mode==ECO?"ECO RUN... EASY ON THE GAS":"CRUISING...",46+hl,446,17,W);if(blink(now,600))sh(c,"v",752+hr,448,15,Y);
+            c.restore();
         }
     }
     /** The phone held upright: the scene's widening below holds a status window, the message box's black and white frames,

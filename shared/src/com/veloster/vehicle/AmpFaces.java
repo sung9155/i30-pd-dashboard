@@ -37,13 +37,17 @@ final class AmpFaces extends ClusterKit {
     private int down;private long downUntil;
     AmpFaces(NAmpCluster amp){a=amp;}
     @Override void trim(){super.trim();film.release();}
+    /** The two full pictures' sides: the car's screen, on a phone lying down its whole area (PixelCluster.extL, as 쇼); in: clear of
+     *  a notch; dn: how far under the car's screen the area goes (a tablet), the readouts at its foot. */
+    private float wl,wr,inL,inR,dn;
 
     @Override protected void draw(Canvas c){
         style=NAmpCluster.style;
         themeLook();acc=thAcc;boolean n="n".equals(Theme.current().id);
         txt=0xfff2f6f8;mut=0xff91a5ae;pan=n?0xff10161b:0xff101820;lin=n?0xff283238:0xff293943;trk=n?0xff1d262c:0xff1b2228;dim=n?0xff16262f:0xff12212a;bg=n?0xff07090b:0xff070a0c;
         int f=NAmpCluster.film[style];
-        if(style!=5)still(c,key(key(key(2,style),style==1?f:0),(a.eq?1:0)|(a.playlist?2:0)|(phone?4:0)));
+        wl=-PixelCluster.extL*4;wr=800+PixelCluster.extR*4;inL=wl+PixelCluster.inL*4;inR=wr-PixelCluster.inR*4;dn=PixelCluster.extB*4;
+        if(style==4&&(wr-wl>800||dn>0))stillPart(c);else if(style!=5)still(c,key(key(key(2,style),style==1?f:0),(a.eq?1:0)|(a.playlist?2:0)|(phone?4:0)));
         picture(c,f);
         switch(style){case 1:amp(c);break;case 2:deck(c);break;case 3:radio(c);break;case 4:video(c);break;default:cinema(c);}
         transport(c);
@@ -51,7 +55,7 @@ final class AmpFaces extends ClusterKit {
 
     // ---- what stands still -------------------------------------------------------------------------------------------
     @Override protected void stillPart(Canvas c){
-        fill(c,0,52,800,480,bg);
+        fill(c,wl,52,wr,480+dn,bg);
         if(style==1){
             round(c,10,62,486,262,8,pan);round(c,10,270,486,470,8,pan);round(c,494,62,790,470,8,pan);
             round(c,24,186,472,192,3,trk);
@@ -66,8 +70,8 @@ final class AmpFaces extends ClusterKit {
             round(c,12,62,420,470,34,pan);round(c,432,62,788,362,34,pan);round(c,48,356,384,363,3.5f,trk);
             for(int i=0;i<3;i++){ring3(c,491+i*119,270,trk);fitText(c,t(LABEL[DIAL[i]]),491+i*119,442,12,60,mut,C,Typeface.DEFAULT);}
         }else if(style==4){
-            fill(c,0,380,800,385,trk);
-            for(int i=0;i<3;i++)text(c,t(LABEL[FEW[i]]),782-(2-i)*92,456,14,mut,R,Typeface.DEFAULT);
+            fill(c,wl,380+dn,wr,385+dn,trk);
+            for(int i=0;i<3;i++)text(c,t(LABEL[FEW[i]]),inR-18-(2-i)*92,456+dn,14,mut,R,Typeface.DEFAULT);
         }
     }
     private boolean switched(int i){int f=NAmpCluster.film[1];return i==0?f==WAVE:i==1?f==BARS:i==2?a.eq:a.playlist;}
@@ -79,6 +83,7 @@ final class AmpFaces extends ClusterKit {
     // ---- the picture ---------------------------------------------------------------------------------------------------
     private void picture(Canvas c,int f){
         int[] s=STAGE[style];int l=s[0],top=s[1],w=s[2],h=s[3];
+        if(w==800){l=(int)wl;w=(int)(wr-wl);h+=(int)dn;}
         if(f<WAVE){
             int vw=Math.min(AmpScenes.W,Math.round(AmpScenes.H*w/(float)h)),vh=Math.min(AmpScenes.H,Math.round(AmpScenes.W*h/(float)w));   // the picture covers its box: the middle of it
             float low=0;if(a.rate!=0)for(int i=0;i<5;i++)low+=a.levels[i]/5;
@@ -183,18 +188,24 @@ final class AmpFaces extends ClusterKit {
         for(int i=0;i<3;i++){int k=DIAL[i];float x=491+i*119,f=KeyPath.arc(270*frac(k));if(f>0)ring3(c,x,f,acc);bold(c,number(k),x,424,22,ink(k,txt),C);}
     }
     private void video(Canvas c){
-        bar(c,0,380,800,5,true);
-        line1(c,title(),18,418,250,22,txt,false,Typeface.DEFAULT_BOLD);line1(c,a.lastArtist,18,442,250,15,mut,false,Typeface.DEFAULT);
-        text(c,pair(),18,466,15,acc,L,Typeface.DEFAULT_BOLD);
-        for(int i=0;i<3;i++)bold(c,number(FEW[i]),782-(2-i)*92,432,26,ink(FEW[i],txt),R);
+        float x=inL+18,w=phone?inR-x-310:250;   // the phone has no keys in the middle
+        c.save();c.translate(0,dn);
+        bar(c,wl,380,wr,5,true);
+        line1(c,title(),x,418,w,22,txt,false,Typeface.DEFAULT_BOLD);line1(c,a.lastArtist,x,442,w,15,mut,false,Typeface.DEFAULT);
+        text(c,pair(),x,466,15,acc,L,Typeface.DEFAULT_BOLD);
+        for(int i=0;i<3;i++)bold(c,number(FEW[i]),inR-18-(2-i)*92,432,26,ink(FEW[i],txt),R);
+        c.restore();
     }
     private void cinema(Canvas c){
-        p.setShader(dusk);fill(c,0,52,800,150,0xffffffff);p.setShader(floor);fill(c,0,350,800,480,0xffffffff);p.setShader(null);
-        line1(c,title(),24,96,752,30,0xffffffff,false,Typeface.DEFAULT_BOLD);line1(c,a.lastArtist,24,122,752,18,0xffd0d6da,false,Typeface.DEFAULT);
-        String s=number(1);bold(c,s,24,452,58,0xffffffff,L);text(c,"km/h",24+width(s,58,Typeface.DEFAULT_BOLD)+7,452,18,0xffd0d6da,L,Typeface.DEFAULT);
-        bold(c,number(0),776,452,40,0xffffffff,R);text(c,"RPM",776,412,14,0xffd0d6da,R,Typeface.DEFAULT);
-        text(c,a.time,196,462,15,0xffffffff,L,Typeface.DEFAULT_BOLD);text(c,a.duration,604,462,15,0xffd0d6da,R,Typeface.DEFAULT);
-        fill(c,0,475,800,480,0x55ffffff);bar(c,0,475,800,5,false);
+        p.setShader(dusk);fill(c,wl,52,wr,150,0xffffffff);p.setShader(null);
+        float x=inL+24,e=inR-24;
+        line1(c,title(),x,96,e-x,30,0xffffffff,false,Typeface.DEFAULT_BOLD);line1(c,a.lastArtist,x,122,e-x,18,0xffd0d6da,false,Typeface.DEFAULT);
+        c.save();c.translate(0,dn);p.setShader(floor);fill(c,wl,350,wr,480,0xffffffff);p.setShader(null);
+        String s=number(1);bold(c,s,x,452,58,0xffffffff,L);text(c,"km/h",x+width(s,58,Typeface.DEFAULT_BOLD)+7,452,18,0xffd0d6da,L,Typeface.DEFAULT);
+        bold(c,number(0),e,452,40,0xffffffff,R);text(c,"RPM",e,412,14,0xffd0d6da,R,Typeface.DEFAULT);
+        text(c,a.time,x+172,462,15,0xffffffff,L,Typeface.DEFAULT_BOLD);text(c,a.duration,e-172,462,15,0xffd0d6da,R,Typeface.DEFAULT);
+        fill(c,wl,475,wr,480,0x55ffffff);bar(c,wl,475,wr,5,false);
+        c.restore();
     }
     private void list(Canvas c,float head){
         float[] g=LIST[style];boolean own=a.rows();int n=a.rowCount,end=Math.min(n,a.first+(int)g[4]);float l=g[0],rr=g[2],row=g[3];

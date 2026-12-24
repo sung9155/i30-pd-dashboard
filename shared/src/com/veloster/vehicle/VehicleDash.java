@@ -1295,10 +1295,9 @@ public final class VehicleDash extends View implements Runnable {
         Records.store(new Records.Store(){public String get(String k){try{return rp.getString(k,"");}catch(ClassCastException e){return "";}}   // a damaged file
             public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});
     }
-    private static final Telemetry.Sample[] FLOAT_Q=new Telemetry.Sample[Telemetry.LABELS.length];
     private static final int[] BAT_Q={Telemetry.BAT_VOLTAGE,Telemetry.BAT_SOC,Telemetry.BAT_CURRENT,Telemetry.BAT_TEMP,Telemetry.BAT_REF};
     /** Only the signals the floating window's n cells show, in an array indexed by signal that is reused (main thread only). */
-    public static Telemetry.Sample[] floatSamples(int n){long now=SystemClock.elapsedRealtime();
+    public static Telemetry.Sample[] floatSamples(int n){long now=SystemClock.elapsedRealtime();final Telemetry.Sample[] FLOAT_Q=FloatPanel.RUSH_Q;
         if(CarEngine.fresh(now))return CarEngine.state.samples;   // 데이터 엔진 4단계: the tick's snapshot (read only), not 3 × ~15 locked reads a window tick
         VehicleProfile prof=DATA.profile();   // the boot rush (no tick yet): the cells' own signals
         for(int k=0;k<n;k++){int sig=FloatPanel.signal(k,prof);if(FloatPanel.quad(sig))for(int w=0;w<4;w++){int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.sample(s,now);}else if(sig==FloatPanel.DCT2){FLOAT_Q[Telemetry.CLUTCH_ODD]=DATA.sample(Telemetry.CLUTCH_ODD,now);FLOAT_Q[Telemetry.CLUTCH_EVEN]=DATA.sample(Telemetry.CLUTCH_EVEN,now);}   // both clutches in one cell

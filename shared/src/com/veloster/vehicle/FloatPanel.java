@@ -326,7 +326,8 @@ public final class FloatPanel {
         return Tiles.text(Telemetry.CLUTCH_ODD,value(q,Telemetry.CLUTCH_ODD))+"·"+Tiles.text(Telemetry.CLUTCH_EVEN,value(q,Telemetry.CLUTCH_EVEN));}
     /** The longest text a cell's number takes (digits as 0): its size and its unit's place come from this, not from the number shown
      *  now, so 740 → 1000 rpm changes neither (owner 12-22). Null for words (gears, ON / OFF). Constants: no string built in a frame. */
-    static String wide(int sig){
+    static String wide(int sig){if(!memo(sig))return wideOf(sig);if(!mWideIn[sig]){mWideIn[sig]=true;mWide[sig]=wideOf(sig);}return mWide[sig];}
+    private static String wideOf(int sig){
         if(quad(sig)||sig==TUN||sig==READY)return null;
         if(sig==SLIP2)return "0000·0000•";if(sig==UPDN)return "0000·0000";if(sig==DCT2)return "000·000";
         switch(sig){case FloatSettings.TRIP_KM:return "000.0";case FloatSettings.FUEL_COST:return "00,000";case FloatSettings.CORNER_G:return "0.00";
@@ -340,8 +341,14 @@ public final class FloatPanel {
     static final String[] QV=new String[4];static final int[] QL=new int[4];
     /** With the pressures (QUAD_P): each wheel's temperature ("21°"), or "" until the BCM has answered. */
     static final String[] QT=new String[4];
+    /** What QV / QL / QT were last built for (bits of the four values, then the four temperatures): built again only when one changes. */
+    private static final int[] qFor=new int[8];private static int qForSig=-1;
+    private static int bits(Telemetry.Sample m){return Float.floatToIntBits(m!=null&&m.valid?m.value:Float.NaN);}
+    private static boolean quadKept(Telemetry.Sample[] q,int sig){boolean kept=qForSig==sig;qForSig=sig;
+        for(int w=0;w<4;w++){int v=bits(q[quadSig(sig,w)]),t=sig==QUAD_P?bits(q[Telemetry.TIRE_TEMP_FL+w]):0;if(v!=qFor[w]||t!=qFor[4+w]){qFor[w]=v;qFor[4+w]=t;kept=false;}}
+        return kept;}
     /** The four wheels' texts and levels into QV / QL. */
-    static void quadTexts(Telemetry.Sample[] q,int sig){for(int w=0;w<4;w++){int s=quadSig(sig,w);Telemetry.Sample m=q[s];float v=m!=null&&m.valid?m.value:Float.NaN;QV[w]=Tiles.text(s,v);QL[w]=Tiles.level(s,v);
+    static void quadTexts(Telemetry.Sample[] q,int sig){if(quadKept(q,sig))return;for(int w=0;w<4;w++){int s=quadSig(sig,w);Telemetry.Sample m=q[s];float v=m!=null&&m.valid?m.value:Float.NaN;QV[w]=Tiles.text(s,v);QL[w]=Tiles.level(s,v);
         Telemetry.Sample t=sig==QUAD_P?q[Telemetry.TIRE_TEMP_FL+w]:null;QT[w]=t!=null&&t.valid&&!Float.isNaN(t.value)?Tiles.tyreTemp(t.value)+"°":"";}}
     /** The four wheels on one line (FL FR RL RR), for small places. */
     public static String inline(Telemetry.Sample[] q,int sig){quadTexts(q,sig);return QV[0]+" "+QV[1]+" · "+QV[2]+" "+QV[3];}
@@ -399,8 +406,19 @@ public final class FloatPanel {
         int[] r=new int[n];System.arraycopy(o,0,r,0,n);return r;}   // 클러치 잔량 최저 left out: a 7DCT's 변속·구동 would be 16, the sheet holds S_MAX_VALUES; 미등 for 배터리 종합 the same way (a cell already showing it keeps it)
     /** The next choice for a cell: automatic, then CHOICES in order, then automatic again. */
     public static int next(int current){if(current<0)return CHOICES[0];for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==current)return i+1<CHOICES.length?CHOICES[i+1]:-1;return -1;}
+    /** A reading's name and longest text, asked for by every cell several times a frame: looked up again only when the language, a unit
+     *  or the charge's own name (참고) changes. The pseudo readings (camera, weather, 배터리 종합 ...) are not kept. */
+    private static final String[] mLabel=new String[Telemetry.LABELS.length],mWide=new String[Telemetry.LABELS.length];private static final boolean[] mWideIn=new boolean[Telemetry.LABELS.length];
+    private static String mLang,mSoc;private static int mUnits=-1;
+    private static int units(){return Telemetry.torqueUnit*8+Telemetry.gradeUnit;}
+    private static boolean memo(int sig){
+        if(sig<0||sig>=mLabel.length)return false;
+        String g=com.veloster.i18n.UiText.language(),soc=Telemetry.name(Telemetry.BAT_SOC);int u=units();
+        if(!g.equals(mLang)||soc!=mSoc||u!=mUnits){mLang=g;mSoc=soc;mUnits=u;java.util.Arrays.fill(mLabel,null);java.util.Arrays.fill(mWideIn,false);}
+        return true;}
     /** The name as the window shows it (translated). */
-    static String label(int sig){return sig==BAT4?com.veloster.i18n.UiText.t("배터리"):sig==CAM?camLabel():sig==WX?com.veloster.i18n.UiText.t(Wx.name):com.veloster.i18n.UiText.t(name(sig));}
+    static String label(int sig){if(!memo(sig))return labelOf(sig);String s=mLabel[sig];return s!=null?s:(mLabel[sig]=labelOf(sig));}
+    private static String labelOf(int sig){return sig==BAT4?com.veloster.i18n.UiText.t("배터리"):sig==CAM?camLabel():sig==WX?com.veloster.i18n.UiText.t(Wx.name):com.veloster.i18n.UiText.t(name(sig));}
     public static String name(int sig){if(sig==DCT2)return "DCT 클러치";if(sig==BAT4)return "배터리 종합";if(sig==WX)return "날씨";if(sig==ICE)return "노면 결빙";if(sig==TUN)return "터널";if(calc(sig))return FloatSettings.calcName(sig);if(train(sig))return TRAIN_NAMES[sig-READY];if(sig==QUAD_P)return "타이어 공기압";if(sig==QUAD_T)return "타이어 온도";if(sig<0||sig>=Telemetry.LABELS.length)return "—";for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==sig)return CHOICE_NAMES[i];return Telemetry.name(sig);}
 
     private static final Paint p=new Paint(3);private static final RectF r=new RectF();
@@ -426,13 +444,14 @@ public final class FloatPanel {
     private static final FloatSkin.Cell[] LCELLS={new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell()};
     /** A cell's texts and scale positions for a skin or a layout. */
     private static void fillCell(FloatSkin.Cell d,int i,int sig,float v,int g,boolean first){float pk=peak(sig);
-        d.name=label(sig);d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=FloatSkin.shortEn(d.en);   // skins in Korean too; only the 8-bit font keeps English
+        boolean ko="ko".equals(com.veloster.i18n.UiText.language()),en=!ko||skinNow()==FloatSkin.PIXEL;   // skins in Korean too; only the 8-bit font keeps English
+        d.name=label(sig);if(en){d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.es=FloatSkin.shortEn(d.en);}
         d.val=valText(LAST_Q,sig,v);d.unit=unit(sig);d.wide=wide(sig);d.f=glide(i,frac(sig,v));d.lv=level(sig,v);
         d.zero=zero(sig);d.tilt=sig==Telemetry.GRADE?v:Float.NaN;d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
         d.first=first;d.bat=sig==BAT4?LAST_Q:null;d.bar=g!=NUM&&!special(sig)&&d.bat==null;d.quad=null;d.rpm=sig==0;   // rpm: the cell carries the 냉간 한계 on its bar or ring (0..8000, Tiles.fraction)
-        if(sig==WX){d.en=com.veloster.i18n.UiText.en(Wx.name).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=d.en;}
-        if(sig==CAM){d.en=d.name.replace(com.veloster.i18n.UiText.t(cam.section()?"구간단속":"단속"),cam.section()?"ZONE":"CAM");d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=d.en;}
-        if(d.bat!=null)d.en="BATTERY";
+        if(en&&sig==WX){d.en=com.veloster.i18n.UiText.en(Wx.name).toUpperCase(java.util.Locale.US);d.es=d.en;}
+        if(en&&sig==CAM){d.en=d.name.replace(com.veloster.i18n.UiText.t(cam.section()?"구간단속":"단속"),cam.section()?"ZONE":"CAM");d.es=d.en;}
+        d.sn=ko?d.name:d.en;if(d.bat!=null)d.en="BATTERY";
         if(quad(sig)){quadTexts(LAST_Q,sig);System.arraycopy(QV,0,d.q4,0,4);System.arraycopy(QL,0,d.l4,0,4);System.arraycopy(QT,0,d.t4,0,4);d.quad=d.q4;d.val=QV[0]+" "+QV[1]+" · "+QV[2]+" "+QV[3];d.f=Float.NaN;d.lv=0;
             int w=quadWorst(LAST_Q,sig);if(w<0){d.qmin="—";d.qmW=-1;d.qf=Float.NaN;d.qlv=0;}
             else{if(d.qmW!=w||!QV[w].equals(d.qmV)){d.qmW=w;d.qmV=QV[w];d.qmin=WHEELS[w]+" "+QV[w];}d.qf=glide(i,frac(sig,v));d.qlv=QL[w];}}}
@@ -632,10 +651,34 @@ public final class FloatPanel {
         if(pstrip(shape)){float k=kOf(size);powerStripDraw(c,width(shape,n,size),bodyH(shape,n,size)+(strip(shape)?FloatMusic.STRIP_H+FloatMusic.GAP:0)*k+FloatMusic.GAP*k,k,q,gearProf,now);}
         if(vrMusic(shape)){float[] b=FloatLayouts.musicBox(shape,n);float k=kOf(size);if(b!=null)FloatMusic.box(c,b[0]*k,b[1]*k,b[2]*k,b[3]*k,k,now);}   // drawn each frame over the body
     }
+    /** The boot rush's readings, before the engine's first tick: one array, filled again each time (VehicleDash.floatSamples, main thread only). */
+    static final Telemetry.Sample[] RUSH_Q=new Telemetry.Sample[Telemetry.LABELS.length];
+    /** The layout's last frame, for the ones that only move a bar on (two of three while something glides): what filled LCELLS. */
+    private static Telemetry.Sample[] kQ;private static VehicleProfile kProf;private static SpeedCam.State kCam;private static String kLang,kGear;private static int kLook,kBox;private static float kScale;
+    private static final int[] kSig=new int[MAX_CELLS],kVal=new int[MAX_CELLS],kPeak=new int[MAX_CELLS];
+    /** This frame's cells are the last frame's: the same readings (the tick's own array, so every signal the cells take from it is the
+     *  same too, 배터리 종합's four and the wheels'), values, peaks, names, units and look. Only where the bars are by now differs.
+     *  Not for the boot rush's array, which is filled again in place. */
+    private static boolean sameCells(int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs){
+        int box=((((shape*31+n)*31+size)*31+skinNow())*31+alpha)*31+color;box=((box*2+(carDay()?1:0))*2+(FloatLayouts.vrMusic?1:0))*2+(glideOn?1:0);
+        box=((((box*31+Theme.current().id.hashCode())*31+Theme.modeAccent())*31+units())*31+RpmText.step)*31+ColdRpm.shown;box=(box*31+tun)*31+Wx.version;
+        for(int j=0;j<n;j++)box=box*5+gs[j];
+        String g=com.veloster.i18n.UiText.language();float sc=scaleNow();
+        boolean same=layer!=null&&q==kQ&&q!=RUSH_Q&&gearProf==kProf&&cam==kCam&&g.equals(kLang)&&lastLook==kLook&&box==kBox&&sc==kScale;
+        kQ=q;kProf=gearProf;kCam=cam;kLang=g;kLook=lastLook;kBox=box;kScale=sc;
+        for(int j=0;j<n;j++){int v=Float.floatToIntBits(value(q,sigs[j])),pk=Float.floatToIntBits(peak(sigs[j]));
+            if(sigs[j]!=kSig[j]||v!=kVal[j]||pk!=kPeak[j]){kSig[j]=sigs[j];kVal[j]=v;kPeak[j]=pk;same=false;}}
+        return same;}
     /** The window without the 음악 띠. */
     private static void body(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
         colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatLayouts.vrMusic=vrMusic(shape);
-        if(still||!layerOn){parts(c,shape,n,size,q,sigs,gs,first,rec,now);return;}
+        if(still||!layerOn){kQ=null;parts(c,shape,n,size,q,sigs,gs,first,rec,now);return;}
+        if(layout(shape)&&sameCells(shape,n,size,q,sigs,gs)){   // only the bars, arcs and the rpm lane have moved on: LCELLS as they are
+            int u=FloatLayouts.used(shape,n);
+            for(int j=0;j<u;j++){FloatSkin.Cell d=LCELLS[j];if(rec)record(first+j,sigs[j],value(q,sigs[j]),now);
+                if(glideOn){if(!Float.isNaN(d.f))d.f=glided(first+j,now);if(!Float.isNaN(d.qf))d.qf=glided(first+j,now);}}
+            Telemetry.Sample rm=q[0];float rpm=glide(GLIDES-1,rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN);
+            c.drawBitmap(layer,0,0,null);FloatLayouts.draw(c,shape,n,kOf(size),skinNow(),alphaF(),LCELLS,rpm,kGear,DYN);return;}
         // partial redraw: what does not move is drawn once into a bitmap, again when anything it shows changes: the shape, count, size,
         // look, alpha, theme, language, or a cell's reading, graph, mode (a value or none yet, a peak or none, a line with history) or warning
         FloatLayouts.vrMusic=vrMusic(shape);
@@ -662,7 +705,7 @@ public final class FloatPanel {
         if(layout(shape)){   // a layout: its own inside, the skin's colours
             int u=FloatLayouts.used(shape,n);
             for(int j=0;j<u;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,v,now);fillCell(LCELLS[j],i,sig,v,gs[j],j==0&&n>1);}
-            Telemetry.Sample rm=q[0],gm=q[8];float rpm=glide(GLIDES-1,rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN);String gear=gear(q);
+            Telemetry.Sample rm=q[0],gm=q[8];float rpm=glide(GLIDES-1,rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN);String gear=gear(q);kGear=gear;
             float af=ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]/(float)0xd8;
             FloatLayouts.draw(c,shape,n,k,sk,af,LCELLS,rpm,gear,PASS);
             return;}

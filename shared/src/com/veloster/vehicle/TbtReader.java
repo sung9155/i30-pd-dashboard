@@ -3,7 +3,6 @@ package com.veloster.vehicle;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
-import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 
 /**
@@ -26,11 +25,11 @@ final class TbtReader {
         if(!SettingsLayout.NAVI_ON)return;   // 정식: 길안내 없음, the cluster dump is not read
         if(thread!=null)return;
         Thread t=new Thread("tbt"){public void run(){
-            IBinder b=null;int fails=0;boolean logged=false,held=false;
+            IBinder b=null;byte[][] buf={new byte[8192]};int fails=0;boolean logged=false,held=false;
             while(thread==this){
                 try{
                     if(b==null)b=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);
-                    if(b!=null){String text=dump(b);
+                    if(b!=null){String text=dump(b,buf);
                         if(Tbt.set(Tbt.parse(text),SystemClock.elapsedRealtime())&&!held){held=true;   // once: the dump behind a sudden 0 m (12-17)
                             android.util.Log.i("VehicleDash","TBT 0 m held: "+Tbt.section(text,"Navigation Cluster:"));}
                         if(!logged){logged=true;android.util.Log.i("VehicleDash","TBT dump "+text.length()+" chars, guidance "+Tbt.parse(text).active);}}
@@ -41,11 +40,15 @@ final class TbtReader {
         t.setDaemon(true);thread=t;t.start();
     }
 
-    private static String dump(IBinder b) throws Exception {
+    /** buf[0]: this thread's, kept from one dump to the next and made larger when one does not fit. */
+    private static String dump(IBinder b,byte[][] buf) throws Exception {
         ParcelFileDescriptor[] p=ParcelFileDescriptor.createPipe();
         try{b.dump(p[1].getFileDescriptor(),new String[0]);}finally{p[1].close();}
-        FileInputStream in=new FileInputStream(p[0].getFileDescriptor());ByteArrayOutputStream o=new ByteArrayOutputStream();
-        try{byte[] buf=new byte[4096];int n;while((n=in.read(buf))>0)o.write(buf,0,n);}finally{in.close();p[0].close();}
-        return o.toString("UTF-8");
+        FileInputStream in=new FileInputStream(p[0].getFileDescriptor());
+        try{return read(in,buf);}finally{in.close();p[0].close();}
+    }
+    static String read(java.io.InputStream in,byte[][] buf) throws java.io.IOException {
+        int n=0;for(int k;(k=in.read(buf[0],n,buf[0].length-n))>0;)if((n+=k)==buf[0].length)buf[0]=java.util.Arrays.copyOf(buf[0],2*n);
+        return new String(buf[0],0,n,"UTF-8");
     }
 }

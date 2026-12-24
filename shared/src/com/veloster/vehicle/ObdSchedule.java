@@ -236,12 +236,17 @@ public final class ObdSchedule {
     public String summary(long now){
         StringBuilder b=new StringBuilder();
         for(Poll p:polls){if(b.length()>0)b.append(", ");
-            for(int i=1;i<p.req.length;i++)b.append(String.format("%02X",p.req[i]&255));
+            hex(b,p.req,1,false);
             b.append(' ').append(p.answered).append('/').append(p.sent);
             if(p.answered<p.sent&&p.bad.length()>0)b.append(' ').append(p.bad);
             if(p.unsupported!=0)b.append(String.format(" unsupported %02X",p.unsupported));
             else if(!p.active())b.append(" retry ").append(Math.max(0,(p.due-now+999)/1000)).append('s');}
         return b.toString();
+    }
+    /** r's bytes from the from-th as two digits each, a space after each with gaps. String.format left about 480 B of garbage a byte. */
+    static void hex(StringBuilder b,byte[] r,int from,boolean gaps){
+        final String d="0123456789ABCDEF";
+        for(int i=from;i<r.length;i++){b.append(d.charAt(r[i]>>4&15)).append(d.charAt(r[i]&15));if(gaps)b.append(' ');}
     }
     /** Requests a second if every entry stays active. */
     public double perSecond(){double s=0;for(Poll p:polls)s+=1000.0/period(p);return s;}

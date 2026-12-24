@@ -142,7 +142,7 @@ public final class ObdLive {
         if(ecu!=EMS||r==null||r.length<4||(r[0]&255)!=0x62)return;
         int did=(r[1]&255)<<8|(r[2]&255);if(did==Telemetry.DID_DPF||did==Telemetry.DID_SOOT)return;   // decoded, and logged by dpfLog
         String k=String.format("%02X %02X %02X %02X",ecu,r[0]&255,r[1]&255,r[2]&255);StringBuilder b=new StringBuilder();
-        for(int i=3;i<r.length;i++)b.append(String.format("%02X",r[i]&255));
+        ObdSchedule.hex(b,r,3,false);
         synchronized(RAW){if(RAW.containsKey(k)||RAW.size()<8)RAW.put(k,b.toString());}
     }
     /** Another tester on the engine: three of its replies within 10 s, and for 30 s after the last one ObdSchedule.shared decides
@@ -234,7 +234,7 @@ public final class ObdLive {
     private static final java.util.Map<String,String> TCU_RAW=new java.util.TreeMap<String,String>();
     static void keepTcu(int ecu,byte[] r){
         if(ecu!=TCU||r==null||r.length<4||(r[0]&255)!=0x62||(r[1]&255)!=0x01)return;int did=r[2]&255;if(did<0xA5||did>0xA9)return;
-        StringBuilder b=new StringBuilder(2*r.length);for(int i=3;i<r.length;i++)b.append(String.format("%02X",r[i]&255));
+        StringBuilder b=new StringBuilder(2*r.length);ObdSchedule.hex(b,r,3,false);
         synchronized(TCU_RAW){TCU_RAW.put(String.format("01%02X",did),b.toString());}
     }
     static String tcuRaw(String did){synchronized(TCU_RAW){return TCU_RAW.get(did);}}
@@ -243,7 +243,7 @@ public final class ObdLive {
         if(ok&&now-dpfLogged[k]<10000)return;
         if(!ok&&p.misses()!=p.dropAfter()-1)return;   // log only the miss that drops it, with its 7F code if any
         dpfLogged[k]=now;StringBuilder b=new StringBuilder();
-        if(r!=null)for(byte x:r)b.append(String.format("%02X ",x&255));
+        if(r!=null)ObdSchedule.hex(b,r,0,true);
         android.util.Log.i("VehicleDash","OBD "+String.format("%02X",p.key)+(ok?": "+b.toString().trim():": "+(r==null?"no reply":b.toString().trim())+" "+p.dropAfter()+"x, dropped"));
     }
     static boolean positive(byte[] r,byte[] req){return ObdSchedule.positive(r,req);}
@@ -255,7 +255,7 @@ public final class ObdLive {
             byte[] req=new byte[p.length-1];for(int i=1;i<p.length;i++)req[i-1]=(byte)p[i];
             byte[] r=askRaw(svc,p[0],req,1200);keepRaw(p[0],r);keepTcu(p[0],r);
             StringBuilder b=new StringBuilder();
-            if(r!=null)for(byte x:r)b.append(String.format("%02X ",x&255));
+            if(r!=null)ObdSchedule.hex(b,r,0,true);
             StringBuilder q=new StringBuilder();for(int i=1;i<p.length;i++)q.append(String.format(i==2?" %02X":"%02X",p[i]));
             String what=String.format("ecu %02X ",p[0])+q+": "+(r==null?"no reply":b.toString().trim()+" ("+r.length+" B)");
             android.util.Log.i("VehicleDash","OBD probe "+what);
@@ -269,7 +269,7 @@ public final class ObdLive {
         int n=burstStep++%10==0?3:2;
         for(int i=0;i<n&&running&&!diagBusy;i++){
             byte[] r=askRaw(svc,EMS,BURST[i],SLOW_REPLY_MS);
-            StringBuilder b=new StringBuilder();if(r!=null)for(byte x:r)b.append(String.format("%02X ",x&255));
+            StringBuilder b=new StringBuilder();if(r!=null)ObdSchedule.hex(b,r,0,true);
             android.util.Log.i("VehicleDash",String.format("OBD burst rpm %.0f ped %.0f boost %.2f 22 %02X%02X: ",
                 VehicleDash.now(0),VehicleDash.now(9),VehicleDash.now(Telemetry.BOOST),BURST[i][1]&255,BURST[i][2])+(r==null?"no reply":b.toString().trim()));
             burstLines++;

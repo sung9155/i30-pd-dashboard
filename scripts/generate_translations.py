@@ -24,12 +24,14 @@ import java.util.Map;
 
 /** Display strings only. Never changes Locale defaults, signal IDs or stored values. */
 public final class UiText {
-    private static final Map<String,String> EN=new HashMap<String,String>();
-    private static final Map<String,String> KO=new HashMap<String,String>();
     private static volatile String language=resolve("auto",Locale.getDefault().getLanguage());
-    static {
-''' + table("EN", entries) + "\n" + table("KO", korean) + '''
-    }
+    /** Each table is made when a text of its language is first asked for: Korean needs no English one (thousands of entries, at the app's start). */
+    private static final class En{static final Map<String,String> EN=new HashMap<String,String>();static{
+''' + table("EN", entries) + '''
+    }}
+    private static final class Ko{static final Map<String,String> KO=new HashMap<String,String>();static{
+''' + table("KO", korean) + '''
+    }}
     private UiText() {}
     public static String selection(String selected){return "ko".equals(selected)||"en".equals(selected)?selected:"auto";}
     public static String resolve(String selected,String system){
@@ -41,11 +43,11 @@ public final class UiText {
     public static String language(){return language;}
     public static String t(String key){
         if(key==null)return "";
-        String value=("ko".equals(language)?KO:EN).get(key);
+        String value=("ko".equals(language)?Ko.KO:En.EN).get(key);
         return value==null?key:value;
     }
     /** The English text whatever the language (layouts that label in English, like the floating window's skins). */
-    public static String en(String key){if(key==null)return "";String value=EN.get(key);return value==null?key:value;}
+    public static String en(String key){if(key==null)return "";String value=En.EN.get(key);return value==null?key:value;}
     public static String[] list(String[] keys){String[] result=new String[keys.length];for(int i=0;i<keys.length;i++)result[i]=t(keys[i]);return result;}
 }
 '''

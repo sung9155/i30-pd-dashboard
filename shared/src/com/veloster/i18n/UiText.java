@@ -7,10 +7,9 @@ import java.util.Map;
 
 /** Display strings only. Never changes Locale defaults, signal IDs or stored values. */
 public final class UiText {
-    private static final Map<String,String> EN=new HashMap<String,String>();
-    private static final Map<String,String> KO=new HashMap<String,String>();
     private static volatile String language=resolve("auto",Locale.getDefault().getLanguage());
-    static {
+    /** Each table is made when a text of its language is first asked for: Korean needs no English one (thousands of entries, at the app's start). */
+    private static final class En{static final Map<String,String> EN=new HashMap<String,String>();static{
         EN.put("\n\nAP·IP는 상태와 iPhone에서 따로 확인","\n\nCheck AP and IP in the status and on the iPhone");
         EN.put("\n\nMODE 버튼 → 계기판 ↔ 고른 앱(폰 프로젝션)\n순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음","\n\nMODE button → dashboard ↔ the chosen app (phone projection)\nThe stock MODE list must be empty\nWhile on, a long MODE press does not open the stock MODE screen (use the stock settings menu)\nAfter a force-stop of 'My Apps', open it again");
         EN.put("\n\n☆ 짧게 → 계기판 · 끄면 원래 기능\n☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음","\n\n☆ short press → dashboard · off = its own function\nIf a long ☆ press (stock settings) unlinks it, turn it on here\nAfter a force-stop of 'My Apps', open it again");
@@ -3481,6 +3480,8 @@ public final class UiText {
         EN.put("흰색","White");
         EN.put("힘껏 가속하는 중!","Full acceleration!");
         EN.put("＋ 추가","＋ Add");
+    }}
+    private static final class Ko{static final Map<String,String> KO=new HashMap<String,String>();static{
         KO.put("USB 디버깅 / 내 앱 칸","USB 디버깅");
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
         KO.put("개 (가득 찬 병)","개");
@@ -3504,7 +3505,7 @@ public final class UiText {
         KO.put("취소 / Cancel","취소");
         KO.put("측정 중 · 버튼","측정 중");
         KO.put("토크 (계산)","토크");
-    }
+    }}
     private UiText() {}
     public static String selection(String selected){return "ko".equals(selected)||"en".equals(selected)?selected:"auto";}
     public static String resolve(String selected,String system){
@@ -3516,10 +3517,10 @@ public final class UiText {
     public static String language(){return language;}
     public static String t(String key){
         if(key==null)return "";
-        String value=("ko".equals(language)?KO:EN).get(key);
+        String value=("ko".equals(language)?Ko.KO:En.EN).get(key);
         return value==null?key:value;
     }
     /** The English text whatever the language (layouts that label in English, like the floating window's skins). */
-    public static String en(String key){if(key==null)return "";String value=EN.get(key);return value==null?key:value;}
+    public static String en(String key){if(key==null)return "";String value=En.EN.get(key);return value==null?key:value;}
     public static String[] list(String[] keys){String[] result=new String[keys.length];for(int i=0;i<keys.length;i++)result[i]=t(keys[i]);return result;}
 }

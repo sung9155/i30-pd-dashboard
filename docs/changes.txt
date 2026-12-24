@@ -1085,6 +1085,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.47] 2026-12-25
+레트로 9종 그린 아크: 가로에서 잘리던 작은 다이얼 고침 | Retro 9, Green arcs: small dials no longer cut sideways
+레트로 9종 · 클래식: 화면 옆 줄무늬 고침 | Retro 9, Classic: no more bands at the sides
+태블릿: 그래프 글자 크게 | Tablets: larger text on the graphs
+
 [phone 2.46] 2026-12-25
 텔레메트리: 속도 숫자 크게 | Telemetry: a much larger speed
 상태: 타이어 숫자 크게 | Status: larger tyre numbers

@@ -18,10 +18,12 @@ import java.util.*;
  *  -Dfill.table=true: every page x phone; -Dfill.out=DIR: the pictures. */
 public final class SecondDisplayFillTest {
     /** The widest empty band beside, over or between the pieces, % of that side (a tablet: a phone's upright design is long for it); the smallest word, dp, on a phone 360 dp wide or more; a piece's two scales apart, %. */
-    static final float EDGE=8.5f,EDGE_TABLET=19,MIN_DP=4.5f,STRETCH=.5f;
+    static final float EDGE=8.5f,EDGE_TABLET=19,MIN_DP=4.5f,STRETCH=.5f;static final int PIPE=6;
     /** Pages still filled with value cards or left with an empty band, upright s, lying down -s: their own shapes wait for the owner's pick (12-24). */
     static final List<Integer> WAITING=Arrays.asList(3,4,5,6,8,11,14,15,18,20,23,24,25,26,32,33,36,37,38,39,40,
         -3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-16,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-30,-32,-33,-34,-36,-37,-38,-39,-40);
+    /** Looks whose ground itself has lines, a weave or a panel out to the edge: their gaps show it too (piped). */
+    static final List<String> LINED=Arrays.asList("8_1","8_3","18_0","20_0","20_1","21_0","25_4","26_4","27_0","27_1");
     /** w, h, px per dp: 16:9 (Mi A1), 18:9, 19.5:9, 20:9, low and high resolution, 21:9, 16:10 tablets, a 4:3 tablet, a big 화면 배율. */
     static final float[][] SHAPES={{1080,1920,2.625f},{1080,2160,2.75f},{1080,2340,2.625f},{1080,2400,2.625f},{720,1280,2},{1440,3200,3.5f},{1080,2520,2.625f},{1600,2560,2},{800,1280,1.33f},{1536,2048,2},{1080,2400,3.5f}};
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
@@ -71,6 +73,13 @@ public final class SecondDisplayFillTest {
     /** The widest part of 0 to n no span covers. */
     static float gap(List<float[]> spans,float n){Collections.sort(spans,new Comparator<float[]>(){public int compare(float[] p,float[] q){return Float.compare(p[0],q[0]);}});
         float at=0,g=0;for(float[] s:spans){g=Math.max(g,s[0]-at);at=Math.max(at,s[1]);}return Math.max(g,n-at);}
+    /** What shows down the two sides of a placement, where no piece covers them: the car screen's edge column drawn out wide. The steps in brightness there no ground has: a dial's rim, a lamp or a grid
+     *  line on that column comes out as a pipe or a band across the gap (레트로 9종's 그린 아크 at 16 : 9, 12-25). */
+    static int piped(List<float[]> ps,float w,float h){int n=0;
+        for(float x:new float[]{1.5f,w-1.5f}){int was=-1;for(float y=1.5f;y<h;y+=2){float[] at=null;for(float[] o:ps)if(x>=o[4]&&x<o[4]+o[6]&&y>=o[5]&&y<o[5]+o[7])at=o;
+            if(at==null||at[8]>0){was=-1;continue;}
+            int c=lum(pic.getRGB(Math.min(799,(int)at[0]),Math.max(0,Math.min(pic.getHeight()-1,(int)(at[1]+(y-at[5])/at[7]*at[3])))));if(was>=0&&Math.abs(c-was)>PIPE)n++;was=c;}}
+        return n;}
     /** Ink outside the box a page lying down shows (Pages.drawn), px: a step in brightness no ground has. */
     static int outside(float[] b){int n=0;for(int y=(int)Pages.HEADER+2;y<478;y++)for(int x=1;x<798;x++){if(x>=b[0]&&x<b[2]&&y>=b[1]&&y<b[3])continue;int c=lum(pic.getRGB(x,y));if(Math.max(Math.abs(c-lum(pic.getRGB(x+1,y))),Math.abs(c-lum(pic.getRGB(x,y+1))))>40)n++;}return n;}
     static int lum(int c){return ((c>>16&255)*299+(c>>8&255)*587+(c&255)*114)/1000;}
@@ -92,6 +101,7 @@ public final class SecondDisplayFillTest {
                         Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=s;pg.rows=Pages.rowsFor(s,port);List<float[]> ps=Pages.placed(pg,w,h,q[2],v);String on=" on "+(int)w+" x "+(int)h;
                         float[] f=filled(pg,ps,w,h,q[2]);boolean tablet=q[1]/q[0]<1.7f,cards=false;for(float[] o:ps)cards|=o[8]>0&&o[0]<0;
                         if(table)System.out.printf(Locale.US,"%s%s: its own %.0f %%, cards %.0f %%, empty band %.1f %%%n",at,on,f[0],f[1],f[2]);
+                        if(!scene&&!LINED.contains(s+"_"+v)&&piped(ps,w,h)>0)bad(at+": bands across the gap beside the pieces");
                         if(f[3]>STRETCH)bad(at+on+": a piece "+f[3]+" % off its shape");
                         if(s!=0&&s!=17&&!(scene&&!port)&&(f[1]>1||f[2]>(tablet?EDGE_TABLET:EDGE))){waits=true;if(!WAITING.contains(port?s:-s))bad(at+on+": value cards "+Math.round(f[1])+" %, empty band "+Math.round(f[2])+" %");}
                         if(tall||scene)continue;

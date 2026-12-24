@@ -463,33 +463,35 @@ final class EcoCluster extends ClusterKit {
             out[f]=bitmap(AW,AH);out[f].setPixels(px,0,AW,0,0,AW,AH);}
         return out;
     }
-    /** The car at half size with its paint mask multiplied by the car colour (built when the colour changes). */
+    /** The car at half size with its paint mask multiplied by the car colour (built when the colour changes). Two rows of the
+     *  pictures at a time: whole, they were two arrays of 0.8 MB, each a collection that stops every thread on the head unit. */
     private static Bitmap tint(Bitmap carSrc,Bitmap paintSrc,int color){
-        int w=carSrc.getWidth(),h=carSrc.getHeight();int[] a=new int[w*h],b=new int[w*h],o=new int[AW*240];
-        carSrc.getPixels(a,0,w,0,0,w,h);paintSrc.getPixels(b,0,w,0,0,w,h);
+        int w=carSrc.getWidth();int[] a=new int[w*2],b=new int[w*2],o=new int[AW*240];
         int cr=(color>>16)&255,cg=(color>>8)&255,cbl=color&255;
-        for(int y=0;y<240;y++)for(int x=0;x<AW;x++){int A=0,R=0,G=0,B=0;
-            for(int k=0;k<4;k++){int sx=Math.min(w-1,x*2+(k&1)),sy=Math.min(h-1,y*2+(k>>1)),i=sy*w+sx,cp=a[i],pp=b[i];
+        for(int y=0;y<240;y++){carSrc.getPixels(a,0,w,0,y*2,w,2);paintSrc.getPixels(b,0,w,0,y*2,w,2);
+            for(int x=0;x<AW;x++){int A=0,R=0,G=0,B=0;
+            for(int k=0;k<4;k++){int i=(k>>1)*w+Math.min(w-1,x*2+(k&1)),cp=a[i],pp=b[i];
                 int al=(cp>>>24),pa=(pp>>>24),gr=(pp>>16)&255;
                 int r=(cp>>16)&255,g=(cp>>8)&255,bb=cp&255;
                 if(pa>0){float m=pa/255f;r=Math.round(r*(1-m)+gr*cr/255f*m);g=Math.round(g*(1-m)+gr*cg/255f*m);bb=Math.round(bb*(1-m)+gr*cbl/255f*m);}
                 A+=al;R+=r*al;G+=g*al;B+=bb*al;}
-            o[y*AW+x]=A==0?0:((A/4)<<24)|((R/A)<<16)|((G/A)<<8)|(B/A);}
-        plate(o,a,w);
+            o[y*AW+x]=A==0?0:((A/4)<<24)|((R/A)<<16)|((G/A)<<8)|(B/A);}}
+        plate(o,carSrc);
         Bitmap out=bitmap(AW,240);out.setPixels(o,0,AW,0,0,AW,240);return out;
     }
     /** The number plate in the recess, centred on the car's middle (the image's right edge), so only its left half shows.
      *  Drawn flat (plate white, rim and "i30 PD" dark), then lit by the render's own light: each pixel times the grey of
      *  the recess under it, so it takes the same shading as the body around it. */
-    private static void plate(int[] o,int[] a,int w){
+    private static void plate(int[] o,Bitmap carSrc){
         Bitmap m=bitmap(AW,240);Canvas c=new Canvas(m);Paint q=new Paint(3);RectF r=new RectF(161,40,AW+53,62);
         q.setColor(0xff505050);c.drawRoundRect(r,3,3,q);r.set(r.left+1.2f,r.top+1.2f,r.right-1.2f,r.bottom-1.2f);q.setColor(0xffd4d4d4);c.drawRoundRect(r,2,2,q);
         q.setColor(0xff2a5bb0);c.drawRect(r.left,r.top,r.left+11,r.bottom,q);   // the Korean plate's blue band, KOR
         q.setColor(0xffd4d4d4);q.setTextSize(5);q.setTextAlign(Paint.Align.CENTER);c.drawText("KOR",r.left+5.5f,r.bottom-3,q);
         q.setColor(0xff2c2c2c);q.setTypeface(Typeface.DEFAULT_BOLD);q.setTextSize(17);q.setTextAlign(Paint.Align.LEFT);c.drawText("i30",r.left+14,58,q);   // whole inside the picture (owner 12-14: "i30 PD" centred on the car's middle cut "i30" at the edge)
-        int[] pm=new int[AW*240];m.getPixels(pm,0,AW,0,0,AW,240);
+        int[] pm=new int[AW*240],a=new int[carSrc.getWidth()];int row=-1;m.getPixels(pm,0,AW,0,0,AW,240);
         for(int i=0;i<pm.length;i++){int al=pm[i]>>>24;if(al==0||o[i]==0)continue;
-            float L=Math.max(.35f,Math.min(1.15f,((a[Math.min(a.length-1,(i/AW)*2*w+(i%AW)*2)]>>16)&255)/150f)),k=al/255f;int px=pm[i],d=o[i],out=0xff000000;
+            if(i/AW!=row){row=i/AW;carSrc.getPixels(a,0,a.length,0,row*2,a.length,1);}
+            float L=Math.max(.35f,Math.min(1.15f,((a[(i%AW)*2]>>16)&255)/150f)),k=al/255f;int px=pm[i],d=o[i],out=0xff000000;
             for(int s=0;s<24;s+=8){int v=Math.min(255,Math.round(((px>>s)&255)*L));out|=Math.round(((d>>s)&255)*(1-k)+v*k)<<s;}
             o[i]=out;}
     }

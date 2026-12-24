@@ -23,22 +23,22 @@ abstract class ClusterKit {
     // ponytail: keys are 64-bit hashes of the floats (a collision would draw the other shape); cleared past MEMO_MAX.
     // Open addressing on long keys (no Long boxed per lookup: the 7-segment digits look up ~40 a frame, speed_draw 12-20).
     private static final int MEMO_CAP=4096;
-    private final long[] memoK=new long[MEMO_CAP];private final Path[] memoV=new Path[MEMO_CAP];private int memoN;
+    private long[] memoK;private Path[] memoV;private int memoN;   // made with this screen's first shape: 48 KB each, and all ~30 screens are built at the start
     static final int MEMO_MAX=1500;
     static long key(long h,float v){return (h^Float.floatToIntBits(v))*0x9E3779B97F4A7C15L+0x632BE59BD9B4E019L;}
     /** The kept shape for key k, or null (then build `path` and call memo(k)). */
     protected Path memoGet(long k){
-        for(int i=(int)(k^(k>>>32))&(MEMO_CAP-1);memoV[i]!=null;i=(i+1)&(MEMO_CAP-1))if(memoK[i]==k)return memoV[i];
+        if(memoV!=null)for(int i=(int)(k^(k>>>32))&(MEMO_CAP-1);memoV[i]!=null;i=(i+1)&(MEMO_CAP-1))if(memoK[i]==k)return memoV[i];
         return null;
     }
     /** The cached copy of `path` (just built by the caller) for this key, made on first use. */
     protected Path memo(long k){
         Path m=memoGet(k);if(m!=null)return m;
-        if(memoN>=MEMO_MAX)memoClear();
+        if(memoV==null){memoK=new long[MEMO_CAP];memoV=new Path[MEMO_CAP];}else if(memoN>=MEMO_MAX)memoClear();
         int i=(int)(k^(k>>>32))&(MEMO_CAP-1);while(memoV[i]!=null)i=(i+1)&(MEMO_CAP-1);
         memoK[i]=k;memoV[i]=m=new Path(path);memoN++;return m;
     }
-    private void memoClear(){java.util.Arrays.fill(memoV,null);memoN=0;}
+    private void memoClear(){if(memoV!=null)java.util.Arrays.fill(memoV,null);memoN=0;}
     /** Fills the current path through the memo (for shapes that repeat frame to frame). */
     protected void poly(Canvas c,int color,long k){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawPath(memo(k),p);}
     protected final RectF r=new RectF();

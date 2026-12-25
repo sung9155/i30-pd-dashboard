@@ -693,6 +693,16 @@ public final class Telemetry {
     /** Odometer (km) where the last regeneration the app saw ended, NaN before the first; VehicleDash keeps it in prefs. */
     public synchronized float dpfRegenEnd(){return regenEndOdo;}
     public synchronized void dpfRegenEnd(float odo){regenEndOdo=odo;}
+    /** pit_vehicle_ui, a float. */
+    public static final String REGEN_KEY="dpf_regen_end_odo";
+    private float regenSaved=Float.NaN;   // what REGEN_KEY holds
+    /** With the settings. Main thread, as dpfRegenKeep. */
+    public void dpfRegenLoad(MaintItems.Store s){
+        try{regenSaved=Float.parseFloat(s.get(REGEN_KEY));}catch(RuntimeException e){regenSaved=Float.NaN;}
+        dpfRegenEnd(regenSaved);
+    }
+    /** Saved when it moved. */
+    public void dpfRegenKeep(MaintItems.Store s){float e=dpfRegenEnd();if(Float.compare(e,regenSaved)!=0){regenSaved=e;s.put(REGEN_KEY,String.valueOf(e));}}
     /** Text for enumerated signals; null means a plain number. */
     public static String label(int signal,float value) {
         if(signal==8)return gearLabel((int)value);

@@ -21,6 +21,13 @@ public final class LearnedKeepTest {
         for(int i=0;i<=20;i++,t+=100){r.update(t,g,k*50,50,false);r.keep(p,car,t);}return t;}
     static GearRatios restart(Prefs p,VehicleProfile car,long t){GearRatios r=new GearRatios();r.load(p,DCT);r.keep(p,car,t);return r;}
 
+    /** What engineMain asks for each state, the dashboard up or not. */
+    static void engineState(Telemetry t,Prefs p){}
+    /** A regeneration ends at 12345.6 km (0x03's odometer); returns the time after it. */
+    static long regenEnds(Telemetry t,long n){
+        t.hscanPd(0xc7,0x03,new byte[]{0x40,(byte)0xe2,0x01,0x00},n);t.obd(0x8b,new byte[]{0x51,0x01,0x40,0,0,0,0},n);t.dpfRegenJudged(1);
+        t.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0,0},n+=100);t.dpfRegenJudged(0);return n;}
+
     public static void main(String[] a){
         // the kept picture (마지막 화면) puts the dashboard, and so the settings, after the first car states
         {Prefs p=with("PETROL_DCT:"+FOUR);GearRatios r=new GearRatios();r.keep(p,DCT,1000);r.keep(p,DCT,1081);
@@ -55,6 +62,26 @@ public final class LearnedKeepTest {
             String all=CarSense.text();CarSense.load("",null,null);for(long t=5100;t<=9000;t+=100)CarSense.tick(h,null,t);
             check(CarSense.dirty(),"차 구성: saved after it ("+all+")");}
         finally{CarModel.use("pd_kr");CarSense.reset();CarSense.load("",null,null);}
+
+        // DPF 재생: one that ended with only the floating window up, then the dashboard opened (its view reads the settings)
+        {Prefs p=new Prefs();p.m.put(Telemetry.REGEN_KEY,"12000.0");Telemetry t=new Telemetry();long n=regenEnds(t,1000);
+         float live=t.dpfRegenEnd();check(live>12340,"it ended at "+live);
+         t.dpfRegenLoad(p);t.dpfRegenKeep(p);check(t.dpfRegenEnd()==live&&p.get(Telemetry.REGEN_KEY).equals(String.valueOf(live)),"the dashboard opened: the new end stays, "+t.dpfRegenEnd()+", saved "+p.get(Telemetry.REGEN_KEY));
+         t.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0,0},n);check(t.sample(Telemetry.DPF_SINCE_KM,n).value<1,"재생 후 거리 from the new end: "+t.sample(Telemetry.DPF_SINCE_KM,n).value);}
+        // the same, the app killed before the dashboard is opened: the engine's own states saved it
+        {Prefs p=new Prefs();p.m.put(Telemetry.REGEN_KEY,"12000.0");Telemetry t=new Telemetry();engineState(t,p);check(t.dpfRegenEnd()==12000&&p.puts==0,"read, not written again");
+         regenEnds(t,1000);engineState(t,p);float live=t.dpfRegenEnd();t=new Telemetry();engineState(t,p);check(live>12340&&t.dpfRegenEnd()==live,"killed: the next start has it, "+t.dpfRegenEnd()+", "+live);}
+        {Prefs p=new Prefs();Telemetry t=new Telemetry();t.dpfRegenLoad(p);t.dpfRegenKeep(p);check(p.puts==0&&Float.isNaN(t.dpfRegenEnd()),"a petrol car: nothing written");}
+
+        // 서킷 랩: GPS on the circuit before 기록실's store is there: the kept laps are not written over by the next one
+        {final Map<String,String> m=new HashMap<String,String>();Records.Store rs=new Records.Store(){public String get(String k){return m.get(k);}public void put(String k,String v){m.put(k,v);}public void clear(){m.clear();}};
+         CircuitTrack s=CircuitTrack.NOW;String key=LapLog.key(Circuits.id(0));Records.store(null);GpsFix.at=0;s.choose(0,true);
+         java.util.ArrayList<LapLog.Lap> old=new java.util.ArrayList<LapLog.Lap>();LapLog.add(old,new LapLog.Lap(1,100000,new long[]{30000,30000,40000},120,false));m.put(key,LapLog.text(old));
+         Records.store(rs);int steps=120;double step=s.trackPath.length/steps;long t=10000;
+         CircuitTrackTest.fix(s,-step/2,t);for(int i=0;i<=steps;i++)CircuitTrackTest.fix(s,(i+.5)*step,t+=1000);
+         check(s.lap.laps==1&&LapLog.parse(m.get(key)).size()==2,"laps kept: "+s.lap.laps+" driven, "+LapLog.parse(m.get(key)).size()+" in 기록실");
+         check(s.lap.best==100000,"the best is the kept one: "+s.lap.best);
+         Records.store(null);}
         if(failed>0)throw new AssertionError(failed+" of "+checks+" failed");
         System.out.println("PASS "+checks+" learned-keep checks");
     }

@@ -452,7 +452,11 @@ public final class VehicleDash extends View implements Runnable {
     // the shift beep and downshift settings: static, one copy (the view and loadFloat read them; the engine tick uses them)
     private static final int[] downSounds=SettingsLayout.DOWN_DEFAULT.clone();private static int downScope;
     private ShiftBeep beep;private static boolean beepOn;private static int beepSound;private static int beepVol=70;
-    private float regenEnd=Float.NaN;   // odometer at the last DPF regeneration's end, saved when Telemetry moves it   // as saved, 0 = the profile's default
+    private static MaintItems.Store regenStore;   // Telemetry.dpfRegenKeep's: a float in pit_vehicle_ui
+    private static MaintItems.Store regenStore(final SharedPreferences p){
+        if(regenStore==null)regenStore=new MaintItems.Store(){public String get(String k){try{return String.valueOf(p.getFloat(k,Float.NaN));}catch(ClassCastException e){return "";}}   // incompatible: count from the next regeneration
+            public void put(String k,String v){p.edit().putFloat(k,Float.parseFloat(v)).apply();}};
+        return regenStore;}
     private static final java.util.concurrent.atomic.AtomicBoolean mediaPending=new java.util.concurrent.atomic.AtomicBoolean();
     private boolean blocked;
     private boolean standalone;
@@ -658,8 +662,7 @@ public final class VehicleDash extends View implements Runnable {
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
             for(int g=0;g<3;g++)EcoCluster.prices[g]=Math.max(0,Math.min(EcoCluster.PRICE_MAX,p.getInt("eco_price_"+g,0)));EcoCluster.hintDone=p.getBoolean("eco_hint_done",false);EcoCluster.coinSound=p.getBoolean("eco_coin_sound",false);}
         catch(ClassCastException e){/* defaults */}
-        try{regenEnd=a.getSharedPreferences("pit_vehicle_ui",0).getFloat("dpf_regen_end_odo",Float.NaN);DATA.dpfRegenEnd(regenEnd);}
-        catch(ClassCastException e){/* Incompatible saved value: count from the next regeneration. */}
+        DATA.dpfRegenLoad(regenStore(a.getSharedPreferences("pit_vehicle_ui",0)));
         try{Theme.select(a.getSharedPreferences("pit_vehicle_ui",0).getString("theme","n"));}
         catch(ClassCastException e){Theme.select("n");/* Incompatible saved value: open in N. */}
         try{CarPaint.select(a.getSharedPreferences("pit_vehicle_ui",0).getString("car_paint","blue"));}
@@ -1918,8 +1921,7 @@ public final class VehicleDash extends View implements Runnable {
                 carPage.setStrip(renderer.headerStrip(getWidth(),getHeight(),cluster,now),renderer.headVersion());
                 delay=header.flinging()||touching?16:Math.min(delay,250);   // a finger scrolling the tabs: follow it
             }
-            float re=DATA.dpfRegenEnd();
-            if(Float.compare(re,regenEnd)!=0){regenEnd=re;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("dpf_regen_end_odo",re).apply();}
+            DATA.dpfRegenKeep(regenStore(activity.getSharedPreferences("pit_vehicle_ui",0)));
             // every 5 s the short line; the per-signal dump (about 3 KB) once a minute: at 5 s it filled the head unit's small
             // log buffer in seconds and pushed the OBD replies out of a diagnostic record (a diesel PD, 2026-11-06)
             if(now-lastDiagnostic>=5000) { lastDiagnostic=now;boolean full=now-lastFullDiagnostic>=60000;if(full)lastFullDiagnostic=now;

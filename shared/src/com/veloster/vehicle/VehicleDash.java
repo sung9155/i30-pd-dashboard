@@ -580,6 +580,8 @@ public final class VehicleDash extends View implements Runnable {
     private void newLoad(SharedPreferences p,int[] savedOrder){
         String s=null,prev=null;try{s=p.getString(NewMarks.KEY,null);}catch(ClassCastException e){s="";}try{prev=p.getString("news_seen",null);}catch(ClassCastException e){/* unknown */}
         NewMarks.load(s,p.contains("cluster_order")||p.contains("news_seen"),prev,savedOrder,installedAt,(int)(System.currentTimeMillis()/86400000L),false);newSave.run();
+        String g=null;try{g=p.getString(FirstGuide.KEY,null);}catch(ClassCastException e){g="";}   // 처음 쓰는 법: a new install waits for it, an app that ran here before does not
+        String gs=FirstGuide.state(g,p.contains("cluster_order")||p.contains("news_seen"));guideWait=FirstGuide.WAIT.equals(gs);if(!gs.equals(g))p.edit().putString(FirstGuide.KEY,gs).apply();
     }
     private long installedAt;
     /** Posted, not in the drawing; apply() writes the file on its own thread. */
@@ -744,15 +746,49 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample v=s[7],g=s[Telemetry.GEAR_SELECTOR];
         boolean speed=v!=null&&v.valid,moving=speed&&v.value>=1,park=g!=null&&g.valid&&g.value==0;
         if(newsDlg!=null&&moving){newsDlg.dismiss();newsDlg=null;}
-        if(!newsArmed||!speed&&!park)return;   // no speed and no P yet: wait for the car
-        newsArmed=false;if(moving)return;
+        if(guide!=null)guideTick(moving);
+        if(!newsArmed||guide!=null)return;
+        SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
+        int at=FirstGuide.at(guideWait,!guideWait||p.getBoolean(SettingsBackup.ASKED,false),speed||park,moving);
+        if(at==FirstGuide.HOLD)return;   // no speed and no P yet, or the 저장해 둔 설정 question first
+        newsArmed=false;if(at==FirstGuide.PASS)return;
+        if(at==FirstGuide.GUIDE){guideShow();return;}   // newsDone stays false: 업데이트 내역 at the next opening
         newsDone=true;
-        SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);java.util.List<Changes.Entry> all=news();
+        java.util.List<Changes.Entry> all=news();
         String seen=null;try{seen=p.getString("news_seen",null);}catch(ClassCastException e){/* a wrong type from an import: as never seen */}
         java.util.List<Changes.Entry> fresh=Changes.fresh(all,seen,updated);String top=Changes.top(all);
         if(top!=null&&!top.equals(seen))p.edit().putString("news_seen",top).apply();
         android.util.Log.i("VehicleDash","NEWS seen "+seen+", newest "+top+", "+(updated?"updated":"first install")+": "+fresh.size()+" shown");
         if(!fresh.isEmpty())newsDlg=newsShow(fresh);
+    }
+    // ---- 처음 쓰는 법 (FirstGuide, FirstGuideWin): on a new install once, before 업데이트 내역; again from 설정 → 언어 · 단위 ----
+    private FirstGuideWin guide;private boolean guideWait,guideList;private static boolean guideListed;   // guideList: hidden while the screen list it opened is up
+    private long guideListAt;private int guideKey,guideFace,guidePics;
+    private void guideShow(){
+        if(guide!=null)return;
+        guide=new FirstGuideWin(activity,new FirstGuideWin.Host(){public void press(int b){guidePress(b);}});guideList=false;guideKey=guidePics=0;
+        guideTick(false);guide.show();android.util.Log.i("VehicleDash","GUIDE shown");
+    }
+    private void guidePress(int b){
+        if(guide==null)return;
+        if(b==FirstGuide.SCREENS){guide.hide();guideList=true;guideListed=true;guideListAt=SystemClock.elapsedRealtime();editing=false;picker=true;showCluster();invalidate();}
+        else if(b==FirstGuide.FLOAT){if(FloatPanel.shape!=FloatPanel.OFF)return;   // on: the check, not a switch
+            FloatPanel.shape=FloatPanel.lastShape;FloatPanel.keepWayBack();SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();guideTick(false);}
+        else if(b==FirstGuide.PHONE)phoneAsk();
+        else{guideWait=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(FirstGuide.KEY,FirstGuide.DONE).apply();guideDrop();android.util.Log.i("VehicleDash","GUIDE closed");}
+    }
+    /** Down, not closed by the user: a new install sees it again at the next opening while stopped. */
+    private void guideDrop(){if(guide!=null){guide.dismiss();guide=null;}}
+    /** While it is up: down when the car drives off, back 1.5 s after its screen list closed, drawn again when a card or the look changed. */
+    private void guideTick(boolean moving){
+        if(moving){guideDrop();android.util.Log.i("VehicleDash","GUIDE down: moving");return;}
+        long now=SystemClock.elapsedRealtime();
+        if(guideList){if(picker)guideListAt=now;if(picker||!resumed||now-guideListAt<1500)return;guideList=false;guide.show();}
+        FirstGuide g=guide.page;g.done[FirstGuide.SCREENS]=guideListed;g.done[FirstGuide.FLOAT]=FloatPanel.shape!=FloatPanel.OFF;g.done[FirstGuide.PHONE]=CarBtOut.connected;
+        int face=(Look.S1*31+Look.accent())*31+Look.TEXT,key=face*8+(g.done[0]?1:0)+(g.done[1]?2:0)+(g.done[2]?4:0);
+        if(guidePics==0||face!=guidePics&&face==guideFace){long t=SystemClock.uptimeMillis();   // a new look: once its colours stand still
+            CarEngine.CarState st=CarEngine.state;g.pictures(order,fav,hidden,screen,DATA,st==null?DATA.profile():st.profile,now);guidePics=face;guideKey=~key;android.util.Log.i("VehicleDash","GUIDE pictures "+(SystemClock.uptimeMillis()-t)+" ms");}
+        guideFace=face;if(key!=guideKey){guideKey=key;guide.redraw();}
     }
     /** The builds as a list (name · date, then its lines) under one 닫기. */
     private android.app.AlertDialog newsShow(java.util.List<Changes.Entry> es){
@@ -822,7 +858,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private static boolean backupRestore(android.content.Context c){
         try{java.util.Map<String,java.util.Map<String,Object>> all=SettingsBackup.values(SettingsBackup.read(backupFile()));if(all.isEmpty())return false;
-            SharedPreferences ui=c.getSharedPreferences("pit_vehicle_ui",0);Object marks=ui.getAll().get(NewMarks.KEY);PrefsSnap.put(c,all);
+            SharedPreferences ui=c.getSharedPreferences("pit_vehicle_ui",0);Object marks=ui.getAll().get(NewMarks.KEY);PrefsSnap.put(c,all);ui.edit().putString(FirstGuide.KEY,FirstGuide.DONE).commit();   // settings put back: not a first-time user
             if(marks instanceof String)ui.edit().putString(NewMarks.KEY,(String)marks).commit();   // this install's own: a new install has no NEW, old settings put back or not
             c.getSharedPreferences(SettingsBackup.PREFS,0).edit().putBoolean(SettingsBackup.ASKED,true).commit();return true;
         }catch(Exception e){android.util.Log.w("VehicleDash","settings backup not restored: "+e);return false;}
@@ -987,6 +1023,7 @@ public final class VehicleDash extends View implements Runnable {
             for(java.util.Map.Entry<String,Object> e:f.getValue().entrySet()){Object o=e.getValue();
                 if(o instanceof Integer)ed.putInt(e.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(e.getKey(),(Boolean)o);
                 else if(o instanceof Float)ed.putFloat(e.getKey(),(Float)o);else if(o instanceof Long)ed.putLong(e.getKey(),(Long)o);else ed.putString(e.getKey(),(String)o);}
+            if(f.getKey().equals(SettingsBackup.PREFS))ed.putString(FirstGuide.KEY,FirstGuide.DONE);   // as backupRestore
             ed.commit();}
     }
     static java.util.Map<String,java.util.Map<String,?>> prefFiles(android.content.Context c){
@@ -1611,7 +1648,7 @@ public final class VehicleDash extends View implements Runnable {
          if(n!=ratiosSavedN&&now-ratiosSavedAt>60000){ratiosSavedAt=now;ratiosSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putString(RATIOS_KEY,gr.encode(ratiosTag(st.profile))).apply();}}
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
-        if(shown&&(d.newsArmed||d.newsDlg!=null))d.newsTick(st.samples);   // 업데이트 내역: once after an update, the dashboard opened while stopped
+        if(shown&&(d.newsArmed||d.newsDlg!=null||d.guide!=null))d.newsTick(st.samples);   // 처음 쓰는 법, 업데이트 내역: once after an update, the dashboard opened while stopped
         if(CarOutlet.peakClear){CarOutlet.peakClear=false;Peaks.clear();peaksAt=Long.MIN_VALUE/2;}   // the phone's 최고값 지우기
         Peaks.feed(st.samples,now);   // 최고값: 플로팅 and 전체 조망, whatever is on show
         if(CarOutlet.clients.get()==0){CarOutlet.peaks(null);peaksAt=Long.MIN_VALUE/2;}   // no phone: the next one gets the peaks as they are then, at once
@@ -1767,7 +1804,7 @@ public final class VehicleDash extends View implements Runnable {
      *  behind (돌아가기, the home key) nobody draws it, and the view stays attached for the whole drive. */
     @Override protected void onWindowVisibilityChanged(int v){super.onWindowVisibilityChanged(v);TbtReader.hold(TbtReader.VIEW,v==VISIBLE);}
     protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0;vsyncMs=VsyncPace.period(activity.getWindowManager().getDefaultDisplay().getRefreshRate()); artwork.open();mediaReceiver.start(activity);TbtReader.hold(TbtReader.VIEW,true); post(this); }
-    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);aimSteps=0;removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaStop();artwork.close();TbtReader.hold(TbtReader.VIEW,false);super.onDetachedFromWindow(); }
+    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);aimSteps=0;removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;guideDrop();dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaStop();artwork.close();TbtReader.hold(TbtReader.VIEW,false);super.onDetachedFromWindow(); }
     private boolean pickerSynced;
     public void run() {
         long delay=100;boolean asked=false;aimSteps=0;
@@ -2867,6 +2904,7 @@ public final class VehicleDash extends View implements Runnable {
                         if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6&&Grade.press()){e.putInt("grade_zero",Grade.saved());android.util.Log.i("VehicleDash","GRADE zero "+Fmt.f("%+.2f",Grade.zero)+" %");}break;}   // 평지에서 영점 / 영점 지우기
                         Telemetry.setGradeUnit(1-Telemetry.gradeUnit);e.putInt("grade_unit",Telemetry.gradeUnit);break;}
                     if(i==SettingsLayout.INFO){if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6)newsDlg=aboutShow();break;}   // the button: 앱 정보 · 라이선스
+                        if(x>=SettingsLayout.guideBtnL()-4){if(downX>=SettingsLayout.guideBtnL()-4&&downX<SettingsLayout.infoBtnL()-6){if(driving())say(UiText.t("주행 중 불가 · 정차 후"));else guideShow();}break;}   // 처음 쓰는 법
                         java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsDlg=newsShow(r);break;}   // the rest: 업데이트 내역, the last five; in newsDlg, so driving off closes either (newsTick)
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])){fontDrop();}   // the font rows were worded in the old one
 

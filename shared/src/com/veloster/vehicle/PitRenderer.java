@@ -888,7 +888,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.UNIT_TORQUE){name="토크 단위";sub="출력·토크 칸 · 게이지 · 그래프";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
                     else if(i==SettingsLayout.UNIT_RPM){name="RPM 숫자 단위";sub="RPM 숫자만 · 바늘·막대는 그대로";value=RpmText.step+" rpm";}
                     else if(i==SettingsLayout.UNIT_GRADE){name="경사 단위";sub=gradeZeroText();value=Telemetry.GRADE_UNITS[Telemetry.gradeUnit];}
-                    else{name="앱 버전 · 업데이트 내역";sub="최근 5개 버전";value=appVersion;}   // 정보 (INFO); 상단 바 로고 went to 화면 옵션 (12-14)
+                    else{name="앱 버전 · 업데이트 내역";sub=appVersion;}   // 정보 (INFO); 상단 바 로고 went to 화면 옵션 (12-14)
                     break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3||n.state==5;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED, 5 FACTORY_CHANGED
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
@@ -973,10 +973,9 @@ public final class PitRenderer {
                 boolean can=Grade.canPress();float bl=SettingsLayout.infoBtnL();String bt=UiText.t(Grade.zero!=0?"영점 지우기":"평지에서 영점");
                 button(c,can?bt:"",bl,t+5,SettingsLayout.INFO_BTN_W,h-10,false,BLUE);if(!can)centered(c,bt,bl+SettingsLayout.INFO_BTN_W/2,t+h/2+5,14,MUTED,false);   // greyed until it can be pressed
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,value,bl-14-NumText.width(value,paint),t+h/2+7,18,MUTED,true);value=null;}
-            if(cat==SettingsLayout.LANG&&i==SettingsLayout.INFO){   // 앱 정보 · 라이선스: its own button, the version just before it
+            if(cat==SettingsLayout.LANG&&i==SettingsLayout.INFO){   // 처음 쓰는 법 and 앱 정보 · 라이선스: their own buttons
                 float bl=SettingsLayout.infoBtnL();button(c,UiText.t("앱 정보 · 라이선스"),bl,t+5,SettingsLayout.INFO_BTN_W,h-10,false,BLUE);
-                paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(ns);float room=bl-14-(tx+paint.measureText(UiText.t(name))+16),vw=NumText.width(value,paint),vs=vw>room?Math.max(11,ns*room/vw):ns;   // a long test name (English 이름) shrinks, never under the name
-                paint.setTextSize(vs);text(c,value,bl-14-NumText.width(value,paint),t+h/2+7,vs,MUTED,true);value=null;}
+                button(c,UiText.t("처음 쓰는 법"),SettingsLayout.guideBtnL(),t+5,SettingsLayout.GUIDE_BTN_W,h-10,false,BLUE);}
             if(seg!=null)drawSeg(c,seg,segSel,t+h/2,dim);
             float vr=l+w-20;if(sw>=0){drawSwitch(c,vr,t+h/2,sw==1,dim);vr-=SettingsLayout.SW_W+14;}   // a value beside a switch (RPM 바 토크 음영's 학습 %) sits left of it
             if(value!=null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);String v=UiText.t(value);text(c,v,vr-NumText.width(v,paint),t+h/2+7,18,sel||(cat==SettingsLayout.MODE&&i>=SettingsLayout.MODE_FIRST||cat==SettingsLayout.SOUND||cat==SettingsLayout.FX||cat==SettingsLayout.RPM)&&!dim?BLUE:MUTED,true);}

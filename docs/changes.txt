@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225b] 2026-12-25
+처음 쓰는 법: 새로 설치한 뒤 한 번 (원작) | First steps: once after a new install (upstream)
+화면 목록 · 플로팅 켜기 · 폰 연결을 한 화면에서 | Screen list, floating window, phone link on one page
+정차 중에만 표시, 출발하면 닫힘 | Shown while stopped, closes when driving off
+다시 보기: 설정 → 언어 · 단위 → 처음 쓰는 법 | Again: Settings → Language & units → First steps
+
 [car test-1225a] 2026-12-25
 카세트: 같은 앨범이면 릴이 반대로 돌며 A ↔ B면 (원작) | Cassette: same album, reels turn to side A or B (upstream)
 다른 앨범은 전처럼 새 테이프, 늘 A면부터 (원작) | Another album: a new tape, always side A (upstream)

@@ -221,6 +221,9 @@ public final class SettingsLayout {
     /** 앱 정보 · 라이선스 (owner 12-09): a button at the 정보 row's right (AppInfo); the rest of the row opens 업데이트 내역. */
     public static final float INFO_BTN_W=180;
     public static float infoBtnL(){return PANE_R-INFO_BTN_W-6;}
+    /** [처음 쓰는 법], left of it. */
+    public static final float GUIDE_BTN_W=128;
+    public static float guideBtnL(){return infoBtnL()-8-GUIDE_BTN_W;}
     /** 진단 (12-10): the everyday rows (trouble codes, 폰 연결 = CarBtOut.choose, 설정 백업, 내 앱), the car / app status line
      *  (not a button), then 개발자 항목, which opens the DEV pane in its place. 연결 상태 (12-19) opens the LINK pane. */
     public static final int DIAG_DTC=0,DIAG_PHONE=1,DIAG_BACKUP=2,DIAG_HUB=3,DIAG_LINK=4,DIAG_STATUS=5,DIAG_DEV=6;

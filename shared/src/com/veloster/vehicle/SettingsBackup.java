@@ -83,12 +83,12 @@ public final class SettingsBackup {
     public static final String[] USB_PREFS={"pit_vehicle_ui","nmode_vehicle_gauges","nmode_vehicle_graphs","ui_language","car3d","neon_drive"};
     /** Kept out of the file and left as they are on import: records and what this car taught the app (power curve, speed
      *  calibration, DPF regen odometer), 정비 기록, the restore question, the stock-changing USB switch, the last location,
-     *  what was opened since an update (NewMarks). */
+     *  what was opened since an update (NewMarks), whether 처음 쓰는 법 was seen (FirstGuide). */
     public static boolean setting(String file,String key){
         if(file.equals("neon_drive"))return !key.equals("lat")&&!key.equals("lon");
         if(!file.equals("pit_vehicle_ui"))return true;
         return !key.startsWith("maint_")&&!key.startsWith("speed_cal_")&&!key.equals(ASKED)&&!key.equals("power_curve")
-            &&!key.equals("dpf_regen_end_odo")&&!key.equals("usb_debug_at_boot")&&!key.equals("new_marks")&&!key.equals("custom_layout");   // custom_layout: 커스텀 화면 (removed 12-11), an old one neither saved nor brought back
+            &&!key.equals("dpf_regen_end_odo")&&!key.equals("usb_debug_at_boot")&&!key.equals("new_marks")&&!key.equals("first_guide")&&!key.equals("custom_layout");   // custom_layout: 커스텀 화면 (removed 12-11), an old one neither saved nor brought back
     }
     private static boolean known(String file){for(String f:USB_PREFS)if(f.equals(file))return true;return false;}
 

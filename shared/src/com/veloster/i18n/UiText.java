@@ -758,6 +758,7 @@ public final class UiText {
         EN.put("내부 고장","Internal failure");
         EN.put("내부 전자 회로 고장","Internal electronic circuit failure");
         EN.put("내비","Navi");
+        EN.put("내비 · 카플레이 위에 차 값","Car values over navi, CarPlay");
         EN.put("내비 검색 중","Searching in navi");
         EN.put("내비 데이터 백업","Backing up navigation data");
         EN.put("내비 데이터 백업 실패","Navi data backup failed");
@@ -876,6 +877,7 @@ public final class UiText {
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
         EN.put("다른 화면","Other screens");
         EN.put("다시 누르기","Tap again");
+        EN.put("다시 보기: 설정 → 언어 · 단위","Again: Settings → Language & units");
         EN.put("다시 보내기","Send again");
         EN.put("다시 선택","Choose again");
         EN.put("다시 설치","Reinstall");
@@ -1868,6 +1870,7 @@ public final class UiText {
         EN.put("안드로이드 기본 · 차에서 무음","Android default · silent in car");
         EN.put("안드로이드 기본앱","Android utilities");
         EN.put("안드로이드 설정","Android settings");
+        EN.put("안드로이드 폰 전용","Android phones only");
         EN.put("안전벨트 장력 센서 고장","Seat belt tension sensor failure");
         EN.put("안전한 곳에서만 측정","Only in a safe place");
         EN.put("안티 엘리어싱","Anti-aliasing");
@@ -1942,6 +1945,7 @@ public final class UiText {
         EN.put("업데이트 파일에","Update file lacks");
         EN.put("업데이트 파일에 계기판 없음","No dashboard in the update file");
         EN.put("업데이트 파일에 없음","Missing in the update file");
+        EN.put("업데이트: 폰 앱이나 USB","Updates: phone app or USB");
         EN.put("업데이트를 설치할까요?","Install the update?");
         EN.put("업시프트 스위치 회로 이상","Upshift switch circuit");
         EN.put("없음","none");
@@ -2098,6 +2102,7 @@ public final class UiText {
         EN.put("영점·바이어스 이상","Zero point / bias fault");
         EN.put("옆","Side");
         EN.put("옆 세로","Side column");
+        EN.put("옆으로 밀어 다음 화면","Swipe for the next one");
         EN.put("예: 12가 3456 · 비우면 i30 PD","e.g. your plate as on the car · empty = i30 PD");
         EN.put("예: I30N · 비우면 i30 PD","e.g. I30N · empty = i30 PD");
         EN.put("예: 집 · 회사","e.g. Home · Work");
@@ -2530,6 +2535,7 @@ public final class UiText {
         EN.put("절약된 연료","Fuel saved");
         EN.put("절전 중에도 자동 실행","Auto open in power saving too");
         EN.put("점 %d개","%d points");
+        EN.put("점 아홉 개 = 전체 목록","Nine dots = all screens");
         EN.put("점검","Check");
         EN.put("점화","Spark");
         EN.put("점화 °","Spark °");
@@ -2787,6 +2793,7 @@ public final class UiText {
         EN.put("짝","Paired");
         EN.put("짝 맺은 기기","Paired devices");
         EN.put("짝수단","Even");
+        EN.put("짧게 눌러 계기판으로","Tap to come back here");
         EN.put("짧은 주행","Short trips");
         EN.put("짧은 캡슐","Short pill");
         EN.put("짧은 펄스 · 낮게","Short pulse · low");
@@ -2910,6 +2917,7 @@ public final class UiText {
         EN.put("처리 중","Working");
         EN.put("처리 중 · 끝나면 닫힘","Working · closes when done");
         EN.put("처음 설치했다면 실행 바로가기를 설정하세요. 순정 홈에는 앱이 자동으로 추가되지 않습니다.","After first installation, set up Quick entry. The factory home screen does not add this app automatically.");
+        EN.put("처음 쓰는 법","First steps");
         EN.put("첫 페어링은 카플레이 연결 해제 후","First pairing: CarPlay disconnected");
         EN.put("체감","Feels");
         EN.put("체크섬 오류","Checksum error");
@@ -3071,6 +3079,7 @@ public final class UiText {
         EN.put("켜면 USB 카플레이 동글 안 됨","On: no USB CarPlay dongle");
         EN.put("켜면 시계는 오른쪽으로","On: the clock moves right");
         EN.put("켜지면 대기","waits when on");
+        EN.put("켜짐","On");
         EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
         EN.put("켠 사용 화면 1개 이상 필요","At least one screen on");
         EN.put("켠 페이지 1개 이상 필요","At least one page on");
@@ -3312,6 +3321,7 @@ public final class UiText {
         EN.put("폰 소리","Phone sound");
         EN.put("폰 소리 중","Phone sound on");
         EN.put("폰 소리 켜고 다시","Turn phone sound on first");
+        EN.put("폰 앱 · 업데이트","Phone app · Updates");
         EN.put("폰 앱 기록","Phone app log");
         EN.put("폰 앱 채널","Phone app channel");
         EN.put("폰 엔진음","Phone engine sound");
@@ -3349,6 +3359,7 @@ public final class UiText {
         EN.put("플로팅 모양","Floating shape");
         EN.put("플로팅 버튼 숨기기","Hide the floating button");
         EN.put("플로팅 창","Floating window");
+        EN.put("플로팅 켜기","Turn on");
         EN.put("피크 대비","vs peak");
         EN.put("피하기","dodge");
         EN.put("하강 2음","Falling 2 tones");
@@ -3403,6 +3414,7 @@ public final class UiText {
         EN.put("화면 · 밤","Screen · Night");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정 전체 · 기록 · 정비 빼고","All screen · floating · unit · sound settings · no records or service");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
+        EN.put("화면 고르기","Pick a screen");
         EN.put("화면 길게 누르면 HUD 모드 끔","Hold the screen to turn HUD mode off");
         EN.put("화면 누르기: 경고음 멈춤","Tap the screen: silence the beep");
         EN.put("화면 모습","Screen look");

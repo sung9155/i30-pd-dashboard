@@ -1952,6 +1952,7 @@ public final class UiText {
         EN.put("업데이트 파일에","Update file lacks");
         EN.put("업데이트 파일에 계기판 없음","No dashboard in the update file");
         EN.put("업데이트 파일에 없음","Missing in the update file");
+        EN.put("업데이트: 설치기만","Updates: installer only");
         EN.put("업데이트: 폰 앱이나 USB","Updates: phone app or USB");
         EN.put("업데이트를 설치할까요?","Install the update?");
         EN.put("업시프트 스위치 회로 이상","Upshift switch circuit");

@@ -180,8 +180,8 @@ public final class SettingsLayout {
     /** 출력·토크 화면(33)·RPM 바 토크 농담·파워 밴드(레이스 줄·플로팅 띠): 정식(main)은 false로 셋을 숨김 — 화면 33은 없는 번호(번호는 beta와 같음),
      *  설정 줄·진단 '곡선 지우기'·플로팅 띠 칸이 빠지고, 학습도 안 돎. 저장된 설정·곡선은 무시. beta·test는 true. */
     public static final boolean POWER_ON=true;
-    /** 카오디오 화면(41)의 음량 노브 · −/+ (VehicleVolume): 실차에서 확인하기 전이라 정식(main)은 false — 노브 없는 배치로 나오고 음량 서비스를
-     *  부르지 않음. beta·test는 true. */
+    /** 카오디오 화면(41)의 음량 노브 · −/+ (VehicleVolume). false: 노브 없는 배치로 나오고 음량 서비스를 부르지 않음. 정식도 true (owner 12-25: 원작 정식 v1.20.11에 있는
+     *  기능), i30에서는 실차 확인 전. */
     public static final boolean VOLUME_KNOB=true;
     /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold

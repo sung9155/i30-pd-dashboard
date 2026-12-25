@@ -30,6 +30,8 @@ public final class FirstGuide {
     private static final String[] TITLES={"화면 고르기","플로팅 창","폰 앱 · 업데이트"},
         LINES={"옆으로 밀어 다음 화면","점 아홉 개 = 전체 목록","내비 · 카플레이 위에 차 값","짧게 눌러 계기판으로","안드로이드 폰 전용","업데이트: 폰 앱이나 USB"},
         BUTTONS={"화면 목록","플로팅 켜기","폰 연결"},DONES={"화면 목록","켜짐","연결됨"};
+    /** The AD on this release takes updates from the installer only (UsbBundle.checkDevice). */
+    static String line(int i){return i==5&&CarModel.current()==CarModel.AD?"업데이트: 설치기만":LINES[i];}
     /** Done: the list was opened, the window is on, a phone is linked. */
     public final boolean[] done=new boolean[3];
     public String label(int i){return UiText.t(i==CLOSE?(done[0]||done[1]||done[2]?"완료":"건너뛰기"):done[i]?DONES[i]:BUTTONS[i]);}
@@ -76,7 +78,7 @@ public final class FirstGuide {
             if(i==PHONE)qr(c,l+(CARD_W-(QR_N+4)*4)/2,72,4);else picture(c,i==SCREENS?list:map,l+12);
             if(i==SCREENS){float k=PIC_W/800;ring(c,l+12+HeaderTabs.LIST_L*k-2,PIC_T+HeaderTabs.TOP*k-2,l+12+(HeaderTabs.LIST_L+HeaderTabs.GEAR_W)*k+3,PIC_T+(HeaderTabs.TOP+HeaderTabs.H)*k+3,6,3,Look.accent());}
             text(c,UiText.t(TITLES[i]),l+16,254,20,Look.TEXT,true,0,CARD_W-32);
-            for(int n=0;n<2;n++)text(c,UiText.t(LINES[i*2+n]),l+16,283+n*24,15,Look.TEXT2,false,0,CARD_W-28);
+            for(int n=0;n<2;n++)text(c,UiText.t(line(i*2+n)),l+16,283+n*24,15,Look.TEXT2,false,0,CARD_W-28);
             float[] b=button(i);round(c,b[0],b[1],b[2],b[3],Look.R_BTN,done[i]?Look.accentBg():Look.accent());
             if(!done[i]){text(c,label(i),(b[0]+b[2])/2,374.5f,18,Look.onAccent(),true,1,PIC_W-16);continue;}
             p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(18);float w=Math.min(PIC_W-46,p.measureText(label(i))),x=(b[0]+b[2]-w-26)/2;

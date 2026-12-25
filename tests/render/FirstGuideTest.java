@@ -45,6 +45,9 @@ public final class FirstGuideTest {
             BufferedImage two=page(g);save(two,w.replace(' ','_')+"_2");g.done[FirstGuide.PHONE]=true;save(page(g),w.replace(' ','_')+"_3");
             check(FirstGuide.shrunk==0,w+": "+FirstGuide.shrunk+" texts too long for their place");
             float[] b=FirstGuide.button(FirstGuide.FLOAT);check(none.getRGB((int)b[0]+8,366)!=two.getRGB((int)b[0]+8,366),w+": a done card's button looks different");
+            for(String car:new String[]{"js_kr","ad_kr"}){CarModel.use(car);BufferedImage o=page(g);save(o,car+"_"+w.replace(' ','_'));   // the JS as the i30 PD; the AD: updates by the installer only
+                check(FirstGuide.line(5).equals(car.equals("ad_kr")?"업데이트: 설치기만":"업데이트: 폰 앱이나 USB")&&FirstGuide.shrunk==0,w+": "+car);}
+            CarModel.use("pd_kr");
             long q=0;for(int y=0;y<33;y++)for(int x=0;x<33;x++){int rgb=none.getRGB(532+(244-148)/2+(x+2)*4+2,72+(y+2)*4+2)&255;q=q*31+(rgb<100?1:0);}
             int k=lang.equals("ko")?0:1;check(sum[k]==0||sum[k]==(int)q,w+": the same QR day and night");sum[k]=(int)q;
             // 설정 → 언어 · 단위: name, version, two buttons, none over another

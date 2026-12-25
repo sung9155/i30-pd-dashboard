@@ -69,7 +69,7 @@
 - 순정 CAN 표 고르기: `com.hkmc.software.vcrm` 기능(featurexml)이 있으면 VCRM2 → JSN·DH19·ON 외에는 Can2A20(슬롯이 JSN과 같음). JS는 그 기능이 없어 Can2BJSMessage. AD PE는 있어서 Can2A20일 가능성이 큼.
 - JS 표(2026-12-25, 순정 파서의 표 클래스 대조): Can2BPDMessage에 CLU15(0x52A, 8바이트)가 0x21로 끼고, EMS20 0x21→0x22, ACU11 0x22→0x23, ACU13 0x27→0x28. 나머지는 자리·CAN id·길이가 같음. 앱이 쓰는 것 중 바뀌는 것은 EMS20뿐 → `CarModel.slot`.
 - LF 표(2026-12-25, hyundaiB V141.260114의 순정 파서): 제품 이름이 `lf`로 시작하고 `fl`이 들어 있으면 Can2BLFFLMessage를 고른다(VCRM2 기능은 hyundaiF에만 있음). 메시지 39개의 CAN id는 PD와 같고, PD 자리로 0e→10, 0f→11, 10→12, 11→13, 12→14, 13→15, 14→17, 15→18, 16→19, 17→1a, 18→1b, 19→1c, 1a→1d, 1b→1e, 1c→1f, 1d→20, 1e→0e, 1f→0f, 20→16. 26은 WHL_SPD11로 PD에 없어 버린다. 길이는 ESP12 7(PD 8), EMS20 3(6), TPMS11 2(6), LKAS11 7(8) → `CarModel.slot` · `size`. 비트 자리는 순정이 2B 차 전부를 한 클래스(Can2BCsm)로 풀어 같다고 본다.
-- LF는 PD에서 잰 기어비 표 · 6MT 식 · 1.6 디젤 식을 쓰지 않는다(`CarModel.pdParts`). 엔진은 신호로 가른다: EMS12 b7 배기량(16 · 17 · 20), b4 `ENG_CHR` 연료, TCU11 b2 상위 4비트. PD 가솔린 · 디젤 기록에서 배기량은 둘 다 16, `ENG_CHR`는 4와 2, TCU11은 둘 다 7(DCT 7단). LF 기록은 아직 없다.
+- LF는 PD에서 잰 기어비 표 · 6MT 식 · 1.6 디젤 식을 쓰지 않는다. 엔진과 변속기를 가르는 방법은 [GEAR_RATIOS_ko.md](GEAR_RATIOS_ko.md)의 자동 인식(`CarSense`). LF 기록은 아직 없다.
 - 업데이트 서버(2026-12-25): `LFFL` · `LFFLHEV` · `LFFLPHEV`는 있고 `LF` · `LFHEV` · `LFPHEV`는 404.
 - 벨로스터 N(`jsn_kr`)과 JS(`js_kr`)는 `ro.product.name`으로 갈린다. `ro.product.vcrm.model`은 둘 다 `js`라 쓰지 않는다.
 - JS 표가 없는 옛 앱(v1.36.1 이하)은 JS에 넣지 않는다: 설치기는 APK 안의 `assets/cars/js_kr`을, USB · 폰 업데이트는 `UsbBundle.JS_FIRST`를 본다.

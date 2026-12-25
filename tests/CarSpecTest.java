@@ -80,6 +80,10 @@ public final class CarSpecTest {
                 c = petrol(20, true, 0, 3, false, false); c.learned = GearTable.drive(new float[]{4.4f, 2.726f, 1.834f, 1.392f, 1, .774f}, 27, 2, 4, 5, 6); drive("lffl_kr", c, "20g_at,20l_at");   // driven gears that no 8AT has
             }
 
+            // ratios learned wrong fit no table: that alone never names the row whose table is not known (AD was shown as LPi)
+            c = petrol(16, true, 0, 3, false, false); c.learned = new GearRatios(); c.learned.restore("PETROL_DCT:133.0,80.0,56.0,43.0,0.0,0.0,0.0,0.0", "PETROL_DCT"); fresh("ad_kr"); c.run(1000, 20000);
+            check(CarSpec.current() == null && ids().contains("16g_at"), "wrong ratios: " + ids());
+
             // kept: known at once at the next start; nothing flips for less than 30 s of the contrary, then the new result is taken
             drive("js_kr", petrol(16, true, 11, 3, true, false), "16t_dct"); check(CarSense.dirty(), "to save"); String seen = CarSense.seen(); check(seen.equals("js_kr:16t_dct") && !CarSense.dirty(), "saved " + seen);
             CarSense.reset(); CarSense.load("", seen, null); check(ids().equals("16t_dct") && !CarSense.dirty(), "the next start: at once");

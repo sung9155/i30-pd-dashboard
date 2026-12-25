@@ -1,4 +1,4 @@
-# Usage: python scripts/make_icons.py <out dir>  -> ic_launcher*.png (apps/dashboard, one per car: CarIcon), hub.png (apps/hub ic_launcher)
+# Usage: python scripts/make_icons.py <out dir>  -> ic_launcher*.png (apps/dashboard, one per car: CarModel.ICONS), hub.png (apps/hub ic_launcher)
 """Icon mockups in the OEM all-menu style (glossy blue, soft glow), 4x supersampled."""
 import math, pathlib, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont

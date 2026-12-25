@@ -19,30 +19,13 @@
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
     <!-- N앰프 (from upstream e06f4977): the Visualizer on the stock player's session only (AmpSpectrum), never the microphone -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar">
+    <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:icon="@drawable/ic_launcher_i30" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar">
         <uses-library android:name="automotive" android:required="true" />
         <uses-library android:name="com.tcc.iap2" android:required="false" />   <!-- N앰프: the iPod play order (IpodQueueReader) -->
-        <activity android:name="com.veloster.dashboard.DashboardActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop" />
-        <!-- 차 이름이 든 아이콘 (CarIcon): one on at a time, any = no car name. The activity above has no launcher entry of its own and stays
-             on for everything that opens it by name. Do not rename these: the on / off kept across updates goes by name. -->
-        <activity-alias android:name="com.veloster.dashboard.Icon_any" android:targetActivity="com.veloster.dashboard.DashboardActivity" android:icon="@drawable/ic_launcher" android:enabled="true" android:exported="true">
+        <activity android:name="com.veloster.dashboard.DashboardActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
+            <!-- the launcher entry stays on this class: a home shortcut made before v1.38.0 names it, and an update without it drops the shortcut (K88 12-25) -->
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name="com.veloster.dashboard.Icon_i30" android:targetActivity="com.veloster.dashboard.DashboardActivity" android:icon="@drawable/ic_launcher_i30" android:enabled="false" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name="com.veloster.dashboard.Icon_ad" android:targetActivity="com.veloster.dashboard.DashboardActivity" android:icon="@drawable/ic_launcher_ad" android:enabled="false" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name="com.veloster.dashboard.Icon_js" android:targetActivity="com.veloster.dashboard.DashboardActivity" android:icon="@drawable/ic_launcher_js" android:enabled="false" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name="com.veloster.dashboard.Icon_lf" android:targetActivity="com.veloster.dashboard.DashboardActivity" android:icon="@drawable/ic_launcher_lf" android:enabled="false" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
-        <activity-alias android:name="com.veloster.dashboard.Icon_ig" android:targetActivity="com.veloster.dashboard.DashboardActivity" android:icon="@drawable/ic_launcher_ig" android:enabled="false" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-        </activity-alias>
+        </activity>
         <service android:name="com.veloster.dashboard.FloatService" android:exported="false" />
         <!-- 엔진 사운드 in its own process (hidden engine_sound_process 1, SoundLink): this app's GC pauses never reach the audio thread -->
         <service android:name="com.veloster.dashboard.SoundService" android:exported="false" android:process=":sound" />

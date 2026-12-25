@@ -14,7 +14,7 @@ public final class DashboardActivity extends Activity {
     private NaviOsd naviOsd;private NaviHud naviHud;
     protected void onCreate(Bundle saved){
         super.onCreate(saved);
-        // Opened from the icon (an alias, CarIcon), then by name without SINGLE_TOP (the installers, the stock menu): Android 4.2 takes that
+        // Opened from the icon, then by name without SINGLE_TOP (the installers, the stock menu): Android 4.2 takes that
         // for another activity and makes a second one on top. The one under it is the dashboard: this one leaves before it shows.
         if(live!=null&&!live.isFinishing()&&live.getTaskId()==getTaskId()){android.util.Log.i("VehicleDash","dashboard already open: back to it");finish();return;}
         live=this;
@@ -59,7 +59,6 @@ public final class DashboardActivity extends Activity {
         naviHud=NaviHud.attach(this);naviOsd=NaviOsd.attach(this);naviHud.follow(naviOsd);   // light views: a receiver and a timer only while on screen
         if(fresh)VehicleDash.openScreen(this,getIntent().getIntExtra("screen",-1));   // the floating window's 정비 reminder; not again when the activity is made anew from its saved state
         if(resumed)resumeViews();
-        CarIcon.follow(this);   // the first opening after an install by hand
     }
     // the car data is held (VehicleDataClient.hold) while on screen; the floating window takes its own hold on the way out
     // (FloatService.startIfOn) before this one goes, so nothing is cleared or asked twice

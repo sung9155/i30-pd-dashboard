@@ -17,7 +17,7 @@
 쏘나타 뉴 라이즈 · 그랜저 IG · 아반떼 AD 후기형 시험 | Trial: Sonata New Rise, Grandeur IG, Avante AD facelift
 세 차는 실차 확인 전: 틀릴 수 있으니 운전에는 순정 계기판 | Not checked in these cars: drive by the stock cluster
 i30이 아닌 차: 엔진 · 변속기를 알아내 그 차 값으로, 모르면 — | Other cars: own engine and gearbox values, — if not known
-앱 아이콘에 차 이름: i30 · AD · JS · LF · IG | App icon with the car name: i30, AD, JS, LF, IG
+새 앱 아이콘 | New app icon
 아반떼 AD: 다음부터 USB 메모리 · 폰에서 보내기로도 업데이트 | Avante AD: USB stick or phone updates from the next one on
 
 [car v1.37.0] 2026-12-25

@@ -47,15 +47,12 @@ public final class CarValuesTest {
             for(CarSpec s:CarSpec.rows("ig_kr")){car("ig_kr");pick(s.id);check(Float.isNaN(refuel())&&VirtualDyno.massKg==0&&pet.unknown(pet.redline),"IG "+s.id+": no tank, weight or redline two sources agree on");}
             CarSense.pick(null);
         }finally{CarModel.use("ad_kr");CarSense.pick(null);CarModel.use("pd_kr");VehicleProfile.setRedline(0);VirtualDyno.mass(0);}
-        // the icon (owner 12-25, B): the activity opened by name everywhere is always there, one entry on out of the box, a picture for each
+        // the icon: one for every car in the stable version; the phone's update card still shows the car's own
         String m = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/dashboard/AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
         check(m.contains("<activity android:name=\"com.veloster.dashboard.DashboardActivity\" android:exported=\"true\"") && !m.contains("Activity\" android:enabled=\"false\""), "DashboardActivity stays open by name");
-        check(m.split("category.LAUNCHER", -1).length - 1 == CarModel.ICONS.length && m.split("<activity-alias", -1).length - 1 == CarModel.ICONS.length, "one launcher entry per icon");
-        for (String k : CarModel.ICONS) {
-            String at = m.substring(Math.max(0, m.indexOf("dashboard.Icon_" + k + "\"")), m.indexOf('>', Math.max(0, m.indexOf("dashboard.Icon_" + k + "\"")))), pic = "ic_launcher" + (k.equals("any") ? "" : "_" + k);
-            check(at.contains("targetActivity=\"com.veloster.dashboard.DashboardActivity\"") && at.contains("@drawable/" + pic + "\"") && at.contains("enabled=\"" + k.equals("any") + "\"")
-                && java.nio.file.Files.exists(java.nio.file.Paths.get("apps/dashboard/res/drawable-nodpi/" + pic + ".png")), "icon entry " + k);
-        }
+        check(m.split("category.LAUNCHER", -1).length == 2 && !m.contains("activity-alias"), "one launcher entry, DashboardActivity's own: a shortcut made before v1.38.0 stays");
+        check(m.indexOf("category.LAUNCHER") < m.indexOf("</activity>"), "and it is the first activity's");
+        for (String k : CarModel.ICONS) check(java.nio.file.Files.exists(java.nio.file.Paths.get("apps/dashboard/res/drawable-nodpi/ic_launcher" + (k.equals("any") ? "" : "_" + k) + ".png")), "picture " + k);
         String[][] icon = {{"pd_kr", "i30"}, {"ad_kr", "ad"}, {"adpe_kr", "ad"}, {"js_kr", "js"}, {"lffl_kr", "lf"}, {"ig_kr", "ig"}, {"ighev_kr", "any"}, {"lfflhev_kr", "any"}, {"jsn_kr", "any"}, {"os_kr", "any"}, {null, "any"}};
         for (String[] c : icon) check(CarModel.icon(c[0]).equals(c[1]), "icon of " + c[0]);
         System.out.println("CarValuesTest: "+checks+" checks passed");

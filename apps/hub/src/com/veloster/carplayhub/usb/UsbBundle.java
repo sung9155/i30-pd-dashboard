@@ -113,11 +113,11 @@ public final class UsbBundle {
     }
 
     /** The bundle is for this head unit. The PD's bundle goes on CarModel's 시험 cars too (owner 12-25): releases from
-     *  AD_FIRST on an AD, from JS_FIRST on a Veloster JS, none on an LF; on an AD facelift
+     *  AD_FIRST on an AD, from JS_FIRST on a Veloster JS, none on an LF; on an AD facelift and a Grandeur IG
      *  any dashboard with its table in it: older ones have no signal table for it. */
     public void checkDevice(String liveProduct, int liveSdk) throws IOException {
         needs = null;
-        if (("ad_kr".equals(liveProduct) || "js_kr".equals(liveProduct) || "lffl_kr".equals(liveProduct)) && release(release) < 0 || "adpe_kr".equals(liveProduct)) needs = "assets/cars/" + liveProduct;   // a test build's name does not say it: checkApk looks
+        if (("ad_kr".equals(liveProduct) || "js_kr".equals(liveProduct) || "lffl_kr".equals(liveProduct)) && release(release) < 0 || "adpe_kr".equals(liveProduct) || "ig_kr".equals(liveProduct)) needs = "assets/cars/" + liveProduct;   // a test build's name does not say it: checkApk looks
         if ("ad_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) {   // 아반떼 AD (owner 12-25): its table is in from AD_FIRST on
             if (release(release) >= 0 && release(release) < release(AD_FIRST)) throw new IOException(AD_OLD);
             return;
@@ -131,6 +131,7 @@ public final class UsbBundle {
             return;
         }
         if ("adpe_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) return;   // 아반떼 AD 후기형 (owner 12-25): no version number, checkCar looks for its table in every build
+        if ("ig_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) return;   // 그랜저 IG (owner 12-25): the same
         require(product.equals(liveProduct) && sdk == liveSdk, "made for " + product + " / API " + sdk);
     }
 
@@ -144,7 +145,7 @@ public final class UsbBundle {
      *  or the head unit itself never. */
     public static String benchRefuse(String appName, String product) {
         if (appName == null || release(appName) >= 0) return "release build " + appName;
-        if ("pd_kr".equals(product) || "ad_kr".equals(product) || "js_kr".equals(product) || "lffl_kr".equals(product) || "adpe_kr".equals(product)) return "the head unit itself (" + product + ")";   // CarModel's 시험 cars, cars too
+        if ("pd_kr".equals(product) || "ad_kr".equals(product) || "js_kr".equals(product) || "lffl_kr".equals(product) || "adpe_kr".equals(product) || "ig_kr".equals(product)) return "the head unit itself (" + product + ")";   // CarModel's 시험 cars, cars too
         return null;
     }
 

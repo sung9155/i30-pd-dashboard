@@ -60,7 +60,7 @@ public final class RaceRenderer {
     public void draw(Canvas c,Telemetry.Sample[] samples,ShiftGuide.Cue shiftCue,long frameTime,DriveStats stats,VehicleProfile profile,boolean media,MediaState.Snapshot track,Bitmap cover){
         s=samples;cue=shiftCue;now=frameTime;st=stats;prof=profile;mediaOn=media;music=track;artwork=cover;
         float gv=v(8);int gi=Float.isNaN(gv)?0:(int)gv;
-        if(gi>=1&&gi<=7){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
+        if(gi>=1&&gi<=8){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
         status(c);shiftBar(c);
         float rpm=v(0),boost=v(Telemetry.BOOST);
         float brake=v(10),pedal=v(9);

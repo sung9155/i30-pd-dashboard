@@ -68,7 +68,7 @@ export FAKE_PRODUCT=jsn_kr   # the Veloster N: not the JS, never installed
 if [ $WHO = win ]; then run -Diag; else run --diag; fi
 D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"
 [ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: jsn_kr' "$D" && grep -q '다른 차종: jsn_kr (기록만)' $F/out.txt || fail "4b another car's diag"
-rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr2 adpehev_kr adpe ad_kr2 pd_kr2 js_kr2 lfflhev_kr lfflphev_kr lffl_kr2; do   # look-alike names too: only exactly pd_kr, ad_kr, js_kr, lffl_kr and adpe_kr; the LF hybrids not
+rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr2 adpehev_kr adpe ad_kr2 pd_kr2 js_kr2 lfflhev_kr lfflphev_kr lffl_kr2 ighev_kr ig19_kr ig_kr2 ig; do   # look-alike names too: only exactly pd_kr, ad_kr, js_kr, lffl_kr, adpe_kr and ig_kr; the hybrids not
   run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log || fail "4c no install on another car ($FAKE_PRODUCT)"; done
 export FAKE_PRODUCT=ad_kr; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ad_kr (시험 · 실차에서 확인 전)' $F/out.txt || fail "4d the AD (시험) installs"
 # the Veloster JS (시험, owner 12-25): only apps with its signal table (assets/cars/js_kr, v1.36.2 on), from either channel or from beside the installer
@@ -89,6 +89,11 @@ printf 'assets/cars/lffl_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run 
 export FAKE_PRODUCT=adpe_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 0 ] && grep -q '아반떼 AD 후기형용 신호 표가 없습니다' $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4k the AD facelift: no app without its table"
 printf 'assets/cars/adpe_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH stable
 [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: adpe_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4l the AD facelift (시험) installs any build with its table"
+# the Grandeur IG (시험, owner 12-25): the same
+export FAKE_PRODUCT=ig_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 0 ] && grep -q '그랜저 IG용 신호 표가 없습니다' $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4m the Grandeur IG: no app without its table"
+printf 'assets/cars/ig_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH test
+[ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ig_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4n the Grandeur IG (시험) installs a test build"
+reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4o the Grandeur IG: a 정식 build with its table"
 export FAKE_PRODUCT=ad_kr; reset; run "${A[@]}"   # the apps are back for what follows
 unset FAKE_PRODUCT
 if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed

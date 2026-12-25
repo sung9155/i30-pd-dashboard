@@ -26,8 +26,8 @@ final class PowerCluster extends ClusterKit {
     private static final float W=800,H=428;
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
         RED=0xffff3b30,GRN=0xff3ddc84,YEL=0xffffd23f,CYAN=0xff5fe3e0,GRID=0xff1a242b,PSC=0xffffa83a;
-    private static final int[] INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};   // per gear, the 람다 / 타코 screens'
-    { tintKey=CYAN;keep=new int[]{RED,GRN,YEL,PSC,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff}; }
+    private static final int[] INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff,0xff9be86a};   // per gear, the 람다 / 타코 screens'
+    { tintKey=CYAN;keep=new int[]{RED,GRN,YEL,PSC,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff,0xff9be86a}; }
     static final String[] TABS={"다이노","견인력","파워밴드","풀가속","휠 다이노"};
 
     static final float PS_DIV=7025f;   // PS = N·m x rpm / 7025 (the app's own: tq x rpm / 716.2 / 9.81)
@@ -173,14 +173,14 @@ final class PowerCluster extends ClusterKit {
     private float force(float nm,float k){return nm*k*F_PER/1000f;}   // kN
     private void traction(Canvas c,int acc){
         float[] tq=tqCurve(false);int top=prof.topGear;
-                String key=pc.version+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+k(1)+"/"+k(2)+"/"+k(3)+"/"+k(4)+"/"+k(5)+"/"+k(6)+"/"+k(7)+"/"+Telemetry.torqueUnit;
+                String key=pc.version+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+k(1)+"/"+k(2)+"/"+k(3)+"/"+k(4)+"/"+k(5)+"/"+k(6)+"/"+k(7)+"/"+k(8)+"/"+Telemetry.torqueUnit;
         Bitmap plot=cached(1,key,now);if(plot==null){plot=buildTraction(acc,tq);store(1,plot,key,now);}
         c.drawBitmap(plot,0,0,null);
         float kmh=v(7),rpm=v(0),nm=raw(Telemetry.TORQUE);
         float vmax=tractionVmax(),fmax=tractionFmax(tq);
         if(!Float.isNaN(kmh)&&kmh>=5&&!Float.isNaN(rpm)&&!Float.isNaN(nm)&&kmh<=vmax){
             float kk=rpm/kmh,f=force(nm,kk);float x=TL+kmh/vmax*(TR-TL),y=TB-clamp(f/fmax,0,1.02f)*(TB-TT);
-            int g=(int)(Float.isNaN(raw(8))?0:raw(8));int col=g>=1&&g<=7?INK[g]:FG;
+            int g=(int)(Float.isNaN(raw(8))?0:raw(8));int col=g>=1&&g<=8?INK[g]:FG;
             line(c,x,TT,x,TB,1.5f,mix(FG,BG,.6f));dot(c,x,y,9,col);ring(c,x,y,9,2,BG);
             String s2=Telemetry.format("%.1f",f)+" kN",ln=PowerBand.learning(prof.redline);float tx=Math.min(x+8,TR-60),ty=TT+17;   // at the top of the speed line, over the curves (beside the dot its gear's curve ran through it)
             if(ln!=null&&tx+width(s2,16,num())>TR-14-width(ln,13,Typeface.DEFAULT))ty=TT+38;   // top right is the 학습 % line: under it

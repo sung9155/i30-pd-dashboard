@@ -10,7 +10,7 @@ public final class ClusterPickerTest {
         final int C3=ClusterPicker.CAR3D,L=ClusterPicker.LISTED;int[] o=ClusterPicker.defaultOrder();
         for(String p:new String[]{"pd_kr","js_kr","jsn_kr"}){com.veloster.vehicle.CarModel.use(p);
             check(ClusterPicker.missing()==0&&ClusterPicker.listed()==L&&at(ClusterPicker.grid(o,0),C3)>=0&&ClusterPicker.shown(o,C3,0)==C3&&ClusterPicker.rows(o,0,7).length==L+2,p+": 내 차 as before");}
-        try{for(String p:new String[]{"ad_kr","adpe_kr","lffl_kr","lfflhev_kr","K88",""}){com.veloster.vehicle.CarModel.use(p);
+        try{for(String p:new String[]{"ad_kr","adpe_kr","lffl_kr","ig_kr","lfflhev_kr","K88",""}){com.veloster.vehicle.CarModel.use(p);
             int[] f=ClusterPicker.move(o,at(o,C3),2),r=ClusterPicker.rows(f,0,5);   // 내 차 a favourite, third
             check(ClusterPicker.listed()==L-1&&r.length==L+1&&at(r,C3)<0&&ClusterPicker.favOf(r)==4,p+": not in the settings' list, the line under the other four");
             check(at(ClusterPicker.grid(f,0),C3)<0&&at(ClusterPicker.bar(f,0,5),C3)<0&&at(ClusterPicker.tabs(f,0,5,C3),C3)<0,p+": on no list or strip");

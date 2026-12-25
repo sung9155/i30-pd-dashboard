@@ -56,6 +56,9 @@ final class HscanFrameDecoder {
             case 0x1f: return 8; // current gear while driving
             case 0x20: return 6; // TPMS: byte1 valid flag, bytes 2-5 tire pressure psi
             case 0x21: return 6; // EMS20: fuel consumption
+            case com.veloster.vehicle.CarModel.GW_ODO: return 8;   // Grandeur IG only: CGW_CP1, odometer
+            case com.veloster.vehicle.CarModel.GW_SPEED: return 6; // CGW_CP2, vehicle speed
+            case com.veloster.vehicle.CarModel.GW_RANGE: return 6; // CGW_CP5, range
             default: return -1;
         }
     }

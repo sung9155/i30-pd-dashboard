@@ -2474,7 +2474,7 @@ public final class PitRenderer {
         String number=ok||i==8?value(i):"—";   // the gear card: P / R / N come from the selector while the gear itself is not valid
         float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
         // Unsupported gears keep the existing dash and have no gauge position.
-        boolean position=ok&&(i!=8||(samples[i].value>=1&&samples[i].value<=7));
+        boolean position=ok&&(i!=8||(samples[i].value>=1&&samples[i].value<=8));
         float f=position?Math.max(0,Math.min(1,(Glide.bar(i,Telemetry.displayValue(i,samples[i].value))-lo)/(hi-lo))):0;   // the bar glides (Glide.bar), the number does not
         if(style==2){
             fittedNumber(c,number,x+10,y+(head?61:63),head?(i==0?35:38):32,w-20,color);
@@ -2504,7 +2504,7 @@ public final class PitRenderer {
         boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value),live=stillLayer==RaceRenderer.LIVE;
         int color=bOn?WHITE:samples[i].changed?0xffe9f7ff:BLUE;
         float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
-        boolean position=ok&&(i!=8||(samples[i].value>=1&&samples[i].value<=7));
+        boolean position=ok&&(i!=8||(samples[i].value>=1&&samples[i].value<=8));
         float f=position?Math.max(0,Math.min(1,(Glide.bar(i,Telemetry.displayValue(i,samples[i].value))-lo)/(hi-lo))):0;
         boolean big=sz==OverviewLayout.S22;
         if(spP()){panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,head&&i==0?RED:BLUE);

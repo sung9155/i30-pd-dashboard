@@ -37,14 +37,14 @@ public final class ExhaustEngine {
     private double noise(){int s=seed;s^=s<<13;s^=s>>>17;s^=s<<5;seed=s;return (s&0xffffff)/8388608.0-1;}
     private double drift(){int s=seedW;s^=s<<13;s^=s>>>17;s^=s<<5;seedW=s;return (s&0xffffff)/8388608.0-1;}   // its own numbers: a shift never moves the rpm
 
-    /** NaN rpm (engine off, stale data, reverse): silent. pedal 0..1; gear 1..7, anything else = unknown. */
+    /** NaN rpm (engine off, stale data, reverse): silent. pedal 0..1; gear 1..8, anything else = unknown. */
     public void set(double r,double p,int gear){
         on=!Double.isNaN(r)&&r>300;p=Double.isNaN(p)?0:p<0?0:p>1?1:p;
         if(!on){lastRaw=Double.NaN;slope=0;lastGear=0;return;}
         if(r!=lastRaw){
             if(!Double.isNaN(lastRaw)&&sinceNew>0){double s=(r-lastRaw)/sinceNew;slope=Math.abs(s)*RATE>5000?0:s;interval=sinceNew;}   // faster: a shift, not a trend
             lastRaw=r;sinceNew=0;if(rpm==0)rpm=r;}
-        int g=gear>=1&&gear<=7?gear:0;
+        int g=gear>=1&&gear<=8?gear:0;
         if(g>lastGear&&lastGear>0&&lastPedal>.3){cutT=.075;shot=noise()>0?1:0;shotPos=0;}   // an upshift under load
         if(g>0)lastGear=g;
         if(p-lastPedal>.12)tipA=Math.min(1,tipA+(p-lastPedal)*1.4);

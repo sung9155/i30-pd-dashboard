@@ -53,6 +53,12 @@ public final class CarSense {
         for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0 && (!r[i].turbo || r[i].fuel == Fuel.DIESEL)) return false;
         return true;
     }
+    /** Every automatic left has 8 gears (the IG's 6AT and 8AT differ by engine only). */
+    static boolean eight() {
+        CarSpec[] r = CarSpec.rows(CarModel.current().product); int m = mask(); boolean any = false;
+        for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0 && r[i].trans == Trans.AT) { if (r[i].gears != 8) return false; any = true; }
+        return any;
+    }
     /** The gearbox table all rows left share, -1 none. */
     static int box() {
         CarSpec[] r = CarSpec.rows(CarModel.current().product); int m = mask(), b = -1; boolean first = true;
@@ -67,7 +73,7 @@ public final class CarSense {
             case 1: return !h.lever || s.trans != Trans.MT;
             case 2: return !h.noLever || s.trans == Trans.MT;
             case 3: return h.dct == 0 || (s.trans == Trans.DCT) == (h.dct > 0);
-            case 4: return h.vol == 0 || s.cc10 == h.vol || s.cc10 == 14 && h.vol == 13;   // 1353 cc
+            case 4: return h.vol == 0 || s.cc10 == h.vol || (s.cc10 == 14 || s.cc10 > 20) && s.cc10 == h.vol + 1;   // 1353 cc, 2199, 2359, 2999: rounded or cut off
             case 5: return s.gears >= h.top;
             case 6: return !h.boost || s.turbo;
             case 7: return !h.noBoost || h.boost || !s.turbo;

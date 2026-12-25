@@ -47,7 +47,7 @@ public final class RemoteState {
         return shown;
     }
     static VehicleProfile profile(String fuel,String trans){
-        try{return VehicleProfile.of(VehicleProfile.Fuel.valueOf(fuel),VehicleProfile.Trans.valueOf(trans),CarModel.current().turbo());}
+        try{return VehicleProfile.car(VehicleProfile.Fuel.valueOf(fuel),VehicleProfile.Trans.valueOf(trans));}
         catch(RuntimeException e){return VehicleProfile.PETROL_DCT;}   // null or a name this build does not know
     }
 }

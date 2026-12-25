@@ -39,7 +39,7 @@ public final class CarSpec {
     private static CarSpec petrol(String car, String id, String engine, int cc10, Trans t, int gears, int box) { return new CarSpec(car, id, engine, Fuel.PETROL, false, cc10, false, t, gears, box); }
     private static CarSpec turbo(String car, String id, String engine, int cc10, Trans t, int gears, int box) { return new CarSpec(car, id, engine, Fuel.PETROL, false, cc10, true, t, gears, box); }
     private static CarSpec lpi(String car, String id, String engine, int cc10, Trans t) { return new CarSpec(car, id, engine, Fuel.PETROL, true, cc10, false, t, 6, -1); }
-    private static CarSpec diesel(String car, String id, String engine, int cc10, Trans t) { return new CarSpec(car, id, engine, Fuel.DIESEL, false, cc10, true, t, t == Trans.MT ? 6 : 7, -1); }
+    private static CarSpec diesel(String car, String id, String engine, int cc10, Trans t) { return new CarSpec(car, id, engine, Fuel.DIESEL, false, cc10, true, t, t == Trans.MT ? 6 : t == Trans.AT ? 8 : 7, -1); }
 
     // Rolling radius as the cluster's speed has it: the i30 PD's 225/40 R18 turns 2.058 m a round by its own hscan speed (GearRpm.K);
     // the others by their size against it. A car's stock sizes are within 2 % of each other.
@@ -80,6 +80,13 @@ public final class CarSpec {
         diesel("lffl_kr", "17d_dct", "1.7 디젤", 17, Trans.DCT).fixed(0, 0, 70, 1515, R_LF, CDA_LF),
         lpi("lffl_kr", "20l_at", "2.0 LPi", 20, Trans.AT).fixed(0, 0, 72, 1470, R_LF, CDA_LF),
         lpi("lffl_kr", "20l_mt", "2.0 LPi", 20, Trans.MT).fixed(0, 0, 72, 0, R_LF, CDA_LF),
+
+        // no tank, weight, tyre or drag that two sources agree on, nor these boxes' ratios (docs/CAR_SPECS_ko.md)
+        petrol("ig_kr", "24g_at", "2.4 가솔린", 24, Trans.AT, 6, -1),
+        petrol("ig_kr", "30g_at", "3.0 가솔린", 30, Trans.AT, 8, -1),
+        petrol("ig_kr", "33g_at", "3.3 가솔린", 33, Trans.AT, 8, -1),
+        diesel("ig_kr", "22d_at", "2.2 디젤", 22, Trans.AT),
+        lpi("ig_kr", "30l_at", "3.0 LPi", 30, Trans.AT),
     };
     private static final CarSpec[] NONE = {};
     private static volatile String rowsOf = ""; private static volatile CarSpec[] rows = NONE;

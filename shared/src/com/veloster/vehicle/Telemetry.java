@@ -446,7 +446,7 @@ public final class Telemetry {
             CarSpec s=CarSense.picked()?CarSpec.current():null;
             return s!=null?VehicleProfile.of(s.fuel,s.trans):VehicleProfile.of(fuel,transPick!=null?transPick:trans);
         }
-        return VehicleProfile.of(CarSense.fuel(fuel),CarSense.trans(car.trans!=null?car.trans:trans),car.turbo());
+        return VehicleProfile.car(CarSense.fuel(fuel),CarSense.trans(car.trans!=null?car.trans:trans));
     }
     /** What the engine and gearbox ECUs have told about the car since the start, for CarSense: read from frames that come anyway. */
     static final class Hints{
@@ -509,14 +509,14 @@ public final class Telemetry {
         return result;
     }
     /** Gear number text; a valid 0 / 14 is only ever published for 6MT neutral / reverse (DCT and JSN publish them as invalid). */
-    public static String gearLabel(int raw) { return raw>=1&&raw<=7?String.valueOf(raw):raw==0?"N":raw==14?"R":"—"; }
+    public static String gearLabel(int raw) { return raw>=1&&raw<=8?String.valueOf(raw):raw==0?"N":raw==14?"R":"—"; }
     /** GEAR_SELECTOR value: 0=P 1=R 2=N 3=D 4=M (manual gate, i30 PD hscan 0x1d). */
     public static String selectorLabel(int code) { return code==0?"P":code==1?"R":code==2?"N":code==3?"D":code==4?"M":"—"; }
     /** Selector code to trust, or -1. A 6MT has no lever: its LVR12 slot reads 0 (P) whatever gear is in, so the
      * selector is ignored there, and P next to a forward gear number is ignored too (on the DCT 0x1f reads 0 in P). */
     public static int selector(float sel,float gear,VehicleProfile prof) {
         int code=Float.isNaN(sel)?-1:(int)sel;
-        return prof.trans==VehicleProfile.Trans.MT || code==0&&!Float.isNaN(gear)&&gear>=1&&gear<=7 ? -1 : code;
+        return prof.trans==VehicleProfile.Trans.MT || code==0&&!Float.isNaN(gear)&&gear>=1&&gear<=8 ? -1 : code;
     }
     /** Gear box text: P / R / N letters, the gear number in D, M + gear in the manual gate, the bare number on a 6MT. */
     public static String gearText(float gear,float sel,VehicleProfile prof) {
@@ -804,6 +804,20 @@ public final class Telemetry {
             // In-car: checked against the cluster, monotonically rising.
             int raw=(b[0]&255)|((b[1]&255)<<8)|((b[2]&255)<<16);
             put(ODOMETER,raw*0.1f,raw>0,now);
+        }else if(funcLow==CarModel.GW_ODO&&b.length==8){
+            // Grandeur IG: its table has no cluster message, the gateway passes these on (Can2ACsm onCGW_CP1 / 2 / 5, V141 hyundaiD).
+            // CGW_CP1 (0x5D0) odometer, bits as CLU12. Not seen in a car yet.
+            int raw=(b[0]&255)|((b[1]&255)<<8)|((b[2]&255)<<16);
+            put(ODOMETER,raw*0.1f,raw>0&&raw<0xffffff,now);
+        }else if(funcLow==CarModel.GW_SPEED&&b.length==6){
+            // CGW_CP2 (0x450): the stock head unit's own speed on this car, CLU11's Vanz (9 bit * 0.5 km/h) without its decimals.
+            int vanz=(b[0]&255)|((b[1]&1)<<8);
+            hscanSpeed=true;
+            put(7,vanz*0.5f,vanz<511,now);
+        }else if(funcLow==CarModel.GW_RANGE&&b.length==6){
+            // CGW_CP5 (0x578): 10 bit km range, bits as the stock parser takes them.
+            int range=((b[0]&255)>>2)|((b[1]&15)<<6);
+            put(RANGE,range,range<1023,now);
         }else if(funcLow==0x08&&b.length==8){
             // EMS11 (opendbc): N @16|16 LE *0.25 rpm (bytes 2-3); TQI @32|8 *0.390625 % indicated torque
             // (byte4, engine load); VS @48|8 km/h (byte6) cross-checks CLU11.

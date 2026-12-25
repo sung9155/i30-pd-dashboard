@@ -97,7 +97,7 @@ public final class ClusterRenderer {
     public void draw(Canvas c,int layout,Telemetry.Sample[] samples,long frameTime,DriveStats stats,VehicleProfile profile,Telemetry model,MediaState.Snapshot music){
         s=samples;now=frameTime;st=stats;if(profile!=null)prof=profile;
         float gv=v(8);int gi=Float.isNaN(gv)?0:(int)gv;
-        if(gi>=1&&gi<=7){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
+        if(gi>=1&&gi<=8){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
         fixedPalette=layout==1;
         ClusterKit k=kit(layout);boolean plate=k instanceof PlateKit;if(plate)((PlateKit)k).layer=layer;   // 엔진, 워프: a still layer and a ground of their own
         if(layout!=0)layer=ALL;solidPage=layout==0;

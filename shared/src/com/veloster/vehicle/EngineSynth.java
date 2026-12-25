@@ -221,12 +221,12 @@ public final class EngineSynth {
 
     /** NaN rpm (engine off, stale data, reverse) fades to silence; pedal 0..1; boost in bar (negative = vacuum). */
     public void set(double rpm,double pedal,double boost){set(rpm,pedal,boost,-1,false);}
-    /** As set(rpm, pedal, boost), with the gear (1..7, anything else = unknown) and whether it is a DCT's own gear signal
+    /** As set(rpm, pedal, boost), with the gear (1..8, anything else = unknown) and whether it is a DCT's own gear signal
      *  (an upshift there is the crack's cue; a 6MT's gear is worked out from rpm and speed, too late for it). */
     public void set(double rpm,double pedal,double boost,int gear,boolean dct){
         running=!Double.isNaN(rpm)&&rpm>300;
         double pd0=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal));
-        int g=gear>=1&&gear<=7?gear:0;boolean up=false,down=false;
+        int g=gear>=1&&gear<=8?gear:0;boolean up=false,down=false;
         if(running&&g>0&&lastGear>0){up=g>lastGear;down=g<lastGear;}
         if(g>0||!running)lastGear=g;
         if(running){

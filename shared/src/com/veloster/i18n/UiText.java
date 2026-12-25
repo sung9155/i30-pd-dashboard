@@ -84,6 +84,8 @@ public final class UiText {
         EN.put("2.0 직렬 4기통","2.0 Inline-4");
         EN.put("2.0 터보","2.0 turbo");
         EN.put("2.0 터보 핫해치","2.0 turbo hot hatch");
+        EN.put("2.2 디젤","2.2 diesel");
+        EN.put("2.4 가솔린","2.4 petrol");
         EN.put("2.6 직렬 6 터보","2.6 I6 turbo");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
         EN.put("24시간","24 h");
@@ -100,6 +102,8 @@ public final class UiText {
         EN.put("2초 궤적","2 s trail");
         EN.put("3 × 2 보기","3 x 2 grid");
         EN.put("3.0 V10 포뮬러","3.0 V10 formula");
+        EN.put("3.0 가솔린","3.0 petrol");
+        EN.put("3.3 가솔린","3.3 petrol");
         EN.put("30일","30 days");
         EN.put("30초","30 s");
         EN.put("3D 모델 \"2022 Hyundai Veloster N\" · Ddiaz Design","3D model \"2022 Hyundai Veloster N\" · Ddiaz Design");
@@ -604,6 +608,7 @@ public final class UiText {
         EN.put("그래프는 기본 스킨의 카드·띠에서만","Graphs only with the Default skin on a card or bar");
         EN.put("그래프를 길게 눌러 항목 변경","Hold a graph to change its signal");
         EN.put("그랜드 투어러","Grand tourer");
+        EN.put("그랜저 IG","Grandeur IG");
         EN.put("그레인 길이","Grain length");
         EN.put("그리기 오류","Draw error");
         EN.put("그린","Green");

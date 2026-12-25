@@ -41,10 +41,10 @@ public final class CarSpecTest {
     public static void main(String[] a) {
         try {
             // the table: ids once per car, no box of another gearbox, the cars as sold in Korea
-            int[] want = {4, 8, 3, 6, 6}; String[] cars = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr"};
+            int[] want = {4, 8, 3, 6, 6, 5}; String[] cars = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr"};
             for (int i = 0; i < cars.length; i++) { CarSpec[] r = CarSpec.rows(cars[i]); check(r.length == want[i], cars[i] + " rows " + r.length);
-                java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check((s.trans == Trans.IVT) == s.id.equals("16g_ivt") && s.gears == (s.trans == Trans.DCT ? 7 : s.id.equals("20t_at") || s.trans == Trans.IVT ? 8 : 6), s.id + " gears"); } }
-            check(CarSpec.rows("adpe_kr2").length == 0 && CarSpec.rows("adpehev_kr").length == 0 && CarSpec.rows("lfflhev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0, "not opened: no rows");
+                java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check((s.trans == Trans.IVT) == s.id.equals("16g_ivt") && s.gears == (s.trans == Trans.DCT ? 7 : s.id.equals("20t_at") || s.trans == Trans.IVT || s.id.matches("30g_at|33g_at|22d_at") ? 8 : 6), s.id + " gears"); } }
+            check(CarSpec.rows("adpe_kr2").length == 0 && CarSpec.rows("adpehev_kr").length == 0 && CarSpec.rows("ighev_kr").length == 0 && CarSpec.rows("lfflhev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0, "not opened: no rows");
 
             // 벨로스터 JS
             Car c = drive("js_kr", petrol(16, true, 11, 3, true, false), "16t_dct");
@@ -92,6 +92,22 @@ public final class CarSpecTest {
                 c = drive("adpe_kr", diesel(16, true, 11), "16d_dct"); check(!c.t.sample(Telemetry.BOOST, 20999).valid && !c.t.sample(Telemetry.DPF_SOOT, 20999).valid && c.t.sample(8, 20999).value == 3, "AD PE diesel: gears, none of the i30 diesel's formulas");
                 c = drive("adpe_kr", petrol(16, true, 0, 3, false, true), "16l_at"); check(c.t.profile().trans == Trans.AT && c.t.sample(8, 20999).value == 3, "AD PE LPi: the 6AT's gears");
                 drive("ad_kr", petrol(16, true, 0, 3, false, false), "16g_at,16t_dct,16l_at"); drive("ad_kr", petrol(16, true, 15, 3, false, false), "16g_at,16l_at");   // the others: 0, 10, 15 as before
+            }
+
+            // 그랜저 IG (owner 12-25): told by the displacement; the 8AT from the engine or a 7th / 8th gear
+            {
+                fresh("ig_kr"); VehicleProfile p6 = new Telemetry().profile(); check(ids().equals("24g_at,30g_at,33g_at,22d_at,30l_at") && p6 == VehicleProfile.of(Fuel.PETROL, Trans.AT, false) && !CarModel.current().turbo(), "IG, nothing seen: an automatic, boost '—'");
+                for (int v : new int[]{23, 24}) { c = drive("ig_kr", petrol(v, true, 0, 6, false, false), "24g_at"); check(c.t.profile().topGear == 6 && c.t.sample(8, 20999).value == 6, "IG 2.4: 6AT"); }
+                c = drive("ig_kr", petrol(33, true, 0, 8, false, false), "33g_at"); p = c.t.profile();
+                check(p.topGear == 8 && !p.turbo && p.label.equals("PETROL 8AT") && p != p6 && c.t.sample(8, 20999).value == 8, "IG 3.3: 8AT, no turbo");
+                check(Telemetry.gearText(8, 3, p).equals("8") && Telemetry.gearText(8, 4, p).equals("M8") && Telemetry.gearText(8, 0, p).equals("8") && Telemetry.gearLabel(8).equals("8"), "8th shown");
+                check(CarSense.name().equals("3.3 petrol · 8AT") || CarSense.name().equals("3.3 가솔린 · 8단 자동"), CarSense.name());
+                for (int v : new int[]{29, 30}) { drive("ig_kr", petrol(v, true, 0, 5, false, false), "30g_at,30l_at"); drive("ig_kr", petrol(v, true, 0, 5, false, true), "30g_at,30l_at"); c = drive("ig_kr", petrol(v, true, 0, 7, false, false), "30g_at"); check(c.t.profile().topGear == 8, "IG 3.0 GDi: told from the LPi's 6AT by its 7th"); }
+                for (int v : new int[]{21, 22}) { c = drive("ig_kr", diesel(v, true, 0), "22d_at"); p = c.t.profile(); check(p.fuel == Fuel.DIESEL && p.topGear == 8 && !p.turbo && !c.t.sample(Telemetry.BOOST, 20999).valid && !c.t.sample(Telemetry.DPF_SOOT, 20999).valid, "IG 2.2 diesel: 8AT, none of the i30 diesel's formulas"); }
+                check(Float.isNaN(CarSpec.tankL()) && CarSpec.massKg() == 0 && CarSpec.redline() == 0 && Float.isNaN(CarSpec.tyreR()) && Float.isNaN(CarSpec.cda()) && CarSense.box() == -1, "IG: no figure one source has");
+                VehicleProfile.setRedline(0); check(p.unknown(p.redline) && Float.isNaN(GearRpm.perKmh(p, null, 8)), "IG: no redline, no table's gear rpm");
+                for (CarSpec s : CarSpec.rows("ig_kr")) { CarSense.pick(s); check(CarSpec.current() == s && new Telemetry().profile().topGear == s.gears && new Telemetry().profile().fuel == s.fuel, "IG picked " + s.id); } CarSense.pick(null);
+                drive("lffl_kr", petrol(19, true, 0, 3, false, false), "20g_at,16t_dct,20t_at,20l_at");   // another car: 19 is no displacement of its, not believed (as before)
             }
 
             // ratios learned wrong fit no table: that alone never names the row whose table is not known (AD was shown as LPi)

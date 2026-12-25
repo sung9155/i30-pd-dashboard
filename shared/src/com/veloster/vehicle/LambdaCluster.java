@@ -32,8 +32,8 @@ final class LambdaCluster extends ClusterKit {
     private static final int CYAN=0xff5fe3e0,WH=0xfff2f6f8,DIM=0xff17302f,OR=0xffff8a3a,LINE_=0xff36575a,GREY=0xff7f9a9c,
         GREEN=0xff3ddc84,BLUE=0xff4aa8ff,RED=0xffff4059,AMBER=0xffffb84d,INK=0xff000000;
     /** One colour per gear (index = gear), from the owner's sketch: 5 teal, 4 yellow, 3 red, 2 purple. */
-    private static final int[] GEAR_INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};
-    { tintKey=CYAN;keep=new int[]{GREEN,BLUE,RED,AMBER,OR,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};follow=true; }   // cyan becomes the accent; gear inks and states stay
+    private static final int[] GEAR_INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff,0xff9be86a};
+    { tintKey=CYAN;keep=new int[]{GREEN,BLUE,RED,AMBER,OR,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff,0xff9be86a};follow=true; }   // cyan becomes the accent; gear inks and states stay
     private static final float TOP=112,BOT=446,HALF=118,APEX=30,BAND=11,SPEED_MAX=260;   // a steep Λ
     private static final float LCX=172,RCX=628,COL_Y0=TOP+50,COL_Y1=412;   // the two Λ centres, mirrored about x = 400
     int shiftTarget=6000;   // set by PitRenderer from 설정 → RPM
@@ -310,7 +310,7 @@ final class LambdaCluster extends ClusterKit {
     /** The column's places: the gears and nrp last; an IVT has no gears, only its lever's places. */
     static String[] labels(VehicleProfile p,String nrp){
         if(p.topGear==0)return new String[]{"M","D","N","R","P"};
-        int top=p.trans==VehicleProfile.Trans.MT?6:7;String[] gs=new String[top+1];for(int k=0;k<top;k++)gs[k]=String.valueOf(top-k);gs[top]=nrp;return gs;}
+        int top=p.topGear;String[] gs=new String[top+1];for(int k=0;k<top;k++)gs[k]=String.valueOf(top-k);gs[top]=nrp;return gs;}
     /** The place lit for the gear text: the DCT manual gate's M4 lights 4, a bare M itself. */
     static String lit(String shown){return shown.length()>1&&shown.charAt(0)=='M'?shown.substring(1):shown;}
     private String bigGear(){return cur.isEmpty()?"—":cur;}

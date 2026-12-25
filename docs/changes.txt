@@ -2,8 +2,16 @@
 # 이 파일 하나가 두 APK에 assets/changes.txt로 들어간다 (scripts/build.py). 인터넷 없이 읽는다.
 #
 # 형식
-#   [car <버전>] <날짜>      계기판.  정식: 릴리스 이름 그대로 (v1.29.7).  test: test-MMDD + 그날 순서 글자 (test-1209g)
-#   [phone <버전>] <날짜>    폰 앱.   AndroidManifest의 versionName 그대로 (0.21)
+#   [car test-1225g] 2026-12-25
+플로팅 창을 띄우면 최고값이 지워지던 것 고침 | Peaks no longer reset while the floating window is up
+플로팅 선 그래프가 처음부터 다시 그려지던 것 고침 | Floating line graph no longer starts over
+
+[car <버전>] <날짜>      계기판.  정식: 릴리스 이름 그대로 (v1.29.7).  test: test-MMDD + 그날 순서 글자 (test-1209g)
+#   [phone 2.50] 2026-12-25
+작은 칸에도 토크 최고값 (N·m · kgf·m · lb·ft) | Torque peak on small tiles too (N·m · kgf·m · lb·ft)
+자리가 좁으면 최고값 글자만 작게 | Narrow tiles: only the peak gets smaller
+
+[phone <버전>] <날짜>    폰 앱.   AndroidManifest의 versionName 그대로 (0.21)
 #   한국어 | English         그 아래 1~5줄 (보통 3~5). 짧은 명사구, 문장 아님, 마침표 없음, 한 줄 60자 안
 #
 # 규칙

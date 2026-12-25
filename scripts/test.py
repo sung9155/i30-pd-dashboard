@@ -11,6 +11,19 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def on_still_clock(roots, folder):
+    """The drawing code of roots copied into folder with its wall clock sim.Clock (tests/render/sim), which stands still:
+    a minute turning between two pictures a test compares is no change of the app's. The rest keeps the real clock (its waits)."""
+    for root in roots:
+        for path in root.rglob("*.java"):
+            text = path.read_text(encoding="utf-8")
+            still = text.replace("System.currentTimeMillis()", "sim.Clock.now()").replace("java.util.Calendar.getInstance()", "Calendar.getInstance()").replace("Calendar.getInstance()", "sim.Clock.calendar()")
+            if still != text and ("android.graphics." in text or path.name == "MaintItems.java"):   # 정비's today: no Canvas there
+                copy = folder / path.relative_to(root)
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                copy.write_text(still, encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java", default="java")
@@ -142,9 +155,11 @@ def main():
     preview = ROOT / "i30pd_port/app/preview"
     render = sorted((ROOT / "tests/render").glob("*Test.java"))
     with tempfile.TemporaryDirectory(prefix="vn-render-tests-") as temporary:
-        subprocess.run([str(javac), "-encoding", "UTF-8", "-proc:none", "-nowarn", "-sourcepath", os.pathsep.join((str(ROOT / "shared/src"), str(ROOT / "apps/seconddisplay/src"), str(ROOT / "apps/neondrive/src"))), "-d", temporary,
+        roots, still = [ROOT / "shared/src", ROOT / "apps/seconddisplay/src", ROOT / "apps/neondrive/src"], Path(temporary) / "still"
+        on_still_clock(roots, still)
+        subprocess.run([str(javac), "-encoding", "UTF-8", "-proc:none", "-nowarn", "-sourcepath", os.pathsep.join(map(str, [still, *roots, ROOT / "tests/render"])), "-d", temporary,
                         *map(str, sorted((preview / "android/graphics").glob("*.java")) + sorted((preview / "stubs").glob("*.java"))
-                             + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
+                             + [still / "com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
         for test in render[k::n]:
             subprocess.run([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
         # The header's logo is as wide as its text in the font in use (설정 → 글꼴): its ◀ checked in the wide ones too (12-10).

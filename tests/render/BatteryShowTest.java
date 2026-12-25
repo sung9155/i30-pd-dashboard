@@ -75,12 +75,10 @@ public final class BatteryShowTest {
         // every car screen as it opens: the same picture with the sensor's values and without (레트로's FUEL stays FUEL)
         int screens=0;for(int sc=0;sc<ClusterPicker.COUNT;sc++)for(int look=0;look<8;look++){if(!ClusterPicker.has(sc)||look>0&&!hasLook(sc))break;
             t+=5000;BufferedImage[] two=new BufferedImage[2];
-            for(int again=0;again<5;again++){long sec=System.currentTimeMillis()/1000;   // both within one second: HUD's clock shows the seconds
             for(int q=0;q<2;q++){final Telemetry m=new Telemetry();m.tm(0,2100,true,t);m.tm(7,50,true,t);m.tm(2,88,true,t);m.tm(Telemetry.BAT_VOLTAGE,14.2f,true,t);m.tm(Telemetry.FUEL_LEVEL,41,true,t);if(q==1)feed(m,64,3.5f,26,true,t);
                 final int page=sc;final long at=t;PitRenderer.look(sc,look);two[q]=new BufferedImage(800,480,BufferedImage.TYPE_INT_ARGB);
                 PitRenderer p=new PitRenderer();if(page==ClusterPicker.GAUGES)p.setGaugeLayout(new GaugeLayout());else if(page==ClusterPicker.GRAPHS)p.setGraphLayout(new GraphLayout());else if(page>0){p.setSymmetric(true);p.setPage(ClusterPicker.page(page));}
                 CarEngine.state=null;p.draw(new Canvas(two[q].createGraphics()),800,480,false,m,at,0,false,null);}
-            if(System.currentTimeMillis()/1000==sec)break;}
             PitRenderer.look(sc,0);screens++;if(sc==ClusterPicker.RETRO8)save(two[1],"retro"+look);
             for(int y=52;y<480;y++)for(int x=0;x<800;x++)if(two[0].getRGB(x,y)!=two[1].getRGB(x,y)){save(two[0],"was");save(two[1],"now");throw new AssertionError("screen "+sc+" look "+look+" differs at "+x+","+y);}}
         check(bads==0,bads+" places:\n"+bad);

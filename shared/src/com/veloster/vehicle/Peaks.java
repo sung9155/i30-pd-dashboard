@@ -6,7 +6,7 @@ import java.util.Arrays;
  *  one store for every place that shows it (the floating window's cells, 전체 조망's cards; owner 12-23), so both show the same
  *  figure and clearing it clears both. Fed from the engine's state on the main thread (VehicleDash.engineMain, the window's own
  *  tick), whatever is on show. G and yaw keep the largest size either way. A signal starts over when it has been missing for
- *  IDLE_MS (the car was off), when the clock went back, or by reset (전체 조망 편집's MAX 지움). Power and torque are
+ *  IDLE_MS (the car was off), when the clock is that far back, or by reset (전체 조망 편집's MAX 지움). Power and torque are
  *  Telemetry.Peak's (their spikes left out). The phone shows the car's own (line, {"peaks":1,..} over CarOutlet, once a second
  *  at most and only when one changed), so a phone that joined late or lost the link reads the same as the car; its 'clear'
  *  goes to the car (CarOutlet.peakClear). Synchronized: the phone feeds it from its reader thread and draws on another. */
@@ -30,8 +30,8 @@ public final class Peaks {
     private static boolean swings(int s){return s==11||s==12||s==Telemetry.YAW;}
     /** The state's readings (index = signal; none or a short array: no reading). */
     public static synchronized void feed(Telemetry.Sample[] q,long now){
-        for(int s:SIG){
-            if(!Float.isNaN(raw[s])&&(now<at[s]||now-at[s]>IDLE_MS))raw[s]=Float.NaN;
+        for(int s:SIG){   // a few ms back is no new drive: the window's tick (its own clock) can run before the main thread takes an earlier state
+            if(!Float.isNaN(raw[s])&&Math.abs(now-at[s])>IDLE_MS)raw[s]=Float.NaN;
             Telemetry.Sample m=s<q.length?q[s]:null;if(m==null||!m.valid||Float.isNaN(m.value))continue;
             float v=swings(s)?Math.abs(m.value):m.value;
             if(Float.isNaN(raw[s])||v>raw[s])raw[s]=v;

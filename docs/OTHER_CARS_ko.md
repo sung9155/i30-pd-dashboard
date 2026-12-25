@@ -88,7 +88,7 @@
 - LF는 PD에서 잰 기어비 표 · 6MT 식 · 1.6 디젤 식을 쓰지 않는다. 엔진과 변속기를 가르는 방법은 [GEAR_RATIOS_ko.md](GEAR_RATIOS_ko.md)의 자동 인식(`CarSense`). LF 기록은 아직 없다.
 - 업데이트 서버(2026-12-25): `LFFL` · `LFFLHEV` · `LFFLPHEV`는 있고 `LF` · `LFHEV` · `LFPHEV`는 404.
 - 벨로스터 N(`jsn_kr`)과 JS(`js_kr`)는 `ro.product.name`으로 갈린다. `ro.product.vcrm.model`은 둘 다 `js`라 쓰지 않는다.
-- JS 표가 없는 옛 앱(v1.36.1 이하)은 JS에 넣지 않는다: 설치기는 APK 안의 `assets/cars/js_kr`을, USB · 폰 업데이트는 `UsbBundle.JS_FIRST`를 본다. AD는 `AD_FIRST`(v1.35.8). 이름으로 알 수 없는 테스트 빌드는 AD · JS · LF · AD PE 모두 APK 안의 `assets/cars/<차종>`을 본다.
+- JS 표가 없는 옛 앱(v1.36.1 이하)은 JS에 넣지 않는다: 설치기는 APK 안의 `assets/cars/js_kr`을, USB · 폰 업데이트는 `UsbBundle.JS_FIRST`를 본다. AD는 `AD_FIRST`(v1.35.8). 이름으로 알 수 없는 테스트 빌드는 AD · JS · LF · AD PE 모두 APK 안의 `assets/cars/<차종>`을 본다. AD PE는 정식도 버전 번호 대신 이 파일을 본다(표가 든 첫 정식부터 저절로 받음).
 - 막는 곳은 `CarModel.asks`(고장코드 · 내비 패치 설치, PD만)와 `roots`(루트 명령, AD는 [원래대로] 때문에 열림).
 - `내 차` 3D는 자기 모델이 있는 차만(`CarModel.model3d`: i30 PD, 벨로스터 JS · N). 없으면 그 화면이 목록 · 넘기기 · 미리보기에서 빠지고(`ClusterPicker.missing`, 폰 `Pages.fit`) 저장된 순서와 폰 페이지는 남는다. 다른 차의 모델로 대신하지 않는다(owner 12-25).
 - 새 차종을 넣을 때: 진단 기록의 `[CAN 표]` 줄 + 주행 기록 하나 → `CarModel`에 한 줄, 표가 PD와 다르면 슬롯 번역을 그때 넣는다.

@@ -662,7 +662,6 @@ public final class VehicleDash extends View implements Runnable {
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
             for(int g=0;g<3;g++)EcoCluster.prices[g]=Math.max(0,Math.min(EcoCluster.PRICE_MAX,p.getInt("eco_price_"+g,0)));EcoCluster.hintDone=p.getBoolean("eco_hint_done",false);EcoCluster.coinSound=p.getBoolean("eco_coin_sound",false);}
         catch(ClassCastException e){/* defaults */}
-        DATA.dpfRegenLoad(regenStore(a.getSharedPreferences("pit_vehicle_ui",0)));
         try{Theme.select(a.getSharedPreferences("pit_vehicle_ui",0).getString("theme","n"));}
         catch(ClassCastException e){Theme.select("n");/* Incompatible saved value: open in N. */}
         try{CarPaint.select(a.getSharedPreferences("pit_vehicle_ui",0).getString("car_paint","blue"));}
@@ -1692,6 +1691,7 @@ public final class VehicleDash extends View implements Runnable {
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
          if(speedCalSavedN>=0&&!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
+        DATA.dpfRegenKeep(regenStore(engineCtx.getSharedPreferences("pit_vehicle_ui",0)));   // 마지막 DPF 재생
         CarEngine.stats.ratios.keep(ratioStore(engineCtx.getSharedPreferences("pit_vehicle_ui",0)),st.profile,now);   // 배운 기어비 (owner 12-13): kept for the next start, once a minute when it moved
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
         if(shown&&(d.newsArmed||d.newsDlg!=null||d.guide!=null))d.newsTick(st.samples);   // 처음 쓰는 법, 업데이트 내역: once after an update, the dashboard opened while stopped
@@ -1921,7 +1921,6 @@ public final class VehicleDash extends View implements Runnable {
                 carPage.setStrip(renderer.headerStrip(getWidth(),getHeight(),cluster,now),renderer.headVersion());
                 delay=header.flinging()||touching?16:Math.min(delay,250);   // a finger scrolling the tabs: follow it
             }
-            DATA.dpfRegenKeep(regenStore(activity.getSharedPreferences("pit_vehicle_ui",0)));
             // every 5 s the short line; the per-signal dump (about 3 KB) once a minute: at 5 s it filled the head unit's small
             // log buffer in seconds and pushed the OBD replies out of a diagnostic record (a diesel PD, 2026-11-06)
             if(now-lastDiagnostic>=5000) { lastDiagnostic=now;boolean full=now-lastFullDiagnostic>=60000;if(full)lastFullDiagnostic=now;

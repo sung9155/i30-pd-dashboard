@@ -277,9 +277,9 @@ public final class SettingsLayout {
 
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
-        switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_TRANS+1;   // after the paints: the 8-bit sky (Weather), the two plates, 변속기
+        switch(cat){case SCREENS:return ClusterPicker.listed();case THEME:return Theme.IDS.length;case PAINT:return PAINT_TRANS+1;   // after the paints: the 8-bit sky (Weather), the two plates, 변속기
             case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case FLOAT:return 0;
-            case PICK:return ClusterPicker.LISTED+1;default:return 0;}
+            case PICK:return ClusterPicker.listed()+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
     private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H+THEME_PREV_H:TOP;}
@@ -334,17 +334,17 @@ public final class SettingsLayout {
     /** Rows are dragged by the grip column (the grip and the thumbnail); the rest of the row scrolls or taps. */
     public static boolean onGrip(float x){return x>=PANE_L&&x<PANE_L+THUMB_W;}
     /** The display position a dragged row lands on for a finger at y, clamped to the list. */
-    public static int dropRow(float y,float scroll){return Math.max(0,Math.min(ClusterPicker.LISTED+1,(int)Math.floor((y-TOP+scroll)/SCREEN_ROW_H)));}   // LISTED+2 rows: the favourites line and the 미사용 line
+    public static int dropRow(float y,float scroll){return Math.max(0,Math.min(ClusterPicker.listed()+1,(int)Math.floor((y-TOP+scroll)/SCREEN_ROW_H)));}   // LISTED+2 rows: the favourites line and the 미사용 line
     /** Scroll step per tick while a row is held near the top or bottom edge (40 px), else 0. */
     public static float autoScroll(float y){return y<TOP+40?-8:y>BOTTOM-40?8:0;}
-    public static float maxScreenScroll(){return Math.max(0,(ClusterPicker.LISTED+2)*SCREEN_ROW_H-(BOTTOM-TOP));}
+    public static float maxScreenScroll(){return Math.max(0,(ClusterPicker.listed()+2)*SCREEN_ROW_H-(BOTTOM-TOP));}
     public static float upBtnL(){return PANE_R-2*SBTN_W-14;}
     public static float downBtnL(){return PANE_R-SBTN_W-6;}
     /** Display position of the screen row under y given the scroll, or -1. */
     public static int screenRow(float y,float scroll){
         if(y<TOP||y>BOTTOM)return -1;
         int p=(int)((y-TOP+scroll)/SCREEN_ROW_H);
-        return p>=0&&p<=ClusterPicker.LISTED+1?p:-1;
+        return p>=0&&p<=ClusterPicker.listed()+1?p:-1;
     }
     /** − / + rows (RPM, 엔진 사운드, 효과음): two wide buttons STEP_W x STEP_H at the right. A finger that lands between them
      *  goes to the nearer one, a little left of − still counts as −; the [기본값] chip puts the default back (0);

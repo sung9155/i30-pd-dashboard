@@ -103,6 +103,8 @@ public final class MainActivity extends Activity {
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());
             File g=new File(getFilesDir(),"games"),fs[]=g.listFiles();if(fs!=null){for(File x:fs)x.delete();g.delete();}}}.start();   // the games' scores (the games left the app, owner 2026-12-09)
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
+        {String kept=prefs.getString("car_cfg",null);if(kept!=null){Frame f=new Frame();f.feed(kept);if(f.kind==Frame.CFG)cfg.merge(f.cfg,true);}}   // the last ones, while the head unit is away; before the pages, which are the car's (Pages.fit)
+        applyCfg();
         pages=loadPages();
         Intent in=getIntent();
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
@@ -125,8 +127,6 @@ public final class MainActivity extends Activity {
         if(pages.dropped>0&&!in.hasExtra("screens"))savePages();   // copies of a page saved before 0.38: cleaned when read (Pages.dedup), the file too
         if(!in.hasExtra("page")&&in.getStringExtra("replay")==null)reportFirst();
         reportFrom(in);
-        {String kept=prefs.getString("car_cfg",null);if(kept!=null){Frame f=new Frame();f.feed(kept);if(f.kind==Frame.CFG)cfg.merge(f.cfg,true);}}   // the last ones, while the head unit is away
-        applyCfg();
         try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,90);}catch(RuntimeException e){tone=null;}
         // a mounted display: over the lock screen and switching the screen on when it starts (charger, the head unit)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
@@ -568,7 +568,13 @@ public final class MainActivity extends Activity {
     /** 넘긴 하위 페이지 (owner 12-13): a look picked here that the car has not taken yet (it applies edits at 정차) stays as
      *  picked over the car's older value, at start and as cfg lines come, until the car's answer. */
     void applyCfg(){for(int sc:com.veloster.vehicle.PitRenderer.LOOK_SCREENS)keepLook(com.veloster.vehicle.PitRenderer.lookKey(sc));keepLook("eco_coins");keepLook("lambda_down_always");keepLook("shift_target");
-        cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));if(board!=null)board.pageChanged();}
+        cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));fitPages();if(board!=null)board.pageChanged();}
+    /** The pages for the car linked now (Pages.fit): the page on show stays on show, one the car has not gives way to the next. */
+    private void fitPages(){if(pages==null)return;Pages.Page[] cur=new Pages.Page[2];for(int s=0;s<2;s++){List<Pages.Page> l=pages.of(s==1);cur[s]=l.get(Math.max(0,Math.min(l.size()-1,pageAt[s])));}
+        if(peek!=null&&Pages.missing(peek))peek=null;
+        if(!pages.fit())return;
+        for(int s=0;s<2;s++){int k=pages.of(s==1).indexOf(cur[s]);pageAt[s]=k>=0?k:Math.min(pageAt[s],pages.of(s==1).size()-1);}
+        if(board!=null&&list().get(page()).off)go(Pages.step(list(),page(),1));}
 
     // ---- lines in ----
     /** "bt cut N" (시험용 바로가기, adb): the link closed here and no listening for N s, as a phone that went away. */
@@ -828,7 +834,8 @@ public final class MainActivity extends Activity {
     File pagesFile(){return new File(getFilesDir(),"pages.json");}
     Pages loadPages(){
         portrait=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT;   // the set two old ones merge on (Pages.align); onSizeChanged keeps it after
-        try{return Pages.parse(read(pagesFile()),portrait);}catch(Exception e){return Pages.defaults();}
+        Pages p;try{p=Pages.parse(read(pagesFile()),portrait);}catch(Exception e){p=Pages.defaults();}
+        p.fit();return p;
     }
     void savePages(){
         File t=new File(getFilesDir(),"pages.tmp");   // written aside, then put in place: a kill mid-write (an update, the system) left half a file, read back as the defaults (the user's set gone)
@@ -1200,7 +1207,7 @@ public final class MainActivity extends Activity {
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 보조화면 사용 화면").putExtra(Intent.EXTRA_TEXT,j),com.veloster.vehicle.PhoneText.tr("사용 화면 내보내기")));
     }
     void importPages(String text){
-        try{Pages p=Pages.parse(text,portrait);pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져오기 완료: 사용 화면 "+p.of(portrait).size());}
+        try{Pages p=Pages.parse(text,portrait);p.fit();pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져오기 완료: 사용 화면 "+p.of(portrait).size());}
         catch(RuntimeException e){toast("사용 화면 형식 오류");}
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
@@ -1286,7 +1293,7 @@ public final class MainActivity extends Activity {
                 put(it,ac,"상단바 숨기기: "+onOff(prefs.getBoolean("bar_hide",false)),toggle("bar_hide",false));   // owner 12-15: the top edge shows it for 3 s
                 put(it,ac,"폰 화면 전환 효과: "+onOff(prefs.getBoolean("phone_screen_fx",false)),toggle("phone_screen_fx",false));   // owner 12-18: the car's entrance and opening sweep on this phone
                 put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("페이지 넘길 때 · 앱 열 때 연출"),null);
-                {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
+                if(com.veloster.vehicle.CarModel.current().model3d()){int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
                     put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));
                     put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);   // under its name, as in the other groups (owner 12-12)

@@ -15,8 +15,8 @@
 
 [car test-1225k] 2026-12-25
 벨로스터 JS: 정식 v1.36.2부터 정식도 설치됨 | Veloster JS: stable installs too, from v1.36.2
-아반떼 AD: 고장코드 · 내비 패치 설치 막음 | Avante AD: no trouble codes or navi patch install
-아반떼 AD: 깔린 내비 패치는 [원래대로] 가능 | Avante AD: an installed navi patch can be removed
+아반떼 AD: 고장코드 · 내비 패치 설치 막음(원래대로는 됨) | Avante AD: no codes or navi patch (removing one works)
+아반떼 AD: 맞는 모델이 없어 내 차 3D 화면 뺌 | Avante AD: no My Car 3D, there is no AD model
 
 [car test-1225j] 2026-12-25
 벨로스터 JS 1.6 터보에도 설치(시험, 테스트 버전만) | Installs on the Veloster JS 1.6 turbo (trial, test only)
@@ -89,8 +89,8 @@ RPM 모습 세 가지: 다른 글자를 덮던 — 고침 | RPM, three looks: "�
 [car v1.36.2] 2026-12-25
 벨로스터 JS 1.6 터보 시험 (실차 확인 전) | Veloster JS 1.6 turbo trial (not checked in a car)
 벨로스터 JS: 내 차 3D가 벨로스터 모습 | Veloster JS: My Car 3D shows a Veloster
-아반떼 AD: 고장코드 · 내비 패치 설치 막음 | Avante AD: no trouble codes or navi patch install
-아반떼 AD: 깔린 내비 패치는 [원래대로] 가능 | Avante AD: an installed navi patch can be removed
+아반떼 AD: 고장코드 · 내비 패치 설치 막음(원래대로는 됨) | Avante AD: no codes or navi patch (removing one works)
+아반떼 AD: 맞는 모델이 없어 내 차 3D 화면 뺌 | Avante AD: no My Car 3D, there is no AD model
 i30 PD는 전과 같음 | i30 PD as before
 
 [car v1.36.1] 2026-12-25
@@ -1155,6 +1155,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.52] 2026-12-25
+아반떼 AD: 맞는 모델이 없어 내 차 3D 화면 뺌 | Avante AD: no My Car 3D, there is no AD model
+네온 드라이브: 아반떼 AD에서는 차 없이 길만 | Neon Drive: the road alone on an Avante AD
+
 [phone 2.51] 2026-12-25
 벨로스터(JS)에 연결하면 내 차 3D가 벨로스터 모습 | Linked to a Veloster (JS): My Car 3D shows a Veloster
 차에 처음 연결하면 자동으로 바뀜, 다른 차는 전과 같음 | Switches by itself on linking; other cars as before
@@ -1215,6 +1219,7 @@ Android 6 ~ 8.1: 끊기던 계기판 화면 대부분 1초 30장 | Android 6 - 8
 
 [phone 2.39.2] 2026-12-25
 벨로스터 JS: 내 차 3D가 벨로스터 모습 | Veloster JS: My Car 3D shows a Veloster
+아반떼 AD: 맞는 모델이 없어 내 차 3D 화면 뺌 | Avante AD: no My Car 3D, there is no AD model
 
 [phone 2.39.1] 2026-12-25
 작은 토크 칸에도 최고값(▲) | Peak (▲) on small torque tiles too

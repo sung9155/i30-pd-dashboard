@@ -475,6 +475,23 @@ public final class Pages {
         if(!base.isEmpty()&&onCount(base)==0)base.get(0).off=false;   // a file with every page off: the first one on
         for(int i=0;i<base.size();i++){Page x=other.get(i);x.off=base.get(i).off;x.name=base.get(i).name;}
     }
+    // ---- the pages of screens the linked car has not (ClusterPicker.missing: 내 차 without a 3D model of the car): out of both sets,
+    // kept aside with their places, saved with the set and back in it with a car that has them ----
+    private static final class Aside{int at;Page land,port;}
+    private final List<Aside> aside=new ArrayList<Aside>();
+    static boolean missing(int screen){return (ClusterPicker.missing()&(1L<<screen))!=0;}
+    /** A page of a screen the linked car has not. */
+    public static boolean missing(Page p){return p.type==DASH&&p.screen>=0&&p.screen<ClusterPicker.COUNT&&missing(p.screen);}
+    /** The sets for the car linked now (CarModel.current): true when a page left or came back. */
+    public boolean fit(){
+        int was=aside.size();List<Page> before=new ArrayList<Page>(land);whole(land,port);aside.clear();
+        for(int i=0;i<land.size();i++)if(missing(land.get(i))){Aside a=new Aside();a.at=i+aside.size();a.land=land.remove(i);a.port=port.remove(i--);aside.add(a);}
+        if(land.isEmpty())add(dash(ClusterPicker.OVERVIEW,landRows(ClusterPicker.OVERVIEW)),false);   // it was the only one
+        if(onCount(land)==0){land.get(0).off=false;port.get(0).off=false;}
+        return was!=aside.size()||!before.equals(land);
+    }
+    /** The pages aside put back at their places. */
+    private void whole(List<Page> l,List<Page> p){for(Aside a:aside){l.add(Math.min(a.at,l.size()),a.land);p.add(Math.min(a.at,p.size()),a.port);}}
     /** 편집 on the one list: page from to place to in both sets. */
     public void move(int from,int to){move(land,from,to);move(port,from,to);}
     /** 켬 · 끔 of page i in both sets; false (unchanged) for the last one on. */
@@ -742,7 +759,7 @@ public final class Pages {
      *  (cards()), 네온 드라이브 by its own renderer (Board, PhoneNeon), 내 차 as its own 3D view over the page (Board.syncCar). */
     public static List<Integer> dashScreens(){
         List<Integer> l=new ArrayList<Integer>();
-        for(int s=0;s<ClusterPicker.COUNT;s++)if(ClusterPicker.has(s)&&!ClusterPicker.NAMES[s].isEmpty())l.add(s);
+        for(int s=0;s<ClusterPicker.COUNT;s++)if(ClusterPicker.has(s)&&!ClusterPicker.NAMES[s].isEmpty()&&!missing(s))l.add(s);
         return l;
     }
     /** ☷'s 다른 화면 (owner 2026-12-09: every layout one tap away): the phone pages (PHONE_PAGES) and dashboard screens the
@@ -804,7 +821,8 @@ public final class Pages {
     // ---- JSON ----
     public String toJson(){
         StringBuilder b=new StringBuilder("{\"app\":\"i30pd-seconddisplay\",\"v\":2,\"land\":");
-        set(b,land,true);b.append(",\"port\":");set(b,port,true);
+        List<Page> l=new ArrayList<Page>(land),p=new ArrayList<Page>(port);whole(l,p);
+        set(b,l,true);b.append(",\"port\":");set(b,p,true);
         return b.append("\n}\n").toString();
     }
     private static void set(StringBuilder b,List<Page> l,boolean off){

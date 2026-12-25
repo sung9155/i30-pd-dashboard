@@ -3,8 +3,8 @@ package com.veloster.car3d;
 /**
  * Which car the 내 차 screen shows, by the car's product name (vehicle.CarModel: Build.PRODUCT in the car, the car's cfg
  * car_product on the phone), and what goes with that mesh. Only the shown car's files are read. A car without a row here
- * shows the i30, as before. Adding one (아반떼 AD: ad_kr, adpe_kr): its folder under assets/car3d with a LICENSE.txt, a row
- * here, its product in of(), its files in scripts/build.py's phone list. No Android: host-tested (Car3DTest).
+ * has no 내 차 screen (vehicle.CarModel.model3d, owner 12-25); of() still answers the i30 for it. Adding one (아반떼 AD: ad_kr, adpe_kr): its folder under assets/car3d with a LICENSE.txt, a row
+ * here, its product in of() and model3d, its files in scripts/build.py's phone list. No Android: host-tested (Car3DTest).
  */
 public final class CarKind {
     public final String model, lampBase, lampGlow;

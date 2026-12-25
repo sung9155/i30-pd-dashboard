@@ -23,7 +23,7 @@ public final class CarValuesTest {
             check(pet.unknown(pet.redline)&&dsl.unknown(dsl.redline)&&pet.rpmText(pet.redline).equals("—"),"unknown: no redline");
             check(pet.unknown(ShiftGuide.target(0,pet)),"unknown: no shift point");
             Telemetry t=new Telemetry();t.hscanPd(0xc7,0x08,new byte[]{5,11,(byte)0xe0,0x5e,11,10,0,0x7f},1000);
-            check(ShiftGuide.evaluate(t.snapshot(1000),ShiftGuide.target(0,pet),pet,1000).leds==0,"unknown: no shift lights");
+            check(ShiftGuide.evaluate(t.snapshot(1000),ShiftGuide.target(0,pet),pet).leds==0,"unknown: no shift lights");
             check(VirtualDyno.massKg==0&&VirtualDyno.massText().equals("—")&&result().peakPs(0,100)[0]==0&&VirtualDyno.matchK(result(),new float[PowerCurve.N],0)==-1,"unknown: no weight, no power");
             check(Float.isNaN(refuel()),"unknown: no litres");
             // − / + starts from the class's usual value, and the user's value then stands

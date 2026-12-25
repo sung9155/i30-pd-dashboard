@@ -24,6 +24,17 @@ def on_still_clock(roots, folder):
                 copy.write_text(still, encoding="utf-8")
 
 
+# One test program longer than this hangs (a thread left behind kept java, and a release with it, for an hour on 2026-12-25).
+TEST_LIMIT_S = 600
+
+
+def run_test(command):
+    try:
+        subprocess.run(command, check=True, cwd=ROOT, timeout=TEST_LIMIT_S)   # past it: java is killed
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"FAILED: {command[-1]} still running after {TEST_LIMIT_S} s, killed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java", default="java")
@@ -149,7 +160,7 @@ def main():
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary, "@" + str(argfile)], check=True)
         for test in tests[k::n]:
             cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "CarSpecTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "SourceToneTest": "com.veloster.vehicle.", "SynthSetTest": "com.veloster.vehicle.", "SoundPaneTest": "com.veloster.vehicle.", "TrialSoundsTest": "com.veloster.vehicle.", "CpuWatchTest": "com.veloster.vehicle.", "ExhaustEngineTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "LapLogTest": "com.veloster.vehicle.", "WindingTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "CarValuesTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "BrightnessProfilesTest": "com.veloster.carplayhub.", "PhoneSoundTest": "com.i30pd.seconddisplay.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "OutletAnswerTest": "com.veloster.vehicle.", "StateBinTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "DragTraceTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay.", "PlacesTest": "com.i30pd.seconddisplay.", "TileAlarmTest": "com.i30pd.seconddisplay.", "RecordedEngineTest": "com.veloster.vehicle.", "EnginePackZipTest": "com.veloster.vehicle.", "TaxiZoneIndexTest": "com.veloster.vehicle.", "AmpTest": "com.veloster.vehicle.", "ArtFallbackTest": "com.veloster.vehicle.", "VsyncPaceTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
-            subprocess.run([str(java), *pinned, "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
+            run_test([str(java), *pinned, "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls])   # tests read repo files by relative path
     # Renderer tests (tests/render): PitRenderer and every screen it draws, against the preview's Java2D stand-ins and stubs,
     # the way i30pd_port/app/preview/preview.sh builds them (-sourcepath finds the renderers).
     preview = ROOT / "i30pd_port/app/preview"
@@ -161,13 +172,13 @@ def main():
                         *map(str, sorted((preview / "android/graphics").glob("*.java")) + sorted((preview / "stubs").glob("*.java"))
                              + [still / "com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
         for test in render[k::n]:
-            subprocess.run([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
+            run_test([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem])
         # The header's logo is as wide as its text in the font in use (설정 → 글꼴): its ◀ checked in the wide ones too (12-10).
         # DejaVu where the system has it (CI's Linux default), NanumSquare Neo Bold: the widest "i30 PD" of the font pack, drawn bold.
         for font in [] if k != n - 1 else [ROOT / "fontpack/fonts/NanumSquareNeo-cBd.ttf",
                      *[f for f in (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("C:/Windows/Fonts/DejaVuSans.ttf")) if f.exists()][:1]]:
-            subprocess.run([str(java), *pinned[:-1], "-Dpreview.base=" + str(font), "-ea", "-Djava.awt.headless=true", "-cp", temporary,
-                            "com.veloster.vehicle.HeaderArrowTest"], check=True, cwd=ROOT)
+            run_test([str(java), *pinned[:-1], "-Dpreview.base=" + str(font), "-ea", "-Djava.awt.headless=true", "-cp", temporary,
+                            "com.veloster.vehicle.HeaderArrowTest"])
     ran = len(tests[k::n]) + len(render[k::n])
     print("PASS: " + str(ran) + " synthetic host test programs" + (f" (shard {k}/{n} of {len(tests) + len(render)})" if n > 1 else "")
           + ". Vehicle operation is outside this scope.")

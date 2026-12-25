@@ -3,6 +3,7 @@ package com.i30.installer;
 import java.io.File;
 import java.io.IOException;
 import java.net.Socket;
+import java.nio.file.Files;
 import java.net.SocketTimeoutException;
 
 /** Runs Flow on the desktop against fake_adbd.py over TCP. args: PORT BASE_URL KEY_DIR install|uninstall|diag|record. Exit 3 = Flow.Stop. */
@@ -43,7 +44,7 @@ public class FlowTest {
     }
 
     /** Release info for the channel buttons: the JSON reader and the notes summary, on GitHub-shaped samples. */
-    static void notes() {
+    static void notes() throws Exception {
         String stable = "{\"url\":\"x\",\"author\":{\"login\":\"sung9155\"},\"tag_name\":\"v1.8.2\",\"name\":\"v1.8.2\",\"published_at\":\"2026-11-04T05:10:00Z\","
             + "\"assets\":[{\"name\":\"dashboard-i30pd-platform.apk\",\"updated_at\":\"2026-11-04T05:09:00Z\"}],"
             + "\"body\":\"## v1.8.2\\r\\n\\r\\n디젤 차의 DPF\\n\\n### 디젤 DPF\\n- PD 디젤 엔진은 표준 요청에 답하지 않아 \\\"—\\\"였습니다. 이제 [현대 전용](https://x) 요청을 `22 ED03`으로 묻습니다.\\n- 둘째\\n\\n### 설치\\n- 무시 caf\\u00e9\"}";
@@ -60,8 +61,9 @@ public class FlowTest {
         // other cars (owner 12-22): apps on the PD and the AD only; 진단 기록 · 주행 기록 on any D-Audio Plus car; the CAN line only
         check(Flow.refuse("pd_kr", "daudioplus_kr", Flow.Mode.INSTALL) == null && Flow.refuse("ad_kr", "daudioplus_ad_kr", Flow.Mode.UNINSTALL) == null, "refuse: PD, AD");
         for (Flow.Mode m : Flow.Mode.values()) check(Flow.refuse("js_kr", "daudioplus_js_kr", m) == null, "the JS (시험): " + m);
-        check(Flow.jsOnStable("js_kr", Flow.Mode.INSTALL, Flow.base(false)) && !Flow.jsOnStable("js_kr", Flow.Mode.INSTALL, Flow.base(true)) && !Flow.jsOnStable("js_kr", Flow.Mode.UNINSTALL, Flow.base(false))
-                && !Flow.jsOnStable("pd_kr", Flow.Mode.INSTALL, Flow.base(false)) && !Flow.jsOnStable("ad_kr", Flow.Mode.INSTALL, Flow.base(false)), "the JS: test builds only");
+        File app = File.createTempFile("jsapp", ".apk");
+        Files.write(app.toPath(), "PK v1.36.1 assets/cars".getBytes("UTF-8")); check(!Flow.jsReady(app), "the JS: an app without its table");
+        Files.write(app.toPath(), "PK v1.36.2 assets/cars/js_kr PK".getBytes("UTF-8")); check(Flow.jsReady(app), "the JS: an app with it"); app.delete();
         for (String p : new String[]{"jsn_kr", "adpe_kr"}) check(Flow.refuse(p, "daudioplus_" + p, Flow.Mode.INSTALL).startsWith("설치 안 하는 차종: " + p)
                 && Flow.refuse(p, "daudioplus_" + p, Flow.Mode.DIAG) == null && Flow.refuse(p, "daudioplus_" + p, Flow.Mode.RECORD) == null, "refuse: " + p + " records only");
         check(Flow.refuse("sdk_phone", "generic", Flow.Mode.DIAG) != null && Flow.refuse("pd_kr2", "daudioplus_kr", Flow.Mode.LAUNCH_DASH) != null, "refuse: not a car, launch elsewhere");

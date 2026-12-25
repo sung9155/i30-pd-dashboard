@@ -112,18 +112,19 @@ public final class UsbBundle {
         return Integer.parseInt(s);
     }
 
-    /** The bundle is for this head unit. The PD's test bundle goes on a Veloster JS too (CarModel 시험, owner 12-25); a release
-     *  does not until one carries the JS's table (docs/OTHER_CARS_ko.md: the places to open then). */
+    /** The bundle is for this head unit. The PD's bundle goes on a Veloster JS too (CarModel 시험, owner 12-25), a
+     *  release from JS_FIRST on: older ones have no signal table for it. */
     public void checkDevice(String liveProduct, int liveSdk) throws IOException {
         if ("js_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) {
-            if (release(release) >= 0) throw new IOException(TEST_ONLY);
+            if (release(release) >= 0 && release(release) < release(JS_FIRST)) throw new IOException(JS_OLD);
             return;
         }
         require(product.equals(liveProduct) && sdk == liveSdk, "made for " + product + " / API " + sdk);
     }
 
+    public static final String JS_FIRST = "v1.36.2";
     /** Shown as it is, here and on the phone. */
-    public static final String TEST_ONLY = "벨로스터 JS는 테스트 버전만";
+    public static final String JS_OLD = "벨로스터 JS는 v1.36.2부터";
 
     /** Why the 시험 창구 (BtInstall.bench: skip checkDevice on a bench unit) may not go on, or null: a release build (vX.Y.Z)
      *  or the head unit itself never. */

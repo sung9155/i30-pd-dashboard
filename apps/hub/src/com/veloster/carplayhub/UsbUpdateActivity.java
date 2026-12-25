@@ -102,7 +102,7 @@ public final class UsbUpdateActivity extends Activity {
     /** What to do about a bundle or an install that was refused, from the installer's reason (UsbBundle.require). */
     private static String advice(String error) {
         if (error == null) return "";
-        if (error.contains(com.veloster.carplayhub.usb.UsbBundle.TEST_ONLY)) return t("벨로스터 JS는 테스트 버전만");
+        if (error.contains(com.veloster.carplayhub.usb.UsbBundle.JS_OLD)) return t("벨로스터 JS는 v1.36.2부터");
         if (error.contains("made for")) return t("이 헤드유닛용 아님 · i30 PD용 파일 필요");
         if (error.contains("signed differently") || error.contains("installed signer")) return t("설치된 앱과 서명 다름 · 설치기로 다시 설치");
         if (error.contains("did not finish")) return t("설치 안 끝남 · 다시 확인");

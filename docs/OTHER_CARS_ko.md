@@ -1,34 +1,43 @@
-# 다른 차종 (초안, 2026-12-22)
+# 다른 차종 (2026-12-25, 정식 v1.36.2 기준)
 
 같은 현대 D-Audio Plus 내비(5세대 표준형, Android 4.2)는 여러 차에 들어갑니다. 내비가 어느 차인지는 `ro.product.name`(예: `pd_kr`)으로 알고, 앱은 차종 표(`shared/src/com/veloster/vehicle/CarModel.java`)대로 움직입니다.
 
 | 차종 | product | 앱 | 근거 |
 |---|---|---|---|
 | i30 PD | `pd_kr` | 전부 | 실차 검증 |
-| 아반떼 AD (전기) | `ad_kr` | **시험**: hscan 값만, OBD 없음, 부스트 대신 엔진 부하 | PD와 같은 펌웨어(hyundaiA), 같은 CAN 표(Can2BPDMessage) — 기록 없음 |
-| 벨로스터 JS (1.6 터보) | `js_kr` | **시험, 테스트 버전만**: hscan 값 전부, OBD·고장코드·루트 작업 없음 | 표 Can2BJSMessage = PD 표에 한 자리만 밀림(아래) — 기록 없음, 실차 확인 전 |
+| 아반떼 AD (전기) | `ad_kr` | **시험**(v1.35.8부터): hscan 값만, 부스트 대신 엔진 부하 | PD와 같은 펌웨어(hyundaiA), 같은 CAN 표(Can2BPDMessage) — 기록 없음, 실차 확인 전 |
+| 벨로스터 JS (1.6 터보) | `js_kr` | **시험**(v1.36.2부터): hscan 값만 | 표 Can2BJSMessage = PD 표에 한 자리만 밀림(아래) — 기록 없음, 실차 확인 전 |
 | 그 밖 (벨로스터 N, 아반떼 AD PE, 코나 …) | `jsn_kr`, `adpe_kr` … | **기록만**: 설치 안 함, 진단 기록·주행 기록만 | 표가 다름(벨로스터 N: 전용 표, AD PE: VCRM2 표) |
 
-## 한 번의 기록으로 확인하기 (AD 오너)
+시험 차종에서 안 되는 것: OBD 값(유온 · 촉매 · 타이어), 고장코드 읽기, 내비 패치, 글꼴 바꾸기, 시동 안내 1초 패치. AD에 v1.36.1 이하에서 내비 패치를 이미 깔았으면 설정 → 내비 → [원래대로]는 그대로 됩니다. AD의 업데이트는 설치기로만 합니다(USB 메모리 · 폰에서 보내기는 i30 PD와 벨로스터 JS만).
 
-1. **진단 기록** — 시동을 켜고 1분 안에 PC 설치기 3번(또는 폰 설치 앱 [진단 기록]).
-   파일에서 볼 것:
-   - `ro.product.name: ad_kr`
-   - `ro.daudio.telematics.features:` 11번째 글자가 `1`
-   - `[CAN 표]` 아래 `support Can2BPDMessage` 한 줄 (없으면 시동 직후 다시)
-2. **주행 기록** — 폰 설치 앱 [주행 기록]으로 10분. 정차 · 출발 · 후진 한 번씩.
-3. 두 파일을 보내 주세요. RPM · 속도 · 기어 · 냉각수를 계기판과 맞춰 보고 `시험`을 뗍니다.
+## 아반떼 AD · 벨로스터 JS 오너가 해 볼 것
 
-## 벨로스터 JS 오너가 해 볼 것
+실차에서 확인한 값이 하나도 없어 틀릴 수 있습니다. 운전에는 순정 계기판을 보세요. 벨로스터 N은 대상이 아니니 [원작 앱](https://github.com/reikop/veloster-n-dashboard)을 보세요.
 
-값이 틀릴 수 있습니다. 실차에서 확인한 값은 아직 하나도 없습니다. 운전에는 순정 계기판을 보세요. 벨로스터 N은 대상이 아닙니다.
+1. [설치 안내](https://sung9155.github.io/i30-pd-dashboard/install/)대로 설치기를 받아 **정식**을 고릅니다. "검증된 빌드와 다름"이 나오면 계속을 고릅니다.
+2. 정차한 채 설정 → 진단 아래쪽 줄이 `아반떼 AD · 시험` 또는 `벨로스터 JS · 시험`인지 봅니다.
+3. 순정 계기판과 견줍니다: RPM, 속도, 기어, 냉각수, 외기온, 문 열림, JS는 부스트도.
+4. [오류 신고 폼](https://docs.google.com/forms/d/e/1FAIpQLSfh_wdzi5BnJwM95fYZ31K7xyMc_dbSt_hJFApyhgoX74KfBQ/viewform)이나 폰 앱 [문제 신고]로 보냅니다: 틀린 값(화면 값과 순정 값), 진단 화면 사진, 설치기 [진단 기록] 파일(시동 켜고 1분 안에), 되면 폰 설치 앱 [주행 기록] 10분(정차 · 출발 · 후진 한 번씩).
+5. 그만두려면 설치기의 삭제를 고릅니다. AD에 내비 패치를 깔았으면 [원래대로]를 먼저 합니다.
 
-1. [test 릴리스](https://github.com/sung9155/i30-pd-dashboard/releases/tag/test)에서 설치기를 받습니다: Windows `i30pd-installer-windows.zip`, macOS `i30pd-installer-mac.zip`, Linux `i30pd-installer-linux.zip`. 정식 버전 설치기는 벨로스터 JS를 받지 않습니다.
-2. 버전을 고를 때 **테스트**. "검증된 빌드와 다름"이 나오면 계속을 고릅니다.
-3. 정차한 채 설정 → 진단 맨 아래 줄이 `벨로스터 JS · 시험`인지 봅니다.
-4. 순정 계기판과 견줄 것: RPM, 속도, 기어, 냉각수, 외기온, 문 열림, 부스트.
-5. 보낼 것: 진단 화면 사진, 설치기 [진단 기록] 파일, 주행 기록 10분(폰 설치 앱 [주행 기록], 정차 · 출발 · 후진 한 번씩), 틀린 값 목록. 보내는 곳은 폰 앱 [문제 신고] 또는 설치 안내의 오류 신고 폼.
-6. 그만두려면 설치기의 삭제. 앱만 지워지고 순정은 그대로입니다.
+## 기록이 오면 맞추는 순서
+
+1. **차종과 표** — 진단 기록에서 셋을 봅니다.
+
+   | 볼 것 | 아반떼 AD | 벨로스터 JS |
+   |---|---|---|
+   | `ro.product.name` | `ad_kr` | `js_kr` |
+   | `[CAN 표]` 아래 한 줄 | `support Can2BPDMessage` | `support Can2BJSMessage` |
+   | `ro.daudio.telematics.features` | 11번째 글자 `1` | 참고만 |
+
+   표 이름이 다르면 값은 볼 것도 없이 `CarModel.slot`부터 고칩니다. 줄이 없으면 시동 직후 다시 받습니다.
+2. **자리와 길이** — 폰 설치 앱의 주행 기록(zip 안의 `.txt`, `RAW` 줄)을 PC에서 봅니다.
+   - `python i30pd_port/tools/hscan_stats.py <기록>`: 자리마다 몇 바이트가 오는지. JS는 0x21이 8바이트(CLU15), 0x22가 6바이트(EMS20)여야 합니다.
+   - `python i30pd_port/tools/hscan_match.py <hyundai_2015_ccan.dbc> <기록> 0e=EMS19`: 한 자리를 그 메시지로 풀어 봅니다. PD의 자리 표는 [HSCAN_DECODE.md](../i30pd_port/HSCAN_DECODE.md).
+   - 화면으로 보기: test 빌드를 K88에 깔고 `car js_kr`(또는 `car ad_kr`) → `hscan play <기록>`([TEST_TOOLS.md](TEST_TOOLS.md)의 T2). 그 차의 표로 기록이 재생됩니다.
+3. **쉬운 값부터** — RPM · 속도(정차 0, 출발) → 기어(P · R · N · D) → 냉각수 · 외기온 → 브레이크 · 조향 · 문 → 부스트. 앞의 것이 틀리면 자리 문제, 뒤의 것만 틀리면 식이나 단위 문제입니다.
+4. **고치기** — 자리는 `CarModel.slot`, 식은 `Telemetry`에서 차종으로 갈라 고치고, 그 기록의 한 덩어리를 `CarModelTest` · `HscanFrameDecoderTest`에 넣습니다. test에 먼저 올려 그 차주에게 확인받습니다.
 
 ## 자주 묻는 것
 
@@ -48,5 +57,6 @@
 - 순정 CAN 표 고르기: `com.hkmc.software.vcrm` 기능(featurexml)이 있으면 VCRM2 → JSN·DH19·ON 외에는 Can2A20(슬롯이 JSN과 같음). JS는 그 기능이 없어 Can2BJSMessage. AD PE는 있어서 Can2A20일 가능성이 큼.
 - JS 표(2026-12-25, 순정 파서의 표 클래스 대조): Can2BPDMessage에 CLU15(0x52A, 8바이트)가 0x21로 끼고, EMS20 0x21→0x22, ACU11 0x22→0x23, ACU13 0x27→0x28. 나머지는 자리·CAN id·길이가 같음. 앱이 쓰는 것 중 바뀌는 것은 EMS20뿐 → `CarModel.slot`.
 - 벨로스터 N(`jsn_kr`)과 JS(`js_kr`)는 `ro.product.name`으로 갈린다. `ro.product.vcrm.model`은 둘 다 `js`라 쓰지 않는다.
-- JS 표가 든 정식 버전이 나오면 열 곳: `UsbBundle.checkDevice`, `install.ps1`, `설치.command`, `Flow.jsOnStable`.
+- JS 표가 없는 옛 앱(v1.36.1 이하)은 JS에 넣지 않는다: 설치기는 APK 안의 `assets/cars/js_kr`을, USB · 폰 업데이트는 `UsbBundle.JS_FIRST`를 본다.
+- 막는 곳은 `CarModel.asks`(고장코드 · 내비 패치 설치, PD만)와 `roots`(루트 명령, AD는 [원래대로] 때문에 열림).
 - 새 차종을 넣을 때: 진단 기록의 `[CAN 표]` 줄 + 주행 기록 하나 → `CarModel`에 한 줄, 표가 PD와 다르면 슬롯 번역을 그때 넣는다.

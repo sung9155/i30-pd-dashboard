@@ -39,7 +39,7 @@ public final class CarModelTest {
             // slots: the PD's and the AD's as they are; the JS has CLU15 at 0x21 and EMS20 one later
             for (int f = 0; f < 256; f++) { check(pd.slot(f) == f && ad.slot(f) == f, "PD / AD slot " + f); check(js.slot(f) == (f == 0x21 ? -1 : f == 0x22 ? 0x21 : f), "JS slot " + f); }
             // requests and root: the PD, the AD as before; not the JS
-            check(pd.asks() && ad.asks() && !js.asks() && !none.asks(), "asks"); check(pd.battery() && !ad.battery() && js.battery() && !jsn.battery(), "battery");
+            check(pd.asks() && !ad.asks() && !js.asks() && !none.asks(), "asks: the PD only"); check(pd.roots() && ad.roots() && !js.roots() && !none.roots() && !jsn.roots(), "roots: the AD can still take a patch off"); check(pd.battery() && !ad.battery() && js.battery() && !jsn.battery(), "battery");
             CarModel.bench = "js_kr"; CarModel.use("trek2"); check(CarModel.current() == js, "bench: shown as a JS"); CarModel.bench = null; CarModel.use("pd_kr"); check(CarModel.current() == pd, "bench off");
             CarModel.use("js_kr"); { Telemetry j = boosted(); check(j.sample(Telemetry.BOOST, 1003).valid && j.sample(0, 1003).value == 1500, "the JS shows boost and rpm");
                 check(Tiles.defaults(Tiles.CLASSIC, j.profile())[2] == Telemetry.BOOST, "the JS keeps the boost tile"); }

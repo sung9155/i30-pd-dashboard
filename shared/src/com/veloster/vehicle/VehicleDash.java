@@ -2182,7 +2182,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(i==SettingsLayout.NAVI_ALPHA){int sg=segTap(SettingsLayout.PANE_R,x,SettingsLayout.NAVI_ALPHAS.length,SettingsLayout.SEG_W);naviAlpha=sg>=0?sg:(naviAlpha+1)%SettingsLayout.NAVI_ALPHAS.length;e.putInt("navi_alpha",naviAlpha);}
         else if(i==SettingsLayout.NAVI_INSTALL||i==SettingsLayout.NAVI_REMOVE){
             final boolean install=i==SettingsLayout.NAVI_INSTALL;PitRenderer.NaviView n=renderer.navi;
-            if(!CarModel.current().asks()){say(UiText.t("시험 차종 · 지원 안 함"));return;}
+            if(install&&!CarModel.current().asks()){say(UiText.t("시험 차종 · 지원 안 함"));return;}   // 원래대로 stays: an AD may have the patch from before
             if(n.busy){say(UiText.t("내비 패치 작업 중"));return;}
             if(install&&driving()){say(UiText.t("주행 중 설치 불가"));return;}
             if(install&&n.state==com.veloster.navipatch.NaviPatchStatus.NO_NAVI){say(UiText.t("순정 내비 없음"));return;}

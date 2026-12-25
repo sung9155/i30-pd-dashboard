@@ -68,9 +68,11 @@ public final class CarModel {
     public int slot(int function) { return this != JS ? function : function == 0x21 ? -1 : function == 0x22 ? 0x21 : function; }
     /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS lists the same message there and shows all it sends. */
     public boolean battery() { return mode == FULL || this == JS; }
-    /** Requests to the car's units (trouble codes) and root commands may go out. Not on the JS (owner 12-25: wrong values are
-     *  allowed, unproven commands are not), nor on a car we do not know; the live OBD poller asks for pd_kr itself. */
-    public boolean asks() { return this == PD || this == AD; }
+    /** What was proven on the PD only goes out: requests to the car's units (trouble codes) and a new navigation patch. Not on the
+     *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
+    public boolean asks() { return this == PD; }
+    /** Root commands may run at all. The AD too: a navigation patch put on before v1.36.2 is still taken off there (원래대로). */
+    public boolean roots() { return this == PD || this == AD; }
 
     /** hscan values are read and shown (FULL, TRIAL). */
     public boolean decodes() { return mode != RECORD; }

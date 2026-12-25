@@ -32,7 +32,13 @@ public class UsbBundleTest {
         check(b.apps.get(0).version == 6 && b.apps.get(0).bytes == 20000000 && b.apps.get(0).file.equals("dashboard.apk") && b.apps.get(0).name.equals("v1.20.3") && b.apps.get(1).name.equals("1.19"), "app fields");
         b.checkDevice("pd_kr", 17);
         try { b.checkDevice("jsn_kr", 17); check(false, "another head unit (the Veloster N) refused"); } catch (java.io.IOException expected) { }
-        try { b.checkDevice("js_kr", 17); check(false, "a release on the JS refused"); } catch (java.io.IOException e) { check(UsbBundle.TEST_ONLY.equals(e.getMessage()), "the JS: says test builds only"); }
+        try { b.checkDevice("js_kr", 17); check(false, "a release before the JS's table refused"); } catch (java.io.IOException e) { check(UsbBundle.JS_OLD.equals(e.getMessage()), "the JS: says from which version"); }
+        for (String v : new String[] {"v1.36.1", "v1.36.2", "v1.37.0"}) {
+            byte[] rm = new String(m, StandardCharsets.US_ASCII).replace("v1.20.3", v).getBytes(StandardCharsets.US_ASCII);
+            UsbBundle rb = UsbBundle.verify(rm, sign(kp.getPrivate(), rm), kp.getPublic()); boolean went = true;
+            rb.checkDevice("pd_kr", 17); try { rb.checkDevice("js_kr", 17); } catch (java.io.IOException old) { went = false; }
+            check(went == !v.equals("v1.36.1"), "the JS takes " + v + ": " + went);
+        }
         try { b.checkDevice("ad_kr", 17); check(false, "the AD as before"); } catch (java.io.IOException expected) { }
         byte[] tm = new String(m, StandardCharsets.US_ASCII).replace("v1.20.3", "test-1225a").getBytes(StandardCharsets.US_ASCII);
         UsbBundle tb = UsbBundle.verify(tm, sign(kp.getPrivate(), tm), kp.getPublic());

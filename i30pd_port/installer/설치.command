@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-25.1'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-25.2'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -635,7 +635,7 @@ udev_fix() {
 }
 while [ -z "$SERIAL" ]; do
   dl="$("$ADB" devices -l 2>&1)"; printf '%s\n' "$dl" >> "$LOG"
-  # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): ad_kr·js_kr(시험)도 앱 설치·삭제(js_kr은 테스트 버전만, 아래), 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
+  # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): ad_kr·js_kr(시험)도 앱 설치·삭제(js_kr은 신호 표가 든 앱만, 아래), 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
   SERIAL="$(printf '%s\n' "$dl" | awk -v ad="$([ -z "$BOOT_FAST$BOOT_REMOVE" ] && echo 1)" -v diag="$DIAG" '$2=="device" && (/product:pd_kr( |$)/ || ad && /product:(ad|js)_kr( |$)/ || diag && /device:daudioplus/) {print $1; exit}')"
   [ -n "$SERIAL" ] && break
   [ -n "$YES" ] && die '차(pd_kr)를 찾지 못했습니다.' 1
@@ -679,9 +679,12 @@ case "$device" in
   *)               board="확인 안 됨 ($device)" ;;
 esac
 note "내비: $board / 빌드 $build / USB $usbst"
-carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr) echo '(시험)' ;; *) echo '(기록만)' ;; esac)"
-# 정식 앱에는 아직 JS 신호 표가 없다: 테스트만. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-[ "$carp" = js_kr ] && [ -z "$NO_APPS" ] && [ "$CHANNEL" != test ] && die '벨로스터 JS는 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요.' 1
+carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr) echo '(시험 · 실차에서 확인 전)' ;; *) echo '(기록만)' ;; esac)"
+# v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
+if [ "$carp" = js_kr ] && [ -z "$NO_APPS" ]; then
+  p="$(local_apk dashboard-i30pd-platform.apk)"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/dashboard-i30pd-platform.apk"
+  LC_ALL=C grep -aqF 'assets/cars/js_kr' "$p" || die '이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1
+fi
 # 차에 깔린 두 앱의 버전 한 줄. 1.5-i18n = 릴리스 이름을 넣기 전(v1.16.0까지)의 대시보드.
 versions() {
   local apk n o=''

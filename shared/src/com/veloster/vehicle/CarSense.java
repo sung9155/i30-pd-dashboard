@@ -77,7 +77,9 @@ public final class CarSense {
     private static final int KINDS = 9;
     static int rowsFor(Telemetry.Hints h, GearRatios learned) {
         CarSpec[] r = CarSpec.rows(product); int m = all();
-        for (int k = 0; k < KINDS; k++) { int n = 0; for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0 && keeps(r[i], k, h, learned)) n |= 1 << i; if (n != 0) m = n; }
+        for (int k = 0; k < KINDS; k++) { int n = 0; for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0 && keeps(r[i], k, h, learned)) n |= 1 << i;
+            // ratios that fit no table (learned wrong, a slipping clutch) do not make the one row without a table the answer
+            if (n != 0 && !(k == KINDS - 1 && n != m && Integer.bitCount(n) == 1 && r[Integer.numberOfTrailingZeros(n)].box < 0)) m = n; }
         return m;
     }
     /** Each state, car-engine thread. learned: this car's ratios (null: not used). */

@@ -102,8 +102,14 @@ public final class PitRenderer {
      *  l, r, b scene px to fill the phone's area; off: the car's picture. The car never calls it. */
     /** The phone's RPM 세로 배치: the 타코 dial without its arc cells (TachoCluster.bare), set round the recording. */
     public static void tachoBare(boolean on){TachoCluster.bare=on;}
+    /** Such a page's one ground under its pieces, for a look whose ground glows (TachoCluster.ground). */
+    public boolean tachoGround(Canvas c,float w,float h,java.util.List<float[]> ps){return tacho.ground(c,w,h,ps);}
     /** 폰 세로 (Board, Pages.tall): 퍼포먼스, 기록, 워프, 쇼 and 엔진 in their own arrangement, h car px down to its end (the header's 52 in it); 0: the car's. */
     public static void tall(float h){PlateKit.port=h>0;if(h>0)PlateKit.H=h-52;}
+    /** 폰 (Board, Shapes.room): the car px a screen's graph or window gets beyond the car's 800 x 480; 0, 0 after the picture. */
+    public static void room(float x,float y){ClusterKit.ex=x;ClusterKit.ey=y;}
+    /** The same, with the px a car px that page is recorded at. */
+    public static void room(float x,float y,float px){room(x,y);ClusterKit.px=px;}
     /** 폰 세로 (Board): while on, the look dots and name band are noted (ClusterKit.noted), not drawn; on starts empty. */
     public static void lookOverlay(boolean on){lookOverlay(on,on);}
     /** still: the still art is drawn as well, sharp at the phone's px, not taken from its 800 px bitmap (upright). */
@@ -218,7 +224,7 @@ public final class PitRenderer {
     public static boolean musicKey(float x,float y){return MusicCluster.key(x,y);}
     public static final String MUSIC_FULL="music_full";
     /** 화면 설명 (Taps): what clusterTap takes on the page on show, from each screen's ClusterKit.taps. */
-    public void taps(Taps t){if(!symmetric)return;if(isCluster(page))clusterRenderer.taps(page-PAGE_CLASSIC,t);if(page==PAGE_ECO)eco.taps(t);if(page==PAGE_MANUAL)mtSport.taps(t);
+    public void taps(Taps t){t.w=800+Math.max(0,ClusterKit.ex);t.h=480+ClusterKit.ey;if(!symmetric)return;if(isCluster(page))clusterRenderer.taps(page-PAGE_CLASSIC,t);if(page==PAGE_ECO)eco.taps(t);if(page==PAGE_MANUAL)mtSport.taps(t);
         if(page==PAGE_TACHO)tacho.taps(t);if(more(page)!=null)more(page).taps(t);}
     public boolean clusterTap(float x,float y){return symmetric&&(isCluster(page)&&clusterRenderer.tap(page-PAGE_CLASSIC,x,y)||page==PAGE_ECO&&eco.tap(x,y)||page==PAGE_MANUAL&&mtSport.tap(x,y)||page==PAGE_TACHO&&tacho.tap(x,y)||more(page)!=null&&more(page).tap(x,y));}
     /** The 에코 screen shows (VehicleDash: the fare hold, the coin sound, the frame rate). */
@@ -460,7 +466,7 @@ public final class PitRenderer {
         c.save();c.scale(width/800f,height/480f);
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);
-        chrome(c,width,height,cluster,!behind&&still==0);   // a still page carries the background in its bitmap
+        chrome(c,width,height,cluster,!behind&&still==0&&!TachoCluster.clear());   // a still page carries the background in its bitmap
         if(behind)settingsBackdrop(c,width,height,cluster,model,now,media);
         else{backdropKey=0;
             // 진입 연출: the face settles (scale / slide) and its trim lights once; values are live from the first frame
@@ -496,7 +502,7 @@ public final class PitRenderer {
     public static volatile boolean stillOn=true;
     private boolean cluster;   // the last draw's
     private int stillPage(boolean media){
-        if(!stillOn||graphLayout!=null||PlateKit.port)return 0;
+        if(!stillOn||graphLayout!=null||PlateKit.port||ClusterKit.ex!=0||ClusterKit.ey!=0)return 0;
         if(gaugeLayout!=null)return 4;
         if(!symmetric)return media||cluster?0:3;   // 전체 조망 (drawDashboard)
         if(page==PAGE_RACE&&!media)return 1;
@@ -644,8 +650,9 @@ public final class PitRenderer {
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(0xff111315);k=k*31+width;k=k*31+height;
         if(body==null||k!=bodyKey){
             body=canvasBitmap(body,width,height,Bitmap.Config.RGB_565);Canvas b=new Canvas(body);b.scale(width/800f,height/480f);
-            b.drawColor(T(BG));paint.setShader(background());b.drawRect(0,0,800,480,paint);paint.setShader(null);
-            for(int y=56;y<480;y+=8)stroke(b,0,y,800,y,0x063f4948,1);
+            b.drawColor(T(BG));if(ClusterKit.phone)b.drawColor(Look.mix(T(0xff111315),T(0xff030405),.6f));   // a phone: one plain ground, the gradient's steps showed where its pieces of the page meet
+            else{paint.setShader(background());b.drawRect(0,0,800,480,paint);paint.setShader(null);
+                for(int y=56;y<480;y+=8)stroke(b,0,y,800,y,0x063f4948,1);}
             bodyKey=k;
         }
         if(page){cellRect.set(0,0,800,480);c.drawBitmap(body,null,cellRect,null);}   // under the settings: in their backdrop
@@ -2305,7 +2312,16 @@ public final class PitRenderer {
     private static final Shader BULB_RIM=new LinearGradient(0,-17,0,17,new int[]{0xffb4bcc6,0xff485059,0xff0b0c10,0xff676971},new float[]{0,.14f,.75f,1},Shader.TileMode.CLAMP),
         BULB_GLASS=new RadialGradient(-3,-4,14,new int[]{0xff2a3038,0xff101317,0xff050607},new float[]{0,.6f,1},Shader.TileMode.CLAMP);
     private void drawCluster(Canvas c){boolean was=b(true),wi=info;info=true;square=true;try{drawCluster0(c);}finally{bBack(was);info=wi;square=false;}}
+    /** The gear on its accent plate: the car's 212 x 247 one, or as much larger as another shape has room for. */
+    private void gearPlate(Canvas c,float l,float t,float r,float b){
+        final float wide=(r-l)/212/((b-t)/247),k=Math.min((r-l)/212,(b-t)/247),z=184*k*Math.max(1,Math.min(1.25f,wide)),x=(l+r)/2;box(c,l,t,r,b,BLUE);   // a plate wider than the car's 212x247: a taller gear between the two labels
+        centered(c,"E M S  G E A R",x,t+28*k,15*k,BG,true);
+        String gear=value("현재 기어");paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(z);float gw=paint.measureText(gear),most=r-l-22*k,sz=gw>most?z*most/gw:z;   // "M7" ran past the 212-wide box
+        centered(c,gear,x,t+201*k+(b-t-247*k)/2+(z-184*k)*0.14f-(z-sz)*0.36f,sz,BG,true);
+        centered(c,"i 3 0  P D",x,b-17*k,11*k,BG,true);
+    }
     private void drawCluster0(Canvas c){
+        if(ClusterKit.phone)box(c,0,52,800,480+ClusterKit.ey,BG);   // one plain ground under a phone's pieces: the page's gradient showed where they meet
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",20,83,11,cue.shift?RED:MUTED,true);
         text(c,profile.rpmText(shiftTarget)+" rpm",690,83,11,MUTED,true);
@@ -2324,13 +2340,8 @@ public final class PitRenderer {
         else{box(c,18,105,782,108,LINE);if(rpm>0)box(c,18,105,18+764*rpm/profile.maxRpm,108,BLUE);}
         ColdRpm.hbar(c,18,105,782,108,profile.maxRpm,5);ColdRpm.label(c,782,124,11,Paint.Align.RIGHT);   // 냉간 한계
         {String ln=PowerBand.barsNote(profile.redline);if(ln!=null)text(c,ln,18,124,11,MUTED,false);}   // under 100 %: why the bar is plain / how far it is
-        // Central gear is the primary cue, like a single-seat race display.
-        box(c,294,120,506,367,BLUE);
-        centered(c,"E M S  G E A R",400,148,15,BG,true);
-        String gear=value("현재 기어");
-        {paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(184);float gw=paint.measureText(gear),sz=gw>190?184*190/gw:184;   // "M7" ran past the 212-wide box
-            centered(c,gear,400,321-(184-sz)*0.36f,sz,BG,true);}
-        {String lg=CarModel.current().logo;centered(c,"i30 PD".equals(lg)?"i 3 0  P D":lg.replaceAll("(?<=.)(?=.)"," "),400,350,11,BG,true);}   // the car's name
+        // Central gear is the primary cue, like a single-seat race display; a phone upright: as wide as the page, under the car's picture (Shapes).
+        if(ClusterKit.phone&&ClusterKit.ey>0)gearPlate(c,18,486,782,474+ClusterKit.ey);else gearPlate(c,294,120,506,367);
         text(c,"SPEED",22,148,14,MUTED,true);
         text(c,"km/h",229,148,12,MUTED,false);
         centered(c,value("속도 km/h"),150,253,88,WHITE,true);

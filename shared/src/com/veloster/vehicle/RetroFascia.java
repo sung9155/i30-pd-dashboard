@@ -77,6 +77,8 @@ final class RetroFascia {
         c.translate(400*(m.scaleX-1),52*m.scaleY-m.top);
     }
 
+    /** The ground without a plate photo. */
+    static final int PLAIN=0xff121416;
     /** Decode directly into the writable unlit layer. No additional full-size texture is kept. */
     static Bitmap plate(AssetManager assets, int style) {
         if (assets != null) {
@@ -93,7 +95,7 @@ final class RetroFascia {
             }
         }
         Bitmap plain=ClusterKit.opaqueBitmap(800,428);
-        plain.eraseColor(0xff121416);
+        plain.eraseColor(PLAIN);
         return plain;
     }
 

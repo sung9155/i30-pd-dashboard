@@ -73,7 +73,26 @@ abstract class ClusterKit {
     }
     private final Object drawLock=new Object();
     /** Clips to the body, below the header. */
-    void body(Canvas c){c.clipRect(-PixelCluster.extL*4,52,800+PixelCluster.extR*4,480+PixelCluster.extB*4);}   // past the car's screen on a phone lying down (Board.pixelDash)
+    /** The phone's shape is wider (ex) or taller (ey) than the car's screen, car px: a screen's flexible part, its graph or window,
+     *  is drawn that much larger (Shapes, Board); 0 on the car. */
+    static float ex,ey;
+    /** Px a car px a phone page is recorded at (Board: its largest piece). */
+    static float px=1;
+    // ---- What a page bakes once: in the car a px a car px, on the phone at px, so that a face drawn large keeps its figures
+    // sharp (it was the car's 800 px stretched). w, h: its size in car px.
+    private static int z(float w){return phone?Math.max(1,Math.round(w*px)):(int)w;}
+    /** opaque: at half the memory, for a face whose whole rectangle is painted; on the phone in full colour (565 turned the dark cards greenish). */
+    static Bitmap sheet(float w,float h,boolean opaque){return opaque&&!phone?opaqueBitmap(z(w),z(h)):bitmap(z(w),z(h));}
+    /** Gone, or made for another size. */
+    static boolean stale(Bitmap b,float w,float h){return b==null||b.isRecycled()||b.getWidth()!=z(w)||b.getHeight()!=z(h);}
+    /** A canvas on it in car px. */
+    static Canvas on(Bitmap b){Canvas c=new Canvas(b);if(phone)c.scale(px,px);return c;}
+    static void put(Canvas c,Bitmap b,float x,float y,float w,float h){
+        if(!phone){c.drawBitmap(b,x,y,null);return;}
+        sheetAt.set(x,y,x+w,y+h);c.drawBitmap(b,null,sheetAt,sheetPaint);
+    }
+    private static final RectF sheetAt=new RectF();private static final Paint sheetPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    void body(Canvas c){c.clipRect(-PixelCluster.extL*4,52,800+Math.max(0,ex)+PixelCluster.extR*4,480+ey+PixelCluster.extB*4);}   // past the car's screen on a phone lying down (Board.pixelDash)
     /** One frame, without data, into a throwaway bitmap on a background thread (VehicleDash): the first frame on screen then
      *  finds this screen's cached art made and its code warm (아케이드 froze 1.3-1.8 s, 신스웨이브 0.5 s on first sight in the
      *  car, 2026-11-27). frame() is serialised with it, so opening the screen meanwhile only waits for it. now: the dashboard's time base (elapsedRealtime). */
@@ -234,13 +253,15 @@ abstract class ClusterKit {
     int bakes;
     /** The screen's still part, drawn under the frame (body coordinates, y from 52). */
     protected void stillPart(Canvas c){}
-    /** Puts the still part down: from the kept bitmap, or drawn (폰 세로: sharp at the phone's size; /sdcard/i30pd_nostill). */
+    /** Puts the still part down: from the kept bitmap, or drawn (/sdcard/i30pd_nostill). */
     protected final void still(Canvas c,long k){
-        if(overlay||!PitRenderer.stillOn){stillPart(c);return;}
+        if(!PitRenderer.stillOn){stillPart(c);return;}
         k=key(key(key(k,System.identityHashCode(Theme.current())),Theme.modeAccent()),Look.key());
-        if(kStill==null||kStill.isRecycled()||k!=kStillKey){if(kStill==null||kStill.isRecycled())kStill=bitmap(800,428);
-            kStill.eraseColor(0);Canvas b=new Canvas(kStill);b.translate(0,-52);stillPart(b);kStillKey=k;bakes++;}
-        c.drawBitmap(kStill,0,52,null);
+        if(phone)k=key(key(key(k,ex),ey),(overlay?1:0)|(noted?2:0));
+        float w=800+ex,h=428+ey;boolean made=!stale(kStill,w,h);
+        if(!made||k!=kStillKey){if(!made){kStill=recycle(kStill);kStill=sheet(w,h,false);}
+            kStill.eraseColor(0);Canvas b=on(kStill);b.translate(0,-52);stillPart(b);kStillKey=k;bakes++;}
+        put(c,kStill,0,52,w,h);
     }
     /** Frees a let-go bitmap's pixels now rather than at the next collections (a bitmap waits for its finalizer: on the
      *  V141 emulator 2.2 MB of trimmed bitmaps were still held a while after trim). Null-safe; returns null for the field. */

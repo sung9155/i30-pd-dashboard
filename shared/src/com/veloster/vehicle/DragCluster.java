@@ -126,7 +126,8 @@ final class DragCluster extends ClusterKit {
         String state=launchAt>=0?(foul?t("부정 출발"):"GO"):staged?(since<2?t("곧 출발"):Fmt.f(t("출발 · %d초"),(int)Math.ceil((green+GREEN_WAIT-now)/1000f))):armed?(!pedals?t("페달 신호 대기"):held?t("정지 유지 · 곧 트리 시작"):t("브레이크 밟고 정차"))
             :outcome==1?t("측정 완료"):outcome==2?t("시간 초과 · 취소됨"):t("측정 준비를 눌러 시작");
         int ink=launchAt>=0?(foul?RD:GR):greenOn?GR:armed?AM:outcome==1?GR:ACC;
-        fill(c,0,52,800,480,0xff070e18);
+        up=ey>0;wx=up?0:ex;
+        fill(c,0,52,800+Math.max(0,ex),480+ey,0xff070e18);
         ask();boolean wait=art==null&&loading!=null&&treeAt<0&&launchAt<0;   // the pictures are a few frames away: a bare ground, no other tree for a blink
         if(art!=null)picture(c,armed&&stopped||staged,staged);else if(wait)fill(c,0,52,268,480,0xff0b0d0f);else treeBody(c);
         int row=launchAt>=0&&foul?6:greenOn?5:-1;
@@ -139,7 +140,7 @@ final class DragCluster extends ClusterKit {
         fill(c,267,52,269,480,0xff2a4762);
         if(detail){runDetails(c);return;}
         action(c);
-        header(c,state,ink,v,e,dist);
+        if(up)column(c,state,ink,v,e,dist);else header(c,state,ink,v,e,dist);
         times(c);
         graph(c);
         if(notice)safetyNotice(c);
@@ -216,53 +217,84 @@ final class DragCluster extends ClusterKit {
 
     /** Metres since the launch: DriveStats' (its 400 m count), 0 before the engine has seen the launch. */
     private float dist(){return st!=null&&launch!=0&&st.quarterStart==launch?st.quarterDist:0;}
+    /** The phone's shape (ClusterKit.ex, ey): lying down, the right side wx wider; upright, the graph taller and the header as a
+     *  column (800..1118, right of the car's screen) for the tree's side, its numbers larger. */
+    private float wx;private boolean up;
+    private void column(Canvas c,String state,int ink,float speed,float elapsed,float dist){
+        c.save();c.translate(531,0);
+        shaded(c,269,52,587,480,face);
+        bold(c,"DRAG",288,85,21,TX,L);speaker(c);bold(c,state,288,122,17,ink,L);
+        leds(c,288,137,18.6f,15,16);
+        bold(c,shift!=null&&shift.shift?"SHIFT ↑":"SHIFT",288,177,14,shift!=null&&shift.shift?TX:MU,L);
+        float u=width("rpm",13,Typeface.DEFAULT_BOLD);bold(c,"rpm",568,177,13,MU,R);bold(c,fmt("%,.0f",RpmText.step(revs())),562-u,177,20,TX,R);
+        String kmh=fmt("%.0f",speed);bold(c,kmh,284,296,126,TX,L);bold(c,"km/h",290+width(kmh,126,Typeface.DEFAULT_BOLD),294,18,ACC,L);
+        gearBox(c,288,322,356,382,34);
+        boolean live=launchAt>=0;float time=live?elapsed:best[2];
+        bold(c,Float.isNaN(time)?"—":Fmt.f("%.2f",time),542,380,62,live?ink:TX,R);bold(c,"s",568,379,23,MU,R);
+        bold(c,live?t("경과 시간"):t("최고  0 → 100 km/h"),568,408,14,MU,R);
+        under(c,live,dist,440);
+        fill(c,288,456,568,460,0xff2c4862);if(live)fill(c,288,456,288+280*clamp(dist/201,0,1),460,ink);
+        c.restore();
+    }
+    private void gearBox(Canvas c,float l,float t,float r,float b,float size){
+        boolean lit=shift!=null&&shift.shift;
+        round(c,l,t,r,b,8,lit?0xffa6e6ff:0xff0a1828);
+        bold(c,"GEAR",(l+r)/2,t+(b-t)*.29f,11,lit?0xff0a1828:MU,C);
+        bold(c,gear(),(l+r)/2,t+(b-t)*.867f,size,lit?0xff0a1828:ACC,C);
+    }
+    /** The metres of the run, else the clutches (a 6MT: the distance's name). */
+    private void under(Canvas c,boolean live,float dist,float y){
+        float odd=v(Telemetry.CLUTCH_ODD),even=v(Telemetry.CLUTCH_EVEN);
+        if(live)bold(c,Fmt.f(dist<201?"%.0f m  /  201 m":"%.0f m",dist),290,y,15,TX,L);
+        else if(!Float.isNaN(odd)||!Float.isNaN(even)){
+            int heat=Math.max(Telemetry.clutchLevel(odd),Telemetry.clutchLevel(even));
+            bold(c,String.format(Locale.US,t("클러치 홀 %s° · 짝 %s°"),fmt("%.0f",odd),fmt("%.0f",even)),290,y,14,heat==2?RD:heat==1?AM:MU,L);
+        }else bold(c,"201 m   /   1/8 MILE",290,y,14,MU,L);
+    }
     private void header(Canvas c,String state,int ink,float speed,float elapsed,float dist){
-        shaded(c,269,52,800,195,face);
+        shaded(c,269,52,800+wx,195,face);
         bold(c,"DRAG",288,85,21,TX,L);
         speaker(c);
-        bold(c,state,780,85,17,ink,R);
+        bold(c,state,780+wx,85,17,ink,R);
         shiftLights(c);
         String kmh=fmt("%.0f",speed);
         bold(c,kmh,286,164,59,TX,L);
         float labelX=294+width(kmh,59,Typeface.DEFAULT_BOLD);
         bold(c,"km/h",labelX,162,17,ACC,L);
-        boolean up=shift!=null&&shift.shift;
-        round(c,478,121,534,166,8,up?0xffa6e6ff:0xff0a1828);
-        bold(c,"GEAR",506,134,11,up?0xff0a1828:MU,C);
-        bold(c,gear(),506,160,26,up?0xff0a1828:ACC,C);
+        gearBox(c,478+wx/2,121,534+wx/2,166,26);
         boolean live=launchAt>=0;
         float time=live?elapsed:best[2];
         String readout=Float.isNaN(time)?"—":Fmt.f("%.2f",time);   // 2 places as 기록 (owner 12-18: the same number)
-        bold(c,readout,754,162,51,live?ink:TX,R);
-        bold(c,"s",777,161,23,MU,R);
+        bold(c,readout,754+wx,162,51,live?ink:TX,R);
+        bold(c,"s",777+wx,161,23,MU,R);
         String label=live?t("경과 시간"):t("최고  0 → 100 km/h");
-        bold(c,label,779,185,14,MU,R);
-        float odd=v(Telemetry.CLUTCH_ODD),even=v(Telemetry.CLUTCH_EVEN);
-        if(live)bold(c,Fmt.f(dist<201?"%.0f m  /  201 m":"%.0f m",dist),290,185,15,TX,L);
-        else if(!Float.isNaN(odd)||!Float.isNaN(even)){
-            int heat=Math.max(Telemetry.clutchLevel(odd),Telemetry.clutchLevel(even));
-            bold(c,String.format(Locale.US,t("클러치 홀 %s° · 짝 %s°"),fmt("%.0f",odd),fmt("%.0f",even)),290,185,14,heat==2?RD:heat==1?AM:MU,L);
-        }else bold(c,"201 m   /   1/8 MILE",290,185,14,MU,L);
-        fill(c,288,192,780,195,0xff2c4862);
-        if(live)fill(c,288,192,288+492*clamp(dist/201,0,1),195,ink);
+        bold(c,label,779+wx,185,14,MU,R);
+        under(c,live,dist,185);
+        fill(c,288,192,780+wx,195,0xff2c4862);
+        if(live)fill(c,288,192,288+(492+wx)*clamp(dist/201,0,1),195,ink);
     }
 
     private float revs(){return s[0].ageMs<=500?v(0):Float.NaN;}
 
     /** Use the live F1 cue even during the lamp test. No simulated RPM or gear advice. */
     private void shiftLights(Canvas c){
-        boolean up=shift!=null&&shift.shift,flash=up&&blink(now,420);int leds=shift==null?0:shift.leds;
+        boolean up=shift!=null&&shift.shift;
         bold(c,up?"SHIFT ↑":"SHIFT",288,112,14,up?TX:MU,L);
+        leds(c,351,99,22+wx/15,19+wx/15,14);
+        bold(c,fmt("%,.0f",RpmText.step(revs())),746+wx,113,18,TX,R);
+        bold(c,"rpm",780+wx,112,13,MU,R);
+    }
+    /** The fifteen lights from x, y: step apart, w x h each, a wider gap after each five. */
+    private void leds(Canvas c,float x0,float y,float step,float w,float h){
+        boolean up=shift!=null&&shift.shift,flash=up&&blink(now,420);int leds=shift==null?0:shift.leds;
         for(int i=0;i<15;i++){
-            int x=351+22*i+4*(i/5);
+            float x=x0+step*i+4*(i/5);
             int ink=up?(flash?0xffe2f9ff:0xff46bcff):i<5?GR:i<10?AM:RD;
             boolean lit=up||i<leds;
-            round(c,x,99,x+19,113,3,0xff06101b);
-            round(c,x+1,100,x+18,112,2,lit?ink:0xff294256);
-            if(lit)fill(c,x+3,101,x+16,103,0x9affffff);
+            round(c,x,y,x+w,y+h,3,0xff06101b);
+            round(c,x+1,y+1,x+w-1,y+h-1,2,lit?ink:0xff294256);
+            if(lit)fill(c,x+3,y+2,x+w-3,y+4,0x9affffff);
         }
-        bold(c,fmt("%,.0f",RpmText.step(revs())),746,113,18,TX,R);
-        bold(c,"rpm",780,112,13,MU,R);
     }
 
     private void speaker(Canvas c){
@@ -283,48 +315,49 @@ final class DragCluster extends ClusterKit {
 
     private void times(Canvas c){
         bold(c,t("기록"),295,214,14,MU,L);
-        if(canDetail()){round(c,478,199,622,219,10,0xff214663);bold(c,t("이번 기록 상세")+"  ›",550,214,14,ACC,C);}
-        else bold(c,t("이번"),615,214,14,TX,R);
-        bold(c,t("최고"),779,214,14,AM,R);
+        if(canDetail()){round(c,478+wx*.6f,199,622+wx*.6f,219,10,0xff214663);bold(c,t("이번 기록 상세")+"  ›",550+wx*.6f,214,14,ACC,C);}
+        else bold(c,t("이번"),615+wx*.6f,214,14,TX,R);
+        bold(c,t("최고"),779+wx,214,14,AM,R);
         for(int i=0;i<5;i++){
             int y=237+24*i;
             c.save();
             if(entryPhase<1)c.translate(18*DashMotion.remaining(entryPhase,.06f+i*.065f,.43f),0);
             if(i==2){
-                if(b){p.setStyle(Paint.Style.FILL);p.setColor(0xffffffff);p.setShader(stripe);r.set(282,y-18,787,y+6);c.drawRoundRect(r,12,12,p);p.setShader(null);}else{shaded(c,282,y-18,787,y+6,stripe);   // B: the row on a pill, its old stripe colours
+                if(b){p.setStyle(Paint.Style.FILL);p.setColor(0xffffffff);p.setShader(stripe);r.set(282,y-18,787+wx,y+6);c.drawRoundRect(r,12,12,p);p.setShader(null);}else{shaded(c,282,y-18,787+wx,y+6,stripe);   // B: the row on a pill, its old stripe colours
                 fill(c,282,y-18,286,y+6,ACC);}
-            }else if(i==0||i==3)fill(c,289,y+6,780,y+7,0xff1c2c40);
+            }else if(i==0||i==3)fill(c,289,y+6,780+wx,y+7,0xff1c2c40);
             bold(c,t(LABEL[i]),295,y,16,i==2?TX:MU,L);
-            bold(c,val(cur[i],i),615,y,18,i==0&&cur[0]<0?RD:TX,R);
-            bold(c,val(best[i],i),779,y,18,AM,R);
+            bold(c,val(cur[i],i),615+wx*.6f,y,18,i==0&&cur[0]<0?RD:TX,R);
+            bold(c,val(best[i],i),779+wx,y,18,AM,R);
             c.restore();
         }
     }
 
-    private static float graphX(float ms){return GRAPH_X+GRAPH_W*ms/DragTrace.WINDOW_MS;}
+    private float graphX(float ms){return GRAPH_X+(GRAPH_W+wx)*ms/DragTrace.WINDOW_MS;}
 
     private void graph(Canvas c){
-        fill(c,269,343,800,480,0xff0d1b2a);
+        float BASE=DragCluster.BASE+ey,HEIGHT=DragCluster.HEIGHT+ey,right=741+wx;
+        fill(c,269,343,800+wx,480+ey,0xff0d1b2a);
         bold(c,"km/h",315,362,14,SPEED,R);
-        bold(c,"RPM",750,362,14,AM,L);
+        bold(c,"RPM",750+wx,362,14,AM,L);
         if(armed&&launchAt<0||trace.changes==0)
-            bold(c,t(armed&&launchAt<0?"초록불 · 브레이크 떼고 가속":armed||notice||trace.size>0?"출발 후 12초 기록":"안전한 곳에서만 측정"),532,362,13,MU,C);
+            bold(c,t(armed&&launchAt<0?"초록불 · 브레이크 떼고 가속":armed||notice||trace.size>0?"출발 후 12초 기록":"안전한 곳에서만 측정"),532+wx/2,362,13,MU,C);
         for(int speed:SCALE){
             float y=BASE-speed/trace.top*HEIGHT;
-            fill(c,GRAPH_X,y,741,y+1,0xff25394d);
+            fill(c,GRAPH_X,y,right,y+1,0xff25394d);
             bold(c,speed==60?"60":"100",315,y+4,13,SPEED,R);
         }
         for(int rpm=2000;rpm<=6000;rpm+=2000){
             float y=BASE-rpm/8000f*HEIGHT;
-            fill(c,735,y,741,y+1,AM);
-            bold(c,rpm==2000?"2k":rpm==4000?"4k":"6k",750,y+4,13,AM,L);
+            fill(c,right-6,y,right,y+1,AM);
+            bold(c,rpm==2000?"2k":rpm==4000?"4k":"6k",750+wx,y+4,13,AM,L);
         }
         for(int i=0;i<SECONDS.length;i++){
-            float x=GRAPH_X+i*GRAPH_W/4;
+            float x=GRAPH_X+i*(GRAPH_W+wx)/4;
             fill(c,x,373,x+1,BASE,0xff243749);
-            bold(c,SECONDS[i],x,474,12,MU,C);
+            bold(c,SECONDS[i],x,474+ey,12,MU,C);
         }
-        fill(c,GRAPH_X,BASE,741,BASE+1,0xff486179);
+        fill(c,GRAPH_X,BASE,right,BASE+1,0xff486179);
         changeMarkers(c);
         plot(c,trace.rpm,8000,AM);
         plot(c,trace.speed,trace.top,SPEED);
@@ -337,7 +370,7 @@ final class DragCluster extends ClusterKit {
         }
     }
 
-    private void plot(Canvas c,float[] data,float max,int ink){plot(c,data,max,ink,GRAPH_X,GRAPH_W,BASE,HEIGHT,2.5f);}
+    private void plot(Canvas c,float[] data,float max,int ink){plot(c,data,max,ink,GRAPH_X,GRAPH_W+wx,BASE+ey,HEIGHT+ey,2.5f);}
     private void plot(Canvas c,float[] data,float max,int ink,float left,float w,float base,float height,float stroke){
         int n=0;
         float lastX=0,lastY=Float.NaN;
@@ -362,8 +395,8 @@ final class DragCluster extends ClusterKit {
         float left=GRAPH_X;
         for(int i=0;i<trace.changes;i++){
             float x=graphX(trace.changeTime[i]);
-            float right=i+1<trace.changes?(x+graphX(trace.changeTime[i+1]))*.5f-2:GRAPH_X+GRAPH_W;
-            line(c,x,369,x,BASE,1.4f,0xa0d8e7f5);
+            float right=i+1<trace.changes?(x+graphX(trace.changeTime[i+1]))*.5f-2:GRAPH_X+GRAPH_W+wx;
+            line(c,x,369,x,BASE+ey,1.4f,0xa0d8e7f5);
             dot(c,x,369,2.5f,TX);
             float size=13,space=right-left;
             String text=trace.detail[i];

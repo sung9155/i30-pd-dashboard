@@ -281,17 +281,18 @@ final class AmpScenes {
     private void drive(int kind){
         boolean night=kind==0,coast=kind==1;
         float bend=travel*.026f;
-        int pan=(int)(sin(bend)*13);
+        int pan=(int)(sin(bend)*13),sx=95,mx=245;   // the sun and the moon: a phone's narrow picture keeps them in what shows
+        if(ClusterKit.phone){sx=Math.max(sx,(W-viewW)/2+26);mx=Math.min(mx,(W+viewW)/2-12);}
+        sx+=pan;
         if(night){
             sky(0x030920,0x344489,HORIZON);
             for(int i=0;i<80;i++){
                 int n=hash(i);put((n&511),n>>>27,0x93bfd8);
             }
-            glow(245,11,16,0x76eaff,.38f);disk(245,11,7,0xd7f5ff);disk(242,9,6,0x11224a);
+            glow(mx,11,16,0x76eaff,.38f);disk(mx,11,7,0xd7f5ff);disk(mx-3,9,6,0x11224a);
             skyline(0,360,0,0x131836);
         }else if(coast){
             sky(0x452389,0xff7098,HORIZON);
-            int sx=95+pan;
             glow(sx,32,43,0xff8e49,.8f);
             for(int j=-24;j<13;j++){
                 if(j>=-6&&(j+6)%4==0)continue;
@@ -330,7 +331,7 @@ final class AmpScenes {
             if(coast){
                 span(0,W-1,y,blend(0x993391,0x201451,near));
                 int jitter=(hash(y+(int)(time*8))>>>27)-16;
-                span(78+pan+jitter,109+pan+jitter,y,dy%3==0?0xff977f:0xbd519c);
+                span(sx-17+jitter,sx+14+jitter,y,dy%3==0?0xff977f:0xbd519c);
                 span(130+jitter,151+jitter,y,0x643bc3);
             }else span(0,W-1,y,night?0x10142a:((mark/5)%2==0?0x488a45:0x619e49));
             int edge=Math.max(1,dy/11);

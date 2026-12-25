@@ -371,7 +371,7 @@ final class Board extends View {
     private void makeThumb(Pages.Page pg,int w,int h,long now){
         int[] s=thumbPx(w,h);float b=bar();
         android.graphics.Bitmap bm=android.graphics.Bitmap.createBitmap(s[0],s[1],android.graphics.Bitmap.Config.RGB_565);Canvas c=new Canvas(bm);c.drawColor(T(BG));
-        boolean sh=shooting;java.util.List<float[]> cn=cutNow;float ct=cutTop;
+        boolean sh=shooting;java.util.List<float[]> cn=cutNow;float ct=cutTop;Shapes sp=shape;
         Rec pp=pic;int rk=recKey,rl=recLines;long ra=recAt;boolean rd=recDirty;pic=thumbPic;recDirty=true;   // the page under the list keeps its recording
         thumbK=Math.max(s[0]/(float)w,s[1]/(h-b));   // drawn at the preview's own px (the car's 2400 px recording and its bitmaps were 6-14 MB a preview)
         if(!a.fresh()){List<Map<String,Double>> d=demo();
@@ -384,7 +384,7 @@ final class Board extends View {
             thumbCache.put(thumbWantKey,bm);writeThumb(thumbWantKey,bm);}
         catch(NotYet e){neonWait=thumbWantKey;bm.recycle();}   // 네온 드라이브 drawn on its own thread: the next tiles go on
         catch(RuntimeException e){android.util.Log.w(MainActivity.TAG,"preview",e);thumbCache.put(thumbWantKey,bm);}   // kept as far as it drew: not tried again every frame
-        finally{shooting=sh;NewMarks.quiet=false;fakeVals=null;cutNow=cn;cutTop=ct;pic=pp;recKey=rk;recLines=rl;recAt=ra;recDirty=rd;thumbK=1;spareKey=0;
+        finally{shooting=sh;NewMarks.quiet=false;fakeVals=null;cutNow=cn;cutTop=ct;shape=sp;pic=pp;recKey=rk;recLines=rl;recAt=ra;recDirty=rd;thumbK=1;spareKey=0;
             Pages.Page cur=a.current();for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(cur.type!=Pages.DASH||e.getKey()!=cur.screen)e.getValue().trim();
             for(PitRenderer r:spareR)r.trim();}
     }
@@ -436,51 +436,53 @@ final class Board extends View {
                 dst.set((w-sw)/2,(h-sh)/2,(w+sw)/2,(h+sh)/2);c.save();c.clipRect(0,0,w,h);c.drawBitmap(st,null,dst,cutPaint);c.restore();}
             if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
-        int sub=com.veloster.vehicle.PitRenderer.look(pg.screen);boolean own=mf||Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
+        int sub=com.veloster.vehicle.PitRenderer.look(pg.screen);
         float ct=pg.screen==0?Math.max(0,safe[1]-bar()):0;   // 전체 조망 fills to the edges: its cards clear of a notch or hole (the bar already is)
         float ft=mf?Math.max(0,safe[1]-bar()):0;
         if(pg.screen==ClusterPicker.MUSIC)PitRenderer.musicShape(Pages.fullBody(w-safe[0]-safe[2],h-ft),up);
         if(pg.screen==ClusterPicker.NEON_DRIVE&&w>h){neonDash(c,w,h,now);return;}
         float sl=w>h||pg.screen==0?safe[0]:0,aw=w-sl-(w>h||pg.screen==0?safe[2]:0);   // lying down: clear of a notch or hole at the side
+        Shapes sh=mf?null:Shapes.of(pg,aw,h-ct,dp,sub);boolean own=mf||sh!=null||Pages.designed(pg,w,h,sub);shape=sh;   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
         java.util.List<float[]> ps=mf?Pages.full(w,h,safe[0],ft,safe[2]):Pages.moved(Pages.placed(pg,aw,h-ct,dp,sub),sl,ct,w,h);cutNow=ps;cutTop=bar();float k=0;
-        boolean note=thumbK>=1&&(h>w||!own&&Pages.trimmed(ps));   // the look dots and the name band by the board: a placement that cuts them
-        boolean lit=Pages.lit(pg.screen,sub,w,h);pic.plain=pg.screen==4||up&&pg.screen==ClusterPicker.NIGHT;
+        boolean page=sh!=null&&sh.page,port=h>w||sh!=null&&!page,note=thumbK>=1&&(port||!own&&Pages.trimmed(ps));   // the look dots and the name band by the board: a placement that cuts them
+        boolean lit=sh==null&&Pages.lit(pg.screen,sub,w,h);pic.plain=pg.screen==4||(up||sh!=null)&&pg.screen==ClusterPicker.NIGHT;
         if(lit||!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,w,h,now,lit);if(pg.screen==7&&lit)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0&&o[0]>=0)k=Math.max(k,o[6]/o[2]);   // card pieces are drawn at their own size
         if(pg.screen==ClusterPicker.CLASSIC){boolean cut=false;for(float[] o:ps)cut|=o[8]==0&&o[1]>380&&Math.abs(o[0]+o[2]-400)<1;com.veloster.vehicle.ClusterRenderer.split=cut;}   // 입체: the bottom rows in two modules where the page cuts them
         neonK=k;   // 네온 드라이브's car is baked at the largest piece's px, not the picture's (capped at 1600 wide)
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
-        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;float tall=own?Pages.tall(pg.screen,w,h):480;int th=mf?Math.round(k*(Pages.HEADER+ps.get(ps.size()-1)[3])):tall>480?Math.round(k*tall):bh;   // 퍼포먼스 · 기록 · 쇼 · 엔진 · 워프 세로: drawn taller than the car's screen
+        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;float tall=own&&sh==null?Pages.tall(pg.screen,w,h):480;int th=mf?Math.round(k*(Pages.HEADER+ps.get(ps.size()-1)[3])):tall>480?Math.round(k*tall):sh!=null?Math.round(k*(480+sh.ey)):bh,rw=sh!=null?Math.round(k*(800+Math.max(0,sh.ex))):bw;   // 퍼포먼스 · 기록 · 쇼 · 엔진 · 워프 세로: drawn taller than the car's screen
         if(android.os.Build.VERSION.SDK_INT>=23){
             // Recorded, not rasterised: a 1858 x 1115 software bitmap redrawn each frame was 65 ms a frame and +55 MB on a Mi A1
             // (soak 2026-12-07, 전체 조망 세로). Each piece replays the recording clipped and scaled, on the GPU.
             // Recorded again only on a new line, or every 100 ms for what moves on its own (blinks, the clock): the car's screen
             // costs 28-37 ms a frame on a Mi A1 (its shared renderer); the frames between replay the last recording.
-            int key=pg.screen*31+bw*7+bh+th*13;
+            int key=pg.screen*31+bw*7+bh+th*13+rw*17;
             if(nd||pg.screen==ClusterPicker.MUSIC&&musicMoving()||entering()&&thumbK>=1||recDirty||pic.stale(c)||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
-                Canvas pc=pic.begin(bw,th,c);com.veloster.vehicle.PitRenderer.tall(tall>480?tall:0);
-                com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);   // RPM 세로: the dial without its four arc cells (they are cards below)
-                lookStart(note,h>w);
+                Canvas pc=pic.begin(rw,th,c);com.veloster.vehicle.PitRenderer.tall(tall>480?tall:0);
+                com.veloster.vehicle.PitRenderer.tachoBare(own&&!page&&pg.screen==ClusterPicker.TACHO);   // RPM 세로: the dial without its four arc cells (they are cards below)
+                lookStart(note,port);PitRenderer.room(sh!=null?sh.ex:0,sh!=null?sh.ey:0,k);
                 neonSplit=nd&&own&&thumbK>=1;   // 네온 세로: the HUD bands from their own recording, not the road behind them (owner 12-12)
                 if(neonSplit){if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();neon.split(true);}
                 try{screen(pc,pg.screen,bw,bh,now);}
-                finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);lookEnd(note);pic.end(pc);}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
+                finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);PitRenderer.room(0,0);lookEnd(note);pic.end(pc);}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
                 if(neonSplit){Canvas hc=hudPic.begin(bw,bh,c);try{neon.drawHud(hc,bw,bh);}finally{hudPic.end(hc);neon.split(false);}}
                 recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
-            float[][] rd=own?Pages.rounds(pg.screen,sub):null;
-            for(int i=0;i<ps.size();i++){float[] o=ps.get(i);if(o[8]>0&&o[0]<0){card(c,o,pg.screen,w,now);continue;}c.save();dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);c.clipRect(dst);round(c,rd,o);
+            float[][] rd=own&&!page?Pages.rounds(pg.screen,sub):null;boolean one=own&&!page&&pg.screen==ClusterPicker.TACHO&&renderer(pg.screen).tachoGround(c,w,h,ps);
+            for(int i=0;i<ps.size();i++){float[] o=ps.get(i);if(one&&o[8]==0)continue;if(o[8]>0&&o[0]<0){card(c,o,pg.screen,w,now);continue;}c.save();dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);c.clipRect(dst);round(c,rd,o);
                 if(o[8]==0&&rd==null)for(int j=i+1;j<ps.size();j++){float[] q=ps.get(j);if(q[0]<0)continue;   // a value card has no ground of its own (it stood on black); a fill under later pieces: only where they leave it (the GPU filled the screen ~3x over); round dials: under all, their corners show it
                     if(android.os.Build.VERSION.SDK_INT>=26)c.clipOutRect(q[4],q[5],q[4]+q[6],q[5]+q[7]);else c.clipRect(q[4],q[5],q[4]+q[6],q[5]+q[7],android.graphics.Region.Op.DIFFERENCE);}
                 if(c.getClipBounds(clipTmp)){c.translate(o[4],o[5]);
                 boolean band=neonSplit&&(o[8]==0||o[3]<200);if(band)c.drawColor(0xff0b0517);   // the HUD bands and the gaps' fill: a plain dark ground, the scene is the tall piece
                 if(!(neonSplit&&o[8]==0)){c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);(band?hudPic:pic).draw(c);}}c.restore();}
         }else{
-        if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=th){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,th,android.graphics.Bitmap.Config.ARGB_8888);}
-        com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);com.veloster.vehicle.PitRenderer.tall(tall>480?tall:0);lookStart(note,h>w);
-        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);lookEnd(note);}
-        float[][] rd=own?Pages.rounds(pg.screen,sub):null;
-        for(float[] o:ps){if(o[8]>0&&o[0]<0){card(c,o,pg.screen,w,now);continue;}int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(th-1,Math.round(o[1]*k));
+        if(cutBmp==null||cutBmp.getWidth()!=rw||cutBmp.getHeight()!=th){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(rw,th,android.graphics.Bitmap.Config.ARGB_8888);}
+        com.veloster.vehicle.PitRenderer.tachoBare(own&&!page&&pg.screen==ClusterPicker.TACHO);com.veloster.vehicle.PitRenderer.tall(tall>480?tall:0);lookStart(note,port);PitRenderer.room(sh!=null?sh.ex:0,sh!=null?sh.ey:0,k);
+        if(own&&!page&&pg.screen==ClusterPicker.TACHO)cutBmp.eraseColor(0);
+        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);PitRenderer.room(0,0);lookEnd(note);}
+        float[][] rd=own&&!page?Pages.rounds(pg.screen,sub):null;boolean one=own&&!page&&pg.screen==ClusterPicker.TACHO&&renderer(pg.screen).tachoGround(c,w,h,ps);
+        for(float[] o:ps){if(one&&o[8]==0)continue;if(o[8]>0&&o[0]<0){card(c,o,pg.screen,w,now);continue;}int x0=Math.min(rw-1,Math.round(o[0]*k)),y0=Math.min(th-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
             c.save();round(c,rd,o);c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);c.restore();}
         }
@@ -521,7 +523,7 @@ final class Board extends View {
     /** A card piece (Pages.cards): SpareCell's whole card with the value, its gap round it. */
     private final com.veloster.vehicle.TimeStack strips=new com.veloster.vehicle.TimeStack();private final int[] stripSig=new int[3];
     private void card(Canvas c,float[] o,int screen,int w,long now){
-        if(Pages.strip(o)){float g=(Pages.CARD_PW-Pages.CARD_W)/2*o[6]/(3*Pages.CARD_PW);int n=Pages.stripSigs(o,stripSig);   // 세로 그래프 (owner 12-15 P3): values on one time axis
+        if(Pages.strip(o)){float g=(Pages.CARD_PW-Pages.CARD_W)/2*o[6]/(3*Pages.CARD_PW);int n=Pages.stripSigs(o,stripSig);strips.ink=Shapes.ink(screen,PitRenderer.look(screen));   // 세로 그래프 (owner 12-15 P3): values on one time axis
             strips.draw(c,o[4]+g,o[5]+g,o[4]+o[6]-g,o[5]+o[7]-g,stripSig,n,Pages.stripWindow(o),model(),now,dp);return;}
         CarEngine.CarState st=state(now);Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);
         int s=Pages.cardSig(o),s2=Pages.cardSig2(o);if(Pages.faced(screen)){face(c,Pages.face(o,w,neonK),s,Tiles.value(s,q,null),0);return;}float k=o[6]/Pages.CARD_PW,g=(Pages.CARD_PW-Pages.CARD_W)/2;
@@ -546,10 +548,12 @@ final class Board extends View {
         float[] pc=null;for(float[] o:ps)if(o[8]>0)pc=o;   // the one piece (WHOLE)
         if(pc==null)return;
         area.set(0,0,w,h);
-        int n0=Math.max(1,(int)Math.min(area.width()/200f,area.height()/107f));float n=lit?pc[6]/200:n0,ox=lit?pc[4]:area.left+(area.width()-200*n0)/2,oy=lit&&pg.screen==7?pc[5]:area.top;
+        int n0=Math.max(1,(int)Math.min(area.width()/200f,area.height()/107f));if(h>w)n0=Math.max(n0,h/221);   // upright: larger, its sides cut, over the HUD's windows (PixelCluster.stats)
+        float n=lit?pc[6]/200:n0,ox=lit?pc[4]:h>w&&pg.screen!=ClusterPicker.ARCADE?area.left:area.left+(area.width()-200*n0)/2,oy=lit&&pg.screen==7?pc[5]:area.top;
         int key=((pg.screen*31+Math.round(n*64))*31+area.width())*31+area.height()+area.left*7+area.top*13;boolean keep=android.os.Build.VERSION.SDK_INT>=23;   // older: drawn as it is
         if(!keep||entering()||recDirty||pic.stale(c)||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 진입 연출: every frame
             Canvas pc2=keep?pic.begin(area.right,area.bottom,c):c;pc2.save();
+            PitRenderer.room(0,0,n/4f);
             try{pc2.clipRect(area);pc2.translate(ox,oy);pc2.scale(n/4f,n/4f);pc2.translate(0,-Pages.HEADER);
                 com.veloster.vehicle.PitRenderer.pixelPhone(true,(int)Math.ceil((ox-area.left)/n),(int)Math.ceil((area.right-ox-200*n)/n),(int)Math.ceil((area.bottom-oy-107*n)/n),w>h?(int)Math.ceil(safe[0]/n):0,w>h?(int)Math.ceil(safe[2]/n):0);
                 screen(pc2,pg.screen,800,480,now);}
@@ -723,7 +727,7 @@ final class Board extends View {
     private static Paint grey(){Paint g=new Paint(Paint.FILTER_BITMAP_FLAG);android.graphics.ColorMatrix m=new android.graphics.ColorMatrix();m.setSaturation(0);
         android.graphics.ColorMatrix d=new android.graphics.ColorMatrix();d.setScale(.6f,.6f,.6f,1);m.postConcat(d);g.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));return g;}
     /** The last 계기판 placement (pieces and the status band above them), to map a tap back onto the car's screen. */
-    private java.util.List<float[]> cutNow;private float cutTop;
+    private java.util.List<float[]> cutNow;private float cutTop;private Shapes shape;
     /** A tap on the 택시 page: the meter's 운행 button or its receipt, sent to the head unit, which presses it (the phone
      *  never counts). Away: nothing is sent. */
     /** 음악: a tap goes to the screen as on the car (MusicCluster.tap): plain lyrics (no times) step a line back (upper half)
@@ -762,10 +766,9 @@ final class Board extends View {
     private boolean powerTap(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.POWER||ps==null)return false;
-        y-=cutTop;if(y<0)return false;com.veloster.vehicle.PitRenderer r=renderer(pg.screen);
-        for(float[] o:ps)if(o[8]>0&&o[0]>=0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7])   // a value card (다이노 세로): as beside the pieces
-            return lookKept(r.clusterTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]),pg.screen);   // the view changes, so does the placement (Pages.fit sub)
-        return lookKept(r.clusterTap(x<getWidth()/2f?200:600,300),pg.screen);   // beside the pieces: the phone's halves, as the car's body halves
+        if(y<cutTop)return false;com.veloster.vehicle.PitRenderer r=renderer(pg.screen);float[] m=carAt(x,y);
+        if(m==null||!r.lookControl(m[0],m[1]))m=new float[]{x<getWidth()/2f?200:600,300};   // its tabs and buttons where they are drawn; elsewhere the phone's halves, as the car's body halves
+        return lookKept(r.clusterTap(m[0],m[1]),pg.screen);   // the view changes, so does the placement (Pages.fit sub)
     }
     /** 에코: its left panel and number switch as on the car (EcoCluster.phoneTap), sent to it as settings (it echoes them back). */
     private boolean ecoTap(float x,float y){
@@ -783,7 +786,7 @@ final class Board extends View {
     private boolean lookTap(float x,float y){
         Pages.Page pg=a.current();int s=pg.screen;
         if(pg.type!=Pages.DASH||s==ClusterPicker.POWER||s==ClusterPicker.MAINT||s==ClusterPicker.CASSETTE||PitRenderer.lookKey(s)==null)return false;
-        PitRenderer r=renderer(s);float[] m=carAt(x,y);
+        PitRenderer r=renderer(s);float[] m=s==ClusterPicker.BOOST?new float[]{800*x/getWidth(),300}:carAt(x,y);   // 부스트: the phone's thirds, as the car's
         if(m!=null&&r.lookControl(m[0],m[1])){
             if(!r.clusterTap(m[0],m[1]))return false;
             if(s==ClusterPicker.CARAUDIO){int k=PitRenderer.audioKey();   // 카오디오's track keys: pressed on the car, as 음악's
@@ -964,6 +967,9 @@ final class Board extends View {
     private boolean gearHit(float x,float y){return barOn(SystemClock.uptimeMillis())&&com.veloster.vehicle.PhoneBar.gearAt(x,y,getWidth(),dp,safe[1]);}
 
     // ---- touch ----
+    /** A page drawn wider or taller than the car's (Shapes) reads its taps in that room too. */
+    @Override public boolean dispatchTouchEvent(MotionEvent e){room(true);try{return super.dispatchTouchEvent(e);}finally{room(false);}}
+    private void room(boolean on){PitRenderer.room(on&&shape!=null?shape.ex:0,on&&shape!=null?shape.ey:0);}
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
     @Override public boolean onTouchEvent(MotionEvent e){
         Pages.Page pg=a.current();int act=e.getActionMasked();touching=act!=MotionEvent.ACTION_UP&&act!=MotionEvent.ACTION_CANCEL;if(!touching&&listOpen)invalidate();   // ☷: previews wait for the finger
@@ -1030,7 +1036,8 @@ final class Board extends View {
             return t;}
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
         if(pg.type==Pages.DASH&&ps!=null){   // the car screen's own places the phone takes (its taps above), moved onto the pieces as drawn
-            com.veloster.vehicle.Taps ct=new com.veloster.vehicle.Taps();renderer(pg.screen).taps(ct);
+            com.veloster.vehicle.Taps ct=new com.veloster.vehicle.Taps();room(true);try{renderer(pg.screen).taps(ct);}finally{room(false);}
+            if(pg.screen==ClusterPicker.BOOST){ct.list.clear();t.add("boost.switch","gauge / graph","",w/3,b,2*w/3,h,A);}   // the phone's thirds (lookTap)
             for(com.veloster.vehicle.Taps.El e:ct.list){if(!PHONE_TAKES.matcher(e.id).lookingAt())continue;
                 for(float[] o:ps)if(o[8]>0&&o[0]>=0&&e.cx()>=o[0]&&e.cx()<=o[0]+o[2]&&e.cy()>=o[1]&&e.cy()<=o[1]+o[3]){
                     float kx=o[6]/o[2],ky=o[7]/o[3];t.add(e.id,e.label,e.state,o[4]+(Math.max(e.l,o[0])-o[0])*kx,cutTop+o[5]+(Math.max(e.t,o[1])-o[1])*ky,
@@ -1040,7 +1047,7 @@ final class Board extends View {
         return t;
     }
     /** The car screens' places (ClusterKit.taps ids) this page passes on: taxiTap, ecoTap, lookTap's controls, powerTap, musicTap. */
-    private static final java.util.regex.Pattern PHONE_TAKES=java.util.regex.Pattern.compile("taxi\\.|eco\\.(panel|unit)|lambda\\.switch|boost\\.switch|power\\.(tab|dyno)\\.|music\\.");
+    private static final java.util.regex.Pattern PHONE_TAKES=java.util.regex.Pattern.compile("taxi\\.|eco\\.(panel|unit)|lambda\\.switch|power\\.(tab|dyno)\\.|apex\\.|namp\\.(switch|film)|music\\.");
     /** A finger on e (px): Taps.gesture through dispatchTouchEvent, the path a real touch takes; then done (the main thread). */
     void touch(com.veloster.vehicle.Taps.El e,String how,final Runnable done){
         final float[][] g=com.veloster.vehicle.Taps.gesture(e,how,1200,getWidth()/3f);

@@ -450,23 +450,25 @@ public final class RaceRenderer {
         text(c,mx,R-10,469,12,MUTED,Paint.Align.RIGHT);
         String ln=PowerBand.learning(prof.redline);if(ln!=null){p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);text(c,ln,R-22-p.measureText(mx),469,11,MUTED,Paint.Align.RIGHT);}   // under 100 %: how far the curve is
     }
+    /** A run's banner in the middle of the bottom line; an upright phone shows the line in two halves (Shapes): the run in one, its state in the other. */
+    private void banner(Canvas c,String run,String state,int color){
+        if(ClusterKit.overlay){float w=(R-L)/4;text(c,run,L+w,469,14,color,Paint.Align.CENTER);text(c,state,R-w,469,14,color,Paint.Align.CENTER);}
+        else text(c,run+"   "+state,(L+R)/2,469,14,color,Paint.Align.CENTER);
+    }
     private void trip(Canvas c){
-        if(sp())box(c,L,452,R,476,PANEL);
+        if(sp()){if(ClusterKit.overlay){box(c,L,452,398,476,PANEL);box(c,402,452,R,476,PANEL);}else box(c,L,452,R,476,PANEL);}
         if(!lp())return;
-        float w=(R-L)/4,left=(L+R)/2;
+        float w=(R-L)/4;
         for(int i=0;i<3;i++)if(st.running[i]){
-            text(c,run(i)+" km/h   "+Fmt.f("%.1f s",(now-st.runStart[i])/1000f)+"   MEASURING",left,469,14,AMBER,Paint.Align.CENTER);return;}
-        if(st.brakeRunning){text(c,"100→0 km/h   "+Fmt.f("%.1f s",(now-st.brakeStart)/1000f)+"   MEASURING",left,469,14,AMBER,Paint.Align.CENTER);return;}
-        if(st.quarterRunning){text(c,"400 m   "+Fmt.f("%.1f s   %.0f m",(now-st.quarterStart)/1000f,st.quarterDist)+"   MEASURING",left,469,14,AMBER,Paint.Align.CENTER);return;}
+            banner(c,run(i)+" km/h   "+Fmt.f("%.1f s",(now-st.runStart[i])/1000f),"MEASURING",AMBER);return;}
+        if(st.brakeRunning){banner(c,"100→0 km/h   "+Fmt.f("%.1f s",(now-st.brakeStart)/1000f),"MEASURING",AMBER);return;}
+        if(st.quarterRunning){banner(c,"400 m   "+Fmt.f("%.1f s   %.0f m",(now-st.quarterStart)/1000f,st.quarterDist),"MEASURING",AMBER);return;}
         if(st.brakeFinishedAt!=0&&now-st.brakeFinishedAt<8000){boolean record=st.brakeLastM==st.brakeBestM;
-            text(c,"100→0 km/h   "+Fmt.f("%.1f m  %.2f s",st.brakeLastM,st.brakeLastS)+"   BEST "+Fmt.f("%.1f m",st.brakeBestM)+(record?"   ★":""),
-                left,469,14,record?GREEN:WHITE,Paint.Align.CENTER);return;}
+            banner(c,"100→0 km/h   "+Fmt.f("%.1f m  %.2f s",st.brakeLastM,st.brakeLastS),"BEST "+Fmt.f("%.1f m",st.brakeBestM)+(record?"   ★":""),record?GREEN:WHITE);return;}
         if(st.quarterFinishedAt!=0&&now-st.quarterFinishedAt<8000){boolean record=st.quarterLastS==st.quarterBestS;
-            text(c,"400 m   "+Fmt.f("%.2f s  %.0f km/h",st.quarterLastS,st.quarterTrap)+"   BEST "+Fmt.f("%.2f",st.quarterBestS)+(record?"   ★":""),
-                left,469,14,record?GREEN:WHITE,Paint.Align.CENTER);return;}
+            banner(c,"400 m   "+Fmt.f("%.2f s  %.0f km/h",st.quarterLastS,st.quarterTrap),"BEST "+Fmt.f("%.2f",st.quarterBestS)+(record?"   ★":""),record?GREEN:WHITE);return;}
         for(int i=0;i<3;i++)if(st.finishedAt[i]!=0&&now-st.finishedAt[i]<8000){boolean record=st.last[i]==st.best[i];
-            text(c,run(i)+" km/h   "+Fmt.f("%.2f s",st.last[i])+"   BEST "+Fmt.f("%.2f",st.best[i])+(record?"   ★":""),
-                left,469,14,record?GREEN:WHITE,Paint.Align.CENTER);return;}
+            banner(c,run(i)+" km/h   "+Fmt.f("%.2f s",st.last[i]),"BEST "+Fmt.f("%.2f",st.best[i])+(record?"   ★":""),record?GREEN:WHITE);return;}
         if(powerLine){powerBand(c);return;}   // the measuring and result banners above still win
         String[] item={"BATT "+fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+"V","RANGE "+fmt("%.0f",v(Telemetry.RANGE))+"km",
             "CAR AVG "+fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L","ODO "+fmt("%.0f",v(Telemetry.ODOMETER))+"km"};

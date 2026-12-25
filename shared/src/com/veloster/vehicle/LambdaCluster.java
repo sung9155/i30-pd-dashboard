@@ -79,9 +79,9 @@ final class LambdaCluster extends ClusterKit {
         if(style==0)draw0(c);
         else{themeLook();prep();acc=th(CYAN,CYAN);lineC=th(LINE_,CYAN);dimC=th(DIM,CYAN);
             String key=style+"/"+thAcc+"/"+ownPal+"/"+prof.maxRpm+"/"+prof.redline+"/"+mt+"/"+System.identityHashCode(FACE_BOLD)+"/"+Look.key();
-            if(face==null||!key.equals(faceKey)){face=recycle(face);face=opaqueBitmap(800,428);Canvas fc=new Canvas(face);fc.translate(0,-52);
+            if(stale(face,800,428)||!key.equals(faceKey)){face=recycle(face);face=sheet(800,428,true);Canvas fc=on(face);fc.translate(0,-52);
                 if(style==1)faceRound(fc);else faceBar(fc);faceKey=key;}
-            c.drawBitmap(face,0,52,null);
+            put(c,face,0,52,800,428);
             if(style==1)drawRound(c);else drawBar(c);}
         lookDots(c,style,COUNT,474);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);
         if(now<switchUntil&&now>=bannerUntil)banner(c,t("다운시프트 목표 늘 진하게")+" · "+t(downAlways?"켬":"끔"));

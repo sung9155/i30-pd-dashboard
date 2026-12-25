@@ -94,6 +94,8 @@ final class PixelCluster extends ClusterKit {
     @Override void body(Canvas c){c.clipRect(-extL*4,52,800+extR*4,480+extB*4);}
     /** A star; the phone's widening repeats the 200 px sky beside it (a wider spread bunched them up). */
     private void star(Canvas c,int x,int y){for(int k=x-200*((x+extL)/200+1);k<200+extR;k+=200)if(k>=-extL)px(c,k,y,1,1,W);}
+    /** The moon or the sun, its right edge at x: how far it moves in where a phone upright cuts the scene's sides (the car: 0). */
+    private static int in(int x){return Math.min(0,194+extR-x);}
     /** A band across the whole scene (sky, ground, road), into the phone's widening too. */
     private void wpx(Canvas c,float y,float h,int color){px(c,-extL,y,200+extL+extR,h,color);}
     /** The phone: whole-px rects (no soft edges where a HUD rect lands on half a screen px); the car as before. */
@@ -296,9 +298,9 @@ final class PixelCluster extends ClusterKit {
         }
         else{scroll+=vk*dt*1.4f;sideScene(c,vk,brake,left,boost,rpm);}
         hud(c,g,rpm,boost,v);
-        if(phone&&extB>=40)stats(c);
+        if(upright())stats(c,g,rpm,boost,v);
         musicNotes(c,vk);
-        if(musicPanel()){c.save();c.translate(hudR(),0);drawMusic(c);c.restore();}
+        if(musicPanel()&&!upright()){c.save();c.translate(hudR(),0);drawMusic(c);c.restore();}
     }
     // ---- Music box (both views): cover, state, title, artist, progress, previous / play-pause / next. Narrow and tall on the
     // right (Arcade: under the banner row; 8-bit: below the speed); the 8-bit view with a cover widens it to a 312 x 122 box.
@@ -407,9 +409,9 @@ final class PixelCluster extends ClusterKit {
         boolean clear=!Weather.overcast(wx);
         if(phase==DayPhase.NIGHT&&clear)for(int i=0;i<24;i++){int x=200-(int)((i*37+scroll*0.02f)%200),y=(i*13)%28;if((i+now/500)%5!=0)star(c,x,y);}
         if(!clear)clouds(c,scroll*0.03f);
-        else if(phase==DayPhase.NIGHT){px(c,120,8,8,8,0xffffe7a8);px(c,119,10,10,4,0xffffe7a8);px(c,123,9,4,4,sky[1]);}     // moon
-        else if(phase==DayPhase.DAY){px(c,115,16,10,10,0xfffff2a8);px(c,113,18,14,6,0xfffff2a8);}                            // sun
-        else for(int dy=-9;dy<=0;dy++){float w=(float)Math.sqrt(81-dy*dy);px(c,110-w,33+dy,w*2,1,dy<-5?0xffffd27a:0xffff8a5c);}   // setting sun
+        else if(phase==DayPhase.NIGHT){int x=120+in(129);px(c,x,8,8,8,0xffffe7a8);px(c,x-1,10,10,4,0xffffe7a8);px(c,x+3,9,4,4,sky[1]);}     // moon
+        else if(phase==DayPhase.DAY){int x=115+in(127);px(c,x,16,10,10,0xfffff2a8);px(c,x-2,18,14,6,0xfffff2a8);}                            // sun
+        else for(int dy=-9;dy<=0;dy++){float w=(float)Math.sqrt(81-dy*dy);px(c,110+in(119)-w,33+dy,w*2,1,dy<-5?0xffffd27a:0xffff8a5c);}   // setting sun
         final int ph=phase;
         if(hillStrip[ph]==null)hillStrip[ph]=bake(400,26,new Art(){public void paint(Canvas b){   // periodic over 400 so it tiles
             for(int x=0;x<400;x++){int h=12+(int)Math.round(8*Math.sin(x*TAU*3/400)+5*Math.sin(x*TAU*8/400));px(b,x,26-h,1,h,FAR_HILL[ph]);}}});
@@ -510,7 +512,7 @@ final class PixelCluster extends ClusterKit {
         boolean clear=!Weather.overcast(wx);
         if(!clear)clouds(c,bgX*0.2f);
         else if(phase==DayPhase.NIGHT){for(int i=0;i<22;i++){int x=(int)((i*53+bgX*0.3f)%200+200)%200,y=(i*7)%Math.max(4,hz-24);if((i+now/500)%6!=0)star(c,x,y);}
-            px(c,150,8,8,8,0xffffe7a8);px(c,149,10,10,4,0xffffe7a8);px(c,153,9,4,4,sky[1]);}
+            int m=150+in(159);px(c,m,8,8,8,0xffffe7a8);px(c,m-1,10,10,4,0xffffe7a8);px(c,m+3,9,4,4,sky[1]);}
         else if(phase==DayPhase.DAY){px(c,122,14,10,10,0xfffff2a8);px(c,120,16,14,6,0xfffff2a8);}
         else for(int dy=-16;dy<=0;dy++){if(dy>-8&&dy%3==0)continue;float w=(float)Math.sqrt(256-dy*dy);px(c,100-w,hz-4+dy,w*2,1,dy<-9?0xffffd27a:0xffff8a5c);}
         final int ph=phase;
@@ -684,8 +686,8 @@ final class PixelCluster extends ClusterKit {
     // ---- HUD (both views) -----------------------------------------------------------------------------------
     private void hud(Canvas c,String g,float rpm,float boost,float v){
         if(chase&&game.state!=ArcadeGame.IDLE){gameHud(c);return;}
-        final float hl=hudL(),hr=hudR(),hb=hudB();
-        c.save();c.translate(hl,0);
+        final float hl=hudL(),hr=hudR(),hb=hudB();final boolean up=upright();
+        if(!up){c.save();c.translate(hl,0);
         sh(c,"LV",20,82,15,W);sh(c,g,56,90,34,Y);
         sh(c,"EXP",20,114,13,W);
         int blocks=24,litN=Float.isNaN(rpm)?0:Math.round(rpm/prof.maxRpm*blocks),red=Math.round(prof.redline/prof.maxRpm*blocks);
@@ -695,12 +697,13 @@ final class PixelCluster extends ClusterKit {
         sh(c,"HP",20,142,13,W);
         float range=v(Telemetry.RANGE),hearts=Float.isNaN(range)?0:range/100;
         for(int i=0;i<5;i++)heart(c,58+i*22,128,clamp(hearts-i,0,1));
-        c.restore();c.save();c.translate(hr,0);
-        float odo=v(Telemetry.ODOMETER);
-        sh(c,"SCORE",780,82,13,W,Paint.Align.RIGHT);sh(c,Float.isNaN(odo)?"-------":Fmt.f("%07d",(int)odo),780,104,18,Y,Paint.Align.RIGHT);
-        sh(c,Fmt.f("COIN x%03d",coins),780,128,13,Y,Paint.Align.RIGHT);
-        Calendar k=wallClock();sh(c,Fmt.f("TIME %02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),780,150,13,W,Paint.Align.RIGHT);
-        c.restore();c.save();c.translate(0,chase?hb:0);
+        c.restore();}
+        c.save();c.translate(up?hl:hr,0);
+        float odo=v(Telemetry.ODOMETER),sx=up?20:780;Paint.Align sa=up?Paint.Align.LEFT:Paint.Align.RIGHT;   // upright: where the bars were, clear of the moon
+        sh(c,"SCORE",sx,82,13,W,sa);sh(c,Float.isNaN(odo)?"-------":Fmt.f("%07d",(int)odo),sx,104,18,Y,sa);
+        sh(c,Fmt.f("COIN x%03d",coins),sx,128,13,Y,sa);
+        Calendar k=wallClock();sh(c,Fmt.f("TIME %02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),sx,150,13,W,sa);
+        c.restore();if(!up){c.save();c.translate(0,chase?hb:0);
         boolean hot=!Float.isNaN(boost)&&boost>0.4f;
         int tb=Float.isNaN(boost)?0:Math.round(clamp(BoostCluster.scale(boost,boostTop()),0,1)*12);
         float ty=chase?436:168;
@@ -718,7 +721,7 @@ final class PixelCluster extends ClusterKit {
         String sp=Float.isNaN(v)?"---":Fmt.f("%03d",Math.round(v));
         if(chase){sh(c,sp,720,464,36,W,Paint.Align.RIGHT);sh(c,"KM/H",780,464,13,W,Paint.Align.RIGHT);}
         else{sh(c,sp,720,214,40,W,Paint.Align.RIGHT);sh(c,"KM/H",780,214,13,W,Paint.Align.RIGHT);}
-        c.restore();
+        c.restore();}
         String msg=message(rpm,v);
         if(chase){
             if(msg!=null){float w=fontWidth(msg,17)+28;fill(c,400-w/2,164,400+w/2,194,0xff000000);outline(c,400-w/2+2,166,400+w/2-2,192,0,2,Y);
@@ -731,21 +734,46 @@ final class PixelCluster extends ClusterKit {
             c.restore();
         }
     }
-    /** The phone held upright: the scene's widening below holds a status window, the message box's black and white frames,
-     *  two columns of values (label white, value yellow as the HUD's score), as many rows as fit. */
-    private static final String[] ST_NAME={"OIL","COOLANT","INTAKE","OUTSIDE","BATTERY","FUEL","LOAD","PEDAL","BRAKE","ECONOMY","POWER","LAT G"},
-        ST_FMT={"%.0f","%.0f","%.0f","%.0f","%.1f","%.0f","%.0f","%.0f","%.1f","%.1f","%.0f","%+.2f"},
-        ST_UNIT={"C","C","C","C","V","%","%","%","BAR","KM/L","PS","G"};
-    private static final int[] ST_SIG={1,2,Telemetry.INTAKE,Telemetry.AMBIENT,Telemetry.BAT_VOLTAGE,Telemetry.FUEL_LEVEL,Telemetry.ENGINE_LOAD,9,10,Telemetry.AVG_FUEL,Telemetry.POWER,11};
-    private void stats(Canvas c){
-        float l=-extL*4+16,r=800+extR*4-16,t=488,b=480+extB*4-16,cw=(r-l-12)/2;
-        int rows=Math.max(1,Math.min(ST_SIG.length/2,(int)((b-t)/150))),i=0;float chh=(b-t-12*(rows-1))/rows;
-        for(int row=0;row<rows;row++)for(int col=0;col<2;col++,i++){
-            float x=l+col*(cw+12),y=t+row*(chh+12),vv=v(ST_SIG[i]);
-            fill(c,x,y,x+cw,y+chh,0xff000000);outline(c,x+4,y+4,x+cw-4,y+chh-4,0,4,W);outline(c,x+11,y+11,x+cw-11,y+chh-11,0,2,W);
-            sh(c,ST_NAME[i],x+24,y+40,13,W);
-            String val=Float.isNaN(vv)?"---":Fmt.f(ST_FMT[i],vv);float uw=fontWidth(ST_UNIT[i],13);
-            sh(c,ST_UNIT[i],x+cw-24,y+chh-24,13,W,Paint.Align.RIGHT);sh(c,val,x+cw-32-uw,y+chh-24,chh>=130?68:34,Y,Paint.Align.RIGHT);}
+    /** The phone held upright (Board.pixelDash): the scene as large as leaves room for the HUD's own parts in status windows under it,
+     *  the message box's black and white frames: the gear and the speed, the rpm, turbo and range, the track. */
+    private static boolean upright(){return phone&&extB>=40;}
+    private void window(Canvas c,float l,float t,float r,float b){fill(c,l,t,r,b,0xff000000);outline(c,l+4,t+4,r-4,b-4,0,4,W);outline(c,l+11,t+11,r-11,b-11,0,2,W);}
+    /** A window's value: pixel text at its bottom right, as large as fits (16, 12, 8 or 4 px a font px, its shadow too), its name top left. */
+    private void value(Canvas c,float l,float t,float r,float b,String name,String s,int color){
+        window(c,l,t,r,b);sh(c,name,l+22,t+38,13,W);
+        int k=16;float w=r-l-44,h=b-t-44;while(k>4&&(s.length()*6*k>w||8*k>h-(s.length()*6*k>w-fontWidth(name,13)-8?22:0)))k-=4;
+        Bitmap m=textBitmap(s,color);blit(c,m,0,0,m.getWidth(),8,r-22-s.length()*6*k,b-22-8*k,r-22,b-22);}
+    /** A bar of 14 px blocks over w px, f of it lit; from: the share its high colour starts at. */
+    private void blocks(Canvas c,float x,float y,float w,float h,float f,int color,int high,float from){
+        int n=(int)(w/14),lit=Float.isNaN(f)?0:Math.round(clamp(f,0,1)*n),hi=Math.round(from*n);
+        for(int i=0;i<n;i++){fill(c,x+i*14,y,x+i*14+13,y+h,0xff000000);fill(c,x+i*14+1,y+1,x+i*14+12,y+h-1,i<lit?i>=hi?high:color:0xff2a2a3a);}}
+    private void stats(Canvas c,String g,float rpm,float boost,float v){
+        float l=-extL*4+16,r=800+extR*4-16,t=488,b=480+extB*4-16,w=r-l;boolean mus=musicPanel();
+        if(mus){track(c,l,b-96,r,b);b-=108;}
+        float a=Math.round((b-t-12)*.125f)*4,x=l+Math.round(w*.08f)*4;   // the two rows of windows, whole scene px
+        for(int k=16;k>4;k-=4){int need=(8*k+69)/4*4;if(18*k<=r-x-56&&need<=(b-t-12)*.56f){a=Math.max(a,need);break;}}   // a little taller where that is the digits' next whole size
+        value(c,l,t,x,t+a,"LV",g,Y);value(c,x+12,t,r,t+a,"KM/H",Float.isNaN(v)?"---":Fmt.f("%03d",Math.round(v)),W);
+        t+=a+12;window(c,l,t,r,b);
+        float row=(b-t-32)/3,h=Math.min(44,(int)(row*.3f)*2),x0=l+94,x1=r-22,red=prof.redline/prof.maxRpm;
+        for(int i=0;i<3;i++)sh(c,i==0?"EXP":i==1?"TURBO":"HP",l+22,t+16+row*(i+.5f)+7,13,W);
+        float y=t+16+(row-h)/2;boolean over=!Float.isNaN(rpm)&&rpm>prof.redline;
+        blocks(c,x0,y,x1-x0,h,rpm/prof.maxRpm,0xff4ad66d,over&&blink(now,200)?0xffff3b3b:over?W:Y,over?red:red-.12f);
+        y+=row;String n=Float.isNaN(boost)?"-.-":Fmt.f("%+.1f",Math.abs(boost)<0.05f?0f:boost);boolean hot=!Float.isNaN(boost)&&boost>0.4f;
+        float vw=n.length()*24-4+40;blocks(c,x0,y,x1-x0-vw-8,h,Float.isNaN(boost)?0:BoostCluster.scale(boost,boostTop()),0xff3ad8ff,0xffff8a3a,.75f);
+        sh(c,"BAR",x1,y+h/2+14,13,W,Paint.Align.RIGHT);sh(c,n,x1-40,y+h/2+14,34,hot?Y:W,Paint.Align.RIGHT);
+        y+=row;float range=v(Telemetry.RANGE),hearts=Float.isNaN(range)?0:range/100;
+        for(int i=0;i<5;i++)heart(c,x0+i*36,y+h/2-12,clamp(hearts-i,0,1),4);
+        sh(c,"KM",x1,y+h/2+14,13,W,Paint.Align.RIGHT);sh(c,Float.isNaN(range)?"---":Fmt.f("%d",Math.round(range)),x1-28,y+h/2+14,34,Y,Paint.Align.RIGHT);
+    }
+    /** The track in a window of its own: cover, title, artist, the bar. No keys: the phone cannot press the car's player here. */
+    private void track(Canvas c,float l,float t,float r,float b){
+        boolean pl=music.playState==1;int ac=pl?0xff4ad66d:0xff9a9aaa;window(c,l,t,r,b);
+        String trk=music.title+"|"+music.artist;if(!trk.equals(mpTrack)){mpTrack=trk;mpSince=now;}
+        float x=l+20,e=r-22,sy=Math.max(0,now-mpSince-1500)/1000f;
+        if(artwork!=null){blit(c,artwork,0,0,artwork.getWidth(),artwork.getHeight(),x,t+18,x+60,t+78);x+=74;}
+        flow(c,music.title,x,t+38,e-x,21,W,Typeface.DEFAULT_BOLD,sy*40);
+        if(music.artist!=null&&music.artist.length()>0)flow(c,music.artist,x,t+59,e-x,15,0xff9a9aaa,Typeface.DEFAULT,sy*34);
+        fill(c,x,b-26,e,b-18,0xff2a2a3a);if(music.hasProgress())fill(c,x,b-26,x+(e-x)*clamp(music.progress(),0,1),b-18,ac);
     }
     /** The game's HUD: hearts and distance, best, the wheel (a lit block, yellow past 90 deg where it stops), speed, and the
      *  banner: the countdown, GO!, CRASH!, GAME OVER. */
@@ -846,10 +874,11 @@ final class PixelCluster extends ClusterKit {
         Bitmap b=textBitmap(s,color);blit(c,b,0,0,b.getWidth(),8,x0,top,x0+b.getWidth()*k,top+8*k);
     }
     private static final String[] HEART={"01100110","11111111","11111111","01111110","00111100","00011000"};
-    private void heart(Canvas c,float x,float y,float f){
+    private void heart(Canvas c,float x,float y,float f){heart(c,x,y,f,2);}
+    private void heart(Canvas c,float x,float y,float f,int k){
         final int lv=Math.round(clamp(f,0,1)*8);
         if(heartBmp[lv]==null)heartBmp[lv]=bake(8,6,new Art(){public void paint(Canvas b){
             for(int r=0;r<HEART.length;r++)for(int k=0;k<8;k++)if(HEART[r].charAt(k)=='1')px(b,k,r,1,1,k<lv?0xffff3b5c:0xff3a2030);}});
-        blit(c,heartBmp[lv],0,0,8,6,x,y,x+16,y+12);   // 2 px per heart pixel, like the HUD font
+        blit(c,heartBmp[lv],0,0,8,6,x,y,x+8*k,y+6*k);   // 2 px per heart pixel, like the HUD font
     }
 }

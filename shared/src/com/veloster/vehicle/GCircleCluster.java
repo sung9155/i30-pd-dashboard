@@ -15,7 +15,7 @@ final class GCircleCluster extends ClusterKit {
 
     @Override protected void draw(Canvas c){
         float lat=v(11),lon=v(12),pin=Float.isNaN(lat)||Float.isNaN(lon)?1:Telemetry.pinG(lat,lon,1),v=v(7),pedal=v(9),brake=v(10),steer=v(Telemetry.STEERING),yaw=v(Telemetry.YAW);
-        fill(c,0,52,800,480,0xff040506);
+        fill(c,0,52,800+ex,480,0xff040506);
         for(float g:new float[]{0.25f,0.5f,0.75f,1f}){ring(c,CX,CY,R*g,g==1?2:1,g==1?RING:LN);
             text(c,Fmt.f("%.2f",g),CX+R*g*0.707f+4,CY-R*g*0.707f-4,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);}
         line(c,CX-R,CY,CX+R,CY,1,LN);line(c,CX,CY-R,CX,CY+R,1,LN);
@@ -48,23 +48,24 @@ final class GCircleCluster extends ClusterKit {
         float side=R-8-Math.max(width(t("우회전"),13,Typeface.DEFAULT_BOLD),width(t("좌회전"),13,Typeface.DEFAULT_BOLD))-6;
         mark(c,pkL,0,f2(pkL),0,dotBelow&&!onSide(pkL,side)?-10:22,Paint.Align.CENTER);mark(c,pkR,0,f2(Math.abs(pkR)),0,dotBelow&&!onSide(pkR,side)?-10:22,Paint.Align.CENTER);
         if(live){dot(c,lx,ly,9,0xffffffff);ring(c,lx,ly,15,2,ACC);}
-        // right panel
-        float x0=490,g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
-        bold(c,t("합성 G"),x0,88,13,MU,Paint.Align.LEFT);
-        String gs=fmt("%.2f",g);bold(c,gs,x0,150,72,!Float.isNaN(g)&&g>0.7f?0xffff8a5a:TX,Paint.Align.LEFT);
-        bold(c,"g",x0+8+width(gs,72,Typeface.DEFAULT_BOLD),150,26,MU,Paint.Align.LEFT);
-        bold(c,fmt("%.0f",v),790,122,44,TX,Paint.Align.RIGHT);bold(c,"km/h",790,142,13,MU,Paint.Align.RIGHT);
-        String gr=gear();boolean m=manualGate(gr);   // the M sits small above the digit, clear of the big G's "g"
-        bold(c,m?gr.substring(1):gr,700,122,44,ACC,Paint.Align.RIGHT);if(m)bold(c,"M",700,82,16,ACC,Paint.Align.RIGHT);
+        // right panel; a phone lying down has it ex wider and its figures larger with it
+        z=1+ex/900;float x0=490,x1=790+ex,big=72*z,g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
+        bold(c,t("합성 G"),x0,88-ex*.05f,13*z,MU,Paint.Align.LEFT);
+        String gs=fmt("%.2f",g);bold(c,gs,x0,150,big,!Float.isNaN(g)&&g>0.7f?0xffff8a5a:TX,Paint.Align.LEFT);
+        bold(c,"g",x0+8+width(gs,big,Typeface.DEFAULT_BOLD),150,26*z,MU,Paint.Align.LEFT);
+        bold(c,fmt("%.0f",v),x1,122,44*z,TX,Paint.Align.RIGHT);bold(c,"km/h",x1,142,13*z,MU,Paint.Align.RIGHT);
+        String gr=gear();boolean m=manualGate(gr);float xg=x1-90*z;   // the M sits small above the digit, clear of the big G's "g"
+        bold(c,m?gr.substring(1):gr,xg,122,44*z,ACC,Paint.Align.RIGHT);if(m)bold(c,"M",xg,122-40*z,16*z,ACC,Paint.Align.RIGHT);
         bar(c,182,t("가속 페달"),Float.isNaN(pedal)?Float.NaN:pedal/100,fmt("%.0f",pedal)+" %",0xff3ddc84,false);
         bar(c,220,t("브레이크 압력"),Float.isNaN(brake)?Float.NaN:brake/60,fmt("%.0f",brake)+" bar",danger(),false);
         bar(c,258,t("조향각"),Float.isNaN(steer)?Float.NaN:steer/360,Float.isNaN(steer)?"—":(steer>0?t("오른쪽 "):steer<0?t("왼쪽 "):"")+Math.abs(Math.round(steer))+"°",ACC,true);
         bar(c,296,t("요레이트"),Float.isNaN(yaw)?Float.NaN:yaw/40,fmt("%.1f",Float.isNaN(yaw)?Float.NaN:Math.abs(yaw))+" °/s",PEAK,true);
-        bold(c,t("세션 최대"),x0,342,13,MU,Paint.Align.LEFT);
+        bold(c,t("세션 최대"),x0,342,13*z,MU,Paint.Align.LEFT);
         String[] l={t("가속"),t("제동"),t("좌회전"),t("우회전")};float[] pv={pkAcc,Math.abs(pkBrk),pkL,Math.abs(pkR)};
-        for(int i=0;i<4;i++){float x=x0+(i%2)*152,y=354+(i/2)*56;round(c,x,y,x+146,y+50,6,PANEL);outline(c,x,y,x+146,y+50,6,1,RING);
-            bold(c,l[i],x+10,y+20,12,MU,Paint.Align.LEFT);bold(c,f2(pv[i])+" g",x+136,y+40,26,TX,Paint.Align.RIGHT);}
+        for(int i=0;i<4;i++){float w=146+ex/2,x=x0+(i%2)*(w+6),y=354+(i/2)*56;round(c,x,y,x+w,y+50,6,PANEL);outline(c,x,y,x+w,y+50,6,1,RING);
+            bold(c,l[i],x+10,y+20,12*z,MU,Paint.Align.LEFT);bold(c,f2(pv[i])+" g",x+w-10,y+40,26*z,TX,Paint.Align.RIGHT);}
     }
+    private float z=1;   // the right panel's figures: larger on a wide phone
     private static float pk(float g){return Float.isNaN(g)?0:g;}
     private boolean onSide(float g,float side){return Math.min(Math.abs(g),1)*R+width(f2(Math.abs(g)),14,Typeface.DEFAULT_BOLD)/2>side;}
     private void mark(Canvas c,float a,float o,String s,float dx,float dy,Paint.Align al){
@@ -72,11 +73,11 @@ final class GCircleCluster extends ClusterKit {
         float k=Telemetry.pinG(a,o,1),x=CX+a*k*R,y=CY+o*k*R;dot(c,x,y,4,PEAK);bold(c,s,x+dx,y+dy,14,PEAK,al);   // a peak past 1 g sits on the rim, its label still reads the value
     }
     private void bar(Canvas c,float y,String label,float f,String txt,int color,boolean centre){
-        float x0=490;bold(c,label,x0,y,13,MU,Paint.Align.LEFT);bold(c,txt,790,y,15,TX,Paint.Align.RIGHT);
-        fill(c,x0,y+8,x0+300,y+18,0xff141c21);
+        float x0=490,len=300+ex,mid=x0+len/2;bold(c,label,x0,y,13*z,MU,Paint.Align.LEFT);bold(c,txt,x0+len,y,15*z,TX,Paint.Align.RIGHT);
+        fill(c,x0,y+8,x0+len,y+18,0xff141c21);
         if(Float.isNaN(f))return;
-        if(centre){float w=clamp(f,-1,1)*150;fill(c,x0+150+Math.min(0,w),y+8,x0+150+Math.max(0,w),y+18,color);fill(c,x0+149,y+5,x0+151,y+21,0xff3a4a54);}
-        else fill(c,x0,y+8,x0+300*clamp(f,0,1),y+18,color);
+        if(centre){float w=clamp(f,-1,1)*len/2;fill(c,mid+Math.min(0,w),y+8,mid+Math.max(0,w),y+18,color);fill(c,mid-1,y+5,mid+1,y+21,0xff3a4a54);}
+        else fill(c,x0,y+8,x0+len*clamp(f,0,1),y+18,color);
     }
     private static String f2(float x){return Fmt.f("%.2f",x);}
     /** Green to red by strength (0..1 g). */

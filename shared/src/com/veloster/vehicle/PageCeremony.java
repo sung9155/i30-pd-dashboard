@@ -25,7 +25,7 @@ final class PageCeremony {
      *  or 26 px to the left (그래프 · 기록 · 택시), back in place by t .46. 드래그 · 카세트 · 레트로 9종 move on their own. Ends in finish(). */
     void begin(Canvas c,int screen,float t){
         c.save();
-        boolean tall=PlateKit.port;c.clipRect(0,52,800,tall?2000:foot(screen));
+        boolean tall=PlateKit.port;c.clipRect(0,52,800+Math.max(0,ClusterKit.ex),tall?2000:foot(screen));
         if(screen==DRAG||screen==CASSETTE||screen==RETRO||screen==ClusterPicker.TRIPLE)return;
         float travel=DashMotion.remaining(t,0,.46f);
         if(screen==ClusterPicker.GRAPHS||screen==ClusterPicker.TAXI||screen==6)c.translate(-26*travel,0);   // 6: 기록
@@ -33,7 +33,7 @@ final class PageCeremony {
     }
 
     /** The body's foot: the car's 480, or 음악's own in the phone's shape. */
-    private static float foot(int screen){return screen==ClusterPicker.MUSIC?MusicCluster.foot():480;}
+    private static float foot(int screen){return screen==ClusterPicker.MUSIC?MusicCluster.foot():480+ClusterKit.ey;}
     /** 폰 세로 (PlateKit.port): each card's top edge {left, right, y}, in the order the phone has them. */
     private static final float[][] PORT_PERF={{26,774,58},{26,774,546},{26,774,858},{26,774,1126}},
         PORT_RECORDS={{26,774,58},{26,380,388},{420,774,388},{26,380,690},{420,774,690},{26,774,992}};
@@ -42,9 +42,10 @@ final class PageCeremony {
         accent=Theme.current().accent|0xff000000;{int m=Theme.modeAccent();if(m!=0)accent=0xff000000|m;}
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
-        if(t<.3f&&screen!=DRAG)box(c,0,52,800,PlateKit.port?2000:foot(screen),Look.BG,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
+        if(t<.3f&&screen!=DRAG)box(c,0,52,800+Math.max(0,ClusterKit.ex),PlateKit.port?2000:foot(screen),Look.BG,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
         boolean port=PlateKit.port;float y0=port?52:0;   // 폰 세로's 쇼, 엔진 and 워프 have their 0 at the body's top (PlateKit.byH)
         if(port&&(screen==4||screen==6)){float[][] e=screen==4?PORT_PERF:PORT_RECORDS;for(int i=0;i<e.length;i++)rails(c,e[i][0],e[i][1],e[i][2],delay(t,.05f*i),accent);c.restore();return;}
+        if((ClusterKit.ex!=0||ClusterKit.ey!=0)&&screen!=21){c.restore();return;}   // a phone's wider or taller page (Shapes): its frames stand elsewhere, it only fades in
         int look=PitRenderer.look(screen);
         switch(screen){
             // ---- ours (12-14): each screen's own frame, dial rims and glass, in its 800 x 480 coordinates (look 0 where it has
@@ -125,9 +126,9 @@ final class PageCeremony {
                     rail(c,12,540,388,delay(t,.2f),accent);trace(c,552,60,552,472,delay(t,.15f),accent);}
                 break;
             case 21:   // 워프: out of the reticle, along the window's top edge
-                for(int i=0;i<3;i++)echo(c,400,y0+WarpCluster.sightY(),WarpCluster.sightR()*2.7f,delay(t,i*.15f),accent);
-                rim(c,400,y0+WarpCluster.sightY(),WarpCluster.sightR(),147,246,t,accent);
-                rails(c,port?34:58,port?766:742,port?174:92,delay(t,.1f),accent);
+                for(int i=0;i<3;i++)echo(c,400+ClusterKit.ex/2,y0+WarpCluster.sightY(),WarpCluster.sightR()*2.7f,delay(t,i*.15f),accent);
+                rim(c,400+ClusterKit.ex/2,y0+WarpCluster.sightY(),WarpCluster.sightR(),147,246,t,accent);
+                rails(c,port?34:58,port?766:742+ClusterKit.ex,port?174:92,delay(t,.1f),accent);
                 break;
             case 22:   // 서킷
                 echo(c,242,260,167,t,accent);

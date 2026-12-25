@@ -79,10 +79,24 @@ final class ApexCluster extends ClusterKit {
     private static int warn(int id,float v,int normal){int l=Tiles.level(id,v);return Float.isNaN(v)?MUTED:l==2?RED:l==1?AMBER:normal;}
 
     @Override protected void draw(Canvas c){
-        fill(c,0,52,800,480,INK);
-        dial(c);tabs(c);
+        fill(c,0,52,800+ex,480,INK);
+        dial(c);tabs(c);if(ex>0)side(c);
         if(panel==0)corner(c);else if(panel==1)engine(c);else tyres(c);
     }
+    /** A phone's shape (Shapes): the tab's lower box as a column, 80 px right of the car's screen, for the dial's side: the pedals, the four
+     *  temperatures or the battery. */
+    private void side(Canvas c){
+        box(c,802,60,878,472,14,PLATE);
+        if(panel==1){for(int i=0;i<4;i++){float y=60+103*i,val=v(TEMPS[i]);if(i>0)line(c,812,y,868,y,1,EDGE);
+            fit(c,t(TEMP_NAMES[i]),840,y+27,14,MUTED,68,Paint.Align.CENTER,false);center(c,fmt("%.0f",val),840,y+65,34,warn(TEMPS[i],val,WHITE),70);center(c,"°C",840,y+87,14,ICE,60);}return;}
+        if(panel==2){float v=v(Telemetry.BAT_VOLTAGE),f=clamp((v-11)/4,0,1);int on=Float.isNaN(f)?0:Math.round(f*30);
+            fit(c,t("배터리"),840,84,14,MUTED,70,Paint.Align.CENTER,false);for(int i=0;i<30;i++)segment(c,840,396-i*10.2f,26,i<on?ICE:EDGE);
+            center(c,fmt("%.1f",v),840,436,28,WHITE,70);center(c,"V",840,458,14,MUTED,60);return;}
+        for(int j=0;j<2;j++){int id=j==0?10:9;float x=821+38*j,v=v(id),f=clamp(v/100,0,1);int on=Float.isNaN(f)?0:Math.round(f*42);   // the brake left of the accelerator, as in the car
+            center(c,j==0?"B":"A",x,85,16,MUTED,32);for(int i=0;i<42;i++)segment(c,x,402-i*7.3f,11,i<on?j==0?0xffff5266:BLUE:EDGE);
+            center(c,fmt(id==9?"%.0f":"%.1f",v),x,434,21,WHITE,35);center(c,id==9?"%":"bar",x,456,13,MUTED,33);}
+    }
+    private void segment(Canvas c,float x,float y,float w,int color){line(c,x-w,y,x+w,y-w*.3f,4.6f,color);}
     private void tabs(Canvas c){
         box(c,TAB_L,TAB_T,TAB_L+3*TAB_W-2,TAB_B,12,PLATE);
         float l=TAB_L+3+TAB_W*panel;box(c,l,66,l+118,108,9,ICE);
@@ -98,8 +112,8 @@ final class ApexCluster extends ClusterKit {
     private void tick(Canvas c,int i,float from,float to,float w,int color){line(c,X+from*COS[i],Y+from*SIN[i],X+to*COS[i],Y+to*SIN[i],w,color);}
     /** The dial's still parts, once per shift target, theme and language (410 x 428 at the body's top left). */
     private void buildPlate(int target,long key){
-        plate=recycle(plate);plate=bitmap(410,428);plateKey=key;
-        Canvas c=new Canvas(plate);c.translate(0,-52);
+        plate=recycle(plate);plate=sheet(410,428,false);plateKey=key;
+        Canvas c=on(plate);c.translate(0,-52);
         p.setShader(new RadialGradient(X,Y,199,new int[]{col(0xff0a131f),col(0xff0d1a28),col(0xff142c40),col(0xff0b1523),col(INK)},new float[]{0,.53f,.76f,.94f,1},Shader.TileMode.CLAMP));
         p.setStyle(Paint.Style.FILL);c.drawCircle(X,Y,199,p);p.setShader(null);
         float stop=SWEEP*target/MAX_RPM;
@@ -125,8 +139,8 @@ final class ApexCluster extends ClusterKit {
     private void dial(Canvas c){
         int target=shiftTarget;Theme th=Theme.current();
         long key=target*31L+th.id.hashCode()*961L+Theme.modeAccent()*29791L+com.veloster.i18n.UiText.language().hashCode()*923521L;
-        if(plate==null||plateKey!=key)buildPlate(target,key);
-        c.drawBitmap(plate,0,52,null);
+        if(stale(plate,410,428)||plateKey!=key)buildPlate(target,key);
+        put(c,plate,0,52,410,428);
         float rpm=v(0),f=clamp(rpm/MAX_RPM,0,1);
         boolean shift=cue!=null&&cue.shift;int leds=cue==null?0:cue.leds;
         if(!Float.isNaN(rpm)){
@@ -190,6 +204,7 @@ final class ApexCluster extends ClusterKit {
         reading(c,148,"횡가속",lat,"G",ICE);
         reading(c,216,"종가속",lon,"G",WHITE);
         reading(c,284,"조향각",v(Telemetry.STEERING),"°",WHITE);
+        if(ex>0)return;   // side()
         box(c,415,365,787,468,14,PLATE);
         pedal(c,389,9,"스로틀","%",BLUE);
         pedal(c,437,10,"브레이크 압력","bar",0xffff5266);
@@ -243,6 +258,7 @@ final class ApexCluster extends ClusterKit {
             fit(c,fmt("%.1f",v(id)),x+15,337,36,WHITE,109,Paint.Align.LEFT,true);
             number(c,Telemetry.UNITS[id],x+167,336,14,47,ICE);
         }
+        if(ex>0)return;
         box(c,415,366,787,468,14,PLATE);
         for(int i=0;i<4;i++){
             float x=462+i*93;int id=TEMPS[i];float val=v(id);
@@ -282,6 +298,7 @@ final class ApexCluster extends ClusterKit {
                 line(c,left?533:662,y+49,left?540:669,y+49,1.5f,color);
             }else line(c,x-68,y+16,x-45,y+16,4,color);
         }
+        if(ex>0)return;
         box(c,415,396,787,468,14,PLATE);
         label(c,"배터리 전압",432,418,150);
         fit(c,fmt("%.2f",v(Telemetry.BAT_VOLTAGE))+" V",431,451,28,WHITE,330,Paint.Align.LEFT,true);

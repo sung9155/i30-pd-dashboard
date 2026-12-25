@@ -79,9 +79,9 @@ final class TrainCluster extends ClusterKit {
         int acc=accent();GearRpm.fill(prof,st==null?null:st.ratios,pk);float lo=bandLo();int cold=ColdRpm.shown;
         long k=Theme.current().hashCode();k=key(k,acc);k=key(k,com.veloster.i18n.UiText.language().hashCode());k=key(k,prof.hashCode());
         k=key(k,prof.redline);k=key(k,shiftTarget);k=key(k,cold);k=key(k,top());k=key(k,lo);k=key(k,(hasPedal()?1:0)+(hintOn()?2:0));
-        if(still==null||still.isRecycled()||k!=stillKey||drifted()){if(still==null||still.isRecycled())still=opaqueBitmap((int)W,(int)H);
-            System.arraycopy(pk,0,pkStill,0,pk.length);buildStill(new Canvas(still),acc,lo,cold);stillKey=k;bakes++;}
-        c.drawBitmap(still,0,0,null);
+        boolean gone=stale(still,W,H);if(gone||k!=stillKey||drifted()){if(gone){still=recycle(still);still=sheet(W,H,true);}
+            System.arraycopy(pk,0,pkStill,0,pk.length);buildStill(on(still),acc,lo,cold);stillKey=k;bakes++;}
+        put(c,still,0,0,W,H);
         boost(c,acc);
         if(dct())dctLive(c,acc);else mtLive(c,acc);
         table(c,acc,lo,cold);

@@ -147,16 +147,17 @@ final class TaxiCluster extends ClusterKit {
             stride%=HORSE.length;frameAt=now;frame=(int)stride;}
         int total=fare.total();
 
-        fill(c,0,52,800,480,0xff14110e);
-        round(c,14,60,522,470,14,0xff1d1d20);round(c,22,68,514,462,10,0xff0c0c0d);
+        lay();fill(c,0,52,800+Math.max(0,ex),480+ey,0xff14110e);
+        round(c,14,60,mr,mb,14,0xff1d1d20);round(c,22,68,mr-8,mb-8,10,0xff0c0c0d);
         text(c,"KOREA DIGITAL TAXIMETER",34,88,12,0xff5d5d63,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        bold(c,areaLabel(),502,88,12,hired&&outside?0xffffb020:0xff8a8a90,Paint.Align.RIGHT);
+        bold(c,areaLabel(),mr-20,88,12,hired&&outside?0xffffb020:0xff8a8a90,Paint.Align.RIGHT);
         // lamps
         String[] ln={t("빈차"),t("주행 / Taxi hired"),t("할증"),t("예약"),t("호출")};boolean[] on={!hired,hired,sur>0,false,false};int[] lc={0xffff3b2f,0xff2fe06a,0xffffb020,0xff3fa2ff,0xffff3b2f};
-        for(int i=0;i<5;i++){float x=34+i*94;round(c,x,98,x+84,128,5,on[i]?lc[i]:0xff1a1a1c);bold(c,ln[i],x+42,119,16,on[i]?0xff111111:0xff4a4a50,Paint.Align.CENTER);}
+        for(int i=0;i<5;i++){float d=(mr-52)/5,x=34+i*d;round(c,x,98,x+d-10,128,5,on[i]?lc[i]:0xff1a1a1c);bold(c,ln[i],x+d/2-5,119,16,on[i]?0xff111111:0xff4a4a50,Paint.Align.CENTER);}
         // fare window: horse + fare
-        round(c,34,140,502,290,8,WIN_BG);outline(c,34,140,502,290,8,1.5f,WIN_EDGE);
+        round(c,34,140,mr-20,wb,8,WIN_BG);outline(c,34,140,mr-20,wb,8,1.5f,WIN_EDGE);
         bold(c,v>0.5f?t("요금 · 주행"):t("요금 · 정차"),46,162,13,LBL,Paint.Align.LEFT);
+        c.save();if(phoneShape()){c.translate(hx,hy);c.scale(hk,hk);c.translate(-40,-168);}
         if(style==0){int hf=hired&&v>0.5f?frame:3;boolean[] dots=HORSE[hf];
             fill(c,44,174,154,240,HORSE_BG);   // ponytail: lit dots only (about 250 squares), no ghost grid: cheap in software
             if(horseBmp[hf]==null){Bitmap b=bitmap(108,63);Canvas bc=new Canvas(b);
@@ -164,30 +165,43 @@ final class TaxiCluster extends ClusterKit {
             blit(c,horseBmp[hf],0,0,108,63,46,176,154,239);}
         else{fill(c,40,168,160,256,HORSE_BG);
             horse.draw(c,hired,v,now,46,170,0.6f,RED,RED_OFF);}
+        c.restore();
         String shown=String.valueOf(total);while(shown.length()<5)shown=" "+shown;
-        seg7(c,shown,452,160,90,RED,RED_OFF,false);
-        fitText(c,t("원"),494,252,22,40,WON,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // "won" ran into the last digit
+        seg7(c,shown,mr-70,fy,fh,RED,RED_OFF,false);
+        fitText(c,t("원"),mr-28,fy+fh+2,22*fh/90,40,WON,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // "won" ran into the last digit
         boolean slowNow=!Float.isNaN(v)&&v<=15;
-        text(c,waitStop?t("멈추면 다음 운행 준비"):!hired?t("움직이면 자동 시작 · 버튼으로 바로 시작"):slowNow?Fmt.f(t("시간 요금 · %d초당 100원"),tariff.stepS):Fmt.f(t("다음 100원까지 %.0f m"),Math.ceil(fare.toNext())),46,280,12,HINT,Paint.Align.LEFT,Typeface.DEFAULT);
-        fill(c,290,272,490,280,RED_OFF);fill(c,290,272,290+200*fare.progress(),280,RED);
+        text(c,waitStop?t("멈추면 다음 운행 준비"):!hired?t("움직이면 자동 시작 · 버튼으로 바로 시작"):slowNow?Fmt.f(t("시간 요금 · %d초당 100원"),tariff.stepS):Fmt.f(t("다음 100원까지 %.0f m"),Math.ceil(fare.toNext())),46,hintY,ey>0?14:12,HINT,Paint.Align.LEFT,Typeface.DEFAULT);
+        fill(c,pl,pt,pr,pt+8,RED_OFF);fill(c,pl,pt,pl+(pr-pl)*fare.progress(),pt+8,RED);
         // distance / time / slow time
         String[] lab={t("주행 거리 km"),t("주행 시간"),t("저속 시간")};
         String[] val={Fmt.f("%.2f",km),mmss(tripSec),mmss(slowSec)};
-        for(int i=0;i<3;i++)cell(c,34+i*158,302,148,72,lab[i],val[i]);
+        for(int i=0;i<3;i++){float d=(mr-48)/3;cell(c,34+i*d,ct,d-10,ch,lab[i],val[i]);}
         // one button, labelled by state: start (vacant), end (hired), or a note while an ended trip still rolls
         // A raised meter key: dark recess, shadow lip, face, a highlight along the top edge, and a lamp in the state's colour.
-        key(c,34,386,268,452,hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작"),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
-        fitText(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),282,414,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
-        fitText(c,words()[1],282,438,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);   // English ran under the radio panel
-        b=true;try{if(ended)receipt(c,total,v);else radio(c);}finally{b=false;}   // the right panel (음악 · 영수증) in B, the meter as before B (owner 12-19 item 366)
+        key(c,34,kt,kr,kb,hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작"),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
+        fitText(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),kr+14,(kt+kb)/2-5,infoZ,infoW,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
+        fitText(c,words()[1],kr+14,(kt+kb)/2+19,infoZ,infoW,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);   // English ran under the radio panel
+        b=true;try{if(ended){float k=Math.min((b0-t0-8)/402,(r0-l0-2)/246);c.save();if(phoneShape()){round(c,l0,t0,r0,b0,14,0xff1d1d20);c.translate((l0+r0)/2,(t0+b0)/2);c.scale(k,k);c.translate(-661,-258);}receipt(c,total,v);c.restore();}else radio(c);}finally{b=false;}   // the right panel (음악 · 영수증) in B, the meter as before B (owner 12-19 item 366)
         lookDots(c,style,COUNT,476);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);   // 모습: the halves (owner 12-14)
+    }
+    // ---- where things are: the car's places, or a phone page's (Shapes; ex: both panels wider; ey: the right panel under the meter, the fare as wide as it) ----
+    private float mr,mb,wb,fy,fh,hx,hy,hk,hintY,pl,pr,pt,ct,ch,kt,kb,kr,infoZ,infoW,l0,t0,r0,b0;
+    private static boolean phoneShape(){return ex!=0||ey!=0;}
+    private void lay(){
+        mr=522;mb=470;wb=290;fy=160;fh=90;hk=1;hintY=280;ct=302;ch=72;kt=386;kb=452;kr=268;infoZ=13;infoW=226;l0=538;t0=60;r0=786;b0=470;
+        if(ey>0){float d=clamp((ey-439)*.35f,0,90);
+            hx=374;hy=146;fy=244;fh=128;wb=388+.2f*d;hintY=194;ct=wb+12;ch=72+.4f*d;kt=ct+ch+12;kb=kt+66+.4f*d;mb=kb+18;kr=286;infoZ=14;l0=14;t0=mb+14;r0=522;b0=470+ey;}
+        else if(ex>0){float w=ex*.6f;mr+=w;hx=40;hy=168;hk=1+ex*.0006f;fh=90+ex*.07f;fy=250-fh+ex*.025f;kr+=w*.45f;infoZ+=ex*.012f;l0+=w;r0+=ex;}
+        if(phoneShape())infoW=mr-34-kr;
+        pl=ey>0?46:mr-232;pr=ey>0?346:mr-32;pt=ey>0?210:wb-18;
     }
     /** One readout cell of the meter (주행 거리 · 시간 · 저속 시간): the tinted box, the label, the seven-segment value
      *  right-aligned. The phone's extra cells on its 택시 page draw this too (spare). */
     void cell(Canvas c,float x,float y,float w,float h,String label,String value){cell(c,x,y,w,h,label,value,12);}
     private void cell(Canvas c,float x,float y,float w,float h,String label,String value,float ls){
         leds();round(c,x,y,x+w,y+h,6,CELL_BG);text(c,label,x+10,y+18,ls,ALBL,Paint.Align.LEFT,Typeface.DEFAULT);
-        seg7(c,value,x+w-10,y+28,h-38,AMB,AMB_OFF,false);
+        float z=h-38,q=phoneShape()?Math.max(seg7W("00:00",z),seg7W(value,z)):0;if(q>w-20)z*=(w-20)/q;   // the three as tall as each other
+        seg7(c,value,x+w-10,y+h-10-z,z,AMB,AMB_OFF,false);
     }
     /** A cell in the meter's frame (draw(): the bezel, its dark face), w x h: the phone's 택시 page extra values. */
     void spare(Canvas c,float w,float h,String label,String value,float least){
@@ -199,55 +213,64 @@ final class TaxiCluster extends ClusterKit {
      *  dead knobs gone, the screen filling the panel (small margins). No art: the text in the middle of the screen. */
     private void radio(Canvas c){
         // the meter's frame (draw(): 14 · 60 to 522 · 470, face 8 in): same top, bottom and calls, the right margin its left one (owner 12-19)
-        leds();float l=538,tp=60,rr=786,b=470,sl=l+12,sr=rr-12,st=tp+12,sb=b-12,x0=sl+12,lw=sr-sl-24,mid=(l+rr)/2,yb=b-22;   // yb: the bottom line's baseline, on the 운행 시작 key's visible bottom (its lip, 448)
+        leds();float l=l0,tp=t0,rr=r0,b=b0,sl=l+12,sr=rr-12,st=tp+12,sb=b-12,x0=sl+12,lw=sr-sl-24,mid=(l+rr)/2,yb=b-22;   // yb: the bottom line's baseline, on the 운행 시작 key's visible bottom (its lip, 448)
         round(c,l,tp,rr,b,14,0xff1d1d20);round(c,l+8,tp+8,rr-8,b-8,10,0xff0c0c0d);
         boolean has=music!=null&&music.title!=null&&!music.title.isEmpty();
         round(c,sl,st,sr,sb,6,RADIO_BG);outline(c,sl,st,sr,sb,6,1.5f,RADIO_EDGE);
-        if(!has){
+        if(!has&&!phoneShape()){
             text(c,"CAR AUDIO",x0,st+24,12,0xff5d5d63,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
             bold(c,t("재생 중인 곡 없음"),mid,(st+sb)/2,17,ALBL,Paint.Align.CENTER);
             fitText(c,t("운행 마치면 영수증"),mid,yb,12,lw,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
             return;
         }
         float top=st+12,pb=yb-24;   // pb: the progress bar; times, play state and source under it
-        if(cover(c,mid-ART/2f,top))top+=ART;
-        boolean playing=music.playState==1,artist=music.artist!=null&&!music.artist.isEmpty();
-        String[] lines=wrap(music.title,22,lw);
-        boolean cut=lines[lines.length-1].endsWith("…")&&!music.title.endsWith("…");   // does not fit two lines: scroll it on one instead of ending in …
-        if(cut)lines=new String[]{music.title};
-        float h=20+(lines.length-1)*28+(artist?26:0)+5,y=top+Math.max(0,(pb-10-top-h)/2)+20;   // the title's first line: the text block in the middle of the room left
-        if(cut)marquee(c,music.title,x0,y,lw,22,AMB,Typeface.DEFAULT_BOLD,45);
-        else for(int i=0;i<lines.length;i++)bold(c,lines[i],x0,y+i*28,22,AMB,Paint.Align.LEFT);
-        if(artist)marquee(c,music.artist,x0,y+(lines.length-1)*28+26,lw,16,ALT,Typeface.DEFAULT,38);
-        if(music.hasProgress()){   // position and duration both known
+        boolean beside=ey>0&&b-tp<440;float side=beside?Math.min(sb-st-24,280):ey>0?Math.min(330,b-tp-158):ex>0?Math.min(250,ART+ex*.24f):ART,big=phoneShape()?26:22;
+        if(beside){if(cover(c,x0,(st+sb-side)/2,side)){x0+=side+18;lw=sr-12-x0;mid=x0+lw/2;}}
+        else if(cover(c,mid-side/2,top,side))top+=side;
+        boolean playing=has&&music.playState==1;
+        String title=has?music.title:t("재생 중인 곡 없음"),who=has?music.artist:t("운행 마치면 영수증");   // nothing playing on a phone page: the same places, a note for the art
+        firm=true;String[] lines=wrap(title,big,lw);   // the title bold at a phone's size too (B's faces are light from 24 up)
+        boolean artist=who!=null&&!who.isEmpty(),cut=lines[lines.length-1].endsWith("…")&&!title.endsWith("…");   // does not fit two lines: scroll it on one instead of ending in …
+        if(cut)lines=new String[]{title};
+        float row=big+6,h=20+(lines.length-1)*row+(artist?26:0)+5,y=top+Math.max(0,(pb-10-top-h)/2)+20;   // the title's first line: the text block in the middle of the room left
+        if(cut)marquee(c,title,x0,y,lw,big,AMB,Typeface.DEFAULT_BOLD,45);
+        else for(int i=0;i<lines.length;i++)bold(c,lines[i],x0,y+i*row,big,has?AMB:ALT,Paint.Align.LEFT);
+        firm=false;
+        float ay=y+(lines.length-1)*row+26;
+        if(!has)fitText(c,who,x0,ay,16,lw,ALT,Paint.Align.LEFT,Typeface.DEFAULT);   // a hint stands still
+        else if(artist)marquee(c,who,x0,ay,lw,16,ALT,Typeface.DEFAULT,38);
+        if(has&&music.hasProgress()){   // position and duration both known
             long pos=Math.min(music.durationMs,music.positionMs+(playing?music.timeAgeMs:0));
             float f=clamp(pos/(float)music.durationMs,0,1);
             fill(c,x0,pb,x0+lw,pb+4,AMB_OFF);fill(c,x0,pb,x0+lw*f,pb+4,AMB);
             mono(c,clock(pos),x0,pb+24,13,ALT,Paint.Align.LEFT);mono(c,clock(music.durationMs),x0+lw,pb+24,13,ALBL,Paint.Align.RIGHT);
         }
-        String src=music.source!=null&&music.source.length()>0?music.source:music.playState>=0?(playing?t("재생 중"):t("일시정지")):"";
-        String state=music.playState<0?"":playing?"▶ ":"❚❚ ";   // -1: the source never said; no mark
-        if(state.length()+src.length()>0)fitText(c,state+src,mid,pb+24,12,lw-100,ALBL,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        String src=!has?"CAR AUDIO":music.source!=null&&music.source.length()>0?music.source:music.playState>=0?(playing?t("재생 중"):t("일시정지")):"";
+        String state=!has||music.playState<0?"":playing?"▶ ":"❚❚ ";   // -1: the source never said; no mark
+        if(state.length()+src.length()>0){if(beside)fitText(c,state+src,x0,st+30,14,lw,ALBL,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+            else fitText(c,state+src,mid,pb+24,12,lw-100,ALBL,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
     }
     /** The art's side (car px): ends above y 284 (84 + 196), where the phone's 택시 page (Pages.landRows) cuts the panel in two rows. */
     private static final int ART=196;
     /** The art cut square with round corners (B: Look.R_CARD), made once per picture: a frame only copies it 1:1
-     *  (ENGINE_UI_RULES 3-4). ponytail: car px, a phone scales it up like MusicCluster's still; bake at its scale if it looks soft. */
+     *  (ENGINE_UI_RULES 3-4); twice as large on a phone, which draws it larger. */
     private Bitmap artRound,artFor;
     private final Paint artPaint=new Paint(Paint.FILTER_BITMAP_FLAG|Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Path artClip=new android.graphics.Path();
     private final android.graphics.RectF artDst=new android.graphics.RectF();
     private final android.graphics.Rect artSrc=new android.graphics.Rect();
-    /** Draws the art at x, y (ART square) and says true, or false with nothing drawn (no art: text only, as before). */
-    private boolean cover(Canvas c,float x,float y){
+    /** Draws the art at x, y (side square) and says true; without art a note in its place on a phone page (its panel is large), in the car false: text only. */
+    private boolean cover(Canvas c,float x,float y,float side){
         Bitmap a=artwork;
-        if(a==null||a.isRecycled()||a.getWidth()<=0||a.getHeight()<=0)return false;
-        if(artRound==null||artRound.isRecycled()){artRound=bitmap(ART,ART);artFor=null;}
+        if(a==null||a.isRecycled()||a.getWidth()<=0||a.getHeight()<=0){if(!phoneShape())return false;
+            round(c,x,y,x+side,y+side,Look.R_CARD*side/ART,AMB_OFF);bold(c,"♪",x+side/2,y+side*.68f,side*.5f,ALBL,Paint.Align.CENTER);return true;}
+        int n=phone?2*ART:ART;float rad=Look.R_CARD*n/(float)ART;
+        if(artRound==null||artRound.isRecycled()){artRound=bitmap(n,n);artFor=null;}
         if(a!=artFor){artFor=a;int w=a.getWidth(),h=a.getHeight(),sq=Math.min(w,h);
             artRound.eraseColor(0);Canvas bc=new Canvas(artRound);
-            artDst.set(0,0,ART,ART);artClip.reset();artClip.addRoundRect(artDst,Look.R_CARD,Look.R_CARD,android.graphics.Path.Direction.CW);
+            artDst.set(0,0,n,n);artClip.reset();artClip.addRoundRect(artDst,rad,rad,android.graphics.Path.Direction.CW);
             bc.clipPath(artClip);artSrc.set((w-sq)/2,(h-sq)/2,(w+sq)/2,(h+sq)/2);bc.drawBitmap(a,artSrc,artDst,artPaint);}
-        c.drawBitmap(artRound,x,y,null);
+        if(n==side)c.drawBitmap(artRound,x,y,null);else{artDst.set(x,y,x+side,y+side);c.drawBitmap(artRound,null,artDst,artPaint);}
         return true;
     }
     /** Up to two lines that fit maxW at this size, breaking anywhere (titles may have no spaces); the rest becomes …. */
@@ -255,6 +278,7 @@ final class TaxiCluster extends ClusterKit {
         java.util.List<String> out=new java.util.ArrayList<String>();int i=0;
         while(i<s.length()&&out.size()<2){
             int j=i+1;while(j<s.length()&&width(s.substring(i,j+1),size,Typeface.DEFAULT_BOLD)<=maxW)j++;
+            if(phoneShape()&&j<s.length()){int k=s.lastIndexOf(' ',j);if(k>i)j=k;}   // at a space, where the line has one
             String line=s.substring(i,j);
             if(out.size()==1&&j<s.length()){while(line.length()>1&&width(line+"…",size,Typeface.DEFAULT_BOLD)>maxW)line=line.substring(0,line.length()-1);line+="…";}
             out.add(line.trim());i=j;
@@ -288,8 +312,8 @@ final class TaxiCluster extends ClusterKit {
     /** The control at x, y (car body px): "button" (운행 시작 · 종료), "receipt" (the receipt back to the radio), or null. The
      *  phone sends the name to the car (Board.taxiTap). 기계식 · LED · 카드형 were dropped (owner 12-13); 점 말 · Pro-1 are the looks (12-14). */
     String which(float x,float y){
-        if(x>=34&&x<=268&&y>=388&&y<=450)return "button";
-        if(x>=538&&x<=784&&y>=64&&y<=452&&ended)return "receipt";
+        lay();if(x>=34&&x<=kr&&y>=kt+2&&y<=kb-2)return "button";
+        if(x>=l0&&x<=r0-2&&y>=t0+4&&y<=b0-18&&ended)return "receipt";
         return null;
     }
     @Override boolean control(float x,float y){return which(x,y)!=null;}

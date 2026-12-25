@@ -367,9 +367,9 @@ public final class Pages {
      *  (designed), a picture over all of it (scene), else its rows with value tiles in what they leave (spare). Upright the pieces
      *  end over the look dots (dots(): 10 to 4 dp from the bottom), none on a value or a frame, the ground on to the edge. */
     public static List<float[]> placed(Page pg,float w,float h,float d,int sub){
-        float b=h>w&&dots(pg.screen)?h-Math.round(14*d):h;
-        List<float[]> ps=designed(pg,w,b,sub)?placeOwn(pg,w,b,sub):scene(pg.screen,sub)?cut(WHOLE,w,b):cut(fit(pg,w,b,sub),w,b,SPARE_MIN_DP*d,tileSize(tileLayout(pg.screen)));
-        if(b<h)for(float[] o:ps)if(o[8]==0&&o[5]+o[7]>b-1)o[7]=h-o[5];
+        Shapes s=Shapes.of(pg,w,h,d,sub);float b=s!=null?h-s.foot:h>w&&dots(pg.screen)?h-Math.round(14*d):h;
+        List<float[]> ps=s!=null?s.pile.place(w,b):plain(pg,w,b,d,sub);
+        if(b<h)for(float[] o:ps)if(o[8]==0&&o[4]==0&&o[5]+o[7]>b-1)o[7]=h-o[5];   // not a right margin's
         return ground(ps,pg.screen,sub);
     }
     /** What fills the gaps where the car screen's edge column is not the page's ground: 레트로 9종's dials, lamps and their shadows reach it (그린 아크's rims came out as pipes
@@ -380,6 +380,11 @@ public final class Pages {
             else if(s==ClusterPicker.CLASSIC&&sub==3&&o[0]==0)o[0]=2;}
         return ps;
     }
+    /** The phone's own arrangement of the page (Shapes): {car px it draws the screen wider, taller, 1: the car's page whole in it}; null: none, plain(). */
+    public static float[] room(Page pg,float w,float h,float d,int sub){Shapes s=Shapes.of(pg,w,h,d,sub);return s==null?null:new float[]{s.ex,s.ey,s.page?1:0};}
+    /** The page's placement without Shapes. */
+    static List<float[]> plain(Page pg,float w,float b,float d,int sub){
+        return designed(pg,w,b,sub)?placeOwn(pg,w,b,sub):scene(pg.screen,sub)?cut(WHOLE,w,b):cut(fit(pg,w,b,sub),w,b,SPARE_MIN_DP*d,tileSize(tileLayout(pg.screen)));}
     /** placeOwn's pieces moved clear of a notch or hole: l, t px in from the page's w x h, the ground still under all of it. */
     public static List<float[]> moved(List<float[]> ps,float l,float t,float w,float h){for(float[] o:ps)if(o[8]==0){o[6]=w;if(o[5]>0)o[5]+=t;else o[7]+=t;}else{o[4]+=l;o[5]+=t;}return ps;}
     /** The value cards after the car's (ovCut), the most useful first: a value the car's cards have no room for (자리 없음), then
@@ -582,8 +587,8 @@ public final class Pages {
      *  round, no neighbour's edge in its corners), another piece leaves them out (no dial's sliver at its side). */
     public static float[][] rounds(int s,int sub){
         if(s==ClusterPicker.ANALOG&&sub!=ANALOG_RACE)return sub==0?new float[][]{{180,266,176},{620,266,176}}:new float[][]{{180,266,168},{620,266,168}};   // 레이스: its carbon square around the one dial
-        if(s==ClusterPicker.RETRO8&&sub==1)return new float[][]{{252,278,147},{548,278,147},{74,148,73},{74,395,73},{726,148,73},{726,395,73}};
-        if(s==ClusterPicker.RETRO8&&sub==7)return new float[][]{{205,282,163},{595,282,163}};
+        if(s==ClusterPicker.RETRO8&&sub==1)return new float[][]{{252,278,147},{548,278,147},{74,148,73},{74,407,73},{726,148,73},{726,407,73}};
+        if(s==ClusterPicker.RETRO8&&sub==7)return new float[][]{{193,282,176},{607,282,176}};
         return null;
     }
     /** 세로 전용 배치 (owner 2026-12-12: not the landscape screen shrunk into a strip with a value list under it): the screen's
@@ -614,13 +619,13 @@ public final class Pages {
                     {row(1,bar),row(.65f,gear),row(1,tg,ped),row(1,bl),row(1,inL),row(1,inR),more,cards(1,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.CAT_TEMP,com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.TPMS_FL)}};}
             case 3:{float[] dial={198,58,404,406},left={14,64,186,286},spd={58,414,142,58},ped={604,64,178,144},in={604,206,182,266};   // N 퍼포먼스
                 return new float[][][]{{row(.75f,dial),row(.85f,left,in),row(.55f,ped,spd)},{row(.95f,dial),row(.85f,left,in),row(.75f,ped,spd),more}};}
-            default:{float[] dial={30,76,364,364},tg={420,66,366,94},bl={420,172,366,90},in={420,274,366,192};   // 글래스
+            default:{float[] dial={30,76,364,364},tg={417,63,372,100},bl={417,169,372,96},in={417,271,372,198};   // 글래스: a little of the one ground round each card (TachoCluster.ground)
                 return new float[][][]{{edged(row(.7f,dial)),row(1,tg),row(1,bl),row(1,in)},{edged(row(.9f,dial)),row(1,tg),row(1,bl),row(1,in),more}};}}   // the purple ground beside the dial: its own edges (owner 12-14: dark bands)
     }
     /** 폰 세로's own drawings (PitRenderer.tall) are taller than the car's 480: how tall, car px, for a w x h area. 쇼, 엔진 and 워프 (owner
      *  12-24) lay themselves out for that area's height (between BODY's two under the header), one piece as wide as the phone. */
-    static final int TALL_PERF=1377,TALL_RECORDS=1381;static final int[] BODY={1180,1900};
-    public static boolean whole(int screen){return screen==7||screen==19||screen==21;}
+    static final int TALL_PERF=1377,TALL_RECORDS=1381;static final int[] BODY={1180,1900};   // 퍼포먼스 · 기록: a 16:9 phone's, a longer one's extra height shared out (owner 12-24)
+    public static boolean whole(int screen){return screen==4||screen==6||screen==7||screen==19||screen==21;}
     /** Lying down, drawn over the phone's whole area (Board.pixelDash): 쇼, its edge light round it, and the pictures (scene). */
     public static boolean lit(int screen,int sub,float w,float h){return w>=h&&(screen==7||screen==ClusterPicker.NAMP&&scene(screen,sub));}
     /** The screens with look dots (ClusterKit.lookDots), upright at the bottom of the phone (Board.lookOverlay). */
@@ -636,13 +641,8 @@ public final class Pages {
         if(t>0)o.add(new float[]{0,HEADER,800,1,0,0,w,t,0});if(l>0)o.add(new float[]{0,HEADER,1,b,0,t,l,ph,0});if(r>0)o.add(new float[]{799,HEADER,1,b,w-r,t,r,ph,0});
         o.add(new float[]{0,HEADER,800,b,l,t,pw,ph,1});return o;
     }
-    public static int tall(int screen,float w,float h){return screen==4?TALL_PERF:screen==6?TALL_RECORDS:whole(screen)?(int)HEADER+Math.round(Math.max(BODY[0],Math.min(BODY[1],800*h/w))):480;}
-    /** base (16:9), then with a row of three value cards of a (18:9), a row of four of b more (19.5:9), three of b more (20:9). */
-    private static float[][][] grow(float[][] base,int[] a,int[] b){
-        float[] ra=cards(1,a),b4=cards(1,b),b3=cards(1,b[0],b[1],b[2]);
-        return new float[][][]{base,add(base,ra),add(add(base,ra),b4),add(add(base,ra),b3)};
-    }
-    private static float[][] add(float[][] rows,float[] r){float[][] o=java.util.Arrays.copyOf(rows,rows.length+1);o[rows.length]=r;return o;}
+    public static int tall(int screen,float w,float h){
+        int least=screen==4?TALL_PERF:screen==6?TALL_RECORDS:(int)HEADER+BODY[0];return whole(screen)?Math.max(least,Math.min((int)HEADER+BODY[1],(int)HEADER+Math.round(800*h/w))):480;}
     private static float[][][] ownPort(int s,int sub){
         switch(s){
             case ClusterPicker.TRAIN:{   // 파워트레인 세로 (12-16): boost · DCT side by side, the gear table under them with two whole cards beside it
@@ -671,7 +671,7 @@ public final class Pages {
             case ClusterPicker.RETRO8:switch(sub){   // 레트로 9종 (sub: the car's style): each style's speed readout on top, its other panels under it
                 case 0:{float[] strip={1,2,56,796,45},spd={.85f,14,119,382,331},rpm={.85f,405,119,382,331};   // a tall phone: three cards under them, not gaps (owner 12-12)
                     return new float[][][]{{strip,spd,rpm},{strip,spd,rpm,cards(1,com.veloster.vehicle.Telemetry.INTAKE,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.AMBIENT)}};}
-                case 1:return new float[][][]{{{1,144,62,512,46},{.65f,105,131,294,294},{.65f,401,131,294,294},{1,1,75,146,146,1,322,146,146,653,75,146,146,653,322,146,146}}};   // the dials round (rounds), the gear in the tach, the small ones clear of the edge (RetroCluster)
+                case 1:return new float[][][]{{{1,144,62,512,46},{.65f,105,131,294,294},{.65f,401,131,294,294},{1,1,75,146,146,1,334,146,146,653,75,146,146,653,334,146,146}}};   // the dials round (rounds), the gear in the tach, the small ones clear of the edge (RetroCluster)
                 case 2:return new float[][][]{{{.8f,293,61,216,118},{.6f,197,65,97,108,507,65,97,108},{1,142,184,515,238},{.4f,27,185,117,216,656,185,117,216},{1,26,66,164,106,610,66,164,106}}};
                 case 3:return new float[][][]{{{1,200,58,400,286},{.7f,200,347,400,122},{.6f,14,60,186,285,600,60,186,285},{1,18,348,178,120,604,348,178,120}}};
                 case 4:return new float[][][]{{{1,148,60,504,360},{1,21,67,118,56,21,125,118,56,21,183,118,56},{1,21,241,118,56,21,299,118,56,21,357,118,56},{.2f,660,63,125,338},{.6f,164,428,472,38}}};
@@ -684,11 +684,10 @@ public final class Pages {
                     final float[] spd=row(.8f,new float[]{44,218,284,122}),ramp=row(1,new float[]{44,112,712,108}),gb=row(1,new float[]{328,218,128,122},new float[]{458,218,298,122}),oc=row(1,new float[]{44,342,236,70},new float[]{282,342,236,70}),c1=cards(1,V,I,T),warn=row(.9f,new float[]{44,412,712,26});
                     return new float[][][]{{spd,ramp,gb,oc,c1,warn},{spd,ramp,gb,oc,c1,cards(1,P,Q,L),warn},{row(1,new float[]{44,218,284,122}),ramp,gb,oc,c1,cards(1,P,Q,L),warn},
                         {row(1,new float[]{44,218,284,122}),ramp,gb,oc,c1,cards(1,P,Q,L),cards(1,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.RANGE),warn}};}
-                default:return new float[][][]{{{1,4,58,792,38},{.85f,41,118,328,328},{1,368,102,66,328,431,118,328,328},{.5f,326,424,148,37}}};}   // the dials round (rounds)
-            case ClusterPicker.TRIPLE:{   // 트리플 게이지: the first dial large on top, the other two side by side, cards on a tall phone
-                final int I=com.veloster.vehicle.Telemetry.INTAKE,T=com.veloster.vehicle.Telemetry.THROTTLE_POS,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD;
-                final float[] a={8,104,256,370},b={272,104,256,370},c={536,104,256,370},two=row(1,b,c);
-                return new float[][][]{{row(.62f,a),row(.95f,b,c)},{row(.75f,a),two},{row(.75f,a),two,cards(1,0,8,7)},{row(.78f,a),two,cards(1,0,8,7),cards(1,I,T,V)}};}
+                default:return new float[][][]{{{1,4,58,792,38},{.85f,17,106,352,352},{1,368,102,66,328,431,106,352,352},{.5f,326,424,148,37}}};}   // the dials round (rounds)
+            case ClusterPicker.TRIPLE:{   // 트리플 게이지: the first dial large on top, the other two side by side; as wide as the phone where it is tall
+                final float[] a={8,104,256,370},two=row(1,new float[]{272,104,256,370},new float[]{536,104,256,370});
+                return new float[][][]{{row(.62f,a),row(.95f,new float[]{272,104,256,370},new float[]{536,104,256,370})},{row(.75f,a),two},{row(.88f,a),two},{row(1,a),two}};}
             case 14:case 15:return new float[][][]{WHOLE};   // 8비트 · 아케이드: one scene, widened down to the bottom with its own status window (PixelCluster.stats), no tiles
             case ClusterPicker.TACHO:if(sub>0)return tachoPort(sub);{final int B=com.veloster.vehicle.Telemetry.BOOST,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,
                     A=com.veloster.vehicle.Telemetry.AMBIENT,F=com.veloster.vehicle.Telemetry.FUEL_LEVEL,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,R=com.veloster.vehicle.Telemetry.RANGE,
@@ -722,10 +721,7 @@ public final class Pages {
             case 10:return new float[][][]{   // 랠리: the shift bar, the gear, speed · boost, tyres · coolant, the bottom cells, the lamps
                 {{1,8,56,788,40},{.6f,266,98,268,262},{1,8,98,258,68,534,98,264,68},{1,8,166,258,194,534,166,264,194},{1,8,361,790,70},{1,8,433,790,42}},   // each box with its own frame (owner 12-12)
                 {{1,8,56,788,40},{.6f,266,98,268,262},{1,8,98,258,68,534,98,264,68},{1,8,166,258,194,534,166,264,194},{1,8,361,392,70},{1,400,361,398,70},{1,8,433,394,42},{1,402,433,396,42}}};
-            case 6:   // 기록 (owner 12-23), its own drawing 800 wide (RecordsRenderer, tall()): 0→100 as wide as the phone, the other four runs two by two, this drive's peaks; what is timed now under them on a taller phone
-                return grow(new float[][]{{1,0,52,800,330},{1,0,382,800,302},{1,0,684,800,302},{1,0,986,800,TALL_RECORDS-986}},
-                    new int[]{7,0,com.veloster.vehicle.Telemetry.POWER},new int[]{com.veloster.vehicle.Telemetry.TORQUE,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.THROTTLE_POS,1});
-            case 7:case 19:case 21:return new float[][][]{{{1,0,HEADER,800,1480}}};   // 쇼, 엔진, 워프: one drawing for the area's height (fit, tall)
+            case 4:case 6:case 7:case 19:case 21:return new float[][][]{{{1,0,HEADER,800,1480}}};   // 퍼포먼스, 기록, 쇼, 엔진, 워프: one drawing for the area's height (fit, tall)
             case 12:return new float[][][]{   // 80년대: the speed bar, the digits (and the warning words), the rpm bar, the cells in two rows
                 {{1,16,88,778,70},{1,30,166,300,163},{1,334,166,462,190},{1,30,329,322,24},{1,16,354,404,112},{1,420,354,376,112}}};   // the tach from 334 (ENGINE ends at 331), to 356 (the boxes' top line at 358)
             case 13:return new float[][][]{   // HUD: the pitch ladder, the speed and rpm tapes, the bottom scale
@@ -753,9 +749,6 @@ public final class Pages {
             case 27:return new float[][][]{   // 신스웨이브: the shift bar, the speed, gear · the values beside, the bottom cells
                 {{1,16,58,780,52},{.7f,226,146,348,220},{1,16,112,200,254,612,112,184,254},{1,16,376,780,104}},
                 {{1,16,58,780,52},{.7f,226,146,348,220},{1,16,112,200,254,612,112,184,254},{1,16,376,310,104},{1,326,376,470,104}}};
-            case 4:   // 퍼포먼스 (owner 12-23): its own drawing 800 wide (PerformanceRenderer, tall()): rpm · speed · gear, pedals · G, the temperatures, the lap timer; boost and power on a taller phone
-                return grow(new float[][]{{1,0,52,800,488},{1,0,540,800,312},{1,0,852,800,268},{1,0,1120,800,TALL_PERF-1120}},
-                    new int[]{com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.POWER,com.veloster.vehicle.Telemetry.TORQUE},new int[]{1,com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.FUEL_LEVEL});
             case ClusterPicker.MAINT:return new float[][][]{   // 정비: the tabs, the items, the records
                 {{1,0,52,800,46},{1,256,96,544,384},{.55f,6,96,250,384}}};
             default:return null;}   // ponytail: 8비트 · 아케이드 draw one pixel scene at a whole scale (Board.pixelDash), no pieces: whole, tiles under it
@@ -903,7 +896,7 @@ public final class Pages {
                 if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_OLD))p.rows=landRows(ClusterPicker.TAXI);
                 if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_PORT_OLD))p.rows=portRows(ClusterPicker.TAXI);
                 if(p.screen==5&&java.util.Arrays.deepEquals(p.rows,RACE_PORT_OLD))p.rows=portRows(5);   // saved before the one cut line
-                if(portrait&&(p.screen==4||p.screen==6||whole(p.screen)))p.rows=portRows(p.screen);}   // 퍼포먼스 · 기록 · 쇼 · 엔진 · 워프 saved before their own drawing (12-23, 12-24): not taken for another page (find)
+                if(portrait&&whole(p.screen))p.rows=portRows(p.screen);}   // 퍼포먼스 · 기록 · 쇼 · 엔진 · 워프 saved before their own drawing (12-23, 12-24): not taken for another page (find)
             if(cards(p)){p.dense=Boolean.TRUE.equals(m.get("dense"));p.window=num(m.get("window"),60000)==300000?300000:60000;
                 if(m.get("vals") instanceof List){List<Object> l=(List<Object>)m.get("vals");
                     for(int k=0;k<l.size()&&k<MAX_GAUGES;k++)p.vals[k]=validValue(valueOf(str(l.get(k))));}

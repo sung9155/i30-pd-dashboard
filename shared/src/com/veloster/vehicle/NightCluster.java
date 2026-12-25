@@ -31,40 +31,43 @@ final class NightCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         style=validStyle(style);themeLook();
         float cool=v(2);
-        if(style==0){fill(c,0,52,800,480,0xff000000);caps(c);main(c);}
+        if(style==0||ex>0){fill(c,0,52,800+ex,480,0xff000000);if(style!=0){dimK=style==3?DARK:1;still(c);dimK=1;}else caps(c);}
         else{
             String key=style+"/"+thAcc+"/"+ownPal+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.maxRpm+"/"+prof.redline;
-            if(face==null||!key.equals(faceKey)){face=recycle(face);face=opaqueBitmap(800,428);Canvas f=new Canvas(face);f.translate(0,-52);
+            if(stale(face,800,428)||!key.equals(faceKey)){face=recycle(face);face=sheet(800,428,true);Canvas f=on(face);f.translate(0,-52);
                 fill(f,0,52,800,480,0xff000000);dimK=style==3?DARK:1;still(f);dimK=1;faceKey=key;}
-            c.drawBitmap(face,0,52,null);
-            if(style==1)speed(c);else if(style==2)line(c);else{dimK=DARK;main(c);dimK=1;}
+            put(c,face,0,52,800,428);
         }
-        if(v(Telemetry.MIL)>0)MilLamp.draw(c,686,81,18,MilLamp.AMBER);   // engine warning lamp: a small amber glyph by the temperature, nothing when off
-        arrow(c,48,1,v(Telemetry.TURN_LEFT)>0&&blink(now,800));arrow(c,752,-1,v(Telemetry.TURN_RIGHT)>0&&blink(now,800));
+        if(style==1)speed(c);else if(style==2)line(c);else{dimK=style==3?DARK:1;main(c);dimK=1;}
+        if(v(Telemetry.MIL)>0)MilLamp.draw(c,686+ex,81,18,MilLamp.AMBER);   // engine warning lamp: a small amber glyph by the temperature, nothing when off
+        arrow(c,48,1,v(Telemetry.TURN_LEFT)>0&&blink(now,800));arrow(c,752+ex,-1,v(Telemetry.TURN_RIGHT)>0&&blink(now,800));
         // warning slot: dark unless something needs attention
         String warn=warning(cool);
-        if(warn==null)fill(c,250,448,550,472,0xff07090a);
-        else{fill(c,250,448,550,472,danger());bold(c,warn,400,466,15,0xff000000,Paint.Align.CENTER);}
+        float mid=400+ex/2;
+        if(warn==null)fill(c,mid-150,448,mid+150,472,0xff07090a);
+        else{fill(c,mid-150,448,mid+150,472,danger());bold(c,warn,mid,466,15,0xff000000,Paint.Align.CENTER);}
         lookDots(c,style,COUNT,438);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);
     }
+    /** On a phone lying down (ClusterKit.ex: wider) the speed is as much larger as the height takes, the rest moves out with it. */
+    private static float grow(){return 1+ex*.0009f;}
     /** A look's still parts (its face, dimK set). */
     private void still(Canvas c){
-        if(style==1)bold(c,"km/h",400,386,18,th(CAP,ACC),Paint.Align.CENTER);
-        else if(style==2)bold(c,"km/h",690,328,12,th(0xff2c3338,ACC),Paint.Align.RIGHT);
+        if(style==1)bold(c,"km/h",400+ex/2,386+66*(grow()-1),18,th(CAP,ACC),Paint.Align.CENTER);
+        else if(style==2)bold(c,"km/h",690+ex,328,12,th(0xff2c3338,ACC),Paint.Align.RIGHT);
         else caps(c);
     }
     /** 기본's captions. */
-    private void caps(Canvas c){bold(c,"km/h",400,386,18,0xff4b565e,Paint.Align.CENTER);bold(c,"GEAR",632,206,13,0xff2f3a44,Paint.Align.CENTER);}
+    private void caps(Canvas c){bold(c,"km/h",400+ex/2,386+66*(grow()-1),18,0xff4b565e,Paint.Align.CENTER);bold(c,"GEAR",400+ex/2+232*grow(),206,13,0xff2f3a44,Paint.Align.CENTER);}
     /** 기본 (and 아주 어둡게, dimmed): what moves. */
     private void main(Canvas c){
         float v=v(7),rpm=v(0),cool=v(2);
         Calendar k=wallClock();
         {int h=k.get(Calendar.HOUR_OF_DAY);String m=HeaderClock.mark(h,clock12);   // the 12-hour setting, the screen whose clock is its point
          bold(c,HeaderClock.digits(h,k.get(Calendar.MINUTE),clock12)+(m.isEmpty()?"":" "+m),24,88,20,DIM,Paint.Align.LEFT);}
-        bold(c,fmt("%.0f",cool)+"°C",776,88,20,0xff2c3338,Paint.Align.RIGHT);
-        text(c,fmt("%.0f",v),400,354,236,SP,Paint.Align.CENTER,Typeface.DEFAULT);
-        bold(c,gear(),632,184,64,ACC,Paint.Align.CENTER);
-        float x0=120,x1=680,y=424;
+        bold(c,fmt("%.0f",cool)+"°C",776+ex,88,20,0xff2c3338,Paint.Align.RIGHT);
+        text(c,fmt("%.0f",v),400+ex/2,354+66*(grow()-1),236*grow(),SP,Paint.Align.CENTER,Typeface.DEFAULT);
+        bold(c,gear(),400+ex/2+232*grow(),184,64*grow(),ACC,Paint.Align.CENTER);
+        float x0=120,x1=680+ex,y=424;
         rpmLine(c,x0,x1,y,3,rpm,ACC,0xff0d1114);
         float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+9,0xff4a1d1a);
         bold(c,fmt("%,.0f",RpmText.step(rpm)),x1,y-10,15,0xff3b464e,Paint.Align.RIGHT);
@@ -79,10 +82,10 @@ final class NightCluster extends ClusterKit {
         ColdRpm.hbar(c,x0,y,x1,y+h,prof.maxRpm,5);   // 냉간 한계
     }
     /** 속도만: the speed, large and dim. */
-    private void speed(Canvas c){text(c,fmt("%.0f",v(7)),400,340,260,SP1,Paint.Align.CENTER,Typeface.DEFAULT);}
+    private void speed(Canvas c){text(c,fmt("%.0f",v(7)),400+ex/2,340+66*(grow()-1),260*grow(),SP1,Paint.Align.CENTER,Typeface.DEFAULT);}
     /** RPM 선: a hairline across the middle (lit part, the redline tick in the face over it), gear and speed small over its ends. */
     private void line(Canvas c){
-        float x0=110,x1=690,y=300,rpm=v(0);
+        float x0=110,x1=690+ex,y=300,rpm=v(0);
         rpmLine(c,x0,x1,y,2,rpm,ACC,TRACK2);
         float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+8,0xff4a1d1a);
         bold(c,gear(),x0,y-18,34,th(GEAR2,ACC),Paint.Align.LEFT);

@@ -30,7 +30,7 @@ abstract class PlateKit extends ClusterKit {
     /** A gauge card beside 쇼 (PhoneCards.side): 쇼's step at night. */
     boolean dusky;
     /** The car's body; the phone's: taller (port), or 쇼 lying down out to the phone's edges (Board: PixelCluster's ext, 0 in the car). */
-    @Override void body(Canvas c){c.clipRect(-PixelCluster.extL*4,52,800+PixelCluster.extR*4,port?2000:480+PixelCluster.extB*4);}
+    @Override void body(Canvas c){c.clipRect(-PixelCluster.extL*4,52,800+Math.max(0,ex)+PixelCluster.extR*4,port?2000:480+PixelCluster.extB*4);}
     /** What stands still, over the page's whole body; and what moves over it. */
     protected abstract void ground(Canvas c);
     protected abstract void live(Canvas c);

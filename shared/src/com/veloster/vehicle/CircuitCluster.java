@@ -220,8 +220,8 @@ final class CircuitCluster extends ClusterKit {
     private void overview(Canvas c,WindingTrack.Road r,double s){
         int sec=Double.isNaN(s)?-1:way.sector(s);
         long k=key(key(key(key(1,way.road),way.dir),sec),System.identityHashCode(Theme.current()));
-        if(wayBmp==null||wayKey!=k){drawWay(r,sec);wayKey=k;}
-        c.drawBitmap(wayBmp,ML,MT+58,null);
+        if(stale(wayBmp,OV_R-ML,MB-MT-78)||wayKey!=k){drawWay(r,sec);wayKey=k;}
+        put(c,wayBmp,ML,MT+58,OV_R-ML,MB-MT-78);
         if(Double.isNaN(s))return;
         r.path.at(s,q);float x=wx(q[0],q[1]),y=wy(q[0],q[1]);
         dot(c,x,y,9,0xff040506);dot(c,x,y,6,BAD);ring(c,x,y,9,2,TX);
@@ -237,7 +237,7 @@ final class CircuitCluster extends ClusterKit {
         double x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
         for(int i=0;i<n;i++){double x=a[i*2]*wc-a[i*2+1]*ws,y=a[i*2]*ws+a[i*2+1]*wc;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
         wmx=(x0+x1)/2;wmy=(y0+y1)/2;wk=(float)Math.min((OV_R-ML-44)/Math.max(1,x1-x0),(MB-MT-78-64)/Math.max(1,y1-y0));
-        recycle(wayBmp);wayBmp=bitmap((int)(OV_R-ML),(int)(MB-MT-78));Canvas b=new Canvas(wayBmp);b.translate(-ML,-MT-58);
+        recycle(wayBmp);wayBmp=sheet(OV_R-ML,MB-MT-78,false);Canvas b=on(wayBmp);b.translate(-ML,-MT-58);
         int secs=way.sectors(),lit=sec<0?-1:way.dir>0?sec-1:secs-sec;   // counted from A
         for(int pass=0;pass<2;pass++)for(int i=0;i<n-1;i++){
             double m=(r.path.atPoint(i)+r.path.atPoint(i+1))/2;boolean on=lit>=0&&m>=r.gates[lit]&&m<=r.gates[lit+1];
@@ -362,8 +362,8 @@ final class CircuitCluster extends ClusterKit {
     }
     /** The circuit's track and line (a stamped bitmap), the lap so far over it, and the car. */
     private void map(Canvas c){
-        if(trackBmp==null||bmpFor!=run.gen||bmpTheme!=Theme.current()||bmpRev!=lap.reverse())drawTrack();
-        blit(c,trackBmp,0,0,(int)(MR-ML),(int)(MB-MT),ML,MT,MR,MB);
+        if(stale(trackBmp,MR-ML,MB-MT)||bmpFor!=run.gen||bmpTheme!=Theme.current()||bmpRev!=lap.reverse())drawTrack();
+        put(c,trackBmp,ML,MT,MR-ML,MB-MT);
         float[] b=lap.curPath();int bn=lap.curPoints();
         for(int i=1;i<bn;i++)line(c,sx(b[i*2-2]),sy(b[i*2-1]),sx(b[i*2]),sy(b[i*2+1]),3,ACC);
         double[] d=Double.isNaN(lap.x())||run.dist[run.circuit]>1000||!GpsFix.fresh()?null:dot();   // far off (on the way there) or GPS lost: no dot
@@ -390,7 +390,7 @@ final class CircuitCluster extends ClusterKit {
         for(int i=0;i<an;i++){x0=Math.min(x0,a[i*2]);x1=Math.max(x1,a[i*2]);y0=Math.min(y0,a[i*2+1]);y1=Math.max(y1,a[i*2+1]);}
         vx=(x0+x1)/2;vy=(y0+y1)/2;float w=MR-ML-48,h=MB-MT-96-TABLE;
         vk=(float)Math.min(Math.min(w/Math.max(1,x1-x0),h/Math.max(1,y1-y0)),Math.min(w,h)/300);vox=(ML+MR)/2;voy=(MT+36+MB-TABLE-36)/2;
-        recycle(trackBmp);trackBmp=bitmap((int)(MR-ML),(int)(MB-MT));Canvas bc=new Canvas(trackBmp);bc.translate(-ML,-MT);   // screen coordinates
+        recycle(trackBmp);trackBmp=sheet(MR-ML,MB-MT,false);Canvas bc=on(trackBmp);bc.translate(-ML,-MT);   // screen coordinates
         for(int i=0;i<an;i++){   // the track: thick, joints rounded with a dot
             int j=(i+1)%an;line(bc,sx(a[i*2]),sy(a[i*2+1]),sx(a[j*2]),sy(a[j*2+1]),10,TRACK);dot(bc,sx(a[i*2]),sy(a[i*2+1]),5,TRACK);
         }

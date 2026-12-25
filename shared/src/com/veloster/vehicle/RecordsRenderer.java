@@ -62,62 +62,71 @@ public final class RecordsRenderer extends PlateKit {
     }
 
     @Override protected void ground(Canvas c){
-        rect(c,0,52,800,port?2000:480,bg);if(port){portGround(c);return;}
-        for(int i=0;i<N;i++){float l=ax(i);plate(c,l,AT,l+AW,AB);head(c,i,l+13,AT+26,17,13,fg,mut);rr(c,l+13,AT+144,l+AW-13,AT+150,3,trk);
-            name(c,"주행 최고",l+13,AT+177,13,mut,LEFT);name(c,"역대 최고",l+13,AT+203,13,mut,LEFT);}
-        plate(c,12,BT,788,BB);name(c,"이번 주행 최고값",26,BT+27,14,YEL,LEFT);if(Records.kept())text(c,t("측정 칸을 누르면 기록실"),774,BT+27,13,mut,RIGHT,REG);   // the car's; the phone has none to open
-        place();for(int k=0;k<peaks();k++){fitText(c,t(PN[k]),px[k],BT+66,14,pw[k]+8,soft,LEFT,BOLD);if(k<5)rr(c,px[k],BT+132,px[k]+pw[k],BT+138,3,trk);else for(int z=0;z<2;z++)rr(c,px[k]+z*(half(k)+12),BT+132,px[k]+z*(half(k)+12)+half(k),BT+138,3,trk);}
+        rect(c,0,52,800+(port?0:ex),port?2000:480,bg);if(port){portGround(c);return;}
+        float AW=aw(),u=big();
+        for(int i=0;i<N;i++){float l=ax(i);plate(c,l,AT,l+AW,AB);head(c,i,l+13,AT+26,17*u,13*u,fg,mut);rr(c,l+13,AT+144,l+AW-13,AT+150,3,trk);
+            name(c,"주행 최고",l+13,AT+177,13*u,mut,LEFT);name(c,"역대 최고",l+13,AT+203,13*u,mut,LEFT);}
+        plate(c,12,BT,788+ex,BB);name(c,"이번 주행 최고값",26,BT+27,14*u,YEL,LEFT);if(Records.kept())text(c,t("측정 칸을 누르면 기록실"),774+ex,BT+27,13,mut,RIGHT,REG);   // the car's; the phone has none to open
+        place();for(int k=0;k<peaks();k++){fitText(c,t(PN[k]),px[k],BT+66,14*u,pw[k]+8,soft,LEFT,BOLD);if(k<5)rr(c,px[k],BT+132,px[k]+pw[k],BT+138,3,trk);else for(int z=0;z<2;z++)rr(c,px[k]+z*(half(k)+12),BT+132,px[k]+z*(half(k)+12)+half(k),BT+138,3,trk);}
     }
     @Override protected void live(Canvas c){
         read();if(port){portLive(c);return;}
+        float AW=aw(),u=big();
         for(int i=0;i<N;i++){Ev e=ev[i];float l=ax(i),rr=l+AW-13;
-            if(band(c,i,l,AT,l+AW,AB,40))head(c,i,l+13,AT+26,17,13,bandInk(i),bandInk(i));
-            val(c,big(i),rr,AT+100,50,ink(i),RIGHT);text(c,unit(i),rr,AT+123,14,mut,RIGHT,REG);if(e.sub.length()>0)text(c,e.sub,l+13,AT+123,14,e.live?acc:soft,LEFT,REG);
+            if(band(c,i,l,AT,l+AW,AB,40))head(c,i,l+13,AT+26,17*u,13*u,bandInk(i),bandInk(i));
+            val(c,big(i),rr,AT+100,50+.06f*ex,ink(i),RIGHT);text(c,unit(i),rr,AT+123,14*u,mut,RIGHT,REG);if(e.sub.length()>0)text(c,e.sub,l+13,AT+123,14*u,e.live?acc:soft,LEFT,REG);
             compare(c,i,l+13,AT+144,AW-26,6);
-            val(c,best(i,e.best),rr,AT+178,20,Float.isNaN(e.best)?mut:YEL,RIGHT);val(c,best(i,e.all),rr,AT+204,20,on(e.all),RIGHT);
-            text(c,note(i),l+13,AB-12,13,noteInk(i),LEFT,e.fresh?BOLD:REG);}
-        for(int k=0;k<peaks();k++)if(k<5)peak(c,k,px[k],BT+112,38,13,BT+132,pw[k],6);else for(int z=0;z<2;z++)peak(c,5+z,px[k]+z*(half(k)+12),BT+112,38,13,BT+132,half(k),6);
+            val(c,best(i,e.best),rr,AT+178,20*u,Float.isNaN(e.best)?mut:YEL,RIGHT);val(c,best(i,e.all),rr,AT+204,20*u,on(e.all),RIGHT);
+            text(c,note(i),l+13,AB-12,13*u,noteInk(i),LEFT,e.fresh?BOLD:REG);}
+        for(int k=0;k<peaks();k++)if(k<5)peak(c,k,px[k],BT+112,38*u,13*u,BT+132,pw[k],6);else for(int z=0;z<2;z++)peak(c,5+z,px[k]+z*(half(k)+12),BT+112,38*u,13,BT+132,half(k),6);
     }
-    private static final float AT=60,AB=300,BT=308,BB=468,AW=148.8f;static final float[] TAP={0,AT,800,AB};
-    private static float ax(int i){return 12+156.8f*i;}
+    private static final float AT=60,AB=300,BT=308,BB=468;static final float[] TAP={0,AT,800,AB};
+    /** A run's card: a phone lying down has the five ex wider, their texts up to a quarter larger. */
+    private static float aw(){return 148.8f+ex/5;}
+    private static float big(){return 1+Math.min(.25f,ex*.0009f);}
+    private static float ax(int i){return 12+(aw()+8)*i;}
     /** The peaks in one row: each as wide as its longest number or its name, the same gap between (measured with the still part). */
     private final float[] px=new float[6],pw=new float[6];
     private float half(int k){return (pw[k]-12)/2;}
     private void place(){
-        int n=peaks();float sum=0;
-        for(int k=0;k<n;k++){pw[k]=k==5?2*(wide("000",38)+10)+12:Math.max(wide(LONG[k],38)+5+width(PU[k],13,REG),width(t(PN[k]),14,BOLD));sum+=pw[k];}
-        for(int k=0;k<n;k++)px[k]=k==0?26:px[k-1]+pw[k-1]+(748-sum)/(n-1);
+        int n=peaks();float sum=0,z=big();
+        for(int k=0;k<n;k++){pw[k]=k==5?2*(wide("000",38*z)+10*z)+12:Math.max(wide(LONG[k],38*z)+5*z+width(PU[k],13*z,REG),width(t(PN[k]),14*z,BOLD));sum+=pw[k];}
+        for(int k=0;k<n;k++)px[k]=k==0?26:px[k-1]+pw[k-1]+(748+ex-sum)/(n-1);
     }
 
     // ---- 폰 세로, 800 wide from under the header down ----
     private static final float P0=58,P1=388,P2=690,P3=992,PH=290;
+    /** The body's height past a 16:9 phone's (H): .2 of it to 0→100 (its number is as wide as it can be already), .2 to each row of runs, the rest to the peaks. */
+    private static float more(){return Math.max(0,H-1329);}
     private static float gx(int i){return i%2==1?12:406;}
-    private static float gy(int i){return i<3?P1:P2;}
+    private static float gy(int i){float m=more();return i<3?P1+.2f*m:P2+.4f*m;}
     /** The peaks three to a row, the 6MT's last two sharing theirs. */
     private int inRow(int k){return k<3||peaks()==6?3:2;}
     private float cw(int k){int n=inRow(k);return (728-24*(n-1))/n;}
     private float cx(int k){return 36+k%3*(cw(k)+24);}
     private void portGround(Canvas c){
-        plate(c,12,P0,788,P0+318);head(c,0,36,P0+46,40,26,fg,mut);firm(c,t("주행 최고"),580,P0+102,26,mut,LEFT);firm(c,t("역대 최고"),580,P0+196,26,mut,LEFT);rr(c,36,P0+276,764,P0+288,6,trk);
-        for(int i=1;i<N;i++){float l=gx(i),t=gy(i);plate(c,l,t,l+382,t+PH);head(c,i,l+24,t+42,34,22,fg,mut);rr(c,l+24,t+178,l+358,t+188,5,trk);name(c,"주행 최고",l+24,t+224,22,mut,LEFT);name(c,"역대 최고",l+150,t+224,22,mut,LEFT);}
-        plate(c,12,P3,788,P3+383);firm(c,t("이번 주행 최고값"),36,P3+48,28,YEL,LEFT);
-        for(int k=0;k<peaks();k++){float x=cx(k),y=P3+k/3*162,w=cw(k);firm=true;fitText(c,t(PN[k]),x,y+100,26,w,soft,LEFT,BOLD);firm=false;
+        float m=more(),a=.2f*m,b=.2f*m,d=.4f*m,P3=RecordsRenderer.P3+a+2*b;
+        plate(c,12,P0,788,P0+318+a);head(c,0,36,P0+46,40,26,fg,mut);firm(c,t("주행 최고"),580,P0+102,26,mut,LEFT);firm(c,t("역대 최고"),580,P0+196+a/2,26,mut,LEFT);rr(c,36,P0+276+a,764,P0+288+a,6,trk);
+        for(int i=1;i<N;i++){float l=gx(i),t=gy(i);plate(c,l,t,l+382,t+PH+b);head(c,i,l+24,t+42,34,22,fg,mut);rr(c,l+24,t+178+.6f*b,l+358,t+188+.6f*b,5,trk);name(c,"주행 최고",l+24,t+224+.8f*b,22,mut,LEFT);name(c,"역대 최고",l+150,t+224+.8f*b,22,mut,LEFT);}
+        plate(c,12,P3,788,P3+383+d);firm(c,t("이번 주행 최고값"),36,P3+48,28,YEL,LEFT);
+        for(int k=0;k<peaks();k++){float x=cx(k),y=P3+k/3*(162+.45f*d),w=cw(k);firm=true;fitText(c,t(PN[k]),x,y+100+.1f*d,26,w,soft,LEFT,BOLD);firm=false;y+=.32f*d;
             if(k<5)rr(c,x,y+180,x+w,y+188,4,trk);else for(int z=0;z<2;z++)rr(c,x+z*(w+12)/2,y+180,x+z*(w+12)/2+(w-12)/2,y+188,4,trk);}
     }
     private void portLive(Canvas c){
-        if(band(c,0,12,P0,788,P0+318,64))head(c,0,36,P0+46,40,26,bandInk(0),bandInk(0));
+        float m=more(),a=.2f*m,b=.2f*m,d=.4f*m,P3=RecordsRenderer.P3+a+2*b,g=Math.min(1,m/350);
+        if(band(c,0,12,P0,788,P0+318+a,64))head(c,0,36,P0+46,40,26,bandInk(0),bandInk(0));
         firm(c,note(0),764,P0+44,26,ev[0].live||ev[0].fresh?bandInk(0):mut,RIGHT);
-        val(c,big(0),500,P0+240,190,ink(0),RIGHT);text(c,unit(0),512,P0+240,34,mut,LEFT,REG);
-        val(c,best(0,ev[0].best),580,P0+150,52,Float.isNaN(ev[0].best)?mut:YEL,LEFT);val(c,best(0,ev[0].all),580,P0+244,52,on(ev[0].all),LEFT);
-        compare(c,0,36,P0+276,728,12);
+        val(c,big(0),500,P0+240+.75f*a,190,ink(0),RIGHT);text(c,unit(0),512,P0+240+.75f*a,34,mut,LEFT,REG);
+        val(c,best(0,ev[0].best),580,P0+150+.1f*a,52+8*g,Float.isNaN(ev[0].best)?mut:YEL,LEFT);val(c,best(0,ev[0].all),580,P0+244+.6f*a,52+8*g,on(ev[0].all),LEFT);
+        compare(c,0,36,P0+276+a,728,12);
         for(int i=1;i<N;i++){Ev e=ev[i];float l=gx(i),t=gy(i);
-            if(band(c,i,l,t,l+382,t+PH,58))head(c,i,l+24,t+42,34,22,bandInk(i),bandInk(i));
+            if(band(c,i,l,t,l+382,t+PH+b,58))head(c,i,l+24,t+42,34,22,bandInk(i),bandInk(i));
             fitText(c,note(i),l+358,t+41,22,322-width(TITLE[i],34,BOLD)-10-width(i==4?"m":"km/h",22,REG),e.live||e.fresh?bandInk(i):mut,RIGHT,e.live||e.fresh?BOLD:REG);
-            text(c,unit(i),l+358,t+154,26,mut,RIGHT,REG);val(c,big(i),l+350-Math.max(width(t("초"),26,REG),width("m",26,REG)),t+154,102,ink(i),RIGHT);
-            compare(c,i,l+24,t+178,334,10);
-            val(c,best(i,e.best),l+24,t+264,38,Float.isNaN(e.best)?mut:YEL,LEFT);val(c,best(i,e.all),l+150,t+264,38,on(e.all),LEFT);
-            if(e.sub.length()>0)text(c,e.sub,l+358,t+264,22,e.live?acc:soft,RIGHT,REG);}
-        for(int k=0;k<peaks();k++){float x=cx(k),y=P3+k/3*162,w=cw(k);
-            if(k<5)peak(c,k,x,y+162,70,24,y+180,w,8);else for(int z=0;z<2;z++)peak(c,5+z,x+z*(w+12)/2,y+162,58,24,y+180,(w-12)/2,8);}
+            text(c,unit(i),l+358,t+154+.5f*b,26,mut,RIGHT,REG);val(c,big(i),l+350-Math.max(width(t("초"),26,REG),width("m",26,REG)),t+154+.5f*b,102+14*g,ink(i),RIGHT);
+            compare(c,i,l+24,t+178+.6f*b,334,10);
+            val(c,best(i,e.best),l+24,t+264+.9f*b,38+4*g,Float.isNaN(e.best)?mut:YEL,LEFT);val(c,best(i,e.all),l+150,t+264+.9f*b,38+4*g,on(e.all),LEFT);
+            if(e.sub.length()>0)text(c,e.sub,l+358,t+264+.9f*b,22,e.live?acc:soft,RIGHT,REG);}
+        for(int k=0;k<peaks();k++){float x=cx(k),y=P3+k/3*(162+.45f*d)+.32f*d,w=cw(k);
+            if(k<5)peak(c,k,x,y+162-.04f*d,70+4*g,24,y+180,w,8);else for(int z=0;z<2;z++)peak(c,5+z,x+z*(w+12)/2,y+162-.04f*d,58,24,y+180,(w-12)/2,8);}
     }
 }

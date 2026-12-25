@@ -24,21 +24,22 @@ final class WarpCluster extends PlateKit {
     }
 
     // ---- the window and the console: the car's 800 x 480, 폰 세로's 800 x H ----
-    private static final float CR=1100;   // the console's rim, one large circle
+    private float CR=1100;                 // the console's rim, one large circle
     private float head,top,foot,low;      // the body's top, the window's; where its posts end; the body's bottom
     private float p0,p1;                  // the posts' width there, at the top and at the foot
-    private float vy,vr;                  // the reticle, its middle at x 400
+    private float vy,vr;                  // the reticle, its middle at mid
     private float cy,br,bw,half;          // the console's circle, the rpm band's radius, width and half angle
     private float z;                      // strokes and gaps: 폰 세로's are larger
-    private void lay(){
+    private float W=800,mid=400;          // a phone lying down is wider (ClusterKit.ex): the window and the console with it
+    private void lay(){W=800+ex;mid=W/2;CR=1100*(W/800)*(W/800);
         head=port?0:52;low=port?H:480;top=port?122:92;p0=port?34:58;p1=port?10:20;z=port?1.8f:1;
-        cy=(port?H*.445f:270)+CR;br=port?CR-22:CR-14;bw=port?30:16;half=(float)Math.toDegrees(Math.asin((port?368:354)/br));foot=rim(p1);
+        cy=(port?H*.445f:270)+CR;br=port?CR-22:CR-14;bw=port?30:16;half=(float)Math.toDegrees(Math.asin((port?368:354+ex/2)/br));foot=rim(p1);
         vy=sightY();vr=sightR();
     }
-    /** The reticle's middle (x 400) and radius; PageCeremony's light goes round it too. */
+    /** The reticle's middle (x: the page's) and radius; PageCeremony's light goes round it too. */
     static float sightY(){return port?H*.255f+20:181;}
     static float sightR(){return port?Math.min(130,H*.078f):54;}
-    private float rim(float x){return cy-(float)Math.sqrt(CR*CR-(x-400)*(x-400));}
+    private float rim(float x){return cy-(float)Math.sqrt(CR*CR-(x-mid)*(x-mid));}
     private float deg(float f){return 270-half+2*half*f;}
 
     // ---- stars: a direction, a distance; the end of each one's ray at the window's frame ----
@@ -52,13 +53,13 @@ final class WarpCluster extends PlateKit {
     /** How far from the reticle's middle a ray stays in the window. */
     private float reach(float x,float y){
         float d=y<0?(top-vy)/y:1e6f,lean=(p0-p1)/(foot-top),q=Math.abs(x)-lean*y;
-        if(q>0)d=Math.min(d,(400-p0+lean*(vy-top))/q);   // a post
+        if(q>0)d=Math.min(d,(mid-p0+lean*(vy-top))/q);   // a post
         float b=(vy-cy)*y,e=b*b-(vy-cy)*(vy-cy)+CR*CR;if(y>0&&e>0)d=Math.min(d,-b-(float)Math.sqrt(e));   // the console's rim
         return d-2*z;
     }
     private void stars(Canvas c,boolean alert){
         float v=v(7),q=v(Telemetry.BOOST),dt=last==0||now<last||now-last>2000?0:(now-last)/1000f,sp=.04f+(Float.isNaN(v)?0:v)/240*1.3f+(q>0?q*.3f:0),size=port?560:300,near=vr+(port?44:26);last=now;
-        if(endFor!=low){endFor=low;for(int i=0;i<N;i++)end[i]=reach(ux[i],uy[i]);}   // car, 폰 세로 or another height
+        if(endFor!=low+7*ex){endFor=low+7*ex;for(int i=0;i<N;i++)end[i]=reach(ux[i],uy[i]);}   // car, 폰 세로 or another height
         for(int i=0;i<4;i++)cnt[i]=0;
         for(int i=0;i<N;i++){
             if((sz[i]-=sp*dt)<=.03f)spawn(i,1);
@@ -66,7 +67,7 @@ final class WarpCluster extends PlateKit {
             if(!port){if(Math.abs(y)<.2f)clear=x>0?175:alert?245:near;}   // the G number right of the reticle, RED ALERT left of it
             else if(y>0){if(Math.abs(x)<.45f)clear=vr+110;}else if(alert&&Math.abs(x)<.65f)far=Math.min(far,(top+62-vy)/y);   // below it, above it
             if(from<clear)from=clear;if(to>far)to=far;if(to<=from)continue;
-            int g=Math.min(3,(int)(clamp(1.1f-sz[i],0,1)*4)),n=cnt[g];float[] a=seg[g];a[n]=400+x*from;a[n+1]=vy+y*from;a[n+2]=400+x*to;a[n+3]=vy+y*to;cnt[g]=n+4;
+            int g=Math.min(3,(int)(clamp(1.1f-sz[i],0,1)*4)),n=cnt[g];float[] a=seg[g];a[n]=mid+x*from;a[n+1]=vy+y*from;a[n+2]=mid+x*to;a[n+3]=vy+y*to;cnt[g]=n+4;
         }
         int ink=dusk(q>.5f?0xffaacdff:0xffffffff,.25f);p.setStyle(Paint.Style.STROKE);
         for(int g=0;g<4;g++)if(cnt[g]>0){p.setStrokeWidth((.8f+.55f*g)*z);p.setColor(alpha(ink,.3f+.22f*g));c.drawLines(seg[g],0,cnt[g],p);}   // nearer: brighter, wider
@@ -76,17 +77,17 @@ final class WarpCluster extends PlateKit {
     // ---- what stands still ----
     private static final String[] NAMES={"HULL TEMP","RANGE","DISTANCE"},UNITS={"°C","km","km"};
     @Override protected void ground(Canvas c){lay();
-        rect(c,0,head,800,low,bg);
-        for(int i=0;i<2;i++){float x=800*i,k=1-2*i;path.reset();path.moveTo(x,top);path.lineTo(x+k*p0,top);path.lineTo(x+k*p1,foot);path.lineTo(x+k*p1,foot+14*z);path.lineTo(x,foot+24*z);path.close();fade(c,x,0,x+k*p0,0,POST,LIT);}
-        path.reset();path.moveTo(0,head);path.lineTo(800,head);path.lineTo(800,top);path.lineTo(0,top);path.close();fade(c,0,head,0,top,HEAD,LIT);
-        path.reset();path.moveTo(0,low);for(int x=0;x<=800;x+=20)path.lineTo(x,rim(x));path.lineTo(800,low);path.close();fade(c,0,cy-CR,0,cy-CR+150*z,DECK,DECK_LOW);
-        for(int i=0;i<2;i++){float x=800*i,k=1-2*i;line(c,x+k*p0,top,x+k*p1,foot,1.6f*z,line);}line(c,p0,top,800-p0,top,1.6f*z,line);   // starlight on the window's edge
-        float lim=prof.redline/prof.maxRpm;DialArt.sweep(c,400,cy,br,deg(0),2*half,bw,trk);DialArt.sweep(c,400,cy,br,deg(lim),2*half*(1-lim),bw,mix(red,bg,.45f));   // lines: an arc of so large a circle is a texture as large on 4.2
-        float in=br-bw/2;for(int i=0,k=Math.round(prof.maxRpm/1000);i<=k;i++){boolean h=i*1000>=prof.redline;ray(c,400,cy,in-z,in-8*z,deg(i/(float)k),1.6f*z,h?dusk(red,.25f):mut);at(c,NumText.str((char)('0'+i)),400,cy,br-(port?48:28),deg(i/(float)k),port?30:16,h?hot:mut);}
-        ring(c,400,vy,vr,1.6f*z,sight);ring(c,400,vy,vr/2,1.4f*z,mix(acc,bg,.30f));for(int i=0;i<4;i++)ray(c,400,vy,vr+4*z,vr+16*z,i*90,1.4f*z,sight);
+        rect(c,0,head,W,low,bg);
+        for(int i=0;i<2;i++){float x=W*i,k=1-2*i;path.reset();path.moveTo(x,top);path.lineTo(x+k*p0,top);path.lineTo(x+k*p1,foot);path.lineTo(x+k*p1,foot+14*z);path.lineTo(x,foot+24*z);path.close();fade(c,x,0,x+k*p0,0,POST,LIT);}
+        path.reset();path.moveTo(0,head);path.lineTo(W,head);path.lineTo(W,top);path.lineTo(0,top);path.close();fade(c,0,head,0,top,HEAD,LIT);
+        path.reset();path.moveTo(0,low);for(int i=0;i<=40;i++)path.lineTo(i*W/40,rim(i*W/40));path.lineTo(W,low);path.close();fade(c,0,cy-CR,0,cy-CR+150*z,DECK,DECK_LOW);
+        for(int i=0;i<2;i++){float x=W*i,k=1-2*i;line(c,x+k*p0,top,x+k*p1,foot,1.6f*z,line);}line(c,p0,top,W-p0,top,1.6f*z,line);   // starlight on the window's edge
+        float lim=prof.redline/prof.maxRpm;DialArt.sweep(c,mid,cy,br,deg(0),2*half,bw,trk);DialArt.sweep(c,mid,cy,br,deg(lim),2*half*(1-lim),bw,mix(red,bg,.45f));   // lines: an arc of so large a circle is a texture as large on 4.2
+        float in=br-bw/2;for(int i=0,k=Math.round(prof.maxRpm/1000);i<=k;i++){boolean h=i*1000>=prof.redline;ray(c,mid,cy,in-z,in-8*z,deg(i/(float)k),1.6f*z,h?dusk(red,.25f):mut);at(c,NumText.str((char)('0'+i)),mid,cy,br-(port?48:28),deg(i/(float)k),port?30:16,h?hot:mut);}
+        ring(c,mid,vy,vr,1.6f*z,sight);ring(c,mid,vy,vr/2,1.4f*z,mix(acc,bg,.30f));for(int i=0;i<4;i++)ray(c,mid,vy,vr+4*z,vr+16*z,i*90,1.4f*z,sight);
         if(port){portGround(c);return;}
-        for(int i=0;i<3;i++)mono(c,NAMES[i],NX[i],81,14,mut,LEFT);
-        mono(c,"WARP",36,402,14,mut,LEFT);mono(c,"RPM",134,402,14,mut,LEFT);mono(c,"ENERGY",554,402,14,mut,LEFT);cells(c,554,454,21.4f,18,12,10,OFF);
+        for(int i=0;i<3;i++)mono(c,NAMES[i],NX[i]+i*ex/2,81,14,mut,LEFT);
+        mono(c,"WARP",36,402,14,mut,LEFT);mono(c,"RPM",134,402,14,mut,LEFT);mono(c,"ENERGY",554+ex,402,14,mut,LEFT);cells(c,554+ex,454,21.4f,18,12,10,OFF);
     }
     private static final float[] NX={92,330,548},VX={180,382,626};
     /** The boost's n lamps, the last fifth of the scale amber. */
@@ -97,25 +98,25 @@ final class WarpCluster extends PlateKit {
     @Override protected void live(Canvas c){lay();
         float brake=v(10),rpm=v(0),f=clamp(rpm/prof.maxRpm,0,1),cold=ColdRpm.at(prof.maxRpm);boolean alert=brake>35,over=rpm>=prof.redline;
         stars(c,alert);
-        if(!Float.isNaN(rpm)){DialArt.sweep(c,400,cy,br,deg(0),2*half*f,bw,over?red:acc);needle(c,f,dusk(0xffffffff,.25f));}
+        if(!Float.isNaN(rpm)){DialArt.sweep(c,mid,cy,br,deg(0),2*half*f,bw,over?red:acc);needle(c,f,dusk(0xffffffff,.25f));}
         if(!Float.isNaN(cold))needle(c,cold,ColdRpm.AMBER);
         float lat=v(11),lon=v(12),k=Telemetry.pinG(lat,lon,1.2f)/1.2f*vr,d=port?11:5;
-        if(!Float.isNaN(lat)&&!Float.isNaN(lon)){dot(c,400+lat*k,vy+lon*k,d*1.8f,alpha(acc,.35f));dot(c,400+lat*k,vy+lon*k,d,dusk(0xffffffff,.25f));}
+        if(!Float.isNaN(lat)&&!Float.isNaN(lon)){dot(c,mid+lat*k,vy+lon*k,d*1.8f,alpha(acc,.35f));dot(c,mid+lat*k,vy+lon*k,d,dusk(0xffffffff,.25f));}
         String n=fmt("%.0f",RpmText.step(rpm)),kmh=fmt("%.0f",v(7)),g=fmt("%.2f",(float)Math.sqrt(lat*lat+lon*lon)),boost=fmt("%+.2f",v(Telemetry.BOOST));
         if(port)portLive(c,n,kmh,g,boost,over?hot:fg,alert);
         else{
-            num(c,g,"g",400+vr+30,vy+8,24,15,fg,LEFT);
-            val(c,kmh,400,441,142,fg,MID);text(c,"km/h",400,463,16,mut,MID,REG);
+            num(c,g,"g",mid+vr+30,vy+8,24,15,fg,LEFT);
+            val(c,kmh,mid,441,142,fg,MID);text(c,"km/h",mid,463,16,mut,MID,REG);
             stage(c,36,458,58);val(c,n,134,458,40,over?hot:fg,LEFT);
-            num(c,boost,"bar",554,444,40,16,fg,LEFT);cells(c,554,454,21.4f,18,12,lit(),AC);
-            for(int i=0;i<3;i++)num(c,status(i),UNITS[i],VX[i],82,22,14,i==0&&Tiles.level(2,v(2))>0?HOT:fg,LEFT);
-            if(alert)bold(c,"RED ALERT",400-vr-30,vy+8,22,0xffff4a5a,RIGHT);
+            num(c,boost,"bar",554+ex,444,40,16,fg,LEFT);cells(c,554+ex,454,21.4f,18,12,lit(),AC);
+            for(int i=0;i<3;i++)num(c,status(i),UNITS[i],VX[i]+i*ex/2,82,22,14,i==0&&Tiles.level(2,v(2))>0?HOT:fg,LEFT);
+            if(alert)bold(c,"RED ALERT",mid-vr-30,vy+8,22,0xffff4a5a,RIGHT);
         }
-        if(alert)edge(c,4,head+4,796,low-4,port?12:8,blink(now,500)?ALERT:alpha(ALERT,.3f));
+        if(alert)edge(c,4,head+4,W-4,low-4,port?12:8,blink(now,500)?ALERT:alpha(ALERT,.3f));
         if(port)shiftEdge(c);
     }
     /** Across the rpm band at f; it stops short of the figures. */
-    private void needle(Canvas c,float f,int color){ray(c,400,cy,br-bw/2-(port?6:4),br+bw/2+(port?6:4),deg(f),port?7:4,color);}
+    private void needle(Canvas c,float f,int color){ray(c,mid,cy,br-bw/2-(port?6:4),br+bw/2+(port?6:4),deg(f),port?7:4,color);}
     private String status(int i){return i==0?fmt("%.0f",v(2)):i==1?fmt("%.0f",v(Telemetry.RANGE)):fmt("%.1f",Example.on()?Example.TRIP_KM:(float)TripSummary.driveKm);}
     /** The gear, "M" small beside it in the manual gate. */
     private void stage(Canvas c,float x,float y,float size){String g=gear();boolean m=manualGate(g);if(m)g=NumText.str(g.charAt(1));bold(c,g,x,y,size,acc,LEFT);if(m)bold(c,"M",x+Math.max(size*.62f,width(g,size,BOLD)+size*.02f),y-size*.52f,size*.32f,acc,LEFT);}   // a wide font's digit

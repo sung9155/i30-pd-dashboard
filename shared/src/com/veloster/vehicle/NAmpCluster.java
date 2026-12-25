@@ -88,6 +88,15 @@ final class NAmpCluster extends ClusterKit {
         rate=spectrum!=null&&session()==spectrum.session?spectrum.copy(levels,caps,wave,now):0;
     }
 
+    /** A phone's shape (ClusterKit.ex, ey; Shapes): lying down the player and the equalizer are wx wider and the list has the rest; upright
+     *  the list stands under them, the equalizer eh taller. The list's window is (pl, pt) - (pr, pb); on the car as upstream drew it. */
+    private int wx,eh,pl=487,pt=54,pr=798,pb=478;
+    private void shape(){
+        boolean up=ey>0;wx=up?0:Math.max(0,(int)ex/2);eh=up?(int)Math.max(0,Math.min(ey*.4f,ey-180)):0;
+        pl=up?2:487+wx;pr=up?486:798+Math.max(0,(int)ex);pt=up?480+eh:54;pb=478+(int)ey;
+    }
+    private int listRows(){return Math.max(2,VISIBLE_ROWS+(pb-pt-424)/ROW_HEIGHT);}   // two fit the shortest window (a tablet upright)
+    private float keyX(int i){return pl+13+i*(pr-pl-21)/5f;}
     // The fixed face is printed once at the native head-unit resolution.
     private android.graphics.Bitmap face;
     private static final int EDGE=0xff08080f,RIM=0xff64647c,STEEL=0xffb6c2cb,
@@ -146,52 +155,53 @@ final class NAmpCluster extends ClusterKit {
         fill(c,x,y,x+6,y+4,on?GREEN:0xff115f22);
     }
     private void printFace(Canvas c){
-        fill(c,0,52,800,480,EDGE);
-        window(c,2,54,486,265,"‹  NAMP (beta)  ›",true);   // ‹ ›: its halves step the look
-        window(c,2,266,486,478,"NAMP  EQUALIZER",false);
-        window(c,487,54,798,478,"NAMP  PLAYLIST",false);
+        fill(c,0,52,800+Math.max(0,ex),480+ey,EDGE);
+        window(c,2,54,486+wx,265,"‹  NAMP (beta)  ›",true);   // ‹ ›: its halves step the look
+        window(c,2,266,486+wx,478+eh,"NAMP  EQUALIZER",false);
+        window(c,pl,pt,pr,pb,"NAMP  PLAYLIST",false);
         well(c,18,93,183,169);
-        well(c,193,94,469,119);
+        well(c,193,94,469+wx,119);
         well(c,193,126,256,147);well(c,291,126,327,147);
         bold(c,"SRC",261,142,12,WHITE,Paint.Align.LEFT);
         bold(c,"kHz",332,142,12,WHITE,Paint.Align.LEFT);
-        bold(c,"mono",376,141,13,HI,Paint.Align.LEFT);
+        bold(c,"mono",376+wx,141,13,HI,Paint.Align.LEFT);
         // The source widget carries no bitrate, channel count or volume.
-        bold(c,"stereo",421,141,14,HI,Paint.Align.LEFT);
+        bold(c,"stereo",421+wx,141,14,HI,Paint.Align.LEFT);
         for(int j=0;j<5;j++)bold(c,"OAITV".substring(j,j+1),27,106+14*j,10,HI,Paint.Align.CENTER);
         for(int i=0;i<38;i++)for(int j=0;j<7;j++)fill(c,41+3.55f*i,141+4*j,42+3.55f*i,142+4*j,0xff17331b);
         well(c,194,160,311,168);well(c,323,160,373,168);
-        button(c,385,155,43,19,"EQ",true);button(c,430,155,40,19,"PL",true);
-        well(c,29,183,465,200);fill(c,31,185,463,198,0xff202033);
+        button(c,385+wx,155,43,19,"EQ",true);button(c,430+wx,155,40,19,"PL",true);
+        well(c,29,183,465+wx,200);fill(c,31,185,463+wx,198,0xff202033);
         for(int i=phone?5:0;i<6;i++)transport(c,i,false);
-        button(c,292,217,76,22,"SHUFFLE",true);
-        button(c,371,217,44,22,"",true);
-        rim(c,387,223,408,234,INK,INK);
-        line(c,395,220,399,223,2,INK);line(c,395,226,399,223,2,INK);
+        button(c,292+wx,217,76,22,"SHUFFLE",true);
+        button(c,371+wx,217,44,22,"",true);
+        rim(c,387+wx,223,408+wx,234,INK,INK);
+        line(c,395+wx,220,399+wx,223,2,INK);line(c,395+wx,226,399+wx,223,2,INK);
         badge(c);
         button(c,16,301,57,22,"LIVE",true);button(c,77,301,60,22,"PEAK",true);
-        button(c,391,301,77,22,"RESET",false);
-        well(c,149,297,379,327);
+        button(c,391+wx,301,77,22,"RESET",false);
+        well(c,149,297,379+wx,327);
         for(int j=0;j<=4;j++){
-            int y=345+j*20;
-            fill(c,19,y,469,y+1,0xff565568);
+            int y=345+j*(20+eh/4);
+            fill(c,19,y,469+wx,y+1,0xff565568);
         }
         for(int k=0;k<SIGNAL.length;k++){
-            int x=sliderX(k);
-            well(c,x-6,335,x+6,436);
-            fill(c,x-3,337,x+3,434,0xffb29514);
-            fill(c,x-2,337,x+2,434,0xffffdc05);
-            fill(c,x-1,337,x,434,0xfffff05d);
-            well(c,x-21,439,x+21,458);
+            int x=sliderX(k),hw=21+wx/20;
+            well(c,x-6,335,x+6,436+eh);
+            fill(c,x-3,337,x+3,434+eh,0xffb29514);
+            fill(c,x-2,337,x+2,434+eh,0xffffdc05);
+            fill(c,x-1,337,x,434+eh,0xfffff05d);
+            well(c,x-hw,439+eh,x+hw,458+eh);
         }
-        well(c,501,90,778,414);
-        well(c,780,90,793,414);fill(c,781,92,792,413,0xff35344b);
+        well(c,pl+14,pt+36,pr-20,pb-64);
+        well(c,pr-18,pt+36,pr-5,pb-64);fill(c,pr-17,pt+38,pr-6,pb-65,0xff35344b);
     }
+    @Override protected void stillPart(Canvas c){printFace(c);}
     private void badge(Canvas c){   // the N mark (no StartupBadge here)
-        rim(c,446,220,482,238,STEEL,EDGE);
-        bold(c,"N",464,235,15,STEEL,Paint.Align.CENTER);
+        rim(c,446+wx,220,482+wx,238,STEEL,EDGE);
+        bold(c,"N",464+wx,235,15,STEEL,Paint.Align.CENTER);
     }
-    private static int sliderX(int k){return 37+46*k;}
+    private int sliderX(int k){return 37+wx/20+(46+wx/10)*k;}
     private void triangle(Canvas c,int x,int y,int dir,int ink){
         for(int j=0;j<8;j++){
             int a=dir>0?x+2*j:x-2*j-2;
@@ -221,17 +231,19 @@ final class NAmpCluster extends ClusterKit {
             if(now<filmUntil)banner(c,t(AmpFaces.FILM[film[style]]));else lookBanner(c,AmpFaces.NAMES[style],style,LOOKS,lookUntil);
             return;
         }
-        if(face==null){
+        shape();
+        if(ex!=0||ey!=0){face=recycle(face);still(c,phone?1:0);}   // a phone's shape: kept at its px
+        else{if(stale(face,800,428)){
             // The dashboard draws its own 52 px header. Store only the area we blit.
-            face=opaqueBitmap(800,428);
-            Canvas fixed=new Canvas(face);
+            face=recycle(face);face=sheet(800,428,true);
+            Canvas fixed=on(face);
             fixed.translate(0,-52);
             printFace(fixed);
         }
-        blit(c,face,0,0,800,428,0,52,800,480);
+        put(c,face,0,52,800,428);}
         player(c);
-        if(eq)equalizer(c);else{well(c,15,294,473,467);analyzer(c,20,300,448,162);}
-        if(playlist)list(c);else analyzer(c,508,105,262,status<0?296:268);
+        if(eq)equalizer(c);else{well(c,15,294,473+wx,467+eh);analyzer(c,20,300,448+wx,162+eh);}
+        if(playlist)list(c);else analyzer(c,pl+21,pt+51,pr-pl-49,pb-pt-(status<0?128:156));
         statusKeys(c);
         lookBanner(c,AmpFaces.NAMES[0],0,LOOKS,lookUntil);
     }
@@ -250,7 +262,7 @@ final class NAmpCluster extends ClusterKit {
     }
     @Override void taps(Taps t){
         if(style>0){faces.taps(t);return;}
-        t.add("look.prev","previous look","",2,52,244,88,Taps.TAP);t.add("look.next","next look","",244,52,486,88,Taps.TAP);
+        shape();t.add("look.prev","previous look","",2,52,244+wx/2,88,Taps.TAP);t.add("look.next","next look","",244+wx/2,52,486+wx,88,Taps.TAP);
     }
     private void player(Canvas c){
         if(playing)triangle(c,44,113,1,GREEN);
@@ -264,14 +276,14 @@ final class NAmpCluster extends ClusterKit {
                 line(c,40+(j-1)*1.79f,153-wave[4*j-4]*13,40+j*1.79f,153-wave[4*j]*13,1.7f,WHITE);
         }else analyzer(c,40,140,136,26);
         String title=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;
-        marquee(c,title,197,113,267,17,GREEN,Typeface.DEFAULT_BOLD,36);
+        marquee(c,title,197,113,267+wx,17,GREEN,Typeface.DEFAULT_BOLD,36);
         bold(c,source.isEmpty()?"---":source,224,142,source.length()>6?11:15,GREEN,Paint.Align.CENTER);
         mono(c,rate==0?"--":Integer.toString(rate/1000),309,142,15,GREEN,Paint.Align.CENTER);
         int x=197+(int)(95*(sensitivity+1)*.5f);
         fill(c,196,162,x+5,166,0xffb64c3c);
         grip(c,x,155);grip(c,325+(int)((fall-.5f)*18),155);
-        indicator(c,391,163,eq);indicator(c,436,163,playlist);
-        int thumb=31+(int)(386*(music==null?0:music.progress()));
+        indicator(c,391+wx,163,eq);indicator(c,436+wx,163,playlist);
+        int thumb=31+(int)((386+wx)*(music==null?0:music.progress()));
         metal(c,thumb,183,thumb+46,200,false);
         fill(c,thumb+3,185,thumb+43,198,0xffae9359);
         rim(c,thumb+5,187,thumb+41,196,0xfffff1b9,0xff6a5520);
@@ -338,19 +350,19 @@ final class NAmpCluster extends ClusterKit {
             int level=Tiles.level(id,value);
             int ink=!valid?HI:level==2?danger():level==1||peak?GOLD:GREEN;
             if(valid){
-                int y=425-Math.round(clamp(fraction(id,value),0,1)*80);
+                int y=425+eh-Math.round(clamp(fraction(id,value),0,1)*(80+eh));
                 metal(c,x-10,y-9,x+10,y+9,false);
                 fill(c,x-7,y-3,x+7,y+3,INK);
                 fill(c,x-7,y,x+7,y+1,k==gauge?GREEN:WHITE);
-            }else fill(c,x-3,337,x+3,434,0xff706039);
-            mono(c,number,x,454,number.length()>4?12:14,ink,Paint.Align.CENTER);
-            bold(c,LABEL[k],x,472,12,k==gauge?GOLD:WHITE,Paint.Align.CENTER);
+            }else fill(c,x-3,337,x+3,434+eh,0xff706039);
+            mono(c,number,x,454+eh,(number.length()>4?12:14)+Math.min(3,wx/20),ink,Paint.Align.CENTER);
+            bold(c,LABEL[k],x,472+eh,12,k==gauge?GOLD:WHITE,Paint.Align.CENTER);
             if(k==gauge){
-                rim(c,x-22,438,x+22,459,GOLD,0xff947239);
+                rim(c,x-22-wx/20,438+eh,x+22+wx/20,459+eh,GOLD,0xff947239);
                 String name=t(Telemetry.name(id));
                 bold(c,name,157,318,width(name,15,Typeface.DEFAULT_BOLD)>110?12:15,WHITE,Paint.Align.LEFT);
-                mono(c,number,319,318,18,ink,Paint.Align.RIGHT);
-                bold(c,Tiles.unit(id),327,318,14,GOLD,Paint.Align.LEFT);
+                mono(c,number,319+wx,318,18,ink,Paint.Align.RIGHT);
+                bold(c,Tiles.unit(id),327+wx,318,14,GOLD,Paint.Align.LEFT);
             }
         }
     }
@@ -367,7 +379,7 @@ final class NAmpCluster extends ClusterKit {
     private void resetList(){first=selected=rangeStart=-1;}
     void setQueue(AmpQueue q){if(q!=queue){queue=q;resetList();}}
     private int maxFirst(){return Math.max(0,rowCount-visible());}
-    private int visible(){float[] g=AmpFaces.LIST[style];return g==null?VISIBLE_ROWS:(int)g[4];}
+    private int visible(){return style==0?listRows():faces.list==null?VISIBLE_ROWS:(int)faces.list[4];}
     /** The list's rows and the first one shown, for this frame; true when it is the tracks played here (최근 재생). */
     boolean rows(){
         boolean historyOnly=showHistory||queue==null;
@@ -392,44 +404,44 @@ final class NAmpCluster extends ClusterKit {
     String rowLen(int i){return i==nowRow?duration:showHistory||queue==null?times[count-1-i]:"";}
     private void list(Canvas c){
         boolean historyOnly=rows();
-        int end=Math.min(rowCount,first+VISIBLE_ROWS);
+        int rows=listRows(),end=Math.min(rowCount,first+rows),list=pt+LIST_TOP-54;
         if(rangeStart!=first||rangeTotal!=rowCount){rangeStart=first;rangeTotal=rowCount;range=(first+1)+"–"+end+" / "+rowCount;}
         String label=historyOnly?t("최근 재생"):queue.ids==null?t("USB · 제목순"):nowRow<0?t("iPod · 위치 미확인"):t("iPod · 재생 목록");
-        bold(c,label,510,110,13,GOLD,Paint.Align.LEFT);
-        mono(c,range,770,110,range.length()>15?11:13,STEEL,Paint.Align.RIGHT);
-        fill(c,505,114,774,115,0xff333744);
+        bold(c,label,pl+23,pt+56,13,GOLD,Paint.Align.LEFT);
+        mono(c,range,pr-28,pt+56,range.length()>15?11:13,STEEL,Paint.Align.RIGHT);
+        fill(c,pl+18,pt+60,pr-24,pt+61,0xff333744);
         int focus=selected<0?nowRow:selected;
-        int left=rowCount>=10000?562:rowCount>=1000?552:rowCount>=100?544:536;
+        int left=pl+(rowCount>=10000?75:rowCount>=1000?65:rowCount>=100?57:49);
         for(int i=first;i<end;i++){
-            int y=LIST_TOP+(i-first)*ROW_HEIGHT;
+            int y=list+(i-first)*ROW_HEIGHT;
             boolean chosen=i==focus;
-            if(chosen)fill(c,504,y,775,y+ROW_HEIGHT,BLUE);
+            if(chosen)fill(c,pl+17,y,pr-23,y+ROW_HEIGHT,BLUE);
             int ink=i==nowRow?WHITE:GREEN;
             String name,len="";
             if(i==nowRow){name=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;len=duration;}
             else if(historyOnly){name=history[count-1-i];len=times[count-1-i];}
             else{name=queue.titles[i];if(name==null){name="--";ink=HI;}}   // a row the stock player did not name keeps its place
             mono(c,(i+1)+".",left-5,y+16,14,ink,Paint.Align.RIGHT);
-            float w=(len.isEmpty()?768:723)-left;
+            float w=pr-(len.isEmpty()?30:75)-left;
             if(chosen)marquee(c,name,left,y+16,w,15,ink,Typeface.DEFAULT,25);
             else{
                 c.save();c.clipRect(left,y,left+w,y+ROW_HEIGHT);
                 text(c,name,left,y+16,15,ink,Paint.Align.LEFT,Typeface.DEFAULT);c.restore();
             }
-            if(!len.isEmpty())mono(c,len,771,y+16,14,ink,Paint.Align.RIGHT);
+            if(!len.isEmpty())mono(c,len,pr-27,y+16,14,ink,Paint.Align.RIGHT);
         }
-        if(queue==null&&end-first<VISIBLE_ROWS)text(c,t("다음 곡 정보 없음"),510,LIST_TOP+16+ROW_HEIGHT*(end-first),14,0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
-        int y=94+Math.round(280f*first/Math.max(1,maxFirst()));
-        fill(c,781,y,792,y+32,0xff93763d);
-        rim(c,781,y,792,y+32,0xffffe290,0xff5b4424);
-        fill(c,784,y+3,788,y+28,0xffd3b66d);
+        if(queue==null&&end-first<rows)text(c,t("다음 곡 정보 없음"),pl+23,list+16+ROW_HEIGHT*(end-first),14,0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
+        int x=pr-17,y=pt+40+Math.round((float)(pb-pt-144)*first/Math.max(1,maxFirst()));
+        fill(c,x,y,x+11,y+32,0xff93763d);
+        rim(c,x,y,x+11,y+32,0xffffe290,0xff5b4424);
+        fill(c,x+3,y+3,x+7,y+28,0xffd3b66d);
     }
     /** A finger down at (downX, downY) moved to y, dy since its last move: the list follows it, or its bar goes there. */
     boolean scroll(float downX,float downY,float y,float dy){
-        float[] g=AmpFaces.LIST[style];
+        shape();float[] g=style==0?AmpFaces.LIST[0]:faces.shaped(style);
         if(g==null||!playlist&&style<2||maxFirst()==0)return false;
-        if(style>0?downX<g[0]||downX>g[2]||downY<g[1]||downY>g[1]+g[3]*g[4]:downX<500||downY<92||downY>(status>=0?381:411))return false;
-        top=clamp(style==0&&downX>=768?maxFirst()*(y-110)/280:top-dy/g[3],0,maxFirst());
+        if(style>0?downX<g[0]||downX>g[2]||downY<g[1]||downY>g[1]+g[3]*g[4]:downX<pl+13||downY<pt+38||downY>pb-(status>=0?97:67))return false;
+        top=clamp(style==0&&downX>=pr-30?maxFirst()*(y-pt-56)/(pb-pt-144):top-dy/g[3],0,maxFirst());
         first=Math.round(top);selected=-1;return true;
     }
 
@@ -441,7 +453,7 @@ final class NAmpCluster extends ClusterKit {
     private boolean temperatures;
     private void statusKeys(Canvas c){
         for(int i=0;i<KEYS.length;i++){
-            int x=500+58*i;
+            float x=keyX(i),r=keyX(i+1)-3,p=(pr-pl-79)/4f;
             boolean chosen=status==i;
             float value=i<4?v(CHANNELS[i]):Float.NaN;
             boolean known=!Float.isNaN(value),active=i==3&&value>Telemetry.BRAKING_BAR,warning=i<3&&value>0;
@@ -452,27 +464,27 @@ final class NAmpCluster extends ClusterKit {
                     warning|=Tiles.level(Telemetry.TPMS_FL+j,psi)>0;
                 }
             }
-            metal(c,x,425,x+55,464,chosen);
+            metal(c,(int)x,pb-53,(int)r,pb-14,chosen);
             int ink=warning?0xffff6331:active?0xffffc01c:known?0xff174534:0xff414651;
-            fill(c,x+8,431,x+47,439,EDGE);
-            fill(c,x+10,433,x+45,437,ink);
-            bold(c,KEYS[i],x+27,456,13,chosen?WHITE:INK,Paint.Align.CENTER);
+            fill(c,x+8,pb-47,r-8,pb-39,EDGE);
+            fill(c,x+10,pb-45,r-10,pb-41,ink);
+            bold(c,KEYS[i],(int)((x+r)/2),pb-22,13,chosen?WHITE:INK,Paint.Align.CENTER);
             if(!chosen)continue;
-            fill(c,504,382,775,411,0xff0a1014);
-            fill(c,504,382,775,383,RIM);
+            fill(c,pl+17,pb-96,pr-23,pb-67,0xff0a1014);
+            fill(c,pl+17,pb-96,pr-23,pb-95,RIM);
             if(i==4){
-                bold(c,temperatures?"°C":Tiles.unit(Telemetry.TPMS_FL),512,403,15,GOLD,Paint.Align.LEFT);
+                bold(c,temperatures?"°C":Tiles.unit(Telemetry.TPMS_FL),pl+25,pb-75,15,GOLD,Paint.Align.LEFT);
                 for(int j=0;j<4;j++){
                     int id=(temperatures?Telemetry.TIRE_TEMP_FL:Telemetry.TPMS_FL)+j;
                     float n=v(id);
-                    bold(c,WHEEL[j],546+j*58,402,11,STEEL,Paint.Align.LEFT);
-                    mono(c,Float.isNaN(n)?"--":fmt("%.0f",n),583+j*58,404,16,
+                    bold(c,WHEEL[j],pl+59+j*p,pb-76,11,STEEL,Paint.Align.LEFT);
+                    mono(c,Float.isNaN(n)?"--":fmt("%.0f",n),pl+96+j*p,pb-74,16,
                             Tiles.level(id,n)>0?GOLD:GREEN,Paint.Align.CENTER);
                 }
             }else{
-                bold(c,t(Telemetry.LABELS[CHANNELS[i]]),513,403,15,WHITE,Paint.Align.LEFT);
+                bold(c,t(Telemetry.LABELS[CHANNELS[i]]),pl+26,pb-75,15,WHITE,Paint.Align.LEFT);
                 String detail=!known?t("신호 없음"):i==3?fmt("%.1f",value)+" bar":Telemetry.label(CHANNELS[i],value);
-                bold(c,detail,765,403,15,warning||active?GOLD:WHITE,Paint.Align.RIGHT);
+                bold(c,detail,pr-33,pb-75,15,warning||active?GOLD:WHITE,Paint.Align.RIGHT);
             }
         }
     }
@@ -485,18 +497,19 @@ final class NAmpCluster extends ClusterKit {
     }
     @Override boolean tap(float x,float y){
         if(style>0)return tapFace(x,y);
-        if(x<487&&y<88)return lookStep(x<244?-1:1);   // the player's title bar
-        if(x>=487){
-            if(y>=417){
-                int key=(int)clamp((x-499)/58,0,4);
+        shape();boolean up=ey>0;
+        if((up||x<pl)&&y<88)return lookStep(x<244+wx/2?-1:1);   // the player's title bar
+        if(up?y>=pt:x>=pl){
+            if(y>=pb-61){
+                int key=(int)clamp((x-keyX(0)+1)/(keyX(1)-keyX(0)),0,4);
                 if(key==4&&status==4&&!temperatures)temperatures=true;
                 else{status=key==status?-1:key;temperatures=false;}
-            }else if(y>=381&&status>=0)status=-1;
+            }else if(y>=pb-97&&status>=0)status=-1;
             else if(!playlist)playlist=true;
-            else if(y<90){if(queue!=null){showHistory=!showHistory;resetList();}}   // its title: 최근 재생 / the whole list
-            else if(y<LIST_TOP)resetList();   // back to the track playing
-            else if(y<360){
-                int row=first+(int)(y-LIST_TOP)/ROW_HEIGHT;
+            else if(y<pt+36){if(queue!=null){showHistory=!showHistory;resetList();}}   // its title: 최근 재생 / the whole list
+            else if(y<pt+LIST_TOP-54)resetList();   // back to the track playing
+            else if(y<pt+LIST_TOP-54+ROW_HEIGHT*listRows()){
+                int row=first+(int)(y-pt-LIST_TOP+54)/ROW_HEIGHT;
                 selected=row>=rowCount||row==selected?-1:row;
             }
             return true;
@@ -504,8 +517,8 @@ final class NAmpCluster extends ClusterKit {
         if(x<8)return false;
         if(slider(x,y))return true;
         if(y>=88&&y<=176&&x<185){if(y<134)remaining=!remaining;else scope=!scope;return true;}
-        if(y>=148&&y<=178&&x>=379){
-            if(x<429)eq=!eq;else playlist=!playlist;
+        if(y>=148&&y<=178&&x>=379+wx){
+            if(x<429+wx)eq=!eq;else playlist=!playlist;
             return true;
         }
         if(y>=205&&y<253&&x>=22&&x<=283&&(!phone||x>=235)){
@@ -518,9 +531,9 @@ final class NAmpCluster extends ClusterKit {
         }
         if(y<291)return false;
         if(!eq){eq=true;return true;}
-        if(y>=330){gauge=(int)clamp((x-14)/46,0,SIGNAL.length-1);return true;}
+        if(y>=330){gauge=(int)clamp((x-14)/(46+wx/10),0,SIGNAL.length-1);return true;}
         if(x<144){peak=x>=75;return true;}
-        if(x>=381){resetPeaks();peak=false;return true;}
+        if(x>=381+wx){resetPeaks();peak=false;return true;}
         return false;
     }
 }

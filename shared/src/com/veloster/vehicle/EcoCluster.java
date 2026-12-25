@@ -333,9 +333,9 @@ final class EcoCluster extends ClusterKit {
         bottle(c,bigPath,83,272,60,112,1,1,frac(),regen()?ORG:cut?AMB:col,false);
         if(cut)leaf(c,83,154+(float)Math.sin(now/400.0)*2,16);
         int done=(int)(litres/BOTTLE_L),shown=Math.min(done,8);
-        if(sn==0){if(shelfBmp==null||shelfFor!=shown){if(shelfBmp==null)shelfBmp=bitmap(SHELF_W,SHELF_H);shelfBmp.eraseColor(0);shelfFor=shown;
-                Canvas sc=new Canvas(shelfBmp);sc.translate(-SHELF_X,-SHELF_Y);for(int n=0;n<shown;n++)bottle(sc,bigPath,shelfX(n),shelfY(n),60,112,17/60f,36/112f,1,AMB,true);}
-            c.drawBitmap(shelfBmp,SHELF_X,SHELF_Y,null);}
+        if(sn==0){if(stale(shelfBmp,SHELF_W,SHELF_H)||shelfFor!=shown){if(stale(shelfBmp,SHELF_W,SHELF_H)){shelfBmp=recycle(shelfBmp);shelfBmp=sheet(SHELF_W,SHELF_H,false);}shelfBmp.eraseColor(0);shelfFor=shown;
+                Canvas sc=on(shelfBmp);sc.translate(-SHELF_X,-SHELF_Y);for(int n=0;n<shown;n++)bottle(sc,bigPath,shelfX(n),shelfY(n),60,112,17/60f,36/112f,1,AMB,true);}
+            put(c,shelfBmp,SHELF_X,SHELF_Y,SHELF_W,SHELF_H);}
         else for(int n=0;n<shown;n++){boolean sl=false;for(int k=0;k<sn;k++)if(slideN[k]==n)sl=true;if(!sl)bottle(c,bigPath,shelfX(n),shelfY(n),60,112,17/60f,36/112f,1,AMB,true);}
         for(int k=0;k<sn;k++){if(slideN[k]>=8)continue;float e=slideT[k]*slideT[k]*(3-2*slideT[k]);int n=slideN[k];
             bottle(c,bigPath,83+(shelfX(n)-83)*e,272+(shelfY(n)-272)*e,60,112,1+(17/60f-1)*e,1+(36/112f-1)*e,1,AMB,true);}
@@ -488,9 +488,9 @@ final class EcoCluster extends ClusterKit {
     private void graph(Canvas c){
         float yb=G_B-12,ymax=G_B-G_T-46,avgL=fkm>0.05f?100*litres/fkm:Float.NaN;
         String key=barHead+"/"+barN+"/"+(Float.isNaN(avgL)?-1:vsAvg?Math.round(avgL*10):Math.round(Math.min(LMAX,avgL)/LMAX*ymax))+"/"+vsAvg+"/"+l100+"/"+com.veloster.i18n.UiText.language();
-        if(graphBmp==null){graphBmp=bitmap((int)(R_R-L_L),(int)(G_B-G_T));graphKey="";}
-        if(!key.equals(graphKey)){graphKey=key;graphBmp.eraseColor(0);Canvas gc=new Canvas(graphBmp);gc.translate(-L_L,-G_T);drawGraph(gc);}
-        c.drawBitmap(graphBmp,L_L,G_T,null);
+        if(stale(graphBmp,R_R-L_L,G_B-G_T)){graphBmp=recycle(graphBmp);graphBmp=sheet(R_R-L_L,G_B-G_T,false);graphKey="";}
+        if(!key.equals(graphKey)){graphKey=key;graphBmp.eraseColor(0);Canvas gc=on(graphBmp);gc.translate(-L_L,-G_T);drawGraph(gc);}
+        put(c,graphBmp,L_L,G_T,R_R-L_L,G_B-G_T);
     }
     private void drawGraph(Canvas c){
         round(c,L_L,G_T,R_R,G_B,10,PANEL);outline(c,L_L,G_T,R_R,G_B,10,1,LINE);

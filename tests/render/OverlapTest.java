@@ -40,6 +40,16 @@ public final class OverlapTest {
         for(int i=-20;i<=20;i+=2)for(int j=-6;j<=6;j+=3){float la=i*.05f,lo=j*.1f;Telemetry g=new Telemetry();g.tm(11,la,true,t);g.tm(12,lo,true,t);draw(g,13,-1,false);
             float px=400+157*(float)Math.sin(la*.55),py=270-157*(float)Math.cos(la*.55);
             for(float[] q:rungs)check(!hit(q,px,py,8)&&!hit(q,400+la*130,270+lo*130,9),"HUD: a ladder number at "+q[0]+","+q[2]+" on a marker, "+la+" / "+lo+" G");}
+        // 에코 배기구 (12-25): the guide's pill (20 over its line, 8 under) on no other words: it hid the won a minute at the panel's foot
+        boolean coins=EcoCluster.coins,hint=EcoCluster.hintDone;
+        for(boolean pipe:new boolean[]{true,false}){EcoCluster.coins=pipe;EcoCluster.hintDone=false;draw(m,ClusterPicker.ECO,-1,false);float[] g=box(pipe?"누르면 페트병 보기":"누르면 배기구 보기");
+            for(float[] b:all)check(b==g||b[0]>=218||b[1]<=36||b[2]<=g[2]-20||b[2]-b[3]*.72f>=g[2]+8,"에코 "+(pipe?"배기구":"페트병")+": the guide on "+Arrays.toString(b));}
+        EcoCluster.coins=coins;EcoCluster.hintDone=hint;
+        // 정비 상태 (12-25): the codes' answer beside the lamp's
+        final String[] n=new String[1];int tab=PitRenderer.look(ClusterPicker.MAINT);MaintItems.Store kept=MaintenanceCluster.store;
+        MaintenanceCluster.store=new MaintItems.Store(){@Override public String get(String k){return k.equals("maint_dtc_count")?n[0]:"";}@Override public void put(String k,String v){}};
+        for(String[] q:new String[][]{{"0","코드 없음"},{"2","개"},{"","조회 기록 없음"}}){n[0]=q[0];MaintenanceCluster.stale=true;draw(m,ClusterPicker.MAINT,2,false);check(at.containsKey(q[1]),"정비 상태: "+q[1]+" in "+at.keySet());}
+        MaintenanceCluster.store=kept;MaintenanceCluster.stale=true;PitRenderer.look(ClusterPicker.MAINT,tab);
         for(float[] r:Tiles.RECTS[Tiles.RETRO])check(r[0]>=12&&r[2]<=788,"레트로's cells inside its panels' edges");
         PitRenderer.look(ClusterPicker.CLASSIC,classic);PitRenderer.look(ClusterPicker.ANALOG,analog);PitRenderer.look(ClusterPicker.TACHO,tacho);Canvas.textHook=null;
         System.out.println("PASS OverlapTest");

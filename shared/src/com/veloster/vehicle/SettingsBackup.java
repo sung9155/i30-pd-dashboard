@@ -185,7 +185,7 @@ public final class SettingsBackup {
     private static int skip(String s,int i){while(i<s.length()&&Character.isWhitespace(s.charAt(i)))i++;return i;}
     private static IllegalArgumentException bad(int i){return new IllegalArgumentException("JSON error at "+i);}
     private static int value(String s,int i,Object[] r,int depth){
-        if(i>=s.length()||depth>64)throw bad(i);   // depth: 50,000 "[" in one line overflowed the stack (an Error, past every catch) and killed the app (12-09)char c=s.charAt(i);
+        if(i>=s.length()||depth>64)throw bad(i);   // depth: 50,000 "[" in one line overflowed the stack (an Error, past every catch) and killed the app (12-09)
         char c=s.charAt(i);
         if(c=='{'){Map<String,Object> m=new TreeMap<String,Object>();i=skip(s,i+1);
             if(i<s.length()&&s.charAt(i)=='}'){r[0]=m;return i+1;}

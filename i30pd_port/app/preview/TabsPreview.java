@@ -160,7 +160,7 @@ public final class TabsPreview {
           int[][] takeL={{1,1,1,1,1,1,1},{0,0,1,0},{0,0,1,1,1,1,0,0},{1,1,1,1,1},{1,0,0},{0,1,0,0}};int[] pocket={0x30,0x00,0x01,0x11,0x00,0x10};
           String[] names={"photo","four","eight","photo1214","combo3","combo4"};
           for(int r=0;r<rows.length;r++){byte[] q=new byte[NaviLanes.SIZE];q[1]=(byte)rows[r].length;q[2]=(byte)pocket[r];
-              for(int i=0;i<rows[r].length;i++){q[19+3*i]=(byte)rows[r][i];int p0=takeL[r][i]==1?1:3;   // NaviLanes: 1 the route's lane, 3 off itq[3+i]=(byte)p0;
+              for(int i=0;i<rows[r].length;i++){q[19+3*i]=(byte)rows[r][i];int p0=takeL[r][i]==1?1:3;q[3+i]=(byte)p0;   // NaviLanes: 1 the route's lane, 3 off it
                   if(icon2[r].length>i&&icon2[r][i]>0){q[19+3*i+1]=(byte)icon2[r][i];q[3+i]=(byte)(p0|p0<<2);}
                   if(icon3[r].length>i&&icon3[r][i]>0){q[19+3*i+2]=(byte)icon3[r][i];q[3+i]=(byte)(p0|p0<<2|p0<<4);}}
               PitRenderer.naviLanes=NaviLanes.from(q);PitRenderer.naviLimit=r==3?60:50;Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);

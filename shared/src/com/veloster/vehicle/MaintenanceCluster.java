@@ -255,7 +255,7 @@ final class MaintenanceCluster extends ClusterKit {
 
         p=reset(2);   // 상태
         Row dt=new Row();dt.name=t("고장코드 · 경고등");dt.icon=I_LAMP;dt.action=ACT_DTC;int dc=dtcCount(s);float mil=v(Telemetry.MIL);
-        dt.value=Float.isNaN(mil)?"—":t(mil>0?"경고등 켜짐":"경고등 꺼짐");   // not asked yet, or no answer: unknown, not "off"dt.aside=dc<0?t("조회 기록 없음"):dc==0?t("코드 없음"):dc+t("개");
+        dt.value=Float.isNaN(mil)?"—":t(mil>0?"경고등 켜짐":"경고등 꺼짐");dt.aside=dc<0?t("조회 기록 없음"):dc==0?t("코드 없음"):dc+t("개");   // the lamp not asked yet, or no answer: unknown, not "off"
         int dd=num(s==null?"":s.get("maint_dtc_date"));if(dd>0)dt.sub=t("마지막 조회")+" "+date(dd);
         dt.state=mil>0||dc>0?PAST:Float.isNaN(mil)?INFO:OK;p.hero=dt;p.heroHead=t("차 상태");p.button=t("지금 조회");p.caption=t("정차 중에만");p.buttonIcon=false;
         items.clear();items.add(item(MaintItems.Id.BATTERY,s,vd,odo,today,first));

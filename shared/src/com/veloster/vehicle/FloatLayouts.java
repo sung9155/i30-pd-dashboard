@@ -83,7 +83,7 @@ final class FloatLayouts extends ClusterKit {
         switch(skin){
             case FloatSkin.RACE:set(0xeb0e1316,0xff2a353c,0xfff2f6f8,0xff8fa0a8,0xff26323a,Theme.current().map(0xff5bc8f5));box=Theme.current().map(0xffa4d9ef);break;
             case FloatSkin.F1:set(0xed080a0c,0xff2a343b,0xffffffff,0xff8fa0a8,0xff1d2428,0xff2fe06a);box=0xffffffff;break;
-            case FloatSkin.RETRO:set(0xf0060402,0xffb4500f,0xffffb347,0xffe8913a,0xff2a1606,0xffff9a2e);face=Typeface.MONOSPACE;bold=chakraBold();   // the digits in Chakra: the mono font spread "98 · 91"box=0xffb4500f;boxInk=0xff140800;greenRed=false;break;
+            case FloatSkin.RETRO:set(0xf0060402,0xffb4500f,0xffffb347,0xffe8913a,0xff2a1606,0xffff9a2e);face=Typeface.MONOSPACE;bold=chakraBold();box=0xffb4500f;boxInk=0xff140800;greenRed=false;break;   // the digits in Chakra: the mono font spread "98 · 91"
             case FloatSkin.VFD:set(0xf0020a09,0x385ef2d2,0xff5ef2d2,0xe65ef2d2,0x1a5ef2d2,0xff5ef2d2);box=0xff5ef2d2;boxInk=0xff021210;greenRed=false;break;
             case FloatSkin.HUD:set(day?FloatSkin.HUD_DAY:0x40000000,0xff62ff8a,0xff62ff8a,0xb362ff8a,0x3362ff8a,0xff62ff8a);face=Typeface.MONOSPACE;bold=Typeface.MONOSPACE;box=0xff62ff8a;boxInk=0xff031a0a;greenRed=false;break;
             case FloatSkin.PIXEL:set(0xf0000000,0xffffffff,0xffffffff,0xffffd84a,0xff2a2a2a,0xff3ddc5a);face=Typeface.MONOSPACE;bold=Typeface.MONOSPACE;box=0xffffffff;boxInk=0xff000000;break;

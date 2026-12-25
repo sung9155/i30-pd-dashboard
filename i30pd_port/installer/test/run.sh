@@ -68,7 +68,7 @@ export FAKE_PRODUCT=jsn_kr   # the Veloster N: not the JS, never installed
 if [ $WHO = win ]; then run -Diag; else run --diag; fi
 D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"
 [ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: jsn_kr' "$D" && grep -q '다른 차종: jsn_kr (기록만)' $F/out.txt || fail "4b another car's diag"
-rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr ad_kr2 pd_kr2 js_kr2; do   # look-alike names too: only exactly pd_kr, ad_kr and js_kr
+rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr ad_kr2 pd_kr2 js_kr2 lfflhev_kr lfflphev_kr lffl_kr2; do   # look-alike names too: only exactly pd_kr, ad_kr, js_kr and lffl_kr; the LF hybrids not
   run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log || fail "4c no install on another car ($FAKE_PRODUCT)"; done
 export FAKE_PRODUCT=ad_kr; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ad_kr (시험 · 실차에서 확인 전)' $F/out.txt || fail "4d the AD (시험) installs"
 # the Veloster JS (시험, owner 12-25): only apps with its signal table (assets/cars/js_kr, v1.36.2 on), from either channel or from beside the installer
@@ -81,6 +81,10 @@ D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygp
 [ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: js_kr' "$D" && ! grep -qE 'pm install|uninstall|push' $F/calls.log || fail "4g the JS's diag"; rm -f "$D"
 if [ $WHO = win ]; then run -Uninstall; else run --uninstall; fi
 [ "$(cat $F/rc)" = 0 ] && [ -z "$(ls $F/inst)" ] || fail "4h the JS: removed"
+# the LF Sonata facelift (시험, owner 12-25): only apps with its table, which the 정식 ones have not
+export FAKE_PRODUCT=lffl_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 0 ] && grep -q '쏘나타 뉴 라이즈는 테스트 버전만' $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4i the LF: no app without its table"
+printf 'assets/cars/lffl_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH test
+[ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: lffl_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4j the LF (시험) installs a test build"
 export FAKE_PRODUCT=ad_kr; reset; run "${A[@]}"   # the apps are back for what follows
 unset FAKE_PRODUCT
 if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed

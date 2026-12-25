@@ -23,17 +23,17 @@ public final class CarModel {
     public final String product, name, logo;
     public final int mode;
     public final VehicleProfile.Trans trans;
-    public final boolean turbo;
+    private final boolean turbo;
 
     /** Short names by Build.PRODUCT (onebin <car>/mobis.prop, V141: hyundaiA pd · ad, hyundaiB js · lffl* · os, hyundaiF
      *  adpe · jsn · os19): 진단 and the installers. nc18 is not named: not sure which car. */
     private static final String[][] NAMES = {{"pd_kr", "i30 PD"}, {"ad_kr", "아반떼 AD"}, {"adpe_kr", "아반떼 AD 후기형"},
         {"js_kr", "벨로스터 JS"}, {"jsn_kr", "벨로스터 N"}, {"os_kr", "코나"}, {"os19_kr", "코나"},
-        {"lffl_kr", "쏘나타"}, {"lfflhev_kr", "쏘나타 HEV"}, {"lfflphev_kr", "쏘나타 PHEV"}};
+        {"lffl_kr", "쏘나타 뉴 라이즈"}, {"lfflhev_kr", "쏘나타 HEV"}, {"lfflphev_kr", "쏘나타 PHEV"}};
     static String known(String product) { for (String[] n : NAMES) if (n[0].equals(product)) return n[1]; return ""; }
     /** The logo: the PD's as before, the AD (early and facelift) "AD", the Veloster 1.6 "JS" (owner 12-22), else none. */
     static String logo(String product) {
-        return "pd_kr".equals(product) ? "i30 PD" : "ad_kr".equals(product) || "adpe_kr".equals(product) ? "AD" : "js_kr".equals(product) ? "JS" : "";
+        return "pd_kr".equals(product) ? "i30 PD" : "ad_kr".equals(product) || "adpe_kr".equals(product) ? "AD" : "js_kr".equals(product) ? "JS" : "lffl_kr".equals(product) ? "LF" : "";
     }
 
     private CarModel(String product, String name, int mode, VehicleProfile.Trans trans, boolean turbo) {
@@ -45,11 +45,15 @@ public final class CarModel {
     static final CarModel AD = new CarModel("ad_kr", "아반떼 AD", TRIAL, VehicleProfile.Trans.AT, false);
 
     static final CarModel JS = new CarModel("js_kr", "벨로스터 JS", TRIAL, null, true);
+    /** 쏘나타 뉴 라이즈 (LF facelift, 2017 on; owner 12-25). Five engines and nothing on hscan that surely tells them apart: the
+     *  common 2.0 (no turbo, 6AT) until recognised. The hybrids are other products: RECORD. */
+    static final CarModel LF = new CarModel("lffl_kr", "쏘나타 뉴 라이즈", TRIAL, VehicleProfile.Trans.AT, false);
 
     public static CarModel of(String product) {
         if (PD.product.equals(product)) return PD;
         if (AD.product.equals(product)) return AD;
         if (JS.product.equals(product)) return JS;
+        if (LF.product.equals(product)) return LF;
         String p = String.valueOf(product), n = known(p);
         return new CarModel(p, n.isEmpty() ? p : n, RECORD, null, true);
     }
@@ -65,9 +69,26 @@ public final class CarModel {
     /** This car's hscan slot as the PD's number (what the decoder and Telemetry know), -1 = not on the PD. The stock parser's
      *  Can2BJSMessage against Can2BPDMessage (V141): CLU15 (0x52A, 8 bytes) is put in at 0x21, so EMS20 is at 0x22, ACU11 at
      *  0x23 and ACU13 at 0x28; every other message has the PD's slot, CAN id and length. */
-    public int slot(int function) { return this != JS ? function : function == 0x21 ? -1 : function == 0x22 ? 0x21 : function; }
-    /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS lists the same message there and shows all it sends. */
-    public boolean battery() { return mode == FULL || this == JS; }
+    public int slot(int function) {
+        if (this == LF) return function >= 0 && function < LF_SLOT.length ? LF_SLOT[function] : -1;
+        return this != JS ? function : function == 0x21 ? -1 : function == 0x22 ? 0x21 : function;
+    }
+    /** The LF's: Can2BLFFLMessage (picked for a product "lf..fl.." without com.hkmc.software.vcrm), slot to the PD's by CAN id. The
+     *  boost and DPF frame (0x5CE) is at 0x1e, WHL_SPD11 at 0x26 is not on the PD. The stock parser reads both tables' frames
+     *  with the same code (Can2BCsm), so the bits are the PD's. */
+    private static final int[] LF_SLOT = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
+        0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20,   // 0x0e .. 0x1d
+        0x0e, 0x0f, 0x16, 0x21, 0x22, -1, -1, 0x25, -1, 0x27};                                                  // 0x1e .. 0x27
+    /** The length this car sends the PD's slot at, where shorter: the LF's ESP12 has 7 bytes (no counter byte) and its EMS20 3 (the
+     *  fuel is in the first two). Its TPMS11 has 2, the lamps only: no pressures, dropped. */
+    public int size(int slot, int pd) { return this == LF && slot == 0x13 ? 7 : this == LF && slot == 0x21 ? 3 : pd; }
+
+    public boolean turbo() { return turbo; }
+    /** What was fitted on the PD's own gearboxes and diesel holds: the gear ratio tables, the diesel's boost and soot. Not on
+     *  the LF: learned gears only, '—' for the rest. */
+    public boolean pdParts() { return this != LF; }
+    /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS and the LF list the same message there. */
+    public boolean battery() { return mode == FULL || this == JS || this == LF; }
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes) and a new navigation patch. Not on the
      *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
     public boolean asks() { return this == PD; }

@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225l] 2026-12-25
+쏘나타 뉴 라이즈에도 설치(시험, 테스트 버전만) | Installs on the Sonata New Rise (trial, test only)
+쏘나타는 실차 확인 전이라 틀린 값이 나올 수 있음 | Sonata: never run in a real car, values may be wrong
+쏘나타에서는 내 차 3D · OBD 값 · 고장코드 없음 | Sonata: no My Car 3D, OBD values or trouble codes
+
 [car test-1225k] 2026-12-25
 벨로스터 JS: 정식 v1.36.2부터 정식도 설치됨 | Veloster JS: stable installs too, from v1.36.2
 아반떼 AD: 고장코드 · 내비 패치 설치 막음(원래대로는 됨) | Avante AD: no codes or navi patch (removing one works)
@@ -1154,6 +1159,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.53] 2026-12-25
+쏘나타 뉴 라이즈(시험): 로고 LF, 내 차 3D 없음 | Sonata New Rise (trial): LF logo, no My Car 3D
 
 [phone 2.52] 2026-12-25
 아반떼 AD: 맞는 모델이 없어 내 차 3D 화면 뺌 | Avante AD: no My Car 3D, there is no AD model

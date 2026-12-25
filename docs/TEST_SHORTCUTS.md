@@ -43,7 +43,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `lang ko\|en\|auto` | 화면 언어(`ui_language`), `restart` 뒤 보임 |
 | `audit` | 잘림·겹침 검사(T5): 지금 화면을 한 장 다시 그리며 글자마다 실제 잉크 상자·클립을 적고(정적 층·머리줄 층도 그때만 다시 그림) `AUDIT off\|cut\|overlap …` 줄, 끝 `AUDIT end`. 파일 `/sdcard/i30pd_audit.txt`(글자 전부 `text "…" [l,t r,b] clip […]`) |
 | `bt cut [초]` · `bt back` | 폰으로 가는 블루투스(RFCOMM) 연결을 차 쪽에서 닫고 N초(기본 5, 최대 60) 다시 붙지 않는다. 폰에는 실제 끊김과 똑같이 보인다(블루투스 자체·오디오 연결은 그대로). 그 뒤는 평소 재시도(5초부터)대로. 다시 붙으면 `TEST bt back: linked N ms after the cut, M ms after the hold`. `back`은 기다림도 끝냄 |
-| `car js_kr` · `car off` · `car` | 다른 차 흉내: K88처럼 PD가 아닌 시험 기기에서 그 차의 표·값·막힘으로 본다. `bright bench`와 같은 규칙(정식 빌드·헤드유닛은 거절), 메모리에만. `car` = 지금 차종·요청 열림/닫힘 |
+| `car js_kr` · `car lffl_kr` · `car off` · `car` | 다른 차 흉내: K88처럼 PD가 아닌 시험 기기에서 그 차의 표·값·막힘으로 본다. `bright bench`와 같은 규칙(정식 빌드·헤드유닛은 거절), 메모리에만. `car` = 지금 차종·요청 열림/닫힘 |
 | `btup bench [분]` · `btup off` · `btup` | 시험 창구(item 363): K88처럼 PD가 아닌 시험 기기가 폰→차 업데이트 묶음을 받게 한다. 건너뛰는 것은 기기·API 검사(`made for pd_kr / API 17`)뿐, 묶음 서명·APK 크기·sha256·서명자·패키지·버전·빌드 순서 검사는 그대로. 설치: 깔린 차 앱과 서명이 같으면 정차 질문(시험 기기는 차속이 없어 바로)→설치, 다르면 검사·전송·이어받기까지 하고 `시험 창구 · 설치 건너뜀 (서명 다름)`. 기본 30분, 최대 120분, 메모리에만 있어 앱 재시작·시간 끝에 꺼짐. 정식 이름(vX.Y.Z) 빌드와 헤드유닛(pd_kr)은 `TEST refused btup bench: …`. `btup` = 켜짐·남은 분·업데이트 상태 |
 
 예: 화면 10개 캡처

@@ -76,6 +76,13 @@ public final class HscanFrameDecoderTest {
             com.veloster.vehicle.CarModel.use(js == 1 ? "js_kr" : "pd_kr"); got[0] = -1; car.accept(frame(w[0], new byte[w[1]]), 0, 264, 1);
             check(got[0] == w[2 + js], (js == 1 ? "JS" : "PD") + " slot " + w[0] + " of " + w[1] + " bytes -> " + got[0]);
         }
+        // the LF facelift: ESP12 7 bytes and EMS20 3 bytes, handed on at the PD's lengths; its 2 byte TPMS11 too (lamps only)
+        int[][] lf = {{0x11, 7, 0x13, 8}, {0x21, 3, 0x21, 6}, {0x21, 2, -1, 0}, {0x1e, 8, 0x0e, 8}, {0x26, 8, -1, 0}};   // slot, bytes, the PD's slot, its bytes
+        final int[] size = {0};
+        HscanFrameDecoder lfd = new HscanFrameDecoder(new HscanFrameDecoder.Sink() { public void record(int function, byte[] data, long at) { got[0] = function; size[0] = data.length; } });
+        com.veloster.vehicle.CarModel.use("lffl_kr");
+        for (int[] w : lf) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1);
+            check(got[0] == w[2] && size[0] == w[3], "LF slot " + w[0] + " of " + w[1] + " bytes -> " + got[0] + " of " + size[0]); }
         com.veloster.vehicle.CarModel.use("pd_kr");
         System.out.println("PASS " + checks + " synthetic HSCAN decoder checks");
     }

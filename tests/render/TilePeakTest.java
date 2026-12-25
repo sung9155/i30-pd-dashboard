@@ -41,13 +41,13 @@ public final class TilePeakTest {
     }
     public static void main(String[] a){
         Theme.select("n");Trace tr=new Trace();for(int i=0;i<600;i++)tr.add(i*100,40+30*Math.sin(i/40.0));
-        float[][] sig={{0,3200,6400},{0,800,7012},{2,91,104},{7,64,122},{9,32,100},{17,.42f,1.23f},{17,-.83f,.03f},{58,222,812},{15,96,204},{15,8,299},{66,73,142}};
+        float[][] sig={{0,3200,6400},{0,800,7012},{2,91,104},{7,64,122},{9,32,100},{17,.42f,1.23f},{17,-.83f,.03f},{58,222,812},{15,96,204},{15,8,299},{16,0,265,0},{16,24,265,1},{16,250,380,2},{66,73,142}};
         // px, px, dp: 20:9, 16:9, an old 720p, a long one, each on its side too
         float[][] phones={{2340,1080,2.75f},{1280,720,2}};int[][] sizes={{1,1},{1,2},{2,1},{2,2},{3,1},{3,2},{2,3},{4,3},{6,3},{1,4},{12,6}};
         int n=0,shown=0,room=0,roomShown=0;
         for(String lang:new String[]{"ko","en"}){UiText.configure(lang,"ko");
-            for(float[] s:sig){int id=(int)s[0];Peaks.clear();Telemetry m=new Telemetry();for(int k=0;k<12;k++)m.tm(id,s[2],true,1000+k*50);Peaks.feed(m.snapshot(1600),1600);
-                Map<String,Double> v=new HashMap<String,Double>();v.put(Telemetry.LABELS[id],(double)s[1]);
+            for(float[] s:sig){int id=(int)s[0];Telemetry.setTorqueUnit(s.length>3?(int)s[3]:0);Peaks.clear();Telemetry m=new Telemetry();for(int k=0;k<12;k++)m.tm(id,s[2],true,1000+k*50);Peaks.feed(m.snapshot(1600),1600);
+                Map<String,Double> v=new HashMap<String,Double>();v.put(Telemetry.LABELS[id],(double)Telemetry.displayValue(id,s[1]));
                 for(float[] ph:phones)for(int port=0;port<2;port++){float W=port==1?ph[1]:ph[0],H=(port==1?ph[0]:ph[1])-34*ph[2];int cols=Pages.cols(port==1),rows=Pages.rows(port==1);
                     for(int[] z:sizes)if(z[0]<=cols&&z[1]<=rows)for(int kind:new int[]{Pages.NUM,Pages.BAR,Pages.GRAPH,Pages.RING,Pages.ARC,Pages.VBAR})for(String name:lang.equals("ko")?new String[]{"","유온","아주 긴 이름의 칸 하나"}:new String[]{""}){
                         float w=z[0]*W/cols-6*ph[2],h=z[1]*H/rows-6*ph[2];Pages.Tile t=tile(kind,id,name);String what=lang+" "+t.key+" "+s[1]+" kind "+kind+" "+z[0]+"x"+z[1]+" on "+W+"x"+H+" '"+name+"'";
@@ -55,13 +55,14 @@ public final class TilePeakTest {
                         BufferedImage im=draw(t,w,h,ph[2],v,tr,true,true,false);T now=value(),p=peak();n++;
                         check(was!=null&&now!=null&&was.b[3]==now.b[3],what+": the value's size changed");
                         check(now.b[2]-now.b[3]*.74f>=10,what+": the value left the tile");
-                        if(p!=null){shown++;check(p.s.equals("▲ "+TileDraw.text(id,s[2])),what+": "+p.s);
+                        if(p!=null){shown++;check(p.s.equals("▲ "+TileDraw.text(id,Telemetry.displayValue(id,s[2]))),what+": "+p.s);
                             check(p.b[0]>=10&&p.b[1]<=10+w&&p.b[2]<=10+h&&p.b[2]-p.b[3]*.74f>=10+3*ph[2],what+": the peak left the tile");
                             for(T o:texts)if(o!=p&&!o.s.isEmpty())check(p.b[1]<=o.b[0]||p.b[0]>=o.b[1]||p.b[2]<=o.b[2]-o.b[3]*.72f||p.b[2]-p.b[3]*.72f>=o.b[2],what+": over '"+o.s+"'");
                             clear(im,p,what);}
+                        if((id==15||id==16)&&name.isEmpty()&&kind==Pages.NUM)check(p!=null,what+": a number tile without its peak, "+Telemetry.UNITS[id]);   // 토크 265 on 2 x 1, where 마력 51 had it (owner 12-25)
                         if(z[0]>=2&&z[1]>=2&&!name.startsWith("아주")&&port==0){room++;if(p!=null)roomShown++;}
                     }}}}
-        UiText.configure("ko","ko");
+        UiText.configure("ko","ko");Telemetry.setTorqueUnit(0);
         System.out.println("TilePeakTest: "+n+" tiles, "+shown+" with the peak; two cells each way on its side: "+roomShown+"/"+room);
         check(roomShown>=room*.9,"tiles with room have it: "+roomShown+"/"+room);
         for(int s:new int[]{8,22,23,24,30,Telemetry.BAT_VOLTAGE,Telemetry.AMBIENT,Telemetry.DCT_LIFE_ODD,Telemetry.DRIVE_MODE,Telemetry.TPMS_FL})check(TileDraw.peakOf(s)<0,"no peak for "+Telemetry.LABELS[s]);

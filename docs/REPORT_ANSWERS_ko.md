@@ -39,7 +39,7 @@ python scripts/answer.py ABCD-2345 --file 답.txt --en answer.txt --publish   # 
 
 owner 결정(2026-12-25): 안내 페이지의 답 찾기 칸은 신고 번호가 나오는 앱이 정식으로 나갈 때 **함께** 공개합니다. 그 전에는 아래 파일을 `main`으로 옮기지 않습니다(`main`의 `docs/`는 곧 공개된 페이지입니다).
 
-- 함께 나가야 하는 것: 보조화면 앱 2.58 이상, 휴대폰 설치 앱과 PC 설치기(Windows · macOS · Linux) 2026-12-25.6 이상
+- 함께 나가야 하는 것: 보조화면 앱 2.59 이상, 휴대폰 설치 앱과 PC 설치기(Windows · macOS · Linux) 2026-12-25.6 이상
 - 안내 페이지 원고(한국어와 영어가 한 파일): `scripts/install_page/src/faq.html` · `faq.js` · `text.css`에서 답 찾기 칸 부분
 - 만들어지는 페이지: 원고를 옮긴 뒤 `main`에서 `python scripts/install_page/build.py`를 돌립니다. `docs/install/faq.html`(한국어) · `faq.en.html`(영어) · `details.html` · `details.en.html` · `sw.js`가 바뀝니다. `beta`에서 만든 파일을 그대로 복사하지 않습니다.
 - 답 폴더 `docs/install/answers/`는 첫 답을 올릴 때 `scripts/answer.py`가 만듭니다. 답은 정식 전에도 올릴 수 있고, test · phone-test 사용자의 앱에는 보입니다.

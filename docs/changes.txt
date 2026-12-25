@@ -16,12 +16,8 @@
 [car test-1225t] 2026-12-25
 엔진 사운드 → 트랙: 레이스카 6기통 | Engine sound, Track: Race I6
 레이스카 6기통만: 변속 크랙 · 기어 울음 · 기어 체결음 조절 | Race I6 only: shift crack, gear whine and gear clunk
-
-[car test-1225s] 2026-12-25
 그랜저 IG 2016~2019에도 설치(시험) | Installs on the 2016-2019 Grandeur IG (trial)
 그랜저는 실차 확인 전이라 틀린 값이 나올 수 있음 | Grandeur: never run in a real car, values may be wrong
-그랜저: 주행 모드 · 평균 연비 · 부스트는 — | Grandeur: no drive mode, average fuel or boost
-그랜저: 내 차 3D · OBD 값 · 고장코드 없음 | Grandeur: no My Car 3D, OBD values or trouble codes
 8단 자동: 8단까지 모든 화면에 표시 | 8AT: 8th gear on every screen
 
 [car test-1225r] 2026-12-25
@@ -1189,14 +1185,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
-[phone 2.58] 2026-12-25
-엔진음 → 트랙: 레이스카 6기통 | Engine sound, Track: Race I6
+[phone 2.59] 2026-12-25
+문제 신고: 신고 번호(복사 가능)와 보낸 신고 목록 | Reports get a number to copy and a list
+답이 오면 설정에 답변 도착 표시(알림 · 소리 없음) | Settings shows Answered, no notification or sound
+엔진음 → 트랙: 레이스카 6기통(차 앱도 test-1225t 이상) | Engine sound, Track: Race I6 (car: test-1225t or later)
 레이스카 6기통만: 변속 크랙 · 기어 울음 · 기어 체결음 조절 | Race I6 only: shift crack, gear whine and gear clunk
-차 앱도 test-1225t 이상이어야 차에서 고를 수 있음 | To pick it for the car: test-1225t or later there
-
-[phone 2.57] 2026-12-25
-그랜저 IG 2016~2019(시험): 로고 IG, 내 차 3D 없음 | Grandeur IG 2016-2019 (trial): IG logo, no My Car 3D
-8단 자동: 8단까지 표시 | 8AT: 8th gear shown
+그랜저 IG(시험): 로고 IG, 8단까지 표시 | Grandeur IG (trial): IG logo, up to 8th gear
 
 [phone 2.56] 2026-12-25
 아반떼 AD 후기형(시험): 로고 AD, 내 차 3D 없음 | Avante AD facelift (trial): AD logo, no My Car 3D

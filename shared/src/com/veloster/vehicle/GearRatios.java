@@ -48,6 +48,19 @@ public final class GearRatios {
         try{for(int g=1;g<=8;g++){float x=Float.parseFloat(v[g-1]);if(!(x>=0&&x<1000))return;t[g]=x;}}catch(NumberFormatException e){return;}
         System.arraycopy(t,0,perKmh,0,9);
     }
+    // ---- kept in pit_vehicle_ui across starts: VehicleDash reads it with the settings (load), engineMain asks each state (keep) ----
+    static final long KEEP_MS=60000;
+    private long savedAt=Long.MIN_VALUE/2;private int savedN=-1;
+    private static String tag(VehicleProfile p){return p.fuel.name()+"_"+p.trans.name();}
+    /** With the settings (the dashboard's view, the floating window): once a process. Main thread, as all below. */
+    public void load(MaintItems.Store s,VehicleProfile p){if(savedN<0){restore(s.get(KEY),tag(p));savedN=changes;}}
+    /** Each state: saved once a minute when a gear was learned on. */
+    public void keep(MaintItems.Store s,VehicleProfile p,long now){
+        if(changes==savedN||now-savedAt<=KEEP_MS)return;
+        savedAt=now;savedN=changes;s.put(KEY,encode(tag(p)));
+    }
+    /** 지우기, the saved ones too. */
+    public void clear(MaintItems.Store s){reset();savedN=changes;s.put(KEY,"");}
     /** 지우기: nothing learned (the tables show until the gears are driven again). */
     public void reset(){java.util.Arrays.fill(perKmh,0);changes++;}
     /** rpm per km/h of gear g as learned; NaN before g has been driven. */

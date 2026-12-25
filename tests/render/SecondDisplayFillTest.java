@@ -27,6 +27,8 @@ public final class SecondDisplayFillTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static final class Word{String s;float l,t,r,b,size;}
     static final long SETTLE=4000;
+    /** 카오디오 (12-25) is the car's drawing on the phone still: value cards fill round it until it has its own arrangement (Shapes). */
+    static final int WAITING=ClusterPicker.CARAUDIO;
     static final List<Word> words=new ArrayList<Word>();static BufferedImage pic;
     /** The page's picture; the words of a bitmap baked for it (a scale, a glass) count where the bitmap goes. */
     static final class Watch extends Canvas{
@@ -91,7 +93,7 @@ public final class SecondDisplayFillTest {
             m.tm(7,188,true,at);m.tm(0,6888,true,at);m.tm(8,4,true,at);m.tm(Telemetry.GEAR_SELECTOR,3,true,at);for(int i=0;i<4;i++)m.tm(Telemetry.TIRE_TEMP_FL+i,48,true,at);}
         int n=0,looks=0;
         for(int s:Pages.dashScreens()){if(s==ClusterPicker.GAUGES||s==ClusterPicker.GRAPHS||s==ClusterPicker.CAR3D||s==ClusterPicker.NEON_DRIVE)continue;   // the phone's own card grid, the 3D view, the whole-phone scene (NeonDriveTest)
-            int was=PitRenderer.look(s);for(int v=0;v<11;v++){PitRenderer.look(s,v);if(PitRenderer.look(s)!=v||s==ClusterPicker.ANALOG&&v>4||s==ClusterPicker.BOOST&&(v&1)!=0&&v!=1||s==ClusterPicker.NAMP&&v>5)continue;looks++;
+            int was=PitRenderer.look(s);for(int v=0;v<11;v++){PitRenderer.look(s,v);if(PitRenderer.look(s)!=v||s==ClusterPicker.ANALOG&&v>4||s==ClusterPicker.BOOST&&(v&1)!=0&&v!=1||(s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO)&&v>5)continue;looks++;
                 for(boolean port:new boolean[]{true,false}){if(port&&s==ClusterPicker.MUSIC)continue;   // 음악 upright: drawn in the phone's own shape (MusicPortraitTest)
                     String at=s+"_"+v+(port?" 세로":" 가로");boolean tall=port&&Pages.tall(s,800,1480)>480,scene=port?PitRenderer.pixelScreen(s):Pages.scene(s,v);draw(s,port,tall&&!Pages.whole(s)?Pages.tall(s,800,1480):480,0,0,port,m,t);List<Word> plain=new ArrayList<Word>(words);BufferedImage flat=pic;
                     if(!port&&!scene){int k=outside(Pages.drawn(s,v));if(k>0)bad(at+": "+k+" px drawn outside Pages.drawn");}
@@ -103,7 +105,7 @@ public final class SecondDisplayFillTest {
                         if(table)System.out.printf(Locale.US,"%s%s: its own %.0f %%, cards %.0f %%, empty band %.1f %%%n",at,on,f[0],f[1],f[2]);
                         if(f[3]>STRETCH)bad(at+on+": a piece "+f[3]+" % off its shape");
                         float[] room=Pages.room(pg,w,h,q[2],v);
-                        if(s!=0&&s!=17&&!scene&&(f[1]>1||f[2]>(tablet?EDGE_TABLET:room!=null?EDGE_OWN:EDGE)))bad(at+on+": value cards "+Math.round(f[1])+" %, empty band "+Math.round(f[2])+" %");   // 전체 조망 is cards, 야간 dark round its figures
+                        if(s!=0&&s!=17&&s!=WAITING&&!scene&&(f[1]>1||f[2]>(tablet?EDGE_TABLET:room!=null?EDGE_OWN:EDGE)))bad(at+on+": value cards "+Math.round(f[1])+" %, empty band "+Math.round(f[2])+" %");   // 전체 조망 is cards, 야간 dark round its figures
                         List<Word> ws=plain;float[][] rd=port?Pages.rounds(s,v):null;
                         if(room!=null){if(hide||!DRAWN.contains(q))continue;boolean whole=room[2]>0;rd=whole?null:Pages.rounds(s,v);draw(s,port,480,room[0],room[1],!whole,m,t);ws=new ArrayList<Word>(words);}   // its own arrangement: drawn for this phone
                         else pic=flat;

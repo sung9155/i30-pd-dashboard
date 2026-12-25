@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car v1.39.0] 2026-12-26
+고침: 배운 기어비가 앱을 다시 켜면 지워지던 것 | Fixed: learned gear ratios lost when the app restarted
+고침: 플로팅 레트로 색이 청록으로 나오던 것 → 호박색 | Fixed: floating window, Retro color is amber again
+고침: 정비 → 상태에 고장코드 개수가 안 나오던 것 | Fixed: Service, Status says how many codes were found
+고침: 에코 원 / 분 · RPM · 휠 다이노 · 부스트 글자 | Fixed: hidden text on Eco, RPM, Wheel dyno and Boost
+
 [car v1.38.0] 2026-12-25
 쏘나타 뉴 라이즈 · 그랜저 IG · 아반떼 AD 후기형 시험 | Trial: Sonata New Rise, Grandeur IG, Avante AD facelift
 세 차는 실차 확인 전: 틀릴 수 있으니 운전에는 순정 계기판 | Not checked in these cars: drive by the stock cluster
@@ -91,6 +97,13 @@ DCT 클러치 잔량 % | DCT clutch life %
 끊긴 값 2.5초 뒤 '—' · 상단 바 자리 고정 · 겹침 고침 | Stale values '—' after 2.5 s; steady header; overlaps
 블루투스 켜면 바로 재연결 · 폰 업데이트는 바뀐 부분만 | BT on: reconnects at once; phone updates: changes only
 화면 전환 효과 켬/끔 (기본 끔), 화면 바꾼 뒤 렉 고침 | Screen transition switch (off); less lag after a switch
+
+[phone 2.39.4] 2026-12-26
+고침: 변속등이 늘 6000 rpm 기준이던 것 → 차 설정대로 | Fixed: shift lamps follow the car's shift target
+고침: Android 6 ~ 8.1에서 계기판이 끊기던 것 | Fixed: slow dash pages on Android 6 - 8.1
+34개 화면 새 배치: 가로 · 세로 모두 화면에 꽉 차게 | 34 screens rearranged to fill the phone, both ways up
+음악 세로: 큰 가사, 버튼은 아래에 | Music upright: large lyrics, keys at the bottom
+내 차 3D: 차를 더 크게 | My Car 3D: a larger car
 
 [phone 2.39.3] 2026-12-25
 문제 신고: 신고 번호(복사 가능)와 보낸 신고 목록 | Reports get a number to copy and a list

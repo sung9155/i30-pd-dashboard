@@ -38,12 +38,14 @@ public final class SecondDisplayRenderTest {
         c.apply(true,"n",true);
         check(com.veloster.vehicle.Theme.current().id.equals("navy")&&com.veloster.vehicle.CarPaint.id().equals("red")&&c.modeColor,"look followed");
         check(com.veloster.vehicle.RpmText.step==50&&c.clock12&&c.shiftTarget==5500&&com.veloster.vehicle.Tiles.picked[1][1]==4,"units and tiles followed");
+        check(new com.veloster.vehicle.RemoteState().apply(new java.util.HashMap<String,Double>(),"PETROL","DCT",1000).shiftTarget==5500,"목표 and the shift lamps on the phone's pages: the car's target (12-25: always the powertrain's own)");
         java.util.Map<String,Object> now=new java.util.TreeMap<String,Object>(ui);now.remove("rpm_step");now.put("theme","red");
         f.feed(com.veloster.vehicle.CarOutlet.cfgLine(now,ui));check(f.kind==com.i30pd.seconddisplay.Frame.CFG&&!f.cfgFull&&f.cfg.containsKey("rpm_step")&&f.cfg.get("rpm_step")==null,"a change line: gone is null");
         c.merge(f.cfg,false);c.apply(true,"n",true);
         check(com.veloster.vehicle.Theme.current().id.equals("red")&&com.veloster.vehicle.RpmText.step==com.veloster.vehicle.RpmText.DEFAULT&&c.shiftTarget==5500,"changed theme, rpm step back to default, the rest kept");
         c.apply(false,"teal",false);
-        check(com.veloster.vehicle.Theme.current().id.equals("teal")&&!c.clock12&&c.shiftTarget==0&&com.veloster.vehicle.Tiles.picked[1][1]==-1&&!c.modeColor,"this phone's own: its theme, the rest default");
+        check(com.veloster.vehicle.Theme.current().id.equals("teal")&&!c.clock12&&com.veloster.vehicle.Tiles.picked[1][1]==-1&&!c.modeColor,"this phone's own: its theme, the rest default");
+        check(c.shiftTarget==5500,"the shift target is the car's, whatever is followed: F1's − / + here set the car's (12-25)");
         com.i30pd.seconddisplay.Frame g=new com.i30pd.seconddisplay.Frame();g.feed(c.line());com.veloster.vehicle.RemoteConfig d=new com.veloster.vehicle.RemoteConfig();d.merge(g.cfg,g.cfgFull);
         check(d.car.equals(c.car)&&g.cfgFull,"kept line reads back: "+c.line());
         check(!f.feed("{\"cfg\":1,\"v\":[1]}")&&f.kind==com.i30pd.seconddisplay.Frame.NONE,"a cfg line without values is skipped");

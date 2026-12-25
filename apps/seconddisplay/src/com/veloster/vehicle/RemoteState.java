@@ -15,6 +15,8 @@ public final class RemoteState {
     public final Telemetry model=new Telemetry();
     { ArcadeGame.enabled=false; }   // the phone has no games (owner 2026-12-09): its 아케이드 page is the gauges only
     private long seq;
+    /** The car's shift target (RemoteConfig; 0 = the powertrain's own): F1's 목표 and the shift lamps on every page. It was always 0 here (12-25). */
+    public static volatile int shiftTarget;
     /** The labels the sender has that this app does not (a newer head unit): shown as 기타 값. */
     public volatile List<String> unknown=new ArrayList<String>();   // replaced, never changed: the UI thread walks it while a labels line comes (12-09)
     private static final int[] NO_DOWN={-1,-1,-1,-1,-1,-1,-1,-1};
@@ -29,7 +31,7 @@ public final class RemoteState {
     public CarEngine.CarState apply(Map<String,Double> v,String fuel,String trans,long now){
         for(int i=0;i<Telemetry.LABELS.length;i++){Double d=v.get(Telemetry.LABELS[i]);
             model.tm(i,d==null?0:raw(i,d.floatValue()),d!=null,now);}
-        CarEngine.CarState s=new CarEngine.CarState(now,++seq,model.snapshot(now),profile(fuel,trans),0);
+        CarEngine.CarState s=new CarEngine.CarState(now,++seq,model.snapshot(now),profile(fuel,trans),shiftTarget);
         CarEngine.state=s;CarEngine.onMain(s,0,-1,NO_DOWN);   // 기록·트립 pages read CarEngine.stats; nothing plays a sound here
         return s;
     }

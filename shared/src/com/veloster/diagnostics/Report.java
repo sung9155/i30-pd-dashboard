@@ -12,13 +12,16 @@ import java.io.StringWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 
 /** 문제 알리기 · 기록 보내기, one place for the phone app (seconddisplay) and the phone installer: the crash record kept on the
  *  phone, the masking, the report's shape, the Google Form POST and the kept-for-later queue. Plain Java (host-tested:
  *  tests/ReportTest.java), Java 7 syntax (the phone app runs from Android 4.2).
- *  Folder layout under one directory (files/report): crash-<ms>.txt (records), send-<ms>.t<tries> (form bodies waiting). */
+ *  Folder layout under one directory (files/report): crash-<ms>.txt (records), send-<ms>.t<tries> (form bodies waiting),
+ *  numbers (보낸 신고: number, ms, W/S), answer-<number>.new/.txt (its answer, not read yet / read), asked (the last look). */
 public final class Report {
     private Report(){}
 
@@ -160,9 +163,10 @@ public final class Report {
     }
 
     // ---- the form ----
-    /** application/x-www-form-urlencoded: the five fields under the given entry names (ENTRY's order). */
-    public static String body(String[] entry,String app,String version,String device,String note,String log){
-        String[] v={app,version,device,note==null?"":mask(note),clip(log,MAX_CHARS)};StringBuilder b=new StringBuilder();
+    /** application/x-www-form-urlencoded: the five fields under the given entry names (ENTRY's order); the report's number
+     *  is the first line of 기록, whatever the clip took. */
+    public static String body(String[] entry,String app,String version,String device,String note,String no,String log){
+        String head=numberLine(no);String[] v={app,version,device,note==null?"":mask(note),head+clip(log,MAX_CHARS-head.length())};StringBuilder b=new StringBuilder();
         try{for(int i=0;i<v.length;i++){if(i>0)b.append('&');b.append(URLEncoder.encode(entry[i],"UTF-8")).append('=').append(URLEncoder.encode(v[i],"UTF-8"));}}
         catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
         return b.toString();
@@ -177,9 +181,10 @@ public final class Report {
             int code=c.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);}
         finally{c.disconnect();}
     }
-    /** Sends now, or keeps the body for flush(): true when it went. */
-    public static boolean send(File dir,String url,String body){
-        try{post(url,body);return true;}
+    /** Sends now, or keeps the body for flush(): true when it went. no: the number in the body, in 보낸 신고 from here on. */
+    public static boolean send(File dir,String url,String body,String no){
+        remember(dir,no,System.currentTimeMillis());
+        try{post(url,body);went(dir,body);return true;}
         catch(IOException|RuntimeException e){keep(dir,body,System.currentTimeMillis());return false;}
     }
     /** A body that did not go, waiting for a network: send-<ms>.t<tries made>. At most 10 wait (the oldest goes). */
@@ -196,7 +201,7 @@ public final class Report {
     public static int flush(File dir,String url){
         int sent=0;
         for(File f:named(dir,"send-")){
-            try{post(url,read(f));f.delete();sent++;}
+            try{String body=read(f);post(url,body);f.delete();went(dir,body);sent++;}
             catch(IOException|RuntimeException e){
                 String n=f.getName();int at=n.lastIndexOf(".t"),tries=1;
                 try{tries=Integer.parseInt(n.substring(at+2))+1;}catch(RuntimeException x){/* an odd name: counted as the first */}
@@ -205,6 +210,115 @@ public final class Report {
             }
         }
         return sent;
+    }
+
+    // ---- 신고 번호 · 답 (owner 12-25): the answer to a report is a small public text file named by the report's number, on the
+    //      guide's site. The app asks only for its own numbers (nothing else leaves the phone), docs/REPORT_ANSWERS_ko.md. ----
+    public static final String ANSWERS="https://sung9155.github.io/i30-pd-dashboard/install/answers/";
+    /** The letters of a number: no 0 O, no 1 I L. The same rule in install_page/src/faq.js and scripts/answer.py. */
+    static final String LETTERS="23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    /** The reports kept in the list, how long an answer is looked for, and how often (at most four times a day). */
+    static final int KEEP_SENT=10;
+    public static final long LOOK_MS=60L*86400000,ASK_MS=6L*3600000;
+    static final int ANSWER_BYTES=20000;
+    /** A new report's number, XXXX-XXXX: random only, nothing of the phone or the time in it. */
+    public static String number(){
+        java.security.SecureRandom r=new java.security.SecureRandom();StringBuilder b=new StringBuilder();
+        for(int i=0;i<8;i++){if(i==4)b.append('-');b.append(LETTERS.charAt(r.nextInt(LETTERS.length())));}
+        return b.toString();
+    }
+    public static boolean isNumber(String s){return s!=null&&s.matches("["+LETTERS+"]{4}-["+LETTERS+"]{4}");}
+    public static String numberLine(String no){return "신고 번호: "+no+"\n";}
+
+    /** One report of 보낸 신고. */
+    public static final class Sent{
+        public final String no;public final long at;public final int state;
+        Sent(String no,long at,int state){this.no=no;this.at=at;this.state=state;}
+    }
+    /** WAIT: goes with a network; LOST: tried TRIES times; ASKED: went, no answer yet; OVER: none in LOOK_MS; NEW: an answer not read; READ. */
+    public static final int WAIT=0,LOST=1,ASKED=2,OVER=3,NEW=4,READ=5;
+    /** The sent reports, the newest first. */
+    public static synchronized List<Sent> sent(File dir,long now){
+        List<Sent> out=new ArrayList<Sent>();StringBuilder wait=new StringBuilder();
+        for(File f:named(dir,"send-"))try{wait.append(read(f)).append('\n');}catch(IOException e){/* gone */}
+        for(String[] n:numbers(dir)){long at=Long.parseLong(n[1]);
+            out.add(0,new Sent(n[0],at,answerFile(dir,n[0],true).exists()?NEW:answerFile(dir,n[0],false).exists()?READ
+                    :n[2].equals("S")?(now-at>LOOK_MS?OVER:ASKED):wait.indexOf(n[0])>=0?WAIT:LOST));}
+        return out;
+    }
+    /** How many answers have not been read. */
+    public static int fresh(File dir){int n=0;for(File f:named(dir,"answer-"))if(f.getName().endsWith(".new"))n++;return n;}
+    /** The answer kept for a number ({date, Korean, English or ""}), marked read; null when there is none. */
+    public static synchronized String[] open(File dir,String no){
+        File n=answerFile(dir,no,true),f=answerFile(dir,no,false);
+        if(n.exists()){f.delete();n.renameTo(f);}
+        try{return f.exists()?answer(read(f)):null;}catch(IOException e){return null;}
+    }
+    /** It is time to look again: something went in the last LOOK_MS, and the last look was ASK_MS ago. Counts as a look. */
+    public static synchronized boolean due(File dir,long now){
+        boolean any=false;for(String[] n:numbers(dir))any|=looked(n,now);
+        if(!any)return false;
+        File f=new File(dir,"asked");long last=0;
+        try{last=Long.parseLong(read(f));}catch(IOException|NumberFormatException e){/* never */}
+        if(now>=last&&now-last<ASK_MS)return false;
+        try{write(f,String.valueOf(now));return true;}catch(IOException e){return false;}
+    }
+    /** Looks for the answers to the reports of the last LOOK_MS under base (ANSWERS), quietly; off the screen's thread. How
+     *  many came or changed. */
+    public static int look(File dir,String base,long now){
+        int came=0;List<String[]> l;synchronized(Report.class){l=numbers(dir);}
+        for(String[] n:l)if(looked(n,now))try{
+            String t=fetch(base+n[0]+".txt");if(t==null||answer(t)==null)continue;
+            synchronized(Report.class){File r=answerFile(dir,n[0],false),f=answerFile(dir,n[0],true);
+                if(f.exists()?read(f).equals(t):r.exists()&&read(r).equals(t))continue;
+                write(f,t);came++;}
+        }catch(IOException|RuntimeException e){break;}   // no network after all: the rest at the next look
+        return came;
+    }
+    private static boolean looked(String[] n,long now){return n[2].equals("S")&&now-Long.parseLong(n[1])<=LOOK_MS;}
+    /** An answer file: the date, the Korean text, then after a line "--- en ---" the English one (may be missing). Shown as
+     *  plain text only. null: not one (a login page of a public Wi-Fi ..). */
+    public static String[] answer(String t){
+        t=t.replace("\r\n","\n").replaceAll("[\\p{Cc}\\p{Cf}&&[^\\n]]","");
+        int n=t.indexOf('\n');if(n!=10||!t.substring(0,n).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))return null;
+        String[] w=t.substring(n+1).split("\n--- en ---\n",2);
+        return w[0].trim().isEmpty()?null:new String[]{t.substring(0,n),w[0].trim(),w.length>1?w[1].trim():""};
+    }
+    /** null: not there (404) or longer than an answer is; anything else but 200 is an IOException. */
+    private static String fetch(String url)throws IOException{
+        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+        try{c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
+            int code=c.getResponseCode();if(code==404)return null;if(code!=200)throw new IOException("HTTP "+code);
+            InputStream in=c.getInputStream();
+            try{ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] buf=new byte[4096];
+                for(int n;(n=in.read(buf))>0;){b.write(buf,0,n);if(b.size()>ANSWER_BYTES)return null;}
+                return b.toString("UTF-8");}
+            finally{in.close();}}
+        finally{c.disconnect();}
+    }
+    private static File answerFile(File dir,String no,boolean fresh){return new File(dir,"answer-"+no+(fresh?".new":".txt"));}
+    /** The lines of `numbers`, the oldest first: {number, ms, W or S}. */
+    private static List<String[]> numbers(File dir){
+        List<String[]> out=new ArrayList<String[]>();
+        try{for(String l:read(new File(dir,"numbers")).split("\n")){String[] p=l.split(" ");
+            if(p.length==3&&isNumber(p[0])&&p[1].matches("[0-9]{1,18}"))out.add(p);}}
+        catch(IOException e){/* none yet */}
+        return out;
+    }
+    private static void numbers(File dir,List<String[]> l){
+        while(l.size()>KEEP_SENT){String no=l.remove(0)[0];answerFile(dir,no,true).delete();answerFile(dir,no,false).delete();}
+        StringBuilder b=new StringBuilder();for(String[] p:l)b.append(p[0]).append(' ').append(p[1]).append(' ').append(p[2]).append('\n');
+        try{if(dir.isDirectory()||dir.mkdirs())write(new File(dir,"numbers"),b.toString());}catch(IOException e){/* the report still goes */}
+    }
+    private static synchronized void remember(File dir,String no,long now){
+        if(!isNumber(no))return;
+        List<String[]> l=numbers(dir);l.add(new String[]{no,String.valueOf(now),"W"});numbers(dir,l);
+    }
+    /** The form took this body: its number is a sent one. */
+    private static synchronized void went(File dir,String body){
+        List<String[]> l=numbers(dir);boolean any=false;
+        for(String[] p:l)if(p[2].equals("W")&&body.contains(p[0])){p[2]="S";any=true;}
+        if(any)numbers(dir,l);
     }
 
     // ---- files ----

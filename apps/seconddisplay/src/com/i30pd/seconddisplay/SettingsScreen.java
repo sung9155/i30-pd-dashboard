@@ -173,6 +173,7 @@ final class SettingsScreen extends FrameLayout {
         for(int g=0;g<NAMES.length;g++){TextView b=badges[g];if(b==null)continue;String t=null;int c=ApplyBar.AMBER;
             ApplyBar.Src src=a.barSrc(g);if(src!=null){ApplyState x=src.state();if(x.state==ApplyState.CHANGED)t="변경됨 "+x.n;}
             if(g==UPDATE&&a.newUpdate()!=null){t="새 버전";c=Sheet.BLUE;}
+            if(g==APP&&com.veloster.diagnostics.Report.fresh(ReportUi.dir(a))>0){t="답변 도착";c=Sheet.BLUE;}
             if(t==null){b.setVisibility(GONE);continue;}
             b.setText(com.veloster.vehicle.PhoneText.tr(t));b.setVisibility(VISIBLE);b.setBackgroundDrawable(look.new Box(col(c),0,false,false));}
     }

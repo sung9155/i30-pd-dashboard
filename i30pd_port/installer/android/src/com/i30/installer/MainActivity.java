@@ -32,6 +32,7 @@ import android.widget.TextView;
 import com.veloster.diagnostics.Report;
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.concurrent.CountDownLatch;
@@ -65,7 +66,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private LinearLayout stableCard, testCard;
     private TextView stableTitle, testTitle;
     private LinearLayout band, sendBand;
-    private TextView bandText, sendText;
+    private TextView bandText, sendText, sendBtn;
     private volatile boolean recording, busy;
     private float dp;
 
@@ -149,7 +150,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         sendBand.setPadding(dp(12), dp(8), dp(8), dp(8));
         sendText = text("", 13, AMBER, true);
         sendBand.addView(sendText, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView sendBtn = button(sendBand, "기록 보내기", AMBER, BG, 0, v -> report());
+        sendBtn = button(sendBand, "기록 보내기", AMBER, BG, 0, v -> report());
         sendBtn.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(36)));
         sendBtn.setPadding(dp(14), 0, dp(14), 0);
         sendBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -201,6 +202,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         button(report, "공유", BG, TEXT, LINE, v -> new Thread(() -> {
             try { share(save("i30pd_log_", "")); } catch (IOException e) { say("기록 저장 실패: " + e.getMessage()); }
         }).start());
+        button(report, t("문제 신고", "Report"), BG, TEXT, LINE, v -> report());   // 보낸 신고 and their answers too (owner 12-25)
         root.addView(report, lp(-1, dp(42), 0, dp(6)));
         // the phone app (no car needed): stable = the latest release's APK, test = phone-test
         phoneRow = new LinearLayout(this);
@@ -237,6 +239,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         say("[주행 기록]은 운전하는 동안 차 신호를 읽기만 해서 기록합니다(최대 60분). 연결해 두고 운전한 뒤 [기록 끝]을 누르면 공유 화면이 뜹니다.");
         File crash = Report.unseen(reportDir(), getPreferences(0).getLong("crash_seen", 0));
         if (crash != null) { getPreferences(0).edit().putLong("crash_seen", Report.when(crash)).apply(); askSend("오류 기록 있음"); }
+        else answerNote();
     }
 
     // ---- 블루투스 업데이트 방법: short phrases, the phone app's own screen names, Korean / English by the phone's language ----
@@ -278,37 +281,87 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private File reportDir() { return new File(getFilesDir(), "report"); }
     private static String device() { return Report.device(Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT); }
     /** Shows the one line with [기록 보내기] (why: 오류 / 중단됨 / 오류 기록 있음). */
-    private void askSend(String why) { runOnUiThread(() -> { sendText.setText(why); sendBand.setVisibility(View.VISIBLE); }); }
+    private void askSend(String why) { runOnUiThread(() -> { sendText.setText(why); sendBtn.setText("기록 보내기"); sendBand.setVisibility(View.VISIBLE); }); }
+    /** The same line while an answer has not been read (답변 도착 [보기]), unless it is up for an error. UI thread. */
+    private void answerNote() {
+        if (sendBand.getVisibility() == View.VISIBLE && sendBtn.getText().toString().equals("기록 보내기")) return;
+        boolean any = Report.fresh(reportDir()) > 0;
+        sendText.setText(t("답변 도착", "Answered"));
+        sendBtn.setText(t("보기", "Open"));
+        sendBand.setVisibility(any ? View.VISIBLE : View.GONE);
+    }
+    /** 보낸 신고 (owner 12-25): number, date and state, the newest first; a tap opens the answer, or the number to copy. */
+    private void mine(LinearLayout l) {
+        l.removeAllViews();
+        List<Report.Sent> sent = Report.sent(reportDir(), System.currentTimeMillis());
+        if (!sent.isEmpty()) l.addView(text(t("보낸 신고", "Sent reports"), 13, DIM, true), lp(-1, -2, 0, dp(8)));
+        for (Report.Sent r : sent) {
+            boolean fresh = r.state == Report.NEW;
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(14), 0, dp(14), 0);
+            row.setBackground(box(CARD, fresh ? ACCENT : 0, 12));
+            row.addView(text(r.no + " · " + new java.text.SimpleDateFormat("MM-dd", java.util.Locale.US).format(new java.util.Date(r.at)), 14, TEXT, fresh), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(text(state(r.state) + "  ›", 14, fresh ? ACCENT : DIM, true));
+            row.setOnClickListener(v -> {
+                String[] w = Report.open(reportDir(), r.no);
+                number(w == null ? state(r.state) : t("답변", "Answer"), r.no, w == null ? "" : "\n\n" + w[0] + "\n\n" + (!ko() && !w[2].isEmpty() ? w[2] : w[1]));
+                mine(l); answerNote();
+            });
+            l.addView(row, lp(-1, dp(44), 0, dp(6)));
+        }
+    }
+    /** Report's states, in its order, in the phone app's words. */
+    private static String state(int s) {
+        return ko() ? new String[]{"전송 대기", "전송 안 됨", "답변 대기", "답변 없음", "답변 도착", "답변 읽음"}[s]
+                : new String[]{"Queued", "Not sent", "No answer yet", "No answer", "Answered", "Answer read"}[s];
+    }
+    /** A report's number with [번호 복사], and its answer as plain text. */
+    private void number(String title, String no, String answer) {
+        if (isFinishing()) return;
+        new Win(this).setTitle(title).setMessage(t("신고 번호: ", "Report number: ") + no + answer).setPositiveButton(t("닫기", "Close"), null)
+                .setNeutralButton(t("번호 복사", "Copy number"), (d, w) -> {
+                    getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("", no));
+                    Win.toast(this, t("복사됨", "Copied"), false);
+                }).show();
+    }
     /** What goes is shown first (masked), a line of the user's own may be added. 보내기: the owner's form, kept and sent
      *  later when it does not go; 다른 방법: the share sheet (and 보내기 too while the form is not set). */
     private void report() {
-        String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "정식"),
+        String no = Report.number(), text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "정식"),
                         "USB 호스트: " + (host() ? "있음" : "없음")},
                 Report.crashText(reportDir()), "화면 기록", log.getText().toString());
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(4), dp(20), 0);
+        LinearLayout sent = new LinearLayout(this);
+        sent.setOrientation(LinearLayout.VERTICAL);
+        mine(sent);
+        boolean came = Report.fresh(reportDir()) > 0;
+        if (came) box.addView(sent);   // an answer not read yet: on top
         android.widget.EditText note = new android.widget.EditText(this);
         note.setHint("설명 (선택)");
         note.setSingleLine(true);
         box.addView(note);
-        TextView pre = text(text, 11, DIM, false);
+        if (!came) box.addView(sent);
+        TextView pre = text(Report.numberLine(no) + text, 11, DIM, false);
         pre.setTypeface(Typeface.MONOSPACE);
-        ScrollView sv = new ScrollView(this);
-        sv.addView(pre);
-        box.addView(sv, lp(-1, -2, 0, dp(8)));
-        AlertDialog.Builder d = new Win(this).setTitle("기록 보내기").setView(box).setNegativeButton("닫기", null)
-                .setPositiveButton("보내기", (x, w) -> send(note.getText().toString().trim(), text));
-        if (Report.formReady()) d.setNeutralButton("다른 방법", (x, w) -> shareText(note.getText().toString().trim(), text));
+        box.addView(pre, lp(-1, -2, 0, dp(8)));
+        ScrollView sv = new ScrollView(this);   // the list, the note and the record scroll as one, as in the phone app
+        sv.addView(box);
+        AlertDialog.Builder d = new Win(this).setTitle(t("문제 신고", "Report a problem")).setView(sv).setNegativeButton("닫기", null)
+                .setPositiveButton("보내기", (x, w) -> send(note.getText().toString().trim(), no, text));
+        if (Report.formReady()) d.setNeutralButton("다른 방법", (x, w) -> shareText(note.getText().toString().trim(), Report.numberLine(no) + text));
         d.show();
     }
-    private void send(String note, String text) {
-        if (!Report.formReady()) { shareText(note, text); return; }
+    private void send(String note, String no, String text) {
+        if (!Report.formReady()) { shareText(note, Report.numberLine(no) + text); return; }
         new Thread(() -> {
-            boolean ok = Report.send(reportDir(), Report.formUrl(), Report.body(Report.ENTRY, "설치 앱", Flow.VERSION, device(), note, text));
+            boolean ok = Report.send(reportDir(), Report.formUrl(), Report.body(Report.ENTRY, "설치 앱", Flow.VERSION, device(), note, no, text), no);
             runOnUiThread(() -> {
-                Win.toast(this, ok ? "전송됨" : "저장됨 · 나중에 전송", true);
+                number(ok ? t("전송됨", "Sent") : t("저장됨 · 나중에 전송", "Saved · sent later"), no, "");
                 sendBand.setVisibility(View.GONE);
+                answerNote();
             });
         }).start();
     }
@@ -364,8 +417,10 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             String branch = Flow.pick(v[0], v[1], Flow.VERSION);
             // a report kept for later goes now that the network answers, quietly
             if ((s != null || t != null) && Report.formReady() && Report.waiting(reportDir()) > 0) Report.flush(reportDir(), Report.formUrl());
+            if ((s != null || t != null) && Report.due(reportDir(), System.currentTimeMillis())) Report.look(reportDir(), Report.ANSWERS, System.currentTimeMillis());
             runOnUiThread(() -> {
                 fetching = false;
+                answerNote();
                 fetchedAt = android.os.SystemClock.elapsedRealtime();
                 on(refreshBtn, true);
                 if (s != null) rel[0] = s;

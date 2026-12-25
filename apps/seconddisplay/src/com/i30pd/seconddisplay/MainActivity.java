@@ -94,7 +94,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("sd",0);newLoad();com.veloster.vehicle.PitRenderer.musicFull(prefs.getBoolean(com.veloster.vehicle.PitRenderer.MUSIC_FULL,false));edits.load(prefs.getString("edits",null));
         dynoIn();com.veloster.vehicle.VirtualDyno.changed=new Runnable(){public void run(){runOnUiThread(new Runnable(){public void run(){dynoPin();}});}};   // 휠 다이노 tab's [기준으로] on the phone: sent to the car
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
-            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.carArt=getIntent().getBooleanExtra("simcarart",false);ReportUi.url=getIntent().getStringExtra("formurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simretro"))SimCar.put("retro_style",getIntent().getIntExtra("simretro",0));if(getIntent().hasExtra("simtacho"))SimCar.put("tacho_style",getIntent().getIntExtra("simtacho",0));if(getIntent().hasExtra("simtheme"))SimCar.put("theme",getIntent().getStringExtra("simtheme"));simLook(getIntent());DemoDrive.scene(getIntent().getStringExtra("simscene"));if(getIntent().hasExtra("simcoins"))SimCar.put("eco_coins",getIntent().getBooleanExtra("simcoins",false));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.carArt=getIntent().getBooleanExtra("simcarart",false);ReportUi.url=getIntent().getStringExtra("formurl");ReportUi.answers=getIntent().getStringExtra("answerurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simretro"))SimCar.put("retro_style",getIntent().getIntExtra("simretro",0));if(getIntent().hasExtra("simtacho"))SimCar.put("tacho_style",getIntent().getIntExtra("simtacho",0));if(getIntent().hasExtra("simtheme"))SimCar.put("theme",getIntent().getStringExtra("simtheme"));simLook(getIntent());DemoDrive.scene(getIntent().getStringExtra("simscene"));if(getIntent().hasExtra("simcoins"))SimCar.put("eco_coins",getIntent().getBooleanExtra("simcoins",false));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim)&&!"accoff".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
@@ -220,6 +220,8 @@ public final class MainActivity extends Activity {
         return new String[]{"차종: "+com.veloster.vehicle.CarSense.line(remote==null?null:remote.model),"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+carVersion(c),"프로토콜: "+frame.proto,"차 연결 시도:"+(prefs.getString("car_link","").isEmpty()?" 없음":"\n"+prefs.getString("car_link",""))};
     }
     void report(){ReportUi.open(this,reportState(),null,new Runnable(){public void run(){if(screen!=null)screen.refresh();}});}
+    /** 보낸 신고 changed (sent, an answer came or was read): the settings' row and mark. */
+    void reportNews(){if(screen!=null)screen.refresh();}
     /** 신고 뒤 삭제: the report went, its records are gone here; the car deletes its copies now (or on the next connection's
      *  line: ReportUi.carClear), the settings' counts read 0. */
     void reportCleared(){long to=getSharedPreferences("report",0).getLong("car_clear",0);if(to>0)send(com.veloster.diagnostics.CarCrash.clearLine(to));if(screen!=null)screen.refresh();}
@@ -413,7 +415,7 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else in both (go). */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");int n=in.getIntExtra("page",0);
         if("port".equals(o)||"land".equals(o))pageAt["port".equals(o)?1:0]=n;else pageAt[0]=pageAt[1]=n;}
-    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();ui.post(alarmShow);
+    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();ui.post(alarmShow);if(online())ReportUi.flush(this,false);
         if(link!=null&&!LinkService.on)linkNote(true);}   // refused in the background (Android 12+): again now the display shows   // shown: 차 켜지면 자동 실행's note goes
     @Override protected void onPause(){super.onPause();front=false;gearsSync();if(board!=null)board.carShown(false);ui.post(alarmShow);replaySound.sync();}   // 재생 엔진음 stops behind
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
@@ -1299,8 +1301,8 @@ public final class MainActivity extends Activity {
                 put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
                 if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %"+Sheet.OPENS,new Runnable(){public void run(){level();}});}
                 break;}
-            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this),ReportUi.version(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
-                put(it,ac,"문제 신고"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
+            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this),ReportUi.version(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this)),an=com.veloster.diagnostics.Report.fresh(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
+                put(it,ac,"문제 신고"+(an>0?": 답변 도착":n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
                 if(cn>0)put(it,ac,"차 오류 기록 · "+cn,new Runnable(){public void run(){report();}});   // 오류 자동 첨부: the car's records, picked in 문제 신고
                 if(w>0)put(it,ac,"ⓘ 전송 대기 "+w+" · 인터넷 연결 시 전송",null);
                 put(it,ac,"앱 정보 · 라이선스",new Runnable(){public void run(){aboutDialog();}});

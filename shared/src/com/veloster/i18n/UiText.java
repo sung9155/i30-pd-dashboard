@@ -955,6 +955,11 @@ public final class UiText {
         EN.put("닫힌 채 고착","Stuck closed");
         EN.put("달리면서 가속","Accelerate");
         EN.put("달성","Progress");
+        EN.put("답변","Answer");
+        EN.put("답변 대기","No answer yet");
+        EN.put("답변 도착","Answered");
+        EN.put("답변 없음","No answer");
+        EN.put("답변 읽음","Answer read");
         EN.put("대구","Daegu");
         EN.put("대기","Waiting");
         EN.put("대기 / Ready gear","Ready");
@@ -1346,6 +1351,7 @@ public final class UiText {
         EN.put("버튼은 손을 뗄 때 바뀝니다 · 누른 채 끌면 그대로","A button changes when you lift your finger · drag away to cancel");
         EN.put("번 · "," - ");
         EN.put("번 칸"," cell");
+        EN.put("번호 복사","Copy number");
         EN.put("번호판","Plate");
         EN.put("범위","Range");
         EN.put("범위 밖","Out of range");
@@ -1417,6 +1423,7 @@ public final class UiText {
         EN.put("보내는 중","Sending");
         EN.put("보낸 뒤 기록 삭제","Records cleared after sending");
         EN.put("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기","The car keeps what was sent · tap again to resume");
+        EN.put("보낸 신고","Sent reports");
         EN.put("보낼 목적지","Destination to send");
         EN.put("보낼 버전","To send");
         EN.put("보낼 수 없음","Cannot send");
@@ -1432,6 +1439,7 @@ public final class UiText {
         EN.put("복구 뒤 AP 꺼짐 재확인 실패 · 백업 남김","AP off not reconfirmed after restore · backup kept");
         EN.put("복구 화면 열기","Open the restore screen");
         EN.put("복구할 시험 백업 없음 · 바꾼 것 없음","No test backup to restore · nothing changed");
+        EN.put("복사 실패","Copy failed");
         EN.put("복사됨","Copied");
         EN.put("복사한 글꼴 파일이 원본과 다름: ","The copied font file differs from the original: ");
         EN.put("복원","Reset");
@@ -1855,6 +1863,7 @@ public final class UiText {
         EN.put("시험 차종 · 지원 안 함","Trial car · not available");
         EN.put("시험 핫스팟","Trial hotspot");
         EN.put("시험 핫스팟 켜기","Test hotspot");
+        EN.put("신고 번호","Report number");
         EN.put("신스웨이브","Synthwave");
         EN.put("신호 계산 오류","Signal calculation error");
         EN.put("신호 낮게 고착","Signal stuck low");

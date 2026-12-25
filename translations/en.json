@@ -3545,5 +3545,14 @@
   "7단 DCT": "7DCT",
   "6단 수동": "6MT",
   "6단 자동": "6AT",
-  "8단 자동": "8AT"
+  "8단 자동": "8AT",
+  "보낸 신고": "Sent reports",
+  "답변 대기": "No answer yet",
+  "답변 없음": "No answer",
+  "답변 도착": "Answered",
+  "답변 읽음": "Answer read",
+  "답변": "Answer",
+  "번호 복사": "Copy number",
+  "신고 번호": "Report number",
+  "복사 실패": "Copy failed"
 }

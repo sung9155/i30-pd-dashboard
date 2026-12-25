@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -30,6 +31,8 @@ final class ReportUi {
     /** The form's address; the test path's local stand-in (--es sim .. --es formurl http://10.0.2.2:PORT/) when set. */
     static volatile String url;
     static String formUrl(){String u=url;return u!=null?u:Report.formUrl();}
+    /** Where the answers are looked for; the test path's stand-in (--es answerurl) is asked at every start. */
+    static volatile String answers;
     /** After a crash at the start (ReportActivity): the car's product as last kept, without reading the settings in; null when none. */
     static String[] keptCar(Context c){
         String s=c.getSharedPreferences("sd",0).getString("car_cfg","");
@@ -99,26 +102,56 @@ final class ReportUi {
     private static void show(final Activity a,final String[] state,String head,final Runnable closed,final String crashes,final File[] car,final String[] carText,final String log,final Runnable clear){
         float dp=a.getResources().getDisplayMetrics().density;
         LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+        final String no=Report.number();final Sheet s=new Sheet(a,"문제 신고");
+        final LinearLayout mine=new LinearLayout(a);mine.setOrientation(LinearLayout.VERTICAL);mine(s,mine);
+        boolean came=Report.fresh(dir(a))>0;if(came)box.addView(mine);   // an answer not read yet: on top
         final EditText note=new EditText(a);note.setHint("설명 (선택)");note.setSingleLine(true);box.addView(note);
         final CheckBox[] carPick=new CheckBox[car.length];
         for(int i=car.length-1;i>=0;i--){carPick[i]=check(a,box,"차 오류: "+CarCrash.title(carText[i]),dp);}   // newest on top
         final CheckBox phonePick=crashes.isEmpty()?null:check(a,box,"폰 오류 기록 · "+Report.crashes(dir(a),version(a)).length,dp);
         final CheckBox logPick=check(a,box,"폰 앱 기록",dp);
         final TextView after=new TextView(a);after.setText("보낸 뒤 기록 삭제");after.setTextSize(12);after.setPadding(0,(int)(6*dp),0,0);box.addView(after);
+        if(!came)box.addView(mine);
         final TextView pre=new TextView(a);pre.setTextSize(11);pre.setTypeface(android.graphics.Typeface.MONOSPACE);pre.setPadding(0,(int)(12*dp),0,0);box.addView(pre);
         final String[] text=new String[1];
         final Runnable compose=new Runnable(){public void run(){
             StringBuilder c=new StringBuilder();for(int i=0;i<car.length;i++)if(carPick[i].isChecked())c.append(carText[i]).append('\n');   // oldest first: a clip keeps the newest
             text[0]=Report.text(APP,version(a),device(),state,phonePick==null?"":phonePick.isChecked()?crashes:null,c.toString(),logPick.isChecked()?"앱 기록":null,log);
-            pre.setText(text[0]);}};
+            pre.setText(Report.numberLine(no)+text[0]);}};
         android.widget.CompoundButton.OnCheckedChangeListener re=new android.widget.CompoundButton.OnCheckedChangeListener(){public void onCheckedChanged(android.widget.CompoundButton b,boolean on){compose.run();}};
         for(CheckBox k:carPick)k.setOnCheckedChangeListener(re);if(phonePick!=null)phonePick.setOnCheckedChangeListener(re);logPick.setOnCheckedChangeListener(re);
-        Sheet s=new Sheet(a,"문제 신고").setMessage(head).setView(box).setNegativeButton("닫기",null)
-            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(a,note.getText().toString().trim(),text[0],clear);}});
-        if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),text[0]);}});   // the share sheet cannot tell it went: nothing deleted
+        s.setMessage(head).setView(box).setNegativeButton("닫기",null)
+            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(a,note.getText().toString().trim(),no,text[0],clear);}});
+        if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),Report.numberLine(no)+text[0]);}});   // the share sheet cannot tell it went: nothing deleted
         Dialog d=s.show();
         compose.run();pre.setTextColor(Sheet.col(Sheet.MUTED));after.setTextColor(Sheet.col(Sheet.MUTED));   // after show: Sheet puts a dialog's texts through the translation, the record goes as it is
         if(closed!=null)d.setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){closed.run();}});
+    }
+    /** 보낸 신고 (owner 12-25): number and date, its state at the right; a tap opens the answer, or the number to copy. */
+    private static void mine(final Sheet s,final LinearLayout l){
+        l.removeAllViews();final Activity a=s.activity();java.util.List<Report.Sent> sent=Report.sent(dir(a),System.currentTimeMillis());
+        if(!sent.isEmpty())l.addView(s.row("## 보낸 신고",null,false));
+        for(final Report.Sent r:sent){
+            View v=s.row((r.state==Report.NEW?"▶ ":"")+r.no+" · "+new java.text.SimpleDateFormat("MM-dd",java.util.Locale.US).format(new java.util.Date(r.at))+": "+STATE[r.state]+Sheet.OPENS,
+                new View.OnClickListener(){public void onClick(View x){
+                    String[] w=Report.open(dir(a),r.no);boolean en=!"ko".equals(com.veloster.i18n.UiText.language());
+                    number(a,w==null?STATE[r.state]:"답변",r.no,w==null?null:w[0]+"\n\n"+(en&&!w[2].isEmpty()?w[2]:w[1]));
+                    if(r.state==Report.NEW){mine(s,l);if(MainActivity.live!=null)MainActivity.live.reportNews();}}},false);
+            l.addView(v);}
+    }
+    /** Report's states, in its order. */
+    private static final String[] STATE={"전송 대기","전송 안 됨","답변 대기","답변 없음","답변 도착","답변 읽음"};
+    /** A report's number with [번호 복사], and its answer (plain text, as it was written: no links, no translation). */
+    private static void number(final Activity a,String title,final String no,String answer){
+        LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+        TextView n=new TextView(a);n.setTextIsSelectable(true);box.addView(n);
+        TextView t=new TextView(a);t.setTextIsSelectable(true);if(answer!=null)box.addView(t);
+        Sheet s=new Sheet(a,title).setView(box).setPositiveButton("닫기",null).setNeutralButton("번호 복사",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+            try{((android.content.ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("",no));toast(a.getApplicationContext(),"복사됨");}
+            catch(RuntimeException e){toast(a.getApplicationContext(),"복사 실패");}}});
+        n.setText("신고 번호: "+no);s.show();
+        if(answer!=null){float dp=a.getResources().getDisplayMetrics().density;t.setText(answer);t.setTextSize(15);t.setLineSpacing(3*dp,1);t.setPadding(0,(int)(10*dp),0,0);n.setTextSize(13);n.setTextColor(Sheet.col(Sheet.MUTED));}
+        else n.setTextSize(18);
     }
     private static CheckBox check(Activity a,LinearLayout box,String name,float dp){
         CheckBox c=new CheckBox(a);c.setText(name);c.setChecked(true);
@@ -128,14 +161,18 @@ final class ReportUi {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){com.veloster.vehicle.Win.toast(c,PhoneText.tr(s),true);}});
     }
     /** 보내기: the form (kept for later when it does not go), or the share sheet while the form is not set. Sent now: clear
-     *  runs (the records shown deleted), then the car is told (MainActivity.reportCleared); kept for later: nothing deleted. */
-    static void send(final Activity a,final String note,final String text,final Runnable clear){
-        if(!Report.formReady()){share(a,note,text);return;}
+     *  runs (the records shown deleted), then the car is told (MainActivity.reportCleared); kept for later: nothing deleted.
+     *  Either way the number comes up to copy (over the display when the report's own screen is gone). */
+    static void send(final Activity a,final String note,final String no,final String text,final Runnable clear){
+        if(!Report.formReady()){share(a,note,Report.numberLine(no)+text);return;}
         final Context c=a.getApplicationContext();
         new Thread("report-send"){public void run(){
-            boolean ok=Report.send(dir(c),formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,text));
+            final boolean ok=Report.send(dir(c),formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,no,text),no);
             if(ok){clear.run();if(a instanceof MainActivity)a.runOnUiThread(new Runnable(){public void run(){((MainActivity)a).reportCleared();}});}
-            toast(c,ok?"전송됨 · 기록 삭제":"저장됨 · 나중에 전송");}}.start();
+            final String said=ok?"전송됨 · 기록 삭제":"저장됨 · 나중에 전송";
+            a.runOnUiThread(new Runnable(){public void run(){Activity on=a.isFinishing()?MainActivity.live:a;
+                if(on==null||on.isFinishing())toast(c,said);else number(on,said,no,null);
+                if(MainActivity.live!=null)MainActivity.live.reportNews();}});}}.start();
     }
     static boolean online(Context c){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
     /** The share sheet with the report as one text file (files/export, ShareProvider): the user picks the app and the person. */
@@ -149,9 +186,17 @@ final class ReportUi {
         catch(IOException|RuntimeException e){toast(a.getApplicationContext(),"공유 실패");}
     }
     private static final java.util.concurrent.atomic.AtomicBoolean flushing=new java.util.concurrent.atomic.AtomicBoolean();
-    /** Kept reports go when a network is up (the start, the network's return), quietly; call only with a network. */
-    static void flush(final Context c){
-        if(!Report.formReady()||Report.waiting(dir(c))==0||!flushing.compareAndSet(false,true))return;
-        new Thread("report-flush"){public void run(){try{Report.flush(dir(c),formUrl());}finally{flushing.set(false);}}}.start();
+    /** Kept reports go when a network is up (the start, the network's return), quietly, and the answers to the sent ones are
+     *  looked for (Report.due: at most four times a day); call only with a network. */
+    static void flush(Context c){flush(c,true);}
+    /** send false: only the answers (the app opened again: not another of a kept report's TRIES). */
+    static void flush(final Context c,final boolean send){
+        if(!flushing.compareAndSet(false,true))return;
+        new Thread("report-flush"){public void run(){try{
+            int n=0;if(send&&Report.formReady()&&Report.waiting(dir(c))>0)n=Report.flush(dir(c),formUrl());
+            String at=answers;long now=System.currentTimeMillis();
+            if(at!=null||Report.due(dir(c),now))n+=Report.look(dir(c),at!=null?at:Report.ANSWERS,now);
+            final MainActivity m=MainActivity.live;if(n>0&&m!=null)m.runOnUiThread(new Runnable(){public void run(){m.reportNews();}});
+        }finally{flushing.set(false);}}}.start();
     }
 }

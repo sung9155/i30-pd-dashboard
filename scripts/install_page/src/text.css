@@ -15,6 +15,12 @@
  .pages .key{font-size:16px;padding:0 18px}
 }
 @media (min-width:640px) and (max-height:500px){.top{padding:74px 20px 20px}.top h1{font-size:34px}.top .lead{font-size:16px}.pages .key{padding:0 12px;font-size:15px}}
+/* a report's answer by its number */
+.ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 14px 28px}
+.ask label{width:100%;font-weight:700}
+.ask input{flex:0 1 11em;min-width:0;min-height:46px;padding:0 14px;border:1px solid var(--ink2);border-radius:9px;background:var(--lift);text-transform:uppercase}
+#said{white-space:pre-line}
+#said:empty{display:none}
 .jump{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:12px}
 .jump a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;font-weight:700}
 /* the screens, each with its picture */

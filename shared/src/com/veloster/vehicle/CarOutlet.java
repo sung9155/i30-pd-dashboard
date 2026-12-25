@@ -288,6 +288,7 @@ public final class CarOutlet {
         {Object g=ui==null?null:ui.get(GearRatios.KEY);if(CarModel.current()!=CarModel.PD&&g instanceof String)m.put(GearRatios.KEY,g);}   // 배운 기어비: another car's phone shows the same gear rpm
         if(CarSpec.rows(CarModel.current().product).length>0)m.put(CarSense.SENT,CarSense.text());   // 구성: the car's result, the phone picks none of its own
         m.put("car_product",CarModel.current().product);   // the phone draws the same logo (owner 12-22); not a setting, never edited back
+        {Object k=ui==null?null:ui.get(CarModel.ICON_KEY);m.put("car_icon",CarModel.icon(k instanceof String?(String)k:"",CarModel.current().product));}   // 앱 아이콘 as shown, for the phone's update page
         if(!m.equals(cfg)){cfg=java.util.Collections.unmodifiableMap(m);cfgSeq++;}
     }
     /** The cfg line for now against what was sent (null: all, "full"); null when nothing differs. */

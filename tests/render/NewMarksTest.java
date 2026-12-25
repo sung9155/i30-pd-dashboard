@@ -32,7 +32,7 @@ public final class NewMarksTest {
         SettingsLayout.TRIAL_SOUNDS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-2&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
         String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
-        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==7&&NewMarks.view(),"a test user on 1223q: only what came after it (1223r, 1224o, 1225c, 1225d, 1225n, 1225q, 1225r), "+left());
+        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==8&&NewMarks.view(),"a test user on 1223q: only what came after it (1223r, 1224o, 1225c, 1225d, 1225n, 1225q, 1225r, 1226a), "+left());
         car(null,true,"test-1230z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
         NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==4,"phone 2.18: 2.19, 2.24, 2.37 and 2.58 only, "+left());
         NewMarks.load(null,true,"9.99",null,1000,DAY,true);check(!any(),"the newest phone build: none");
@@ -46,9 +46,9 @@ public final class NewMarksTest {
         car(known,true,"test-1223p",OLD);check(NewMarks.tab(TR)&&left()==1,"a line it did not know, later than the build it ran: marked");
 
         // ---- the list's own buttons (묶음 | 내 순서): ☷ until the list opens, the buttons while it is open that once
-        car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==4&&NewMarks.list()&&NewMarks.view()&&NewMarks.cat(SettingsLayout.PAINT)&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"an update to it: ☷ and the buttons, and the settings rows of 1225n, 1225q and 1225r");
+        car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==5&&NewMarks.list()&&NewMarks.view()&&NewMarks.cat(SettingsLayout.PAINT)&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"an update to it: ☷ and the buttons, and the settings rows of 1225n, 1225q, 1225r and 1226a");
         page(OV);check(NewMarks.view(),"a page: stays");NewMarks.tick(OV,0,true,false,-1,0);check(!NewMarks.list()&&NewMarks.view(),"the list open: on the buttons");
-        page(OV);check(!NewMarks.view()&&left()==3,"closed: gone, the settings rows stay");
+        page(OV);check(!NewMarks.view()&&left()==4,"closed: gone, the settings rows stay");
         // ---- opened
         car(null,true,"v1.35.8",OLD);
         check(NewMarks.tab(TR)&&NewMarks.tile(TR)&&NewMarks.tile(CL)&&!NewMarks.tab(CL)&&NewMarks.look(CL,4)&&!NewMarks.look(CL,0),"a new screen: tab and tile. A look: the tile and its dot, no tab");

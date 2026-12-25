@@ -47,17 +47,25 @@ public final class CarValuesTest {
             for(CarSpec s:CarSpec.rows("ig_kr")){car("ig_kr");pick(s.id);check(Float.isNaN(refuel())&&VirtualDyno.massKg==0&&pet.unknown(pet.redline),"IG "+s.id+": no tank, weight or redline two sources agree on");}
             CarSense.pick(null);
         }finally{CarModel.use("ad_kr");CarSense.pick(null);CarModel.use("pd_kr");VehicleProfile.setRedline(0);VirtualDyno.mass(0);}
-        // the icon (owner 12-25, B): the activity opened by name everywhere is always there, one entry on out of the box, a picture for each
-        String m = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/dashboard/AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
+        // the launcher: one entry, DashboardActivity's own, never switched (a shortcut of v1.37.0 / v1.38.0 names it; a disabled one stays disabled across a downgrade)
+        String m = read("apps/dashboard/AndroidManifest.xml");
         check(m.contains("<activity android:name=\"com.veloster.dashboard.DashboardActivity\" android:exported=\"true\"") && !m.contains("Activity\" android:enabled=\"false\""), "DashboardActivity stays open by name");
-        check(m.split("category.LAUNCHER", -1).length - 1 == CarModel.ICONS.length && m.split("<activity-alias", -1).length - 1 == CarModel.ICONS.length, "one launcher entry per icon");
-        for (String k : CarModel.ICONS) {
-            String at = m.substring(Math.max(0, m.indexOf("dashboard.Icon_" + k + "\"")), m.indexOf('>', Math.max(0, m.indexOf("dashboard.Icon_" + k + "\"")))), pic = "ic_launcher" + (k.equals("any") ? "" : "_" + k);
-            check(at.contains("targetActivity=\"com.veloster.dashboard.DashboardActivity\"") && at.contains("@drawable/" + pic + "\"") && at.contains("enabled=\"" + k.equals("any") + "\"")
-                && java.nio.file.Files.exists(java.nio.file.Paths.get("apps/dashboard/res/drawable-nodpi/" + pic + ".png")), "icon entry " + k);
+        check(m.split("category.LAUNCHER", -1).length == 2 && !m.contains("activity-alias"), "one launcher entry, DashboardActivity's own: a shortcut made before v1.38.0 stays");
+        check(m.indexOf("category.LAUNCHER") < m.indexOf("</activity>"), "and it is the first activity's");
+        for (String f : new String[]{"BootReceiver", "DashboardActivity"}) check(!read("apps/dashboard/src/com/veloster/dashboard/" + f + ".java").contains("setComponentEnabledSetting"), f + " switches no entry");
+        // 앱 아이콘 (owner 12-25): a picture for each, 자동 = the car's, i30 where no picture is this car's
+        for (String k : CarModel.ICONS) check(java.nio.file.Files.exists(java.nio.file.Paths.get("apps/dashboard/res/drawable-nodpi/" + CarModel.iconFile(k) + ".png")), "picture " + k);
+        String[][] icon = {{"pd_kr", "i30"}, {"ad_kr", "ad"}, {"adpe_kr", "ad"}, {"js_kr", "js"}, {"lffl_kr", "lf"}, {"ig_kr", "ig"}, {"ighev_kr", "i30"}, {"lfflhev_kr", "i30"}, {"jsn_kr", "i30"}, {"os_kr", "i30"}, {null, "i30"}};
+        for (String[] c : icon) {
+            check(CarModel.icon(c[0]).equals(c[1]) && CarModel.icon("", c[0]).equals(c[1]) && CarModel.icon("any", c[0]).equals(c[1]) && CarModel.icon(null, c[0]).equals(c[1]), "자동, icon of " + c[0]);
+            String[] o = CarModel.iconOrder(c[0]);
+            check(o[0].equals(c[1]) && new java.util.TreeSet<String>(java.util.Arrays.asList(o)).equals(new java.util.TreeSet<String>(java.util.Arrays.asList(CarModel.ICONS))) && o.length == CarModel.ICONS.length, "this car's first, each once: " + c[0]);
+            for (String k : CarModel.ICONS) check(CarModel.icon(k, c[0]).equals(k), "picked " + k + " on " + c[0]);
         }
-        String[][] icon = {{"pd_kr", "i30"}, {"ad_kr", "ad"}, {"adpe_kr", "ad"}, {"js_kr", "js"}, {"lffl_kr", "lf"}, {"ig_kr", "ig"}, {"ighev_kr", "any"}, {"lfflhev_kr", "any"}, {"jsn_kr", "any"}, {"os_kr", "any"}, {null, "any"}};
-        for (String[] c : icon) check(CarModel.icon(c[0]).equals(c[1]), "icon of " + c[0]);
+        check(SettingsBackup.setting(SettingsBackup.PREFS, CarModel.ICON_KEY), "설정 백업 keeps it");
+        String q = "com.veloster.dashboard.ICON_QUERY";
+        check(read("apps/dashboard/src/com/veloster/dashboard/BootReceiver.java").contains("ICON_QUERY=\"" + q + "\"") && read("apps/hub/src/com/veloster/carplayhub/QuickEntryPolicy.java").contains("ICON_QUERY=\"" + q + "\""), "내 앱 asks what the dashboard answers");
         System.out.println("CarValuesTest: "+checks+" checks passed");
     }
+    static String read(String f) throws Exception { return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(f)), java.nio.charset.StandardCharsets.UTF_8); }
 }

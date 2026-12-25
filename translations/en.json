@@ -1671,6 +1671,8 @@
   "누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨": "Tap to switch · the USB CarPlay dongle does not work while it is on",
   "시동 때 USB 디버깅 켜기": "USB debugging at start-up",
   "시동 때 계기판 열기": "Open at start",
+  "앱 아이콘": "App icon",
+  "내 앱 · 폰 업데이트 화면": "My Apps, phone update page",
   "순정 홈일 때 한 번": "Once, over stock home",
   "파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨": "For a Pi or PC · while set, the USB CarPlay dongle stops working at every start",
   "PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐": "adb mode for a PC or Pi · USB CarPlay dongle off meanwhile · off at engine off",

@@ -30,6 +30,7 @@ public final class RemoteConfig {
     public void apply(boolean look,String ownTheme,boolean units){
         Map<String,Object> l=look?car:Collections.<String,Object>emptyMap(),u=units?car:Collections.<String,Object>emptyMap();
         CarModel.use(s(car,"car_product","pd_kr"));CarSense.remote(s(car,CarSense.SENT,null));   // the car's model (its logo, boost or load): an older car sends none, the PD
+        CarModel.iconPick=s(car,"car_icon","");   // 앱 아이콘 picked in the car, for its update card; an older car sends none: i30
         {Object g=car.get(GearRatios.KEY);if(g instanceof String&&!g.equals(ratios)){ratios=(String)g;CarEngine.stats.ratios.restore(ratios,ratios.substring(0,Math.max(0,ratios.indexOf(':'))));}}   // 배운 기어비, not from an i30 PD
         Theme.select(look&&car.get("theme") instanceof String?(String)car.get("theme"):ownTheme);
         CarPaint.select(s(l,"car_paint","blue"));Weather.selectSky(s(l,"sky_8bit","auto"));modeColor=b(l,"mode_color");

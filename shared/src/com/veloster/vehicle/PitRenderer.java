@@ -840,6 +840,10 @@ public final class PitRenderer {
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 화면 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
                     if(i==SettingsLayout.PAINT_TRANS){name="엔진 · 변속기";sub=CarSense.name();value=UiText.t(CarSense.picked()?"직접 고름":"자동")+"  ›";break;}   // half a pane wide: the long name under, not over the row's own   // a tap opens the car's list (VehicleDash.specDialog)
+                    if(i==SettingsLayout.PAINT_ICON){String[] o=CarModel.iconOrder(CarModel.current().product);seg=new String[o.length+1];seg[0]="자동";   // owner 12-25: where the picture shows, not the launcher's
+                        for(int k=0;k<o.length;k++){seg[k+1]=o[k].equals("i30")?o[k]:o[k].toUpperCase(java.util.Locale.US);if(o[k].equals(CarModel.iconPick))segSel=k+1;}
+                        android.graphics.Bitmap[] all=iconPics;if(all!=null){segPics=new android.graphics.Bitmap[seg.length];for(int k=0;k<o.length;k++)segPics[k+1]=all[java.util.Arrays.asList(CarModel.ICONS).indexOf(o[k])];}
+                        name="앱 아이콘";sub="내 앱 · 폰 업데이트 화면";break;}
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow)+"  ›";break;}   // ›: a tap opens the plate dialog
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
@@ -955,9 +959,9 @@ public final class PitRenderer {
             if(sw<0&&!noSw&&(grid==null||SettingsLayout.ends(cat,i)==0)&&("켬".equals(value)||"끔".equals(value))){sw="켬".equals(value)?1:0;value=null;}   // 켬 / 끔: a switch (12-10)
             if(sw>=0||seg!=null||grid!=null&&SettingsLayout.ends(cat,i)!=0)sel=false;   // the frame is for a chosen tile, the state is the switch or the segment
             Row rw=null;if(rows!=null){rw=new Row();rw.p=p;rw.i=i;rw.name=plain(name);rw.value=plain(value);rw.seg=seg;rw.segSel=segSel;rw.sw=sw;rw.dim=dim;rw.sel=sel;rw.info=info;rw.step=SettingsLayout.stepRow(cat,i);rw.l=l;rw.t=t;rw.w=w;rw.h=h;rows.add(rw);}
-            if(grid!=null){int e=SettingsLayout.ends(cat,i);String v=e==SettingsLayout.STEPPED?stepText(cat,i):value;if(rw!=null&&e==SettingsLayout.STEPPED)rw.value=v;
+            if(grid!=null&&(cat!=SettingsLayout.PAINT||i==SettingsLayout.PAINT_ICON)){int e=SettingsLayout.ends(cat,i);String v=e==SettingsLayout.STEPPED?stepText(cat,i):value;if(rw!=null&&e==SettingsLayout.STEPPED)rw.value=v;
                 boolean chime=cat==SettingsLayout.FX&&i==SettingsLayout.FX_CHIME,fresh=NewMarks.row(cat,i);
-                paneCell(c,l,t,w,h,e,UiText.t(name),sub==null?null:UiText.t(sub),v==null?null:UiText.t(v),sw,seg,seg==null&&sel?1:segSel,SettingsLayout.SEG_W,dim,e==SettingsLayout.STEPPED&&!dim&&stepChanged(cat,i)?UiText.t(chime?"끔":"기본값"):null,0,fresh);continue;}
+                paneCell(c,l,t,w,h,e,UiText.t(name),sub==null?null:UiText.t(sub),v==null?null:UiText.t(v),sw,seg,seg==null&&sel?1:segSel,SettingsLayout.segW(cat,i),dim,e==SettingsLayout.STEPPED&&!dim&&stepChanged(cat,i)?UiText.t(chime?"끔":"기본값"):null,0,fresh);segPics=null;continue;}
             if(cat==SettingsLayout.THEME){themeTile(c,i,l,t,w,h,sel,swatch,swatchBg);continue;}   // 7 across under the preview (owner 12-14 안 A1)
             boolean done=cat==SettingsLayout.SPICK&&i==SettingsLayout.spickCount(SettingsLayout.spick);
             if(bOn){   // B: a rounded face, no frame; the chosen one in the accent's tint with a clear accent edge
@@ -977,7 +981,7 @@ public final class PitRenderer {
             else if(cat==SettingsLayout.SPICK){String n=UiText.t(name);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(ns);float m=NumText.width(n,paint);   // a long engine name shrinks to its tile
                 text(c,n,tx,t+h/2+6,m>w-20?ns*(w-20)/m:ns,ink,true);}
             else if(cat==SettingsLayout.PICK){fitted(c,UiText.t(name),tx,t+h/2+(sub==null?7:-3),ns,w-18,ink);if(sub!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,w-18,MUTED);}   // six across: a long name shrinks to its tile
-            else if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,!bOn);   // B: the name regular, the state carries the weight
+            else if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,swatch!=0?roomFor(UiText.t(name),ns,!bOn,l+w-8-tx):ns,ink,!bOn);   // B: the name regular, the state carries the weight
             else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,!bOn);
                 if(step)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.defL()-tx-8,MUTED);   // clear of the [기본값] chip
                 else if(seg!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.segL(seg.length,0)-tx-8,MUTED);   // clear of the choices
@@ -1023,6 +1027,8 @@ public final class PitRenderer {
     static int shrunk;static final java.util.Set<String> SHRUNK=new java.util.TreeSet<String>();
     private float roomFor(String s,float size,boolean bold,float room){paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);float m=NumText.width(s,paint);
         if(m<=room)return size;shrunk++;SHRUNK.add(s);return size*room/m;}
+    /** CarModel.ICONS' pictures (VehicleDash.warmEco, before the settings can be opened); null: their names instead. segPics: the cell's being drawn. */
+    static volatile android.graphics.Bitmap[] iconPics;private android.graphics.Bitmap[] segPics;private final Paint bmpPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private static final float CELL_NAME=17,CELL_SMALL=14.5f,CELL_SUB=13;
     /** One cell of a one-page pane (SettingsLayout.Grid, 플로팅), its texts already in the language: a switch, choices side by side, a value
      *  that opens its list (ends with ›) or a state (segSel 1: a good one, lit), or (ends) a button at each end with the name over the value between. atEnd: a bit per button (or choice)
@@ -1044,6 +1050,7 @@ public final class PitRenderer {
         if(seg!=null){int n=seg.length;float a=SettingsLayout.segL(r,n,0,segW),k=h<50?2:4;if(bOn)round(c,a-3,t+k,a+n*segW-1,t+h-k,Look.R_BTN,Look.S2);
             for(int i=0;i<n;i++){float sx=a+i*segW;boolean on=i==segSel;String s=UiText.t(seg[i]);
                 if(bOn){if(on&&!dim)round(c,sx,t+k+3,sx+segW-4,t+h-k-3,Look.R_BTN-2,T(BLUE));}else panel(c,sx,t+k,segW-4,h-2*k,on&&!dim?0xff233b46:0xff0d1012,on&&!dim?BLUE:LINE);
+                if(segPics!=null&&segPics[i]!=null){float z=Math.min(segW-4,h-2*k-6)-(on?4:0),px=sx+(segW-4)/2;cellRect.set(px-z/2,cy-z/2,px+z/2,cy+z/2);c.drawBitmap(segPics[i],null,cellRect,bmpPaint);continue;}   // 앱 아이콘
                 centered(c,s,sx+(segW-4)/2,cy+5,roomFor(s,14,on,segW-10),dim||(atEnd&1<<i)!=0?0xff566068:on?bOn?DARK_INK:BLUE:MUTED,on);}
             x=a-9;}
         else if(sw>=0){drawSwitch(c,x,cy,sw==1,dim);x-=SettingsLayout.SW_W+8;}

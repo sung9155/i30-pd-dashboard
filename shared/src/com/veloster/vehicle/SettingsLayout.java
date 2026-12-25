@@ -204,6 +204,8 @@ public final class SettingsLayout {
     }
     /** Made when first asked (their sizes are declared below). */
     private static final class Grids{
+        static final Grid PAINTS=new Grid(BOTTOM,new int[]{0,2,1,2,2,2},new int[]{3,2,4,2,5,2},new int[]{6,2,7,2,8,2},new int[]{9,2,10,2,11,2},new int[]{12,3,13,3},
+            new int[]{PAINT_SKY,3,PAINT_WIDE_PLATE,3},new int[]{PAINT_NARROW_PLATE,3,PAINT_TRANS,3},new int[]{PAINT_ICON,6});   // the paints, the 8-bit sky (Weather), the two plates, 변속기, 앱 아이콘: places = rows
         static final Grid MODES=mode(),FX_PETROL=fx(false),FX_DIESEL=fx(true),
             NAVIS=new Grid(BOTTOM-NAVI_NOTE_H,new int[]{NAVI_STATE,6},new int[]{NAVI_INSTALL,3,NAVI_REMOVE,3},new int[]{NAVI_OSD,3,NAVI_HUD,3},new int[]{NAVI_SAFETY,3,NAVI_MINI,3},new int[]{NAVI_ALPHA,6});
         /** 주행 모드 (모드 색 · 모드 화면, their three screens), 상단 바 (로고 · 날씨 · 시계 · 길안내), then the screens' own. */
@@ -216,7 +218,7 @@ public final class SettingsLayout {
             new int[]{FX_DOWN1+2,3,FX_CHIME_SOUND,3},new int[]{FX_BEEP_VOL,4,FX_DRAG,2},new int[]{FX_CHIME,4,FX_CLICK,2},new int[]{FX_VOL,4,FX_COIN,2});}
     }
     /** The pane's cells, or null: a pane of plain rows. */
-    public static Grid grid(int cat){return cat==MODE?Grids.MODES:cat==FX?diesel?Grids.FX_DIESEL:Grids.FX_PETROL:cat==NAVI?Grids.NAVIS:null;}
+    public static Grid grid(int cat){return cat==MODE?Grids.MODES:cat==FX?diesel?Grids.FX_DIESEL:Grids.FX_PETROL:cat==NAVI?Grids.NAVIS:cat==PAINT?Grids.PAINTS:null;}
     /** A cell with a button at each end and its name over its value between: STEPPED − and + (a number), PICKED ‹ and › (the value
      *  before or after, round and round; the name between opens the whole list). */
     public static final int STEPPED=1,PICKED=2;
@@ -235,11 +237,15 @@ public final class SettingsLayout {
     public static int modeSlot(int row){int k=row-MODE_FIRST;return k>=0&&k<3?k:-1;}
     public static final float TITLE_H=30;
     public static final String[] CATS={"화면","화면 옵션","플로팅","테마","차 · 번호판","언어 · 단위","글꼴","RPM","엔진 사운드","알림음","내비","진단","완료"};
-    /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |
+    /** 차량 색 tiles by colour family, four to a family (three across since 앱 아이콘, read on from row to row): white, silver, grey, black | the blues |
      *  red, orange, copper, brown | khaki, purple. Values are CarPaint indexes (its order stays: saved ids and the Arcade cars use it). */
     /** 차량 색 tiles after the paints: the 8-bit sky, 넓은 번호판 (3D), 좁은 번호판 (pixel cars). */
     /** 변속기 (owner 12-22), the 18th tile (17 left one empty): 기본 (CarModel; the PD detects DCT / 6MT) · DCT · 자동 · 무단 · 수동, a tap steps (trans_pick). */
-    public static final int PAINT_SKY=CarPaint.IDS.length,PAINT_WIDE_PLATE=PAINT_SKY+1,PAINT_NARROW_PLATE=PAINT_SKY+2,PAINT_TRANS=PAINT_SKY+3;
+    public static final int PAINT_SKY=CarPaint.IDS.length,PAINT_WIDE_PLATE=PAINT_SKY+1,PAINT_NARROW_PLATE=PAINT_SKY+2,PAINT_TRANS=PAINT_SKY+3,PAINT_ICON=PAINT_SKY+4;
+    /** 앱 아이콘 (owner 12-25): 자동 and CarModel.iconOrder's pictures side by side, cells this wide. */
+    public static final float ICON_SEG_W=60;
+    /** The width of row i's side by side choices. */
+    public static float segW(int cat,int i){return cat==PAINT&&i==PAINT_ICON?ICON_SEG_W:SEG_W;}
     public static final int[] PAINT_ORDER={1,10,4,3, 0,9,7,5, 2,8,11,6, 13,12};
     /** Display names for Theme.IDS, in that order. */
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","람보","그린","세이지","에메랄드","틸","네온","아이스","그라파이트","BMW","나이트","네이비","퍼플","마젠타","로즈","모노"};
@@ -277,8 +283,8 @@ public final class SettingsLayout {
 
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
-        switch(cat){case SCREENS:return ClusterPicker.listed();case THEME:return Theme.IDS.length;case PAINT:return PAINT_TRANS+1;   // after the paints: the 8-bit sky (Weather), the two plates, 변속기
-            case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case FLOAT:return 0;
+        switch(cat){case SCREENS:return ClusterPicker.listed();case THEME:return Theme.IDS.length;
+            case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case FLOAT:return 0;
             case PICK:return ClusterPicker.listed()+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)

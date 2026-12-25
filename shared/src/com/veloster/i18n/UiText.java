@@ -769,6 +769,7 @@ public final class UiText {
         EN.put("내 순서","My order");
         EN.put("내 앱","My Apps");
         EN.put("내 앱 / My Apps","My Apps");
+        EN.put("내 앱 · 폰 업데이트 화면","My Apps, phone update page");
         EN.put("내 앱 버튼 숨기기","Hide the My Apps button");
         EN.put("내 앱 버튼 숨김","Hide My apps button");
         EN.put("내 앱 버튼 숨김 / Cell","Hide button");
@@ -1973,6 +1974,7 @@ public final class UiText {
         EN.put("앱 멈춤","App freeze");
         EN.put("앱 버전 · 업데이트 내역","App version · Update history");
         EN.put("앱 실행 · 내비 설정 바로가기","App launcher · navigation settings shortcuts");
+        EN.put("앱 아이콘","App icon");
         EN.put("앱 정보 · 라이선스","About · Licenses");
         EN.put("앱 화면 열기 실패 · 알림에서 다시","Could not open the app · retry from the notification");
         EN.put("앱에 든 글꼴 파일 손상: ","A font file inside the app is damaged: ");

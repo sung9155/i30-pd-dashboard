@@ -1807,6 +1807,6 @@ public final class MainActivity extends Activity {
         for(String s:remote.unknown){keys.add(s);Double d=v.get(s);shown.add("기타 · "+s+(d!=null?"  = "+Board.fmt(d):""));}
         dlg("값 선택").setItems(shown.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.done(keys.get(w));}}).show();
     }
-    /** 가짜 차 (test path only): --es simlook classic_look=3 puts a screen's 모습 (PitRenderer.lookKey) on the fake car, car_product=js_kr its model. */
-    private static void simLook(android.content.Intent in){String l=in.getStringExtra("simlook");int e=l==null?-1:l.indexOf('=');if(e>0){String k=l.substring(0,e),v=l.substring(e+1);SimCar.put(k,k.equals("car_product")?(Object)v:Integer.valueOf(v));}}
+    /** 가짜 차 (test path only): --es simlook classic_look=3 puts a screen's 모습 (PitRenderer.lookKey) on the fake car, car_product=js_kr its model, car_icon=js its 앱 아이콘. */
+    private static void simLook(android.content.Intent in){String l=in.getStringExtra("simlook");int e=l==null?-1:l.indexOf('=');if(e>0){String k=l.substring(0,e),v=l.substring(e+1);SimCar.put(k,k.equals("car_product")||k.equals("car_icon")?(Object)v:Integer.valueOf(v));}}
 }

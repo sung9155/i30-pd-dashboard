@@ -72,12 +72,12 @@ final class UpdateCard extends SettingsScreen.Card {
         return text+chip.getPaint().measureText(String.valueOf(chip.getText()))+look.px(18)<=w;}
     private static LinearLayout.LayoutParams lp(Sheet look,int w,int h,int top){LinearLayout.LayoutParams l=new LinearLayout.LayoutParams(w,h);l.topMargin=look.px(top);return l;}
     /** Each app's own launcher icon: the phone app's, and the car dashboard's (owner 12-11: was "i30" in a box, read as no
-     *  icon), of the connected car (owner 12-25), assets/car_icon_<car>.png, which build.py copies from the dashboard;
+     *  icon), the one picked in the car (앱 아이콘, owner 12-25; CarModel.iconPick), assets/car_icon_<name>.png, which build.py copies from the dashboard;
      *  its face is 88 % of the picture against the phone icon's 97 %, so drawn 1.1× to match it. */
     private View icon(Sheet look){
         ImageView v=new ImageView(a);v.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if(small)v.setImageResource(a.getApplicationInfo().icon);
-        else try{java.io.InputStream in=a.getAssets().open("car_icon_"+com.veloster.vehicle.CarModel.icon(com.veloster.vehicle.CarModel.current().product)+".png");try{v.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));v.setScaleX(1.1f);v.setScaleY(1.1f);}finally{in.close();}}catch(java.io.IOException e){/* not built in: blank */}
+        else try{java.io.InputStream in=a.getAssets().open("car_icon_"+com.veloster.vehicle.CarModel.icon(com.veloster.vehicle.CarModel.iconPick,"")+".png");try{v.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));v.setScaleX(1.1f);v.setScaleY(1.1f);}finally{in.close();}}catch(java.io.IOException e){/* not built in: blank */}
         return v;}
     private TextView chip(Sheet look){
         int ink=chipKind==OK?GREEN:chipKind==WARN?com.veloster.vehicle.PitRenderer.AMBER:Sheet.BLUE;

@@ -83,12 +83,22 @@ public final class HubActivity extends Activity {
     protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); showIntent(intent); }
     /** adb/USB install while My Apps stays in front: no pause/resume, so the status line kept the old dashboard version (car 12-06). */
     private final android.content.BroadcastReceiver packages=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){
-        if(!isFinishing()&&prefs!=null&&!busy)render();}};
+        if(!isFinishing()&&prefs!=null&&!busy){render();askIcon();}}};
     protected void onResume() { super.onResume(); LanguageSettings.init(this);
         android.content.IntentFilter pf=new android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED);pf.addAction(Intent.ACTION_PACKAGE_REPLACED);pf.addAction(Intent.ACTION_PACKAGE_REMOVED);pf.addDataScheme("package");
-        registerReceiver(packages,pf); front(true); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();
+        registerReceiver(packages,pf); front(true); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();askIcon();
         StockChanges.usbAtBoot(this,new StockChanges.Answer(){public void answer(int on){
             boolean news=on!=usbAtBoot;usbAtBoot=on;if(news&&!isFinishing()&&!busy&&"stock".equals(page))render();}});
+    }
+    private android.graphics.drawable.Drawable dashIcon;private android.widget.ImageView dashPic;
+    /** The 계기판 card's picture: the one picked there, an older dashboard's own icon, none without a dashboard. Asked on every resume. */
+    private void askIcon(){
+        try{sendOrderedBroadcast(new Intent(QuickEntryPolicy.ICON_QUERY).setClassName(SupportLog.DASHBOARD,"com.veloster.dashboard.BootReceiver").addFlags(32),null,   // 32 = FLAG_INCLUDE_STOPPED_PACKAGES
+            new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){int id=getResultCode();dashIcon=null;
+                try{PackageManager pm=getPackageManager();if(id>0)try{dashIcon=pm.getResourcesForApplication(SupportLog.DASHBOARD).getDrawable(id);}catch(android.content.res.Resources.NotFoundException e){/* updated meanwhile */}
+                    if(dashIcon==null)dashIcon=pm.getApplicationIcon(SupportLog.DASHBOARD);}catch(PackageManager.NameNotFoundException e){/* no dashboard */}
+                if(dashPic!=null)dashPic.setImageDrawable(dashIcon);}},null,0,null,null);}
+        catch(RuntimeException e){/* no picture */}
     }
     /** The dashboard's 시동 때 USB 디버깅 켜기: 1 on, 0 off, -1 unknown (no dashboard, or one without the query). Asked on every resume. */
     private int usbAtBoot = -1;
@@ -233,9 +243,10 @@ public final class HubActivity extends Activity {
     /** An app's name in these lists (Android Auto by that name, not its label "HKMC_GPM"). */
     private String name(ResolveInfo r){return QuickEntryPolicy.appName(r.activityInfo.packageName,r.loadLabel(getPackageManager()));}
     private void appsPage(LinearLayout right) {
-        LinearLayout dash=new LinearLayout(this);dash.setOrientation(1);dash.setGravity(android.view.Gravity.CENTER_VERTICAL);dash.setPadding(20,0,12,0);
+        LinearLayout dash=new LinearLayout(this),words=new LinearLayout(this);words.setOrientation(1);dash.setGravity(android.view.Gravity.CENTER_VERTICAL);dash.setPadding(20,0,12,0);
         dash.setBackgroundDrawable(look(ACC,0,14));tap(dash,new Runnable(){public void run(){openDashboard();}});
-        dash.addView(label(UiText.t("계기판"),30,Look.ON_ACC,true));TextView sub=label(UiText.t("대시보드 열기"),14,0xff23323a,false);sub.setPadding(0,2,0,0);dash.addView(sub);
+        words.addView(label(UiText.t("계기판"),30,Look.ON_ACC,true));TextView sub=label(UiText.t("대시보드 열기"),14,0xff23323a,false);sub.setPadding(0,2,0,0);words.addView(sub);
+        dash.addView(words,new LinearLayout.LayoutParams(0,-2,1));dashPic=new android.widget.ImageView(this);dashPic.setImageDrawable(dashIcon);dash.addView(dashPic,new LinearLayout.LayoutParams(64,64));   // 앱 아이콘 (askIcon)
         content.addView(dash,new LinearLayout.LayoutParams(-1,80));
         final List<ResolveInfo> all = new ArrayList<ResolveInfo>();
         for(ResolveInfo item:launchable())

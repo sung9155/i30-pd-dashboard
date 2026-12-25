@@ -938,6 +938,7 @@ public final class VehicleDash extends View implements Runnable {
         try{TunnelAlert.on=p.getBoolean("tunnel_alert",true);}catch(ClassCastException e){TunnelAlert.on=true;}   // 터널 내기 알림 (item 291)
         try{PitRenderer.screenFx=p.getBoolean("screen_fx",false);}catch(ClassCastException e){PitRenderer.screenFx=false;}   // 화면 전환 효과 (owner 12-18): read with these, at start and from the phone
         try{PitRenderer.openAtStart=p.getBoolean(com.veloster.dashboard.OpenAtStart.KEY,false);}catch(ClassCastException e){PitRenderer.openAtStart=false;}   // 시동 때 계기판 열기 (owner 12-25)
+        try{CarModel.iconPick=p.getString(CarModel.ICON_KEY,"");}catch(ClassCastException e){CarModel.iconPick="";}   // 앱 아이콘 (owner 12-25)
         try{CassetteCluster.tapeMotion=p.getBoolean("tape_motion",true);}catch(ClassCastException e){CassetteCluster.tapeMotion=true;}   // 테이프 교체 움직임 (owner 12-23)
         try{TaxiCluster.launchStart=p.getBoolean("taxi_launch",false);}catch(ClassCastException e){TaxiCluster.launchStart=false;}   // 택시 미터 바로 시작 (upstream 89edaab9)
     }
@@ -1064,6 +1065,8 @@ public final class VehicleDash extends View implements Runnable {
         EcoCluster.keepIn(new java.io.File(a.getCacheDir(),"eco"),shotBuild(a),new Runnable(){public void run(){   // off the start (speed_start), and only to paint the car: a start after the first reads it painted
             EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}});
         new Thread(new Runnable(){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            if(PitRenderer.iconPics==null){android.graphics.Bitmap[] b=new android.graphics.Bitmap[CarModel.ICONS.length];android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();o.inScaled=false;o.inSampleSize=2;   // 앱 아이콘: 64 px each, 80 KB in all
+                for(int k=0;k<b.length;k++)b[k]=android.graphics.BitmapFactory.decodeResource(a.getResources(),a.getResources().getIdentifier(CarModel.iconFile(CarModel.ICONS[k]),"drawable",a.getPackageName()),o);PitRenderer.iconPics=b;}
             if(eco)try{EcoCluster.warm();}catch(RuntimeException e){/* the draw builds them */}
             if(arcade)renderer.warm(ClusterPicker.ARCADE,prof,SystemClock.elapsedRealtime());
             if(neon)renderer.warm(ClusterPicker.NEON,prof,SystemClock.elapsedRealtime());}},"screen-warm").start();}
@@ -1592,7 +1595,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on==(cfgWatch!=null))return;
         if(!on){ui.unregisterOnSharedPreferenceChangeListener(cfgWatch);lang.unregisterOnSharedPreferenceChangeListener(cfgWatch);cfgWatch=null;return;}
         cfgWatch=new android.content.SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences p,String k){
-            if(p==lang||CarOutlet.synced(k)||CarSense.PICK.equals(k)||CarSense.SEEN.equals(k)||GearRatios.KEY.equals(k)&&CarModel.current()!=CarModel.PD)CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));}};
+            if(p==lang||CarOutlet.synced(k)||CarModel.ICON_KEY.equals(k)||CarSense.PICK.equals(k)||CarSense.SEEN.equals(k)||GearRatios.KEY.equals(k)&&CarModel.current()!=CarModel.PD)CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));}};
         ui.registerOnSharedPreferenceChangeListener(cfgWatch);lang.registerOnSharedPreferenceChangeListener(cfgWatch);
         CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));
     }
@@ -2527,7 +2530,7 @@ public final class VehicleDash extends View implements Runnable {
             if(v!=null&&r.seg!=null){int k=-1;for(int j=0;j<r.seg.length;j++)if(TestShortcut.same(v,r.seg[j])||TestShortcut.same(v,UiText.t(r.seg[j])))k=j;
                 if(k<0){testLog("TEST tap "+w[1]+" "+v+": choices "+shown(r));return;}
                 if(k==r.segSel){testLog("TEST tap "+rowKey(pane,r)+": already "+r.seg[k]);return;}
-                x=(pane==SettingsLayout.THEME?SettingsLayout.segL(r.seg.length,k):SettingsLayout.segL(r.l+r.w,r.seg.length,k,SettingsLayout.SEG_W))+SettingsLayout.SEG_W/2;}
+                x=(pane==SettingsLayout.THEME?SettingsLayout.segL(r.seg.length,k):SettingsLayout.segL(r.l+r.w,r.seg.length,k,SettingsLayout.segW(pane,r.i)))+SettingsLayout.segW(pane,r.i)/2;}
             else if(SettingsLayout.ends(pane,r.i)!=0){int z=v==null?3:v.equals("-")||v.equals("−")||v.equals("‹")?1:v.equals("+")||v.equals("›")?2:r.step&&(TestShortcut.same(v,"default")||TestShortcut.same(v,"기본값"))?0:-1;   // the cell's ends, its [기본값]; without one of them the name between
                 if(z<0){testLog("TEST tap "+w[1]+" "+v+": - | +"+(r.step?" | default":""));return;}
                 x=SettingsLayout.partX(r.l,r.l+r.w,z);}
@@ -2580,7 +2583,7 @@ public final class VehicleDash extends View implements Runnable {
     /** A row's key: its SettingsLayout constant (MODE_FX, SOUND_ON ...), else its place. */
     private static String rowKey(int pane,PitRenderer.Row r){
         String[] ns=pane==SettingsLayout.MODE?new String[]{"MODE_"}:pane==SettingsLayout.RPM?new String[]{"RPM_"}:pane==SettingsLayout.FX?new String[]{"FX_"}
-            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LINK?new String[]{"LINK_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE","PAINT_TRANS"}:new String[0];
+            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LINK?new String[]{"LINK_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE","PAINT_TRANS","PAINT_ICON"}:new String[0];
         if(r.cell!=null)return r.cell.key();
         if(SettingsLayout.synth(pane,r.i)!=null)return SettingsLayout.synth(pane,r.i).key;   // a synthesizer's row: its settings key
         String k=ns.length==0?null:TestShortcut.key(SettingsLayout.class,r.i,ns);return k!=null?k:"#"+r.p;
@@ -2658,7 +2661,7 @@ public final class VehicleDash extends View implements Runnable {
                 t.add(k+".minus",name+" −","",SettingsLayout.stepMinusL(),by,SettingsLayout.stepMinusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
                 t.add(k+".plus",name+" +","",SettingsLayout.stepPlusL(),by,SettingsLayout.stepPlusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
                 float dy=tp+(h-SettingsLayout.DEF_H)/2;t.add(k+".default",name+" "+UiText.t("기본값"),"",SettingsLayout.defL(),dy,SettingsLayout.defL()+SettingsLayout.DEF_W,dy+SettingsLayout.DEF_H,A);}
-            if(rw!=null&&rw.seg!=null)segTaps(t,k,rw.seg,rw.segSel,l+w,tp,tp+h,SettingsLayout.SEG_W);}
+            if(rw!=null&&rw.seg!=null)segTaps(t,k,rw.seg,rw.segSel,l+w,tp,tp+h,SettingsLayout.segW(pane,i));}
         return t;
     }
     /** A cell's end buttons (.minus .plus, the ‹ › too) and a number's [기본값], as onTouchEvent takes them (SettingsLayout.part). */
@@ -2977,6 +2980,8 @@ public final class VehicleDash extends View implements Runnable {
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){Weather.nextSky();e.putString("sky_8bit",Weather.skyId());break;}   // the sky tile cycles 자동 -> 맑음 -> 흐림
                     if(i==SettingsLayout.PAINT_TRANS){specDialog();break;}   // 엔진 · 변속기
+                    if(i==SettingsLayout.PAINT_ICON){String[] o=CarModel.iconOrder(CarModel.current().product);int sg=segTap(cr,x,o.length+1,SettingsLayout.ICON_SEG_W);   // 앱 아이콘: 내 앱 asks for it (BootReceiver), the phone gets it with the settings (cfgWatch)
+                        if(sg>=0){CarModel.iconPick=sg==0?"":o[sg-1];e.putString(CarModel.ICON_KEY,CarModel.iconPick);}break;}
                     if(i>CarPaint.IDS.length){plateDialog(activity,i==SettingsLayout.PAINT_WIDE_PLATE,new Runnable(){public void run(){invalidate();}});break;}   // the two plate rows
                     CarPaint.select(SettingsLayout.PAINT_ORDER[i]);e.putString("car_paint",CarPaint.id());break;
                 case SettingsLayout.MODE:   // 화면 옵션

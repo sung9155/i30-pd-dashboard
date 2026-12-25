@@ -35,6 +35,7 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_ICON,       "1226a",null},   // 앱 아이콘
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE,     "1225t",null},   // 트랙 → 레이스카 6기통
         {ROW ,PHONE+4,1,                                            null,"2.58"},    // the same on the phone: 소리 → 엔진음
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_OPEN,         "1225q",null},   // 시동 때 계기판 열기

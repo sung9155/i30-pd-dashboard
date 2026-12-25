@@ -13,16 +13,20 @@ public final class BootReceiver extends BroadcastReceiver {
     public static final String USB_AT_BOOT="usb_debug_at_boot";
     private static final String QUICKBOOT="android.intent.action.QUICKBOOT_POWERON",REPLACED="android.intent.action.MY_PACKAGE_REPLACED",
         WAY_BACK_ASK="com.veloster.dashboard.WAY_BACK_ASK",   // = 내 앱 QuickEntryPolicy.WAY_BACK_ASK
+        ICON_QUERY="com.veloster.dashboard.ICON_QUERY",   // = 내 앱 QuickEntryPolicy.ICON_QUERY
         OPEN="com.veloster.dashboard.OPEN_AT_START";   // our own alarm (openLater)
     public void onReceive(Context context,Intent intent){
         if(intent!=null&&com.veloster.vehicle.UsbDebugControl.AT_BOOT_QUERY.equals(intent.getAction())){
             if(isOrderedBroadcast())setResultCode(context.getSharedPreferences("pit_vehicle_ui",0).getBoolean(USB_AT_BOOT,false)?1:0);
             return;}
+        if(intent!=null&&ICON_QUERY.equals(intent.getAction())){   // 앱 아이콘: 내 앱 takes the picture out of this app by the id answered
+            if(isOrderedBroadcast()){String pick="",car=com.veloster.vehicle.CarModel.bench;try{pick=context.getSharedPreferences("pit_vehicle_ui",0).getString(com.veloster.vehicle.CarModel.ICON_KEY,"");}catch(ClassCastException e){/* 자동 */}
+                setResultCode(context.getResources().getIdentifier(com.veloster.vehicle.CarModel.iconFile(com.veloster.vehicle.CarModel.icon(pick,car!=null?car:android.os.Build.PRODUCT)),"drawable",context.getPackageName()));}
+            return;}
         if(intent!=null&&FLOAT_START.equals(intent.getAction())&&intent.getBooleanExtra("reset_cells",false)){   // --ez reset_cells true: every cell back to 자동
             android.content.SharedPreferences.Editor e=context.getSharedPreferences("pit_vehicle_ui",0).edit();
             for(int k=0;k<com.veloster.vehicle.FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,-1);e.commit();}
         final String a=intent==null?null:intent.getAction();
-        if(WAY_BACK_ASK.equals(a))CarIcon.follow(context);   // right after an install by the installer
         if(WAY_BACK_ASK.equals(a)){reportWayBack(context);return;}   // 돌아갈 길: 내 앱 or the installer asks
         if(OPEN.equals(a)){openNow(context.getApplicationContext());return;}
         final boolean boot=Intent.ACTION_BOOT_COMPLETED.equals(a)||QUICKBOOT.equals(a),floatOn=Intent.ACTION_BOOT_COMPLETED.equals(a)||FLOAT_START.equals(a)||REPLACED.equals(a);   // an update kills the window and nothing else brought it back (QUICKBOOT keeps the process)
@@ -37,7 +41,6 @@ public final class BootReceiver extends BroadcastReceiver {
                 if(REPLACED.equals(a))reportWayBack(app);   // 돌아갈 길 after an update
                 if(boot)wakeHub(app);
                 if(boot)openLater(app,true);   // 시동 때 계기판 열기
-                if(boot||REPLACED.equals(a))CarIcon.follow(app);
                 // 내비 패치: a cold boot's package scan drops it (same versionCode as the factory copy); one delayed reinstall.
                 // Not on QUICKBOOT: that start does not scan, the patch is still there.
                 if(cold)com.veloster.navipatch.NaviPatchService.scheduleRestore(app);}});}

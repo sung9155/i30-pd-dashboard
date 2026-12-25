@@ -1,4 +1,4 @@
-# Usage: python scripts/make_icons.py <out dir>  -> ic_launcher*.png (apps/dashboard, one per car: CarIcon), hub.png (apps/hub ic_launcher)
+# Usage: python scripts/make_icons.py <out dir>  -> ic_launcher*.png (apps/dashboard: i30, the launcher's, and one per car: CarModel.ICONS), hub.png (apps/hub ic_launcher)
 """Icon mockups in the OEM all-menu style (glossy blue, soft glow), 4x supersampled."""
 import math, pathlib, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -66,6 +66,6 @@ def grid():
     body.paste(gloss(masked(lin((N, N), (120, 230, 255, 255), (0, 130, 170, 255)), acc), acc), (0, 0), acc)
     return glow(body)
 
-icons = {'ic_launcher': car(''), 'hub': grid(), **{'ic_launcher_' + n.lower(): car(n) for n in ('i30', 'AD', 'JS', 'LF', 'IG')}}
+icons = {'ic_launcher': car('i30'), 'hub': grid(), **{'ic_launcher_' + n.lower(): car(n) for n in ('AD', 'JS', 'LF', 'IG')}}
 for k, v in icons.items():
     v.resize((128, 128), Image.LANCZOS).save(f'{OUT}/{k}.png')

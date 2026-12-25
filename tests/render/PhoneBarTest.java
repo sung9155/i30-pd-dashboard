@@ -85,6 +85,9 @@ public final class PhoneBarTest {
                      g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                      PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"car_"+car+"_"+(int)w+".png"));}}}
          rc.merge(new java.util.HashMap<String,Object>(),true);rc.apply(true,"n",true);check(CarModel.current().product.equals("pd_kr"),"an older car sends no car_product: the PD");
+         check(CarModel.icon(CarModel.iconPick,"").equals("i30"),"an older car sends no 앱 아이콘: i30 on the update card");
+         for(String[] k:new String[][]{{"js","js"},{"i30","i30"},{"dn9","i30"}}){java.util.Map<String,Object> v=new java.util.HashMap<String,Object>();v.put("car_icon",k[0]);rc.merge(v,false);rc.apply(true,"n",true);check(CarModel.icon(CarModel.iconPick,"").equals(k[1]),"앱 아이콘 "+k[0]+" on the update card");}
+         rc.merge(new java.util.HashMap<String,Object>(),true);rc.apply(true,"n",true);
          in.page=pg0;in.method=me0;in.rec=true;in.batt=bt0;com.veloster.i18n.UiText.configure("ko","ko");}
         com.veloster.i18n.UiText.configure("ko","ko");
         in.link=0;check(PhoneBar.layout(in,411,48,0,0).tight==0,"411 dp: nothing squeezed");

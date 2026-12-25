@@ -42,10 +42,25 @@ public final class CarModel {
         return "pd_kr".equals(product) ? "i30 PD" : "ad_kr".equals(product) || "adpe_kr".equals(product) ? "AD" : "js_kr".equals(product) ? "JS" : "lffl_kr".equals(product) ? "LF" : "ig_kr".equals(product) ? "IG" : "";
     }
 
-    /** The dashboard's own icon by car (owner 12-25: B, the name large): the manifest's Icon_<this>, drawable ic_launcher_<this>, the phone's
-     *  car_icon_<this>.png. First = no car name, for every car without a logo: never another car's name. */
-    public static final String[] ICONS = {"any", "i30", "ad", "js", "lf", "ig"};
-    public static String icon(String product) { String l = logo(product); return l.isEmpty() ? ICONS[0] : l.equals("i30 PD") ? "i30" : l.toLowerCase(java.util.Locale.US); }
+    /** 설정 → 차 · 번호판 → 앱 아이콘 (owner 12-25): the picture that stands for this app in 내 앱 (its 계기판 card) and on the phone's update
+     *  page. Never the launcher's: that entry is DashboardActivity's own, i30, and nothing is ever switched on or off (docs/CAR_SPECS_ko.md).
+     *  Drawable iconFile(), the phone's car_icon_<this>.png. First: every car without a logo, an older car app, a name not known here. */
+    public static final String[] ICONS = {"i30", "ad", "js", "lf", "ig"};
+    /** Preference (pit_vehicle_ui, a setting like any other): one of ICONS, "" or anything else = 자동. */
+    public static final String ICON_KEY = "app_icon";
+    /** Car: ICON_KEY's value. Phone: what the car says it shows (cfg car_icon), "" = an older car. */
+    public static volatile String iconPick = "";
+    private static boolean isIcon(String s) { for (String k : ICONS) if (k.equals(s)) return true; return false; }
+    public static String icon(String product) { String l = logo(product).toLowerCase(java.util.Locale.US); return isIcon(l) ? l : ICONS[0]; }
+    /** The picture shown: the picked one, else the car's. */
+    public static String icon(String pick, String product) { return isIcon(pick) ? pick : icon(product); }
+    public static String iconFile(String icon) { return "ic_launcher" + (icon.equals(ICONS[0]) ? "" : "_" + icon); }
+    /** The choices after 자동: this car's own first, the rest as in ICONS. */
+    public static String[] iconOrder(String product) {
+        String[] r = new String[ICONS.length]; int n = 0; r[n++] = icon(product);
+        for (String k : ICONS) if (!k.equals(r[0])) r[n++] = k;
+        return r;
+    }
 
     private CarModel(String product, String name, int mode, VehicleProfile.Trans trans, boolean turbo, int[] at) {
         this.product = product; this.name = name; this.logo = logo(product); this.mode = mode; this.trans = trans; this.turbo = turbo; this.at = at;

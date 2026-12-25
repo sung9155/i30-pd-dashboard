@@ -28,6 +28,8 @@ public final class QuickEntryPolicy {
     /** dashboard → 내 앱: its floating window setting (extra float_on), sent on its update, after a settings restore / import, and
      *  when asked. 내 앱 → dashboard (also the PC installer, adb): ask for it. */
     public static final String WAY_BACK="com.veloster.carplayhub.WAY_BACK",WAY_BACK_ASK="com.veloster.dashboard.WAY_BACK_ASK";
+    /** 내 앱 → dashboard, ordered: the drawable id of the picture picked in 설정 → 차 · 번호판 → 앱 아이콘 as the result code; 0 = an older dashboard. */
+    public static final String ICON_QUERY="com.veloster.dashboard.ICON_QUERY";
     // ---- MODE 버튼 → 계기판 (ModeKey) ----
     /** The dashboard says it is on screen every 20 s: a little longer without it and it is taken as gone (killed while showing). */
     public static final long MODE_SHOWN_FOR=25000;

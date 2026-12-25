@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.READ_LOGS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 시동 때 계기판 열기: only over the stock home, so which app is in front (BootReceiver.openNow) -->
+    <uses-permission android:name="android.permission.GET_TASKS" />
     <!-- the floating window opens the dashboard at once, also within 5 s of the home key -->
     <uses-permission android:name="android.permission.STOP_APP_SWITCHES" />
     <!-- 설정 → 글꼴: the reboot a system font change needs (the same request as My Apps → 강제 재시작) -->

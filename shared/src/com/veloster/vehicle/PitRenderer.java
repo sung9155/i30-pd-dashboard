@@ -847,10 +847,11 @@ public final class PitRenderer {
                     if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
                     else if(i==SettingsLayout.MODE_LOGO){name="로고";sub="켜면 시계는 오른쪽으로";seg=SettingsLayout.LOGOS;segSel=!headerLogo?0:headerLogoN?2:1;}
                     else if(i==SettingsLayout.MODE_CLOCK){name="시계";sub="시계 길게 눌러도 바뀜";seg=SettingsLayout.CLOCKS;segSel=clock12?1:0;}
-                    else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
+                    else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
-                    else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 띠";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
+                    else if(i==SettingsLayout.MODE_OPEN){sel=openAtStart;name="시동 때 계기판 열기";sub="순정 홈일 때 한 번";value=sel?"켬":"끔";}   // owner 12-25
                     else if(i==SettingsLayout.MODE_TAPE){sel=CassetteCluster.tapeMotion;name="테이프 교체 움직임";sub="카세트 · 앨범 바뀔 때";value=sel?"켬":"끔";}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";value=SettingsLayout.TRIPLE_COLORS[Math.max(0,Math.min(3,look(ClusterPicker.TRIPLE)))];}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TAXI){sel=TaxiCluster.launchStart;name="택시 미터 바로 시작";sub="계기판 켜면 · 정차 중에도";value=sel?"켬":"끔";}   // upstream 89edaab9, off: on departure
@@ -1144,7 +1145,7 @@ public final class PitRenderer {
     public boolean linkOpen;
     /** 진단 → USB 디버깅: the port's state (UsbDebugControl.status, read by VehicleDash when the pane opens and after a
      *  switch) and the start-up option (BootReceiver turns debugging on after a boot when it is set). */
-    public String usbStatus="";public boolean usbAtBoot;
+    public String usbStatus="";public boolean usbAtBoot;/** 시동 때 계기판 열기 as the settings show it (BootReceiver reads the preference). */static boolean openAtStart;
     /** 진단 → 폰 연결: the chosen phone's name (null = 끔) and 연결됨 / 재시도 중 (VehicleDash.usbRefresh). */
     public String btOutName,btOutState="";
     // --- 글꼴 pane (VehicleDash fills FontView from FontManager; drawn here only) ---

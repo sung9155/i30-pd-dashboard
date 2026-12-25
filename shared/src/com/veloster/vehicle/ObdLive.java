@@ -56,10 +56,15 @@ public final class ObdLive {
     private static void acc(int st,boolean first){
         if(st<0)return;   // not said (a bench unit)
         long now=SystemClock.elapsedRealtime();boolean boot=first&&st==0&&now<BOOT_MS&&bootedByAcc();
-        if(!ACC.acc(st,boot?Math.min(now,ObdSchedule.AccHold.BOOT_ON_MS):now))return;
+        int was=ACC.acc();if(!ACC.acc(st,boot?Math.min(now,ObdSchedule.AccHold.BOOT_ON_MS):now))return;
         android.util.Log.i("VehicleDash","OBD acc "+st+(st!=0?": paused":": ask in "+Math.max(0,ACC.on()+waitMs()-now)/1000+" s"+(boot?" (on since boot)":"")));
         if(st==0)ObdSchedule.show(ObdSchedule.missing(null));   // the engine starts again: every slow value reads "—" by now
+        Runnable r=started;if(r!=null&&st==0&&was>0)r.run();   // off before: known. A new process that finds it on (an update, a crash) saw no start
     }
+    /** Run when the ignition comes on again in this process's life (시동 때 계기판 열기, BootReceiver.watchStarts). Main thread. */
+    public static volatile Runnable started;
+    /** The stock ACC status: 0 on, more off, -1 not said. */
+    public static int accNow(){return ACC.acc();}
     private static final long BOOT_MS=180000;
     /** The stock boot reason: 1 BOOT_NORMAL = the ignition (every cold start in the logs), 2 a door, 5 a remote start. By name: its
      *  number differs between firmwares. Not to be had: false, the 12 s are waited. */

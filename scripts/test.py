@@ -119,7 +119,7 @@ def main():
                ROOT / "shared/src/com/veloster/i18n/UiText.java",
                ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java", ROOT / "shared/src/com/veloster/diagnostics/Report.java", ROOT / "shared/src/com/veloster/diagnostics/CarCrash.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
-               ROOT / "apps/dashboard/src/com/veloster/dashboard/BootQuiet.java"]
+               ROOT / "apps/dashboard/src/com/veloster/dashboard/BootQuiet.java", ROOT / "apps/dashboard/src/com/veloster/dashboard/OpenAtStart.java"]
     sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "UsbWatch", "RebootRequest", "QuickEntryPolicy", "BrightnessProfiles", "StatsResetPolicy", "StatsHeader", "SupportLog")]
     # USB 업데이트 (from upstream bcc6141): the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [hub / "usb/UsbBundle.java"]

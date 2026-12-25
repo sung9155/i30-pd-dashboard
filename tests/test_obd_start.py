@@ -171,6 +171,10 @@ public final class Start {
   long first=m.first(0);check(!m.locked&&first>=212*S&&first<215*S,"first request at "+first);}
  /** Why it booted is not to be had (another firmware): the 12 s, not a guess. */
  static void unknown(){boot(-1);acc(80*S,true,200);watch(88*S);run(BOOT,300*S);long first=m.first(0);check(!m.locked&&first>=100*S&&first<101*S,"first request at "+first);}
+ /** 시동 때 계기판 열기 hears the ignition come on again, once each time; one that is on already when we begin to listen is no start. */
+ static void started_again(){boot(1);final List<Long> n=new ArrayList<Long>();ObdLive.started=new Runnable(){public void run(){n.add(Clock.up());}};
+  acc(19*S,true,200);watch(75*S);acc(300*S,false,300);acc(320*S,true,1200);acc(500*S,false,300);acc(505*S,true,300);run(BOOT,600*S);
+  check(n.size()==2&&n.get(0)>=320*S&&n.get(0)<322*S&&n.get(1)>=505*S,"starts heard: "+n);}
  /** The app starts anew long after boot (an update, a crash): the boot's reason says nothing about this ACC on. */
  static void late_process(){boot(1);acc(596*S,true,200);watch(600*S);run(600*S,900*S);long first=m.first(0);check(!m.locked&&first>=612*S&&first<613*S,"first request at "+first);}
  /** No ACC status at all (a bench unit): asks as ever. */
@@ -234,6 +238,7 @@ EARLY = {
  public static void hscanPd(int c,int f,byte[] d,long at){records++;} public static void hscanArrived(){} public static void ignition(boolean on){clears++;} public static void engine(android.content.Context c,boolean on){engine+=on?"on ":"off ";}
  public static void rpm(byte[] b){} public static void gforce(byte[] b){} public static void temperatures(byte[] b){} public static void units(byte[] b){} public static void additional(byte[] b){} public static void wheels(byte[] b){}
  public static void speed(int v){} public static void rearView(int v){} public static void calculateObserved(){} public static void obd(int k,byte[] d){} public static void tm(int s,float v,boolean ok){} }""",
+"com/veloster/dashboard/BootReceiver.java": "package com.veloster.dashboard; public class BootReceiver { static void watchStarts(android.content.Context c){} }",
 "com/veloster/dashboard/Early.java": """package com.veloster.dashboard; import android.net.LocalSocket;import android.os.Process;import com.veloster.vehicle.*;
 public final class Early {
  static final android.content.Context car=new android.content.Context();

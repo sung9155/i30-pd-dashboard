@@ -63,10 +63,10 @@ public final class DashboardActivity extends Activity {
     }
     // the car data is held (VehicleDataClient.hold) while on screen; the floating window takes its own hold on the way out
     // (FloatService.startIfOn) before this one goes, so nothing is cleared or asked twice
-    static volatile boolean resumed;
+    static volatile boolean resumed,opened;   // opened: once on screen in this process (BootReceiver.openLater)
     @Override protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);setIntent(i);VehicleDash.openScreen(this,i.getIntExtra("screen",-1));}
-    protected void onResume(){super.onResume();resumed=true;FloatService.rushOver();/* opened during the boot rush (BootReceiver yields) */VehicleDataClient.hold(this,DashboardActivity.class,true);VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,false);FloatService.stop(this);if(built)resumeViews();else if(!asked){asked=true;firstFrame();}else build();}   // back before the picture's frame: built now (issue #14)
-    private void resumeViews(){LanguageSettings.init(this);VehicleDash.resumeStandalone(this);naviOsd.start();naviHud.start();}
+    protected void onResume(){super.onResume();resumed=opened=true;FloatService.rushOver();/* opened during the boot rush (BootReceiver yields) */VehicleDataClient.hold(this,DashboardActivity.class,true);VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,false);FloatService.stop(this);if(built)resumeViews();else if(!asked){asked=true;firstFrame();}else build();}   // back before the picture's frame: built now (issue #14)
+    private void resumeViews(){LanguageSettings.init(this);BootReceiver.openDone(this);VehicleDash.resumeStandalone(this);naviOsd.start();naviHud.start();}
     protected void onPause(){resumed=false;if(built){naviOsd.stop();naviHud.stop();}VehicleDash.pauseStandalone(this);FloatService.startIfOn(this);if(com.veloster.vehicle.CarBtOut.chosen()!=null)VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,true);VehicleDataClient.hold(this,DashboardActivity.class,false);super.onPause();}
     // B-1 (music_carplay_probe.md): a phone chosen for the Bluetooth outlet keeps the engine (and the outlet) running behind
     // CarPlay or any other app, the floating window on or off; the dashboard back on screen takes over (onResume). No service:

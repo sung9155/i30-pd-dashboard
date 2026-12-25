@@ -22,6 +22,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `set engine_sound_kind 1` · `set engine_sound_a 5` · `set engine_sound_a_v10_pipe 25` · `set engine_sound_b_v8f_pops 0` | 소리 종류(0 기존 · 1 로드 · 2 트랙), 그 안의 엔진, 엔진별 슬라이더(팝 빈도 = `_pops`, 트랙은 `i4` · `b4t` · `i6t` · `f6` · `v8x` · `v8f` · `v10` · `v12` · `r2`). 키 · 범위는 `SynthSet.java`. 합성기 저음 `engine_sound_synth_bass`(0 원본 · 1 · 2), 위의 `hpf` · `loud`는 기존 소리에만. 숨은 값 `engine_sound_synth_rate 22050` = 처음부터 22.05 kHz |
 | `set obd_acc_wait 15` | 숨은 값: 시동(ACC) 뒤 OBD를 묻기까지 초(기본 12, 0 = 안 기다림). 바로 적용, 다음 시동부터 보면 됨. 로그 `OBD acc 0: ask in 15 s` · `OBD first ask 15.2 s after acc on: 43 answered` |
 | `set boot_hscan false` | 숨은 값: 부팅 90초 전 플로팅에 회전수·속도·냉각수를 바로 받기(기본 `true`). 다음 부팅부터. 로그 `Float: first value …` |
+| `set open_at_start true` | 시동 때 계기판 열기(기본 꺼짐). 시동을 안 기다리고 판정만: `adb shell am broadcast -n com.veloster.dashboard/.BootReceiver -a com.veloster.dashboard.OPEN_AT_START` (순정 홈에서). 로그 `OPEN at start: …` |
 | `obd probe` | 안 쓰는 진단 번호 19개를 한 번씩 묻는다(읽기만, 약 10초). 결과는 로그 `OBD probe …`와 5초 상태 줄의 `\| probe …`. 계기판이나 플로팅이 켜져 있고 시동 뒤 12초가 지나야 나간다 |
 | `synthbench` · `synthbench a` · `synthbench b 22050` | 두 합성기의 CPU를 엔진마다 잰다(소리 없음, 메모리에만). 주행 중이면 거절. `TEST synthbench b V10: 물리, 루프, 그레인, bake 굽는 시간`이 엔진마다 한 줄(소리 1초당 ms), 끝에 `TEST synthbench done in S s` |
 | `restart` | 앱 다시 시작(언어·소리처럼 시작 때만 읽는 값) |

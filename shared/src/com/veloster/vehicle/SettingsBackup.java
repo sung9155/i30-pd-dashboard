@@ -163,7 +163,7 @@ public final class SettingsBackup {
         if(file.equals("neon_drive"))return "네온 드라이브";
         if(k.startsWith("float_"))return "플로팅 창";
         if(k.startsWith("cluster_"))return "화면 배치 · 순서";
-        if(k.startsWith("mode_")||k.equals("lyric_size")||k.equals("lyric_color")||k.equals("music_full")||k.equals("screen_fx")||k.equals("taxi_launch")||k.equals("tape_motion"))return "화면 옵션";
+        if(k.startsWith("mode_")||k.equals("lyric_size")||k.equals("lyric_color")||k.equals("music_full")||k.equals("screen_fx")||k.equals("taxi_launch")||k.equals("tape_motion")||k.equals("open_at_start"))return "화면 옵션";
         if(k.startsWith("tile_")||k.startsWith("overview_style_"))return "칸 구성";
         if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit")||k.startsWith("plate_")||k.startsWith("analog_")||k.startsWith("retro_"))return "테마 · 색";
         if(k.startsWith("engine_sound"))return "엔진 사운드";

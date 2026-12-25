@@ -840,8 +840,8 @@ public final class UiText {
         EN.put("년","y");
         EN.put("노래 제목","Song title");
         EN.put("노면 결빙","Black ice");
+        EN.put("노면 결빙 띠","Black ice band");
         EN.put("노면 결빙 위험","Black ice risk");
-        EN.put("노면 결빙 위험 띠","Black ice band");
         EN.put("노을","Sunset");
         EN.put("노을 해안도로","Sunset coast road");
         EN.put("노크 센서 간헐 불량","Knock sensor intermittent");
@@ -1755,6 +1755,7 @@ public final class UiText {
         EN.put("순정 밝기 신호 없음 · 다시 누르기","No stock display signal · tap again");
         EN.put("순정 설정","Stock setting");
         EN.put("순정 설정에서 밝기 변경됨 · 상황별 밝기 꺼짐","Changed in the stock settings · switched off here");
+        EN.put("순정 홈일 때 한 번","Once, over stock home");
         EN.put("순정·이 앱 것이 아닌 글꼴 설정 · 안 바꿈","Font settings neither stock nor ours · left alone");
         EN.put("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]","Not a factory change · may cause problems, at your own risk · [Restore factory] before a navi or system update");
         EN.put("순정이 아닌 내비 업데이트가 깔려 있음","A non-factory navigation update is installed");
@@ -1819,6 +1820,7 @@ public final class UiText {
         EN.put("시네마","Cinema");
         EN.put("시동 대기","Waiting for the engine");
         EN.put("시동 때 USB 디버깅 켜기","USB debugging at start-up");
+        EN.put("시동 때 계기판 열기","Open at start");
         EN.put("시동 릴레이 회로 낮음","Starter relay circuit low");
         EN.put("시동 릴레이 회로 높음","Starter relay circuit high");
         EN.put("시동 릴레이 회로 이상","Starter relay circuit");
@@ -3496,7 +3498,7 @@ public final class UiText {
         EN.put("회"," times");
         EN.put("회로 간헐 불량","Circuit intermittent");
         EN.put("회전","Turn");
-        EN.put("회전 · 차선 · 제한속도 · 카메라","Turn · lanes · limit · camera");
+        EN.put("회전 · 카메라","Turns · cameras");
         EN.put("회전교차로","Roundabout");
         EN.put("회전수","Engine rpm");
         EN.put("횡","lat");

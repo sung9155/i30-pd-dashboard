@@ -218,6 +218,7 @@
 | `OBD micom status 2F: <hex>, acc A[, asking]` / `OBD replies back after N s` | ObdLive | 마이컴이 외부 진단기로 봤다는 상태 패킷(시동 직후에 물었을 때만 나옴, 뒤로 답이 끊김) · 무응답이 풀리면 몇 초 만인지 | 0이어야 함 |
 | `... \| obd ... \| listen[ A/S]` | 5 s status·1분 진단 줄 | 남의 진단기가 엔진에 묻는 중. S = 그동안 우리가 엔진에 보낸 요청, A = 답 | 진단기를 꽂았을 때만 |
 | `Float: first value N.N s after boot (window M.M s, boot_hscan on\|off)` | FloatService | 플로팅 창이 뜬 때와 첫 회전수가 보인 때(부팅 뒤 초). 줄이 찍힌 시각 − N = 부팅 시각 | 부팅마다 1번 |
+| `OPEN at start: in N s (boot\|acc on)` → `OPEN at start: opened\|left alone, <이유>, N.N s after boot` | BootReceiver | `시동 때 계기판 열기`(기본 꺼짐)의 알람과 결과. 판정은 `OpenAtStart`, 못 읽은 순정 값은 `<질문> not read` | 켰을 때만 시동마다 한 쌍. 계기판을 먼저 열면 둘째 줄 없음 |
 | `graphics threads back from the boot rush: N` | FloatService.rushOver | 부팅 양보 때 만들어진 그래픽 드라이버 스레드 N개를 보통 우선순위로 되돌림(4-1, 12-24) | 부팅 뒤 1번까지, 이미 보통이면 없음 |
 | `FLOAT long press: My Apps` | FloatService | 플로팅 0.7초 길게 눌러 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길) | 누를 때만 |
 | `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex> \| tcu 01A9: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7`·`01A9` 마지막 응답 전체(우리 요청이든 진단기 것이든). 01A9 = DCT 클러치 잔량 원시값 2바이트(12-22 확정, `100 − 바이트 × 100 ÷ 108`) | 01A7 30 s, 01A5 60 s, 01A6·01A9 300 s마다 갱신 |

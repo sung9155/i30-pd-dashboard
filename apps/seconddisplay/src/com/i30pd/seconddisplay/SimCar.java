@@ -93,7 +93,7 @@ final class SimCar {
     private static volatile double kmh,odo=23456.7;
     static{prefs.put("theme","n");prefs.put("torque_unit",0);prefs.put("float_on",true);}
     /** --ei simretro N (test path): the car's 레트로 9종 style, as its settings would send it. */
-    static void put(String k,Object v){synchronized(prefs){prefs.put(k,v);}}
+    static void put(String k,Object v){synchronized(prefs){prefs.put(k,v);}if(k.equals("car_product"))cfgSeq++;}
     private static final RemoteEdits.Car CAR=new RemoteEdits.Car(){
         public float speed(){return (float)kmh;}
         public float odo(){return (float)odo;}
@@ -176,7 +176,8 @@ final class SimCar {
     private static final com.veloster.vehicle.MediaLine simLine=new com.veloster.vehicle.MediaLine();private static int simTrack=-1;
     private static final java.util.Set<String> simArt=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     private static Map<String,Object> cfg(){synchronized(prefs){Map<String,Object> m=new TreeMap<String,Object>();
-        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language",lang);return m;}}
+        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language",lang);
+        Object p=prefs.get("car_product");if(p!=null)m.put("car_product",p);return m;}}   // --es simlook car_product=js_kr: another car model; none, as an older car app
     /** A broken line, one of: cut short, not JSON, NaN / huge / negative values, a value list too short or too long. */
     private static String junk(String l,java.util.Random r){
         switch(r.nextInt(6)){

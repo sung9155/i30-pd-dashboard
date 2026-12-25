@@ -1891,7 +1891,6 @@ public final class UiText {
         EN.put("아래로","Down");
         EN.put("아반떼 AD","Avante AD");
         EN.put("아반떼 AD 후기형","Avante AD FL");
-        EN.put("아반떼 AD 후기형은 테스트 버전만","Avante AD FL: test builds only");
         EN.put("아반떼 AD는 v1.35.8부터","Avante AD: v1.35.8 or later");
         EN.put("아이스","Ice");
         EN.put("아이언 그레이","Iron Grey");
@@ -2368,7 +2367,7 @@ public final class UiText {
         EN.put("이 차가 낸 값","What this car made");
         EN.put("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐","Curve learned from this car and the best full-throttle run · refills as you drive");
         EN.put("이 차로 배운 곡선·최고 풀가속 기록 지우기","Clear the learned curve and best full-throttle runs");
-        EN.put("이 차를 모르는 옛 테스트 버전","Old test build without this car");
+        EN.put("이 차를 모르는 옛 버전","Old version without this car");
         EN.put("이 페이지로 이동","Go to this page");
         EN.put("이 폰","This phone");
         EN.put("이 폰 테마","Phone theme");

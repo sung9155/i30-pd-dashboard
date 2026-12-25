@@ -81,8 +81,8 @@ final class Flow {
     static final String[] CARS = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr"};
     static final String JS_OLD = "이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 인터넷에 연결하고 새 버전을 다시 받으세요.";
     static final String LF_TEST_ONLY = "쏘나타 뉴 라이즈는 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요. 아무것도 설치하지 않았습니다.";
-    static final String ADPE_TEST_ONLY = "아반떼 AD 후기형은 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요. 아무것도 설치하지 않았습니다.";
-    /** The dashboard APK has this car's signal table: assets/cars/js_kr is in it from v1.36.2 on, lffl_kr and adpe_kr in test builds (names in a ZIP are not packed). A kept, older file has not. */
+    static final String ADPE_OLD = "이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
+    /** The dashboard APK has this car's signal table: assets/cars/js_kr is in it from v1.36.2 on, lffl_kr in test builds, adpe_kr from test-1225p on (names in a ZIP are not packed). A kept, older file has not. */
     static boolean tableIn(File apk, String product) throws IOException {
         return new String(Files.readAllBytes(apk.toPath()), StandardCharsets.ISO_8859_1).contains("assets/cars/" + product);
     }
@@ -157,7 +157,7 @@ final class Flow {
         try {
             String build = prop(adb, "ro.build.version.incremental");
             String car1 = prop(adb, "ro.product.name");
-            if (mode == Mode.INSTALL && (car1.equals("js_kr") || car1.equals("lffl_kr") || car1.equals("adpe_kr")) && !tableIn(apk[0], car1)) throw new Stop(car1.equals("js_kr") ? JS_OLD : car1.equals("lffl_kr") ? LF_TEST_ONLY : ADPE_TEST_ONLY);
+            if (mode == Mode.INSTALL && (car1.equals("js_kr") || car1.equals("lffl_kr") || car1.equals("adpe_kr")) && !tableIn(apk[0], car1)) throw new Stop(car1.equals("js_kr") ? JS_OLD : car1.equals("lffl_kr") ? LF_TEST_ONLY : ADPE_OLD);
             if (mode == Mode.DIAG) return diag(adb, dir, ui);
             if (mode == Mode.RECORD) return record(adb, dir, car, ui);
             if (mode == Mode.LAUNCH_DASH || mode == Mode.LAUNCH_HUB) { launch(adb, mode == Mode.LAUNCH_DASH ? 0 : 1, ui); return null; }

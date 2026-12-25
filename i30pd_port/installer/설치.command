@@ -681,12 +681,12 @@ esac
 note "내비: $board / 빌드 $build / USB $usbst"
 carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr|lffl_kr|adpe_kr) echo '(시험 · 실차에서 확인 전)' ;; *) echo '(기록만)' ;; esac)"
 # v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-# 쏘나타 뉴 라이즈(lffl_kr)와 아반떼 AD 후기형(adpe_kr)은 테스트 버전에만 표가 있다.
+# 쏘나타 뉴 라이즈(lffl_kr)는 테스트 버전에만 표가 있다. 아반떼 AD 후기형(adpe_kr)은 test-1225p부터, 정식은 표가 든 것부터.
 if { [ "$carp" = js_kr ] || [ "$carp" = lffl_kr ] || [ "$carp" = adpe_kr ]; } && [ -z "$NO_APPS" ]; then
   p="$(local_apk dashboard-i30pd-platform.apk)"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/dashboard-i30pd-platform.apk"
   has=1; LC_ALL=C grep -aqF "assets/cars/$carp" "$p" || has=
   [ -z "$has" ] && [ "$carp" = lffl_kr ] && die '쏘나타 뉴 라이즈는 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요. 아무것도 설치하지 않았습니다.' 1
-  [ -z "$has" ] && [ "$carp" = adpe_kr ] && die '아반떼 AD 후기형은 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요. 아무것도 설치하지 않았습니다.' 1
+  [ -z "$has" ] && [ "$carp" = adpe_kr ] && die '이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1
   [ -n "$has" ] || die '이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1
 fi
 # 차에 깔린 두 앱의 버전 한 줄. 1.5-i18n = 릴리스 이름을 넣기 전(v1.16.0까지)의 대시보드.

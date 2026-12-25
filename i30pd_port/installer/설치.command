@@ -681,7 +681,7 @@ esac
 note "내비: $board / 빌드 $build / USB $usbst"
 carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr|lffl_kr|adpe_kr) echo '(시험 · 실차에서 확인 전)' ;; *) echo '(기록만)' ;; esac)"
 # v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-# 쏘나타 뉴 라이즈(lffl_kr)는 테스트 버전에만 표가 있다. 아반떼 AD 후기형(adpe_kr)은 test-1225q부터, 정식은 표가 든 것부터.
+# 쏘나타 뉴 라이즈(lffl_kr)는 테스트 버전에만 표가 있다. 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 정식은 표가 든 것부터.
 if { [ "$carp" = js_kr ] || [ "$carp" = lffl_kr ] || [ "$carp" = adpe_kr ]; } && [ -z "$NO_APPS" ]; then
   p="$(local_apk dashboard-i30pd-platform.apk)"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/dashboard-i30pd-platform.apk"
   has=1; LC_ALL=C grep -aqF "assets/cars/$carp" "$p" || has=

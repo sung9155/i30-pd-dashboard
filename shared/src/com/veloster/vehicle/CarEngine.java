@@ -116,7 +116,7 @@ public final class CarEngine {
         speedCal.update(now,sp.valid&&sp.ageMs<=500?sp.value:Float.NaN,yw.valid?yw.value:Float.NaN,Telemetry.braking(bs.valid?bs.value:Float.NaN,bp.valid?bp.value:Float.NaN),
             GpsFix.seq,GpsFix.fresh()?GpsFix.speedKmh:Float.NaN,GpsFix.accuracy);
         float r=speedCal.ratio();Telemetry.speedScale=speedCalOn&&!Float.isNaN(r)?r:1;
-        stats.dct=profile.trans==VehicleProfile.Trans.DCT&&profile.fuel==VehicleProfile.Fuel.PETROL;stats.update(samples,now);
+        stats.dct=profile.trans==VehicleProfile.Trans.DCT&&profile.fuel==VehicleProfile.Fuel.PETROL;stats.at=profile.trans==VehicleProfile.Trans.AT;stats.update(samples,now);
         // the downshift-sound screens keep the shift beep for the clutch out: a downshift blip often crosses the upshift target
         boolean scoped=SettingsLayout.downScreen(downScope,screen);
         beep=BEEP.fire(st.cue.shift&&!(scoped&&st.clutchIn),now);

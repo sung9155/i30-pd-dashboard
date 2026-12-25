@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225a] 2026-12-25
+카세트: 같은 앨범이면 릴이 반대로 돌며 A ↔ B면 (원작) | Cassette: same album, reels turn to side A or B (upstream)
+다른 앨범은 전처럼 새 테이프, 늘 A면부터 (원작) | Another album: a new tape, always side A (upstream)
+카세트: 표지 없는 곡에서 새 테이프가 안 들어오던 것 고침 | Fixed: no new tape came in for songs without a cover
+
 [car test-1224t] 2026-12-24
 시동 뒤 주행 내내 화면이 조금씩 늦던 것 고침 | Fixed: every screen a little late all drive after a start
 앱을 켠 직후 준비 작업 줄임 | Less work right after the app starts

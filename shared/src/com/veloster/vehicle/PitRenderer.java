@@ -226,6 +226,7 @@ public final class PitRenderer {
     public static void ecoCar(android.graphics.Bitmap car,android.graphics.Bitmap paint){EcoCluster.CAR=car;EcoCluster.PAINT=paint;}
     /** The 출력·토크 screen shows (VehicleDash: the hold that clears the curve, the frame rate). */
     /** 음악: a crossfade, a title sliding in or the shift flash (MusicCluster.moving): the page draws faster just then. */
+    boolean deckMoving(){return deck().moving();}
     public boolean musicMoving(){return symmetric&&more(page) instanceof MusicCluster&&((MusicCluster)more[5]).moving();}
     public boolean powerShown(){return symmetric&&more(page) instanceof PowerCluster;}
     /** 레트로 9종's style (the car's, RemoteConfig): the phone's upright placement follows it. */

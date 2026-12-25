@@ -30,7 +30,7 @@ final class Example {
             if(p.turbo)put(m,Telemetry.BOOST,(float)(.55+.35*Math.sin(k/6.0)),t);
             put(m,Telemetry.ENGINE_LOAD,(float)(48+18*Math.sin(k/6.0)),t);put(m,Telemetry.POWER,(float)(74+30*Math.sin(k/6.0)),t);put(m,Telemetry.TORQUE,(float)(168+50*Math.sin(k/6.0)),t);
             put(m,Telemetry.FUEL_RATE,6.4f,t);put(m,Telemetry.YAW,(float)(4*Math.sin(k/8.0)),t);}
-        float[][] still={{1,96},{2,90},{8,4},{10,0},{14,18},{Telemetry.TPMS_FL,35},{Telemetry.TPMS_FR,35},{Telemetry.TPMS_RL,34},{Telemetry.TPMS_RR,34},
+        float[][] still={{1,96},{2,90},{10,0},{14,18},{Telemetry.TPMS_FL,35},{Telemetry.TPMS_FR,35},{Telemetry.TPMS_RL,34},{Telemetry.TPMS_RR,34},
             {Telemetry.TCS,0},{Telemetry.ESC,0},{Telemetry.ABS,0},{Telemetry.BAT_SOC,82},{Telemetry.BAT_VOLTAGE,14.1f},{Telemetry.BAT_CURRENT,4},{Telemetry.BAT_TEMP,26},
             {Telemetry.INTAKE,32},{Telemetry.ODOMETER,12345},{Telemetry.DRIVE_MODE,0},{Telemetry.PARK_BRAKE,0},{Telemetry.RANGE,420},{Telemetry.AVG_FUEL,12.6f},{Telemetry.BRAKE_SWITCH,0},
             {Telemetry.FUEL_LEVEL,63},{Telemetry.CAT_TEMP,480},{Telemetry.MIL,0},{Telemetry.OIL_ECU,96},{Telemetry.HEAD_LAMP,0},{Telemetry.TAIL_LAMP,0},{Telemetry.GRADE,2},
@@ -38,6 +38,7 @@ final class Example {
         for(float[] x:still)put(m,(int)x[0],x[1],NOW);
         if(diesel){put(m,Telemetry.DPF_SOOT,9,NOW);put(m,Telemetry.DPF_TEMP,240,NOW);put(m,Telemetry.EGT_CAT,260,NOW);put(m,Telemetry.DPF_SINCE_KM,120,NOW);put(m,Telemetry.DPF_REGEN,0,NOW);}
         else put(m,Telemetry.SPARK,18,NOW);
+        if(p.topGear>0)put(m,8,4,NOW);   // an IVT has no gear
         if(mt)put(m,Telemetry.CLUTCH,0,NOW);
         else{put(m,Telemetry.GEAR_SELECTOR,3,NOW);put(m,Telemetry.CLUTCH_ODD,104,NOW);put(m,Telemetry.CLUTCH_EVEN,97,NOW);}
         return m;

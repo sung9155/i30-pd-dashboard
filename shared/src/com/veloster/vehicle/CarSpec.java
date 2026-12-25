@@ -29,7 +29,7 @@ public final class CarSpec {
     private CarSpec(String product, String id, String engine, Fuel fuel, boolean lpg, int cc10, boolean turbo, Trans trans, int gears, int box) {
         this.product = product; this.id = id; this.engine = engine; this.fuel = fuel; this.lpg = lpg; this.cc10 = cc10; this.turbo = turbo;
         this.trans = trans; this.gears = gears; this.box = box;
-        gearbox = trans == Trans.DCT ? "7단 DCT" : trans == Trans.MT ? "6단 수동" : gears == 8 ? "8단 자동" : "6단 자동";
+        gearbox = trans == Trans.IVT ? "무단" : trans == Trans.DCT ? "7단 DCT" : trans == Trans.MT ? "6단 수동" : gears == 8 ? "8단 자동" : "6단 자동";
     }
     /** The row's own figures; 0 / NaN: not known. tyreR: rolling radius, m. cda: drag area, m2. */
     CarSpec fixed(int redline, int shift, float tankL, int massKg, float tyreR, float cda) {
@@ -61,6 +61,14 @@ public final class CarSpec {
         diesel("ad_kr", "16d_dct", "1.6 디젤", 16, Trans.DCT).fixed(0, 0, 50, 1350, R_AD, CDA_AD),
         diesel("ad_kr", "16d_mt", "1.6 디젤", 16, Trans.MT).fixed(0, 0, 50, 1325, R_AD, CDA_AD),
         lpi("ad_kr", "16l_at", "1.6 LPi", 16, Trans.AT).fixed(0, 0, 53, 1270, R_AD, CDA_AD),
+
+        // the facelift, 더 뉴 아반떼: the usual 1.6 has the IVT (gears: the steps it makes up in M, never shown), no diesel manual; a weight or tank one source has: none
+        petrol("adpe_kr", "16g_ivt", "1.6 가솔린", 16, Trans.IVT, 8, -1).fixed(0, 0, 47, 1250, R_AD, Float.NaN),
+        petrol("adpe_kr", "16g_mt", "1.6 가솔린", 16, Trans.MT, 6, -1).fixed(0, 0, 47, 1230, R_AD, Float.NaN),
+        turbo("adpe_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1).fixed(6500, 6000, Float.NaN, 0, Float.NaN, Float.NaN),
+        turbo("adpe_kr", "16t_mt", "1.6 터보", 16, Trans.MT, 6, GearRpm.M6CF3).fixed(6500, 6000, Float.NaN, 0, Float.NaN, Float.NaN),
+        diesel("adpe_kr", "16d_dct", "1.6 디젤", 16, Trans.DCT).fixed(0, 0, Float.NaN, 0, R_AD, Float.NaN),
+        lpi("adpe_kr", "16l_at", "1.6 LPi", 16, Trans.AT).fixed(0, 0, Float.NaN, 0, R_AD, Float.NaN),
 
         turbo("js_kr", "14t_dct", "1.4 터보", 14, Trans.DCT, 7, -1).fixed(0, 0, 50, 1285, R_40R18, CDA_JS),
         turbo("js_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1).fixed(6500, 6000, 50, 1300, R_40R18, CDA_JS),

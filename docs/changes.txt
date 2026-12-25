@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225r] 2026-12-25
+아반떼 AD 후기형에도 설치(시험, 테스트 버전만) | Installs on the 2019 Avante AD facelift (trial, test only)
+후기형은 실차 확인 전이라 틀린 값이 나올 수 있음 | Facelift: never run in a real car, values may be wrong
+무단 변속기: 단수 · 변속 권장 없이 P R N D M만 | CVT: P R N D M only, no gear or shift hint
+후기형: 내 차 3D · OBD 값 · 고장코드 없음 | Facelift: no My Car 3D, OBD values or trouble codes
+
 [car test-1225q] 2026-12-25
 시동 때 계기판 열기: 설정 → 화면 옵션, 기본 꺼짐 | Open at start: Settings, Screen options, off by default
 시동 뒤 순정 홈일 때 한 번만, 닫으면 다시 안 엶 | Once a start over the stock home, closing it keeps it closed
@@ -1171,6 +1177,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.56] 2026-12-25
+아반떼 AD 후기형(시험): 로고 AD, 내 차 3D 없음 | Avante AD facelift (trial): AD logo, no My Car 3D
+무단 변속기: 단수 없이 P R N D M만 | CVT: P R N D M only, no gear number
 
 [phone 2.55] 2026-12-25
 i30이 아닌 차: 차가 알아낸 엔진 · 변속기를 그대로 따름 | Other cars: uses the powertrain the car recognised

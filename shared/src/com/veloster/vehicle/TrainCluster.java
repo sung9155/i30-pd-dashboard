@@ -107,6 +107,7 @@ final class TrainCluster extends ClusterKit {
         label(c,t("단수"),BX0+14,PT+24,acc);
         if(dct()){text(c,t("대기 / Ready gear"),BX1-12,PT+24,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
             clutchBox(c,OY,t("클러치 1 · 홀수"),ODD,acc);clutchBox(c,EY,t("클러치 2 · 짝수"),EVEN,acc);}
+        else if(prof.topGear==0)text(c,t("무단"),BX1-12,PT+24,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // an IVT: the lever only, no gear to go to
         else{text(c,t("추정"),BX0+20+width(t("단수"),13,Typeface.DEFAULT_BOLD),PT+24,12,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
             if(hintOn())text(c,t("변속 권장"),BX1-12,PT+24,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
             boolean pd=hasPedal();float h=pd?MBOX:BOX;
@@ -115,6 +116,7 @@ final class TrainCluster extends ClusterKit {
                 bold(c,t("클러치 페달"),BX0+20,PEDAL_Y+25,13,FG,Paint.Align.LEFT);}}
         // 단별 RPM
         label(c,t("단별 RPM"),CX0+12,PT+24,acc);
+        if(prof.topGear==0)text(c,t("단 없음"),(TX0+TX1)/2,(ROW_T+ROW_B)/2,18,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
         for(int g=1;g<=prof.topGear;g++)gearRow(c,g,acc,lo,cold);
         for(int v=0;v<=KMAX;v+=120)text(c,String.valueOf(v),kx(v),ROW_B+20,11,MUT,v==0?Paint.Align.LEFT:v==KMAX?Paint.Align.RIGHT:Paint.Align.CENTER,Typeface.DEFAULT);
         text(c,"km/h",CX1-12,ROW_B+20,11,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
@@ -231,7 +233,7 @@ final class TrainCluster extends ClusterKit {
     /** A shift hint to show: the ECU's (seen this drive), else the 변속 알림 target. */
     private boolean hintOn(){return Telemetry.SHIFT_HINT<s.length&&s[Telemetry.SHIFT_HINT].seen||shiftTarget>0;}
     private void mtLive(Canvas c,int acc){
-        bigGear(c);
+        bigGear(c);if(prof.topGear==0)return;
         int cur=curGear();float kmh=raw(7),rpm=raw(0);boolean in=cur>=1&&cur<=prof.topGear&&!Float.isNaN(kmh)&&kmh>=3;
         if(hintOn()){String h="—";
             if(Telemetry.SHIFT_HINT<s.length&&s[Telemetry.SHIFT_HINT].seen){float hv=raw(Telemetry.SHIFT_HINT);int g=Float.isNaN(hv)?0:(int)Math.abs(hv);if(g>=1&&g<=8)h=hv>0?UP[g]:DOWN[g];}

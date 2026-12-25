@@ -71,10 +71,12 @@ public final class CarSense {
             case 5: return s.gears >= h.top;
             case 6: return !h.boost || s.turbo;
             case 7: return !h.noBoost || h.boost || !s.turbo;
+            case 8: return h.box == null || !ivt() || s.trans == h.box;   // only where the IVT was sold: the other cars are told as before
             default: return s.box < 0 || !GearRpm.rulesOut(s.box, learned);
         }
     }
-    private static final int KINDS = 9;
+    private static final int KINDS = 10;
+    private static boolean ivt() { for (CarSpec s : CarSpec.rows(product)) if (s.trans == Trans.IVT) return true; return false; }
     static int rowsFor(Telemetry.Hints h, GearRatios learned) {
         CarSpec[] r = CarSpec.rows(product); int m = all();
         for (int k = 0; k < KINDS; k++) { int n = 0; for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0 && keeps(r[i], k, h, learned)) n |= 1 << i;

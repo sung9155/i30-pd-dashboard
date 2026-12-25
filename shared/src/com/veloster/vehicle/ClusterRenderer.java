@@ -479,13 +479,13 @@ public final class ClusterRenderer {
     private void rally(Canvas c){
         fill(c,0,52,800,480,0xff000000);
         int fr=Theme.current().id.equals("n")?0xffdddddd:Theme.current().accent;   // the white outlines take the theme's accent (N: white)
-        // Rev bar: one cell per gear, green to red, white marker at the current rpm.
-        int n=prof.topGear;float l=12,rr=788,w=(rr-l)/n,rpm=v(0);
+        // Rev bar: one cell per gear (an IVT: 7 plain ones), green to red, white marker at the current rpm.
+        int n=prof.topGear>0?prof.topGear:7;float l=12,rr=788,w=(rr-l)/n,rpm=v(0);
         PowerCurve.Shade sh=PowerBand.active(prof.redline);
         if(sh!=null)rallyBar(c,sh,n,l,rr);
         for(int i=0;i<n;i++){
             if(sh==null)fill(c,l+i*w,60,l+(i+1)*w,94,mix(0xffee2222,0xff55ff22,n==1?0:i/(n-1f)));
-            wide(c,String.valueOf(i+1),l+(i+.5f)*w,87,24,0xff111111);
+            if(prof.topGear>0)wide(c,String.valueOf(i+1),l+(i+.5f)*w,87,24,0xff111111);
         }
         ColdRpm.hbar(c,l,60,rr,94,prof.maxRpm,4);   // 냉간 한계: under the white rpm marker
         if(!Float.isNaN(rpm)){float x=l+(rr-l)*Math.max(0,Math.min(1,rpm/prof.maxRpm));fill(c,x-2,56,x+2,98,0xffffffff);}

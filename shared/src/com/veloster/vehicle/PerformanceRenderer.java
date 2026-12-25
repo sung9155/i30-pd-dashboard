@@ -53,7 +53,7 @@ public final class PerformanceRenderer extends PlateKit {
         lay();plate(c,12,64,788+w(),331);rpmGround(c,28,112,772+w(),154,6,20+.02f*w());
         text(c,"km/h",sx+8,312,18,mut,LEFT,REG);
         gearGround(c,gl,177,gr,312);for(int g=1;g<=prof.topGear;g++)dot(c,gr+16,stepY(g),3,mix(mut,face,.45f));
-        text(c,NumText.str((char)('0'+prof.topGear)),gr+16,188,14,mut,MID,scale());text(c,"1",gr+16,311,14,mut,MID,scale());
+        if(prof.topGear>0){text(c,NumText.str((char)('0'+prof.topGear)),gr+16,188,14,mut,MID,scale());text(c,"1",gr+16,311,14,mut,MID,scale());}   // an IVT: no scale
         for(int i=0;i<2;i++){float y=177+75*i;name(c,PN[i],pl,y+11,14+.01f*w(),acc,LEFT);text(c,PU[i],pr-19,y+44,13,mut,LEFT,REG);rr(c,pl,y+52,pr,y+60,4,trk);}
         gGround(c,gx,gy,gz);text(c,"G",nx+16,312,14,mut,RIGHT,REG);
     }
@@ -84,7 +84,7 @@ public final class PerformanceRenderer extends PlateKit {
         float m=more(),a=.35f*m,b=.4f*m,n=.22f*b,k=Math.min(1,m/350);
         c.save();c.translate(0,PY);
         plate(c,12,12,788,488+a);rpmGround(c,36,102,764,174+a/4,10,38+8*k);text(c,"km/h",596,474+a,30,mut,RIGHT,REG);
-        gearGround(c,622,212+a/4,764,436+a);firm(c,"1",624,474+a,28,mut,LEFT);firm(c,NumText.str((char)('0'+prof.topGear)),762,474+a,28,mut,RIGHT);
+        gearGround(c,622,212+a/4,764,436+a);if(prof.topGear>0){firm(c,"1",624,474+a,28,mut,LEFT);firm(c,NumText.str((char)('0'+prof.topGear)),762,474+a,28,mut,RIGHT);}
         for(int g=1;g<=prof.topGear;g++)dot(c,stepX(g),464+a,4,mix(mut,face,.45f));
         plate(c,12,500+a,788,800+a+b);
         for(int i=0;i<2;i++){float y=527+a+(134+b/2)*i;firm(c,t(PN[i]),36,y+20,28,acc,LEFT);text(c,PU[i],372,y+84+n,28,mut,LEFT,REG);rr(c,36,y+98+1.3f*n,424,y+112+1.3f*n+6*k,7,trk);}

@@ -42,6 +42,8 @@ public final class CarValuesTest {
             car("js_kr");CarSense.pick(null);CarSense.load("",null,null);VehicleProfile.follow();check(Math.abs(refuel()-30)<.01f&&VirtualDyno.massKg==0&&pet.unknown(pet.redline),"JS, not told yet: 50 L in every row, the rest \"—\"");
             car("lffl_kr");pick("20t_at");check(Math.abs(refuel()-42)<.01f&&VirtualDyno.massKg==0,"LF 2.0T: 70 L, no weight");
             for(String p:new String[]{"ad_kr","js_kr","lffl_kr"})for(CarSpec s:CarSpec.rows(p)){car(p);CarSense.pick(s);check(!Float.isNaN(CarSpec.tankL())&&CarSpec.cda()>.5f&&CarSpec.tyreR()>.3f,p+" "+s.id);}
+            car("adpe_kr");pick("16g_ivt");check(Math.abs(refuel()-47*.6f)<.01f&&VirtualDyno.massKg==1350&&pet.unknown(pet.redline),"AD facelift IVT: 47 L, its weight, no redline");
+            pick("16t_dct");check(pet.redline==6500&&Float.isNaN(refuel())&&VirtualDyno.massKg==0,"AD facelift Sport: the engine's redline, no tank or weight two sources agree on");
             CarSense.pick(null);
         }finally{CarModel.use("ad_kr");CarSense.pick(null);CarModel.use("pd_kr");VehicleProfile.setRedline(0);VirtualDyno.mass(0);}
         // the icon (owner 12-25, B): the activity opened by name everywhere is always there, one entry on out of the box, a picture for each

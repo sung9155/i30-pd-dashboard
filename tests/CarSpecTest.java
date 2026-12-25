@@ -41,10 +41,10 @@ public final class CarSpecTest {
     public static void main(String[] a) {
         try {
             // the table: ids once per car, no box of another gearbox, the cars as sold in Korea
-            int[] want = {4, 8, 3, 6}; String[] cars = {"pd_kr", "ad_kr", "js_kr", "lffl_kr"};
+            int[] want = {4, 8, 3, 6, 6}; String[] cars = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr"};
             for (int i = 0; i < cars.length; i++) { CarSpec[] r = CarSpec.rows(cars[i]); check(r.length == want[i], cars[i] + " rows " + r.length);
-                java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check(s.trans != Trans.IVT && s.gears == (s.trans == Trans.DCT ? 7 : s.id.equals("20t_at") ? 8 : 6), s.id + " gears"); } }
-            check(CarSpec.rows("adpe_kr").length == 0 && CarSpec.rows("lfflhev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0, "not opened: no rows");
+                java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check((s.trans == Trans.IVT) == s.id.equals("16g_ivt") && s.gears == (s.trans == Trans.DCT ? 7 : s.id.equals("20t_at") || s.trans == Trans.IVT ? 8 : 6), s.id + " gears"); } }
+            check(CarSpec.rows("adpe_kr2").length == 0 && CarSpec.rows("adpehev_kr").length == 0 && CarSpec.rows("lfflhev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0, "not opened: no rows");
 
             // 벨로스터 JS
             Car c = drive("js_kr", petrol(16, true, 11, 3, true, false), "16t_dct");
@@ -78,6 +78,20 @@ public final class CarSpecTest {
                 c = drive("lffl_kr", petrol(20, true, 0, 8, false, false), "20t_at"); check(c.t.profile().topGear == 8 && c.t.sample(8, 20999).value == 8, "LF 2.0T: 8th gear shown");
                 drive("lffl_kr", petrol(20, true, 0, 3, true, false), "20t_at"); drive("lffl_kr", petrol(20, true, 0, 3, false, true), "20g_at,20l_at"); drive("lffl_kr", petrol(20, false, 0, 0, false, false), "20l_mt");
                 c = petrol(20, true, 0, 3, false, false); c.learned = GearTable.drive(new float[]{4.4f, 2.726f, 1.834f, 1.392f, 1, .774f}, 27, 2, 4, 5, 6); drive("lffl_kr", c, "20g_at,20l_at");   // driven gears that no 8AT has
+            }
+
+            // 아반떼 AD 후기형 (owner 12-25): the IVT told by CONF_TCU 10 (CanCsm.getGearType's CVT), the LPi's 6AT by 0
+            {
+                fresh("adpe_kr"); check(ids().equals("16g_ivt,16g_mt,16t_dct,16t_mt,16d_dct,16l_at") && new Telemetry().profile().trans == Trans.IVT && !CarModel.current().turbo(), "AD PE, nothing seen: IVT, boost '—'");
+                c = drive("adpe_kr", petrol(16, true, 10, 3, false, false), "16g_ivt"); check(CarSense.name().equals("1.6 가솔린 · 무단") || CarSense.name().equals("1.6 petrol · CVT"), "IVT: " + CarSense.name());
+                check(!c.t.sample(8, 20999).valid && c.t.sample(Telemetry.GEAR_SELECTOR, 20999).value == 3 && c.t.sample(0, 20999).value == 3000, "IVT: the lever and the rpm, no gear"); check(CarSpec.tankL() == 47 && CarSpec.massKg() == 1250, "IVT: tank, weight");
+                drive("adpe_kr", petrol(16, true, 10, 8, false, false), "16g_ivt"); drive("adpe_kr", petrol(16, true, 10, 3, false, true), "16g_ivt");
+                c = drive("adpe_kr", petrol(16, true, 11, 3, true, false), "16t_dct"); check(c.t.profile() == VehicleProfile.PETROL_DCT && c.t.sample(8, 20999).value == 3 && CarModel.current().turbo(), "AD PE Sport DCT: gears and boost come on");
+                c = drive("adpe_kr", petrol(16, false, 0, 0, true, false), "16t_mt"); check(CarModel.current().pdGears(Trans.MT) && Telemetry.mtGear(8.1f * 4.467f * .976f * 80, 80) == 4, "AD PE Sport 6MT");
+                drive("adpe_kr", petrol(16, false, 15, 0, false, true), "16g_mt"); check(Telemetry.mtGear(8.1f * 4.467f * .976f * 80, 80) == 0, "AD PE 1.6 6MT: its ratios are not confirmed, no gear");
+                c = drive("adpe_kr", diesel(16, true, 11), "16d_dct"); check(!c.t.sample(Telemetry.BOOST, 20999).valid && !c.t.sample(Telemetry.DPF_SOOT, 20999).valid && c.t.sample(8, 20999).value == 3, "AD PE diesel: gears, none of the i30 diesel's formulas");
+                c = drive("adpe_kr", petrol(16, true, 0, 3, false, true), "16l_at"); check(c.t.profile().trans == Trans.AT && c.t.sample(8, 20999).value == 3, "AD PE LPi: the 6AT's gears");
+                drive("ad_kr", petrol(16, true, 0, 3, false, false), "16g_at,16l_at"); drive("ad_kr", petrol(16, true, 15, 3, false, false), "16g_at,16l_at");   // the others: 0, 10, 15 as before
             }
 
             // ratios learned wrong fit no table: that alone never names the row whose table is not known (AD was shown as LPi)

@@ -553,8 +553,9 @@ public final class BtUpdateTest {
             public void write(byte[] b,int o,int n)throws IOException{synchronized(gate){while(!shut[0])try{gate.wait();}catch(InterruptedException e){throw new IOException(e);}}throw new IOException("closed");}};
         final Transport.Link lk=new Transport.Link(new java.io.ByteArrayInputStream(new byte[0]),stuck,"car",new java.io.Closeable(){public void close(){synchronized(gate){shut[0]=true;gate.notifyAll();}}});
         check(!lk.stalled(0),"no write: not stalled");
-        final String[] got={null};Thread w=new Thread(){public void run(){try{lk.send("{\"cmd\":\"up\"}");got[0]="sent";}catch(IOException e){got[0]="threw";}}};w.start();
-        Thread.sleep(300);check(lk.stalled(200)&&!lk.stalled(60000),"a write blocked 300 ms: stalled past 200 ms, not past a minute");
+        final String[] got={null};Thread w=new Thread(){public void run(){try{lk.send("{\"cmd\":\"up\"}");got[0]="sent";}catch(IOException e){got[0]="threw";}}};w.setDaemon(true);   // blocked for good if a check fails: java must still end
+        long t0=System.nanoTime();w.start();while(!lk.stalled(200)&&System.nanoTime()-t0<20000000000L)Thread.sleep(5);   // counted from the write itself: a busy PC may start the thread late
+        long ms=(System.nanoTime()-t0)/1000000;check(lk.stalled(200)&&ms>=200&&!lk.stalled(60000),"a blocked write: stalled past 200 ms (seen after "+ms+"), not past a minute");
         lk.close();w.join(2000);check("threw".equals(got[0])&&!lk.stalled(0),"closed: the blocked write throws, nothing left writing");
         // after the restart (from upstream 61c961de verifyRestart, the idea only): the version and the APK sha256 say how it went
         String sha="ab"+"0".repeat(62);

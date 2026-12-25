@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1226b] 2026-12-26
+고침: 배운 기어비가 앱을 다시 켜면 지워지던 것 | Fixed: learned gear ratios lost when the app restarted
+디젤 · 수동도 배운 기어비 유지 (지워진 값은 주행하면 다시 배움) | Kept on diesel and manual cars too; lost ones are relearned
+
 [car test-1226a] 2026-12-26
 앱 아이콘 고르기: 설정 → 차 · 번호판 | Pick the app icon: Settings, Car · plate
 처음엔 자동: 내 차 이름 그림, 모르는 차는 i30 | Auto at first: your car's name, i30 when not known

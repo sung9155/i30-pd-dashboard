@@ -27,19 +27,20 @@ public class Startup {
     final Startup renderer = this, hud = this, gl = this;
     final boolean high = false; int scene; volatile boolean running, model, sky; volatile String failure; int renders, redraws;
     void invalidate() { redraws++; } void requestRender() { renders++; } void setScene(int s) { }
-    void setModel(CarModel m, Bitmap a, Bitmap b) { assert m.triangles > 0; model = true; }
+    CarKind kind = CarKind.I30;
+    void setModel(CarKind k, CarModel m, Bitmap a, Bitmap b) { assert k == kind && m.triangles > 0; model = true; }
     void setBackdrop(Bitmap a, Bitmap b, java.nio.ByteBuffer[] f, int n) { assert f.length == 6; sky = true; }
 
     // LOADER
 
-    static void go(Context app, boolean shown) throws Exception {
-        Startup s = new Startup(); s.running = shown;
+    static void go(Context app, boolean shown, CarKind k) throws Exception {
+        Startup s = new Startup(); s.running = shown; s.kind = k;
         s.load(app); s.loadBackdrop(app, 0);
         for (int i = 0; i < 2; i++) { Runnable r = main.poll(10, TimeUnit.SECONDS); assert r != null : "a result was lost"; r.run(); }
         assert s.failure == null && s.model && s.sky && s.redraws == 1;
         assert s.renders == (shown ? 2 : 0) : "closed meanwhile: nothing is drawn";
     }
-    public static void main(String[] a) throws Exception { Context app = new Context(new File(a[0])); go(app, true); go(app, false); }
+    public static void main(String[] a) throws Exception { Context app = new Context(new File(a[0])); go(app, true, CarKind.I30); go(app, false, CarKind.JS); }
 }
 """
 STUBS = {
@@ -55,7 +56,7 @@ class CarStartupTests(unittest.TestCase):
         field = next(line for line in source.splitlines() if "Handler ui = " in line)
         loaders = source[source.index("    /** Reads the mesh and lamp atlas"):source.index("    private static Bitmap bitmap(")]
         with tempfile.TemporaryDirectory() as tmp:
-            files = [ROOT / "shared/src/com/veloster/car3d/CarModel.java", CAR / "CarScene.java"]
+            files = [ROOT / "shared/src/com/veloster/car3d/CarModel.java", CAR / "CarScene.java", CAR / "CarKind.java", CAR / "CarCamera.java"]
             for name, text in {"Startup": HARNESS.replace("// LOADER", field + "\n" + loaders), **STUBS}.items():
                 path = Path(tmp, name + ".java")
                 path.write_text(text, encoding="utf-8")

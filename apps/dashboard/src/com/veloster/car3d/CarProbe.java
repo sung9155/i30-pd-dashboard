@@ -20,6 +20,7 @@ import java.util.Locale;
  *   cycle   1        steps through the CYCLE list by itself, STEP_MS each, and logs one "Car3D probe" line per step
  *   run     1        draw continuously (as when driving) with no other switch; any switch or the cycle does it too, so a
  *                    parked car is measured at the full frame rate
+ *   kind    js_kr    shows that product's car (CarKind) whatever the car is: a bench without a Veloster
  *
  * The lines go to the VehicleDash tag like the 5 s status line, so the car Pi's capture keeps them.
  */
@@ -51,10 +52,16 @@ public final class CarProbe {
         {"base", CarView.RENDER_SCALE, false, 0, false, 3, true, 0},
     };
 
+    /** debug.car3d.kind, or the car's own product. */
+    private static volatile String as = "";
+    static String product() { return as.isEmpty() ? com.veloster.vehicle.CarModel.current().product : as; }
+    static void loadKind() { as = prop("kind"); }
+
     private CarProbe() {}
 
     /** The props, when the screen opens. */
     static void load() {
+        loadKind();
         cycle = "1".equals(prop("cycle"));
         step = -1;
         if (cycle) { spin = true; next(android.os.SystemClock.elapsedRealtime()); return; }

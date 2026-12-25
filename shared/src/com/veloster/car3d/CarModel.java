@@ -8,7 +8,7 @@ import java.nio.ByteOrder;
 
 /**
  * The 내 차 screen's car mesh (assets/car3d/i30n.bin, written by scripts/car3d_model.py from the CC BY 4.0
- * "hyundai i30 n" model by amogusstrikesback2). Metres, +Z forward, +Y up, +X the car's left.
+ * "hyundai i30 n" model by amogusstrikesback2; the other cars': CarKind). Metres, +Z forward, +Y up, +X the car's left.
  * No Android: host-tested. Vertex and index data come back in direct buffers ready for glBufferData.
  */
 public final class CarModel {
@@ -18,8 +18,11 @@ public final class CarModel {
     public static final int FIXED = 0, WHEEL = 1, CALLIPER = 2, HINGE = 3;
     public static final int FL = 0, FR = 1, RL = 2, RR = 3;
     /** Hinged parts (a HINGE chunk's corner): the four doors (front left = the driver's), bonnet, hatch, mirrors. Same
-     *  numbers as scripts/car3d_model.py and CarState. (From upstream 734ea5f; its Veloster has three doors and an engine bay.) */
+     *  numbers as scripts/car3d_model.py and CarState. (From upstream 734ea5f.) A car may leave parts out: the Veloster
+     *  has no left rear door. */
     public static final int DOOR_FL = 0, DOOR_FR = 1, DOOR_RL = 2, DOOR_RR = 3, BONNET = 4, HATCH = 5, MIRROR_L = 6, MIRROR_R = 7, HINGES = 8;
+    /** A HINGE chunk of the body itself, drawn only while the bonnet is open: the engine bay (the Veloster's; the i30 has none). */
+    public static final int ENGINE = 8;
 
     /** One draw call: up to 65535 vertices (16-bit indices, GLES 2.0 core). */
     public static final class Chunk {
@@ -34,6 +37,8 @@ public final class CarModel {
         public int group;
         /** The hinged part the lamp sits on (it moves with it), or -1 on the body. */
         public int hinge = -1;
+        /** Halo strength, 0..1 (the file's percent, 0 = full): the Veloster's plate lamps are dimmer than its position lamps. */
+        public float gain = 1f;
         public float x, y, z, nx, ny, nz, radius;
     }
 
@@ -68,7 +73,7 @@ public final class CarModel {
                 c.program = in.get() & 255; c.motion = in.get() & 255; c.corner = in.get() & 255; in.get();
                 c.px = in.getFloat(); c.py = in.getFloat(); c.pz = in.getFloat();
                 c.vertices = in.getInt(); c.indices = in.getInt();
-                if (c.program > PLATE || c.motion > HINGE || c.corner >= (c.motion == HINGE ? HINGES : 4) || c.vertices <= 0 || c.vertices > 65535
+                if (c.program > PLATE || c.motion > HINGE || c.corner >= (c.motion == HINGE ? ENGINE + 1 : 4) || c.vertices <= 0 || c.vertices > 65535
                     || c.indices <= 0 || c.indices % 3 != 0) throw new IOException("chunk " + i);
                 c.vertexData = slice(data, in, c.vertices * STRIDE);
                 c.indexData = slice(data, in, c.indices * 2);
@@ -82,7 +87,7 @@ public final class CarModel {
             Spot[] spots = new Spot[n];
             for (int i = 0; i < n; i++) {
                 Spot s = new Spot();
-                s.group = in.get() & 255; s.hinge = (in.get() & 255) - 1; in.get(); in.get();
+                s.group = in.get() & 255; s.hinge = (in.get() & 255) - 1; int pc = in.get() & 255; if (pc > 0 && pc < 100) s.gain = pc / 100f; in.get();
                 if (s.hinge >= HINGES) throw new IOException("spot hinge");
                 s.x = in.getFloat(); s.y = in.getFloat(); s.z = in.getFloat();
                 s.nx = in.getFloat(); s.ny = in.getFloat(); s.nz = in.getFloat(); s.radius = in.getFloat();

@@ -96,6 +96,7 @@ public final class UiText {
         EN.put("3.0 V10 포뮬러","3.0 V10 formula");
         EN.put("30일","30 days");
         EN.put("30초","30 s");
+        EN.put("3D 모델 \"2022 Hyundai Veloster N\" · Ddiaz Design","3D model \"2022 Hyundai Veloster N\" · Ddiaz Design");
         EN.put("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0","3D model \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
         EN.put("3D 모델 불러오기 실패","Could not load the 3D model");
         EN.put("3D 차·램프 연동","Live 3D car");
@@ -178,6 +179,7 @@ public final class UiText {
         EN.put("CAN 통신 버스 오프","CAN communication bus off");
         EN.put("CAN 통신 하드웨어 이상","CAN communication hardware malfunction");
         EN.put("CAN 하드웨어 이상 (센서 채널)","CAN hardware malfunction (sensor channel)");
+        EN.put("CC BY-NC-SA 4.0 · 고쳐 씀: 면 줄임 · 부위 나눔 · 번호판 더함","CC BY-NC-SA 4.0 · changed: fewer faces · parts split · plates added");
         EN.put("CH1 횡G 0.2 g/div","CH1 lat G 0.2 g/div");
         EN.put("CH2 종G 0.2 g/div","CH2 long G 0.2 g/div");
         EN.put("CSV %d줄 공유","Share CSV (%d rows)");
@@ -2625,6 +2627,7 @@ public final class UiText {
         EN.put("조망 편집","Edit overview");
         EN.put("조망 항목","Overview items");
         EN.put("조수석","Passenger");
+        EN.put("조수석 뒷문","Rear right door");
         EN.put("조수석 문","Passenger door");
         EN.put("조수석용 G·기록","G and records for the passenger");
         EN.put("조용히","Silence");

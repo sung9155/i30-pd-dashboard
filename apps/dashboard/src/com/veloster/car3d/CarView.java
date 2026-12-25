@@ -27,7 +27,7 @@ import javax.microedition.khronos.opengles.GL10;
 /**
  * 내 차: the 3D car over the whole screen, lamps / steering / wheels following the car (CarState), with a
  * HUD on top - back, view presets, the dashboard's car colour (CarPaint), live readout and test buttons that light lamps
- * by hand. The mesh is an i30 N (CarScene.MODEL, CC BY: its credit is on screen).
+ * by hand. The mesh is an i30 N, or the car's own where there is one (CarKind; its credit is on screen).
  * Drag to turn the car around, two fingers to zoom, tap to show / hide the test buttons.
  */
 final class CarView extends FrameLayout implements Runnable {
@@ -42,7 +42,7 @@ final class CarView extends FrameLayout implements Runnable {
     /** Second row: open / shut each hinged part by hand (no car signal for them yet). */
     private static final int[] OPEN_TESTS = {CarState.TEST_DOOR_FL, CarState.TEST_DOOR_FR, CarState.TEST_DOORS_REAR, CarState.TEST_BONNET,
         CarState.TEST_HATCH, CarState.TEST_MIRRORS};
-    private static final int[] OPEN_PART = {CarModel.DOOR_FL, CarModel.DOOR_FR, CarModel.DOOR_RL, CarModel.BONNET, CarModel.HATCH, CarModel.MIRROR_L};
+    private static final int[] OPEN_PART = {CarModel.DOOR_FL, CarModel.DOOR_FR, CarModel.DOOR_RR, CarModel.BONNET, CarModel.HATCH, CarModel.MIRROR_L};
     private static final String[] OPEN_NAMES = {"운전석 문", "조수석 문", "뒷문", "후드", "트렁크", "미러 접기"};
 
     /** What the page's owner gives: the dashboard (CarPage: its G sensor, the 넓은 번호판 dialog) or the phone app
@@ -61,6 +61,9 @@ final class CarView extends FrameLayout implements Runnable {
     private final DriveSignals.Snapshot snap = new DriveSignals.Snapshot();
     private final CarState state = new CarState();
     private final CarRenderer renderer = new CarRenderer();
+    /** The car shown; on the phone it can change once the car's settings arrive (cfg car_product). */
+    private volatile CarKind kind;
+    { CarProbe.loadKind(); kind = CarKind.of(CarProbe.product()); }
     private final GLSurfaceView gl;
     private final Hud hud;
     private final SharedPreferences prefs;
@@ -125,6 +128,7 @@ final class CarView extends FrameLayout implements Runnable {
         renderer.setScene(scene);
         loadBackdrop(context.getApplicationContext(), scene);
         renderer.setCamera(yaw, pitch, dist);
+        useKind();
         applyPlate();
         gl = new GLSurfaceView(context);
         gl.setEGLContextClientVersion(2);
@@ -187,8 +191,18 @@ final class CarView extends FrameLayout implements Runnable {
     private boolean applyPlate() {
         String t = com.veloster.vehicle.PlatePixels.wide;
         if (t.equals(plateShown)) return false;
-        plateShown = t; renderer.setPlate(CarPlate.draw(t));
+        plateShown = t; renderer.setPlate(CarPlate.draw(CarPlate.clean(t).isEmpty() ? kind.plate : t));
         return true;
+    }
+
+    private void useKind() { state.tyreRadius = kind.tyreRadius; tour.rails = kind.rails; }
+    /** Another car than the one shown: its mesh is read and takes over when it is ready. */
+    private void applyKind() {
+        CarKind k = CarKind.of(CarProbe.product());
+        if (k == kind) return;
+        kind = k; useKind(); plateShown = null; tests = 0;
+        load(getContext().getApplicationContext());
+        hud.invalidate();
     }
 
     /** 번호판: the 넓은 번호판 dialog (the dashboard's, Host.plate; blank = "i30 PD"). */
@@ -206,13 +220,15 @@ final class CarView extends FrameLayout implements Runnable {
 
     /** Reads the mesh and lamp atlas off the UI thread. */
     private void load(final Context app) {
+        final CarKind k = kind;
         Thread t = new Thread(new Runnable() { public void run() {
             try {
-                InputStream in = app.getAssets().open(CarScene.MODEL);
+                InputStream in = app.getAssets().open(k.model);
                 CarModel m;
                 try { m = CarModel.read(in); } finally { in.close(); }
-                Bitmap base = bitmap(app, "car3d/lamp_base.png"), glow = bitmap(app, "car3d/lamp_glow.png");
-                renderer.setModel(m, base, glow);
+                Bitmap base = bitmap(app, k.lampBase), glow = bitmap(app, k.lampGlow);
+                if (k != kind) return;   // another car meanwhile: its own load follows
+                renderer.setModel(k, m, base, glow);
                 android.util.Log.i("Car3D", "mesh " + m.chunks.length + " chunks, " + m.triangles + " triangles");
             } catch (Throwable e) {   // an OutOfMemoryError too: the message, not a dead app
                 failure = UiText.t("3D 모델 불러오기 실패");
@@ -283,6 +299,7 @@ final class CarView extends FrameLayout implements Runnable {
         long now = SystemClock.elapsedRealtime();
         float dt = lastFrame == Long.MIN_VALUE ? 0 : Math.min(0.25f, (now - lastFrame) / 1000f);
         lastFrame = now;
+        applyKind();
         signals.snapshot(now, snap);
         if (choice == CarScene.AUTO && now - autoAt >= 1000) {   // 자동: the day or the night backdrop, as the car's day / night turns
             autoAt = now;
@@ -430,12 +447,12 @@ final class CarView extends FrameLayout implements Runnable {
             p.setStyle(Paint.Style.FILL);
             }
             text(c, UiText.t("내 차"), 72, 32, 22, WHITE, Paint.Align.LEFT);
-            String sub = status(), credit = UiText.t("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
+            String sub = status(); String[] credit = kind.credit; float low = 15 * (credit.length - 1);
             // a soft dark backing under the two small lines: they barely read over the sunset backdrop (12-06 car)
-            p.setTextSize(13); float bw = p.measureText(sub); p.setTextSize(12); bw = Math.max(bw, p.measureText(credit));
-            p.setColor(0x73000000); r.set(66, 40, 72 + bw + 6, 74); c.drawRoundRect(r, 6, 6, p);
+            p.setTextSize(13); float bw = p.measureText(sub); p.setTextSize(12); for (String s : credit) bw = Math.max(bw, p.measureText(UiText.t(s)));
+            p.setColor(0x73000000); r.set(66, 40, 72 + bw + 6, 74 + low); c.drawRoundRect(r, 6, 6, p);
             text(c, sub, 72, 52, 13, state.live ? BLUE : SUB, Paint.Align.LEFT);   // SUB, not MUTED: grey on the bright softbox behind barely read
-            text(c, credit, 72, 69, 12, MUTED, Paint.Align.LEFT);   // CC BY credit (assets/car3d/LICENSE.txt)
+            for (int i = 0; i < credit.length; i++) text(c, UiText.t(credit[i]), 72, 69 + 15 * i, 12, MUTED, Paint.Align.LEFT);   // the licence's credit (assets/car3d/LICENSE.txt, js/LICENSE.txt)
             if (!back) c.restore();
             // backdrop
             c.save(); c.translate(lay.rx, lay.ry);   // the top-right buttons
@@ -550,7 +567,7 @@ final class CarView extends FrameLayout implements Runnable {
             r.set(x, top, x + w, top + CHIP_H);
             p.setColor(on ? Look.accentBg() : panelInk()); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p);
             if (held || moving) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setColor(Look.accent()); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p); p.setStyle(Paint.Style.FILL); }
-            fit(c, UiText.t(OPEN_NAMES[i]), x + w / 2, top + CHIP_H / 2 + 6, w - 10, on ? Look.accent() : held ? WHITE : MUTED);
+            fit(c, UiText.t(OPEN_TESTS[i] == CarState.TEST_DOORS_REAR ? kind.rearDoor : OPEN_NAMES[i]), x + w / 2, top + CHIP_H / 2 + 6, w - 10, on ? Look.accent() : held ? WHITE : MUTED);
         }
 
         private void panel(Canvas c, float x, float y, float w, float h, boolean lit) {

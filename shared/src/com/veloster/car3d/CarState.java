@@ -14,7 +14,8 @@ import com.veloster.neondrive.DriveSignals;
  *
  * Doors, bonnet, hatch and mirror fold (from upstream 734ea5f): test buttons only. DriveSignals carries no door, bonnet,
  * tailgate or mirror state on the PD yet; when one is decoded and seen on the car it joins update() beside the test bits.
- * This car has four doors (one test button swings both rear doors) and the model has no engine bay.
+ * The i30 has four doors (one test button swings both rear doors) and its model has no engine bay; on the Veloster that
+ * button swings its one rear door.
  */
 public final class CarState {
     /** Lamp groups (vertex attribute of the mesh). */
@@ -39,6 +40,8 @@ public final class CarState {
     public static final float MAX_WHEEL_DEG = 38f;
     /** The owner's i30 PD tyre, 225/40 R18: 0.2286 + 0.090 = 0.319 m (the model's i30 N tyre is drawn a little larger). */
     public static final float TYRE_RADIUS_M = 0.319f;
+    /** The tyre of the car shown (CarKind.tyreRadius). */
+    public float tyreRadius = TYRE_RADIUS_M;
     /** Self-timed blink when only the switch is known (about 80 per minute). */
     public static final long BLINK_PERIOD_MS = 750, BLINK_ON_MS = 400;
 
@@ -136,7 +139,7 @@ public final class CarState {
 
         float want = Float.isNaN(steer) ? 0f : clamp(-steer / STEER_RATIO, -MAX_WHEEL_DEG, MAX_WHEEL_DEG);
         wheelDeg = dt <= 0 ? want : wheelDeg + (want - wheelDeg) * Math.min(1f, dt / 0.08f);
-        float dps = (float) Math.toDegrees(speed / 3.6f / TYRE_RADIUS_M);
+        float dps = (float) Math.toDegrees(speed / 3.6f / tyreRadius);
         float drawn = Math.min(dps, ROLL_CAP_DPS) * (reverse ? -1f : 1f);
         rollDeg = (float) ((rollDeg + drawn * dt) % 360.0);
         distanceM = (distanceM + speed / 3.6f * (reverse ? -1f : 1f) * dt + 1000f) % 1000f;

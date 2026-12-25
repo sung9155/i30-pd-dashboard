@@ -181,11 +181,17 @@ public final class Report {
             int code=c.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);}
         finally{c.disconnect();}
     }
-    /** Sends now, or keeps the body for flush(): true when it went. no: the number in the body, in 보낸 신고 from here on. */
+    /** One body at a time: a flush() beside a slow send() would post the same report twice. */
+    private static final Object POSTING=new Object();
+    /** Sends now, or keeps the body for flush(): true when it went. Kept before the try: an app closed while a slow network
+     *  holds the post must not lose the report. no: the number in the body, in 보낸 신고 from here on. */
     public static boolean send(File dir,String url,String body,String no){
         remember(dir,no,System.currentTimeMillis());
-        try{post(url,body);went(dir,body);return true;}
-        catch(IOException|RuntimeException e){keep(dir,body,System.currentTimeMillis());return false;}
+        synchronized(POSTING){
+            File f=keep(dir,body,System.currentTimeMillis());
+            try{post(url,body);if(f!=null)f.delete();went(dir,body);return true;}
+            catch(IOException|RuntimeException e){return false;}
+        }
     }
     /** A body that did not go, waiting for a network: send-<ms>.t<tries made>. At most 10 wait (the oldest goes). */
     public static File keep(File dir,String body,long now){
@@ -200,7 +206,7 @@ public final class Report {
      *  dropped after TRIES. Returns how many went. */
     public static int flush(File dir,String url){
         int sent=0;
-        for(File f:named(dir,"send-")){
+        synchronized(POSTING){for(File f:named(dir,"send-")){
             try{String body=read(f);post(url,body);f.delete();went(dir,body);sent++;}
             catch(IOException|RuntimeException e){
                 String n=f.getName();int at=n.lastIndexOf(".t"),tries=1;
@@ -208,7 +214,7 @@ public final class Report {
                 if(tries>=TRIES||at<0||!f.renameTo(new File(dir,n.substring(0,at)+".t"+tries)))f.delete();
                 break;   // the network or the form is not answering: the rest wait for the next call
             }
-        }
+        }}
         return sent;
     }
 

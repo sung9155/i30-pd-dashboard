@@ -2320,7 +2320,7 @@ public final class PitRenderer {
         String gear=value("현재 기어");
         {paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(184);float gw=paint.measureText(gear),sz=gw>190?184*190/gw:184;   // "M7" ran past the 212-wide box
             centered(c,gear,400,321-(184-sz)*0.36f,sz,BG,true);}
-        centered(c,"i 3 0  P D",400,350,11,BG,true);
+        {String lg=CarModel.current().logo;centered(c,"i30 PD".equals(lg)?"i 3 0  P D":lg.replaceAll("(?<=.)(?=.)"," "),400,350,11,BG,true);}   // the car's name
         text(c,"SPEED",22,148,14,MUTED,true);
         text(c,"km/h",229,148,12,MUTED,false);
         centered(c,value("속도 km/h"),150,253,88,WHITE,true);

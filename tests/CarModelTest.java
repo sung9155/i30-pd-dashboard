@@ -66,7 +66,7 @@ public final class CarModelTest {
             had = new boolean[256]; int peSlots = 0; for (int f = 0; f < 256; f++) { int s = pe.slot(f); if (s >= 0) { peSlots++; check(!had[s], "one AD PE slot for " + s); had[s] = true; } }
             check(peSlots == 36, "AD PE: 36 slots, " + peSlots);
             // an IVT: the lever, never a gear, a shift recommendation or a step scale, whatever the car sends
-            { Telemetry v = new Telemetry(); long at0 = 1000; check(v.profile() == VehicleProfile.of(VehicleProfile.Fuel.PETROL, VehicleProfile.Trans.IVT, false) && v.profile().topGear == 0, "IVT until recognised");
+            { Telemetry v = new Telemetry(); long at0 = 1000; check(v.profile() == VehicleProfile.of(VehicleProfile.Fuel.PETROL, VehicleProfile.Trans.IVT, false) && v.profile().topGear == 0, "IVT until recognised"); check(new com.veloster.neondrive.PdSignals(v).transmission() == 1, "IVT: no H gate in 네온 드라이브");
               for (int g = 1; g <= 8; g++) { at0 += 100; v.hscanPd(0xc7, 0x1d, b(0, 5, 0x70, 0, 0, 0, 0, g), at0); v.hscanPd(0xc7, 0x1f, b(0, 0, g << 4, 0, 0, 0, 0, 0), at0); v.hscanPd(0xc7, 0x10, b(0, 0, 0, 0, 0, 70, g << 2 | 1, 0), at0);
                   check(!v.sample(8, at0).valid && !v.sample(Telemetry.SHIFT_HINT, at0).valid && v.sample(Telemetry.GEAR_SELECTOR, at0).value == 3, "IVT, step " + g + " sent: none shown"); }
               for (int s = 0; s < 5; s++) for (float g : s == 0 ? new float[] {Float.NaN} : new float[] {Float.NaN, 1, 3, 8}) check(Telemetry.gearText(g, s, v.profile()).matches("[PRNDM]"), "IVT: " + Telemetry.gearText(g, s, v.profile()));

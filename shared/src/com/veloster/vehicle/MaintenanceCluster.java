@@ -42,6 +42,8 @@ final class MaintenanceCluster extends ClusterKit {
 
     /** A card (or a chip when nothing is recorded): name, the big value, a small note beside the name, a line under. */
     static final class Row { String name,value="",aside="",sub="";float fraction=Float.NaN;int state=INFO,icon;MaintItems.Id id;int action;boolean chip; }
+    /** A refuel in litres, "—" while the tank of this car is not known. */
+    private static String litres(FuelCheck.Refuel r){return Float.isNaN(r.litres)?"— L":Fmt.f("%.0f L",r.litres);}
     private static final class Page {
         Row hero;String heroHead="",button,caption="",cardsHead="",tail[];boolean buttonIcon=true;
         final List<Row> cards=new ArrayList<Row>(),chips=new ArrayList<Row>();MaintLayout.Grid grid;int past;
@@ -280,8 +282,8 @@ final class MaintenanceCluster extends ClusterKit {
             Row fq=new Row();fq.name=t("주유 · 연료 품질");fq.icon=I_FLUID;
             if(fu==null)fq.value=t("주유 기록 없음");
             else{java.util.Calendar cal=java.util.Calendar.getInstance();cal.setTimeInMillis(fu.wall);
-                fq.value=prof.fuel==VehicleProfile.Fuel.DIESEL?Fmt.f("%.0f L",fu.litres):t(fu.verdict);
-                fq.aside=String.format(java.util.Locale.US,"%02d-%02d",cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.DAY_OF_MONTH))+" · "+Fmt.f("%.0f L",fu.litres);
+                fq.value=prof.fuel==VehicleProfile.Fuel.DIESEL?litres(fu):t(fu.verdict);
+                fq.aside=String.format(java.util.Locale.US,"%02d-%02d",cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.DAY_OF_MONTH))+" · "+litres(fu);
                 if(fu.verdict.equals("점화 리타드 늘어남"))fq.state=SOON;}
             items.add(fq);}
         split(p,items);p.cardsHead=t("기록 · 측정");

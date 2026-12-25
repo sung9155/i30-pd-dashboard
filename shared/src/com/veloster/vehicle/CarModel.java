@@ -36,6 +36,11 @@ public final class CarModel {
         return "pd_kr".equals(product) ? "i30 PD" : "ad_kr".equals(product) || "adpe_kr".equals(product) ? "AD" : "js_kr".equals(product) ? "JS" : "lffl_kr".equals(product) ? "LF" : "";
     }
 
+    /** The dashboard's own icon by car (owner 12-25: B, the name large): the manifest's Icon_<this>, drawable ic_launcher_<this>, the phone's
+     *  car_icon_<this>.png. First = no car name, for every car without a logo: never another car's name. */
+    public static final String[] ICONS = {"any", "i30", "ad", "js", "lf"};
+    public static String icon(String product) { String l = logo(product); return l.isEmpty() ? ICONS[0] : l.equals("i30 PD") ? "i30" : l.toLowerCase(java.util.Locale.US); }
+
     private CarModel(String product, String name, int mode, VehicleProfile.Trans trans, boolean turbo) {
         this.product = product; this.name = name; this.logo = logo(product); this.mode = mode; this.trans = trans; this.turbo = turbo;
     }

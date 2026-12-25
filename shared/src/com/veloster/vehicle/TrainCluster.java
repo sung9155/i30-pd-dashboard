@@ -64,7 +64,7 @@ final class TrainCluster extends ClusterKit {
     private float bandLo(){
         PowerCurve c=PowerCurve.shared();
         if(c.version!=pcVersion){pcVersion=c.version;pcLo=PowerCurve.band(c.ps,.95f)[0];}   // once per curve change, not per frame
-        return GearRpm.bandFrom(pcLo,prof.redline);
+        return Float.isNaN(pcLo)&&prof.unknown(prof.redline)?prof.redline:GearRpm.bandFrom(pcLo,prof.redline);   // redline not known: no band until learned
     }
     private float top(){return boostTop();}
     private float ang(float bar){return A0+SWEEP*clamp((bar-BoostCluster.LO)/(top()-BoostCluster.LO),0,1);}   // -0.2 to the top like 부스트 (owner): the PD's idle about -0.02 sits just right of the start
@@ -199,7 +199,7 @@ final class TrainCluster extends ClusterKit {
         float k=cur>=1&&cur<=prof.topGear?pk[cur]:Float.NaN,o=GearRpm.overall(prof,st==null?null:st.ratios,cur,k);
         text(c,t("기어비"),BX0+14,PT+124,12,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         text(c,Float.isNaN(o)?"—":fmt("%.2f",o),BX0+14+width(t("기어비"),12,Typeface.DEFAULT_BOLD)+6,PT+124,15,FG,Paint.Align.LEFT,num());
-        if(shiftTarget>0&&!Float.isNaN(k)&&cur<prof.topGear){String sp=fmt("%.0f",shiftTarget/k);
+        if(shiftTarget>0&&!prof.unknown(shiftTarget)&&!Float.isNaN(k)&&cur<prof.topGear){String sp=fmt("%.0f",shiftTarget/k);
             text(c,"km/h",BX1-12,PT+124,11,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
             float x=BX1-12-width("km/h",11,Typeface.DEFAULT)-3;text(c,sp,x,PT+124,15,FG,Paint.Align.RIGHT,num());
             text(c,t("변속점"),x-width(sp,15,num())-6,PT+124,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);}

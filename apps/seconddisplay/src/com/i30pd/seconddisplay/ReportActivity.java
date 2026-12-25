@@ -9,7 +9,7 @@ import android.os.Bundle;
 public final class ReportActivity extends Activity {
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
-        ReportUi.open(this,null,"지난 실행 중 오류 발생",new Runnable(){public void run(){
+        ReportUi.open(this,ReportUi.keptCar(this),"지난 실행 중 오류 발생",new Runnable(){public void run(){
             startActivity(new Intent(ReportActivity.this,MainActivity.class));finish();}});
     }
 }

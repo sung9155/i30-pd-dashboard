@@ -12,7 +12,7 @@ package com.veloster.vehicle;
  * 1.8 degrees over 338 shared samples with the intake 5 °C warmer, and binning by intake temperature did not take it away, so
  * DEG is 3: it sees a tank much worse or better (a wrong grade, bad fuel), not one brand against another.
  * ponytail: each tank keeps its mean intake temperature and a gap over IAT_GAP says 판단 보류 instead of a correction.
- * TANK_L is the PD's 50 L. No Android: host-tested (FuelCheckTest).
+ * TANK_L is the PD's 50 L; another car's comes from CarSpec, the litres NaN ("—") while it is not known. No Android: host-tested (FuelCheckTest).
  */
 public final class FuelCheck {
     public static final float REFUEL_PCT=15,TANK_L=50,WARM_C=75,LOAD_MIN=25,DEG=3.0f,IAT_GAP=8;
@@ -63,8 +63,9 @@ public final class FuelCheck {
         rise=Float.NaN;
         if(pct<level-.5f||pct>level+.5f&&pct<level+3){level=pct;version++;}   // a fill made with the head unit on rises in steps: up only by a little, so the step stays measured from before it
     }
+    static float tankL(){return CarModel.current()==CarModel.PD?TANK_L:CarSpec.tankL();}
     private void refuel(long wall,float odo,float from,float to){
-        Refuel r=new Refuel();r.wall=wall;r.odo=odo;r.from=from;r.to=to;r.litres=(to-from)/100*TANK_L;
+        Refuel r=new Refuel();r.wall=wall;r.odo=odo;r.from=from;r.to=to;r.litres=(to-from)/100*tankL();
         Refuel prev=refuels.isEmpty()?null:refuels.get(refuels.size()-1);
         if(prev!=null){prev.delta=delta(before,now);prev.verdict=verdict(prev.delta,before,now);}   // the old tank's verdict is final
         before.copy(now);now.clear();
@@ -79,7 +80,9 @@ public final class FuelCheck {
     }
     /** The latest refuel with the live verdict (this tank against the one before); null before the first. */
     public synchronized Refuel latest(){
-        if(refuels.isEmpty())return null;Refuel r=refuels.get(refuels.size()-1);r.delta=delta(before,now);r.verdict=verdict(r.delta,before,now);return r;
+        if(refuels.isEmpty())return null;Refuel r=refuels.get(refuels.size()-1);r.delta=delta(before,now);r.verdict=verdict(r.delta,before,now);
+        for(Refuel q:refuels)q.litres=(q.to-q.from)/100*tankL();   // the car may have been recognised since
+        return r;
     }
     public int version(){return version;}
 
@@ -94,7 +97,7 @@ public final class FuelCheck {
         try{String[] p=s.split("\\|",-1);if(p.length!=5||!p[0].equals("1"))return false;
             Tank b=new Tank(),n=new Tank();b.dec(p[2]);n.dec(p[3]);java.util.List<Refuel> l=new java.util.ArrayList<Refuel>();
             if(p[4].length()>0)for(String x:p[4].split(";")){String[] q=x.split(",",-1);Refuel r=new Refuel();r.wall=Long.parseLong(q[0]);r.odo=pf(q[1]);r.from=pf(q[2]);r.to=pf(q[3]);
-                r.litres=(r.to-r.from)/100*TANK_L;r.delta=pf(q[4]);r.verdict=q[5];l.add(r);}
+                r.litres=(r.to-r.from)/100*tankL();r.delta=pf(q[4]);r.verdict=q[5];l.add(r);}
             level=pf(p[1]);before.copy(b);now.copy(n);refuels.clear();refuels.addAll(l);version++;return true;}
         catch(RuntimeException e){return false;}
     }

@@ -196,7 +196,7 @@ public final class PitRenderer {
     /** A − / + row's value is not its default: the [기본값] (차임: 끔) chip shows. */
     private boolean stepChanged(int cat,int i){
         if(cat==SettingsLayout.FX)return i==SettingsLayout.FX_CHIME?SpeedChime.kmh>0:i==SettingsLayout.FX_BEEP_VOL?beepVol!=SettingsLayout.BEEP_VOL_DEFAULT:SettingsLayout.fxVol!=SettingsLayout.FX_VOL_DEFAULT;
-        if(i==SettingsLayout.RPM_DYNO_MASS)return VirtualDyno.massKg!=VirtualDyno.MASS_DEFAULT;if(i==SettingsLayout.RPM_DYNO_K)return VirtualDyno.kPct!=VirtualDyno.K_DEFAULT;
+        if(i==SettingsLayout.RPM_DYNO_MASS)return VirtualDyno.massKg!=VirtualDyno.massDefault();if(i==SettingsLayout.RPM_DYNO_K)return VirtualDyno.kPct!=VirtualDyno.K_DEFAULT;
         return i==SettingsLayout.RPM_SHIFT?shiftSet:i==SettingsLayout.RPM_RED?redSet:ColdRpm.rpm!=ColdRpm.DEFAULT;
     }
     private static String screenName(int s){return s>=0&&s<ClusterPicker.COUNT&&(ClusterPicker.missing()&(1L<<s))==0?ClusterPicker.NAMES[s]:"원래 화면";}
@@ -1016,7 +1016,7 @@ public final class PitRenderer {
     /** The sounds as a cell shows them: the ones too long for it in English under a short name ("… / Cell"). */
     private static final String[] BEEP_CELL=cellNames(SettingsLayout.BEEP_SOUNDS),CHIME_CELL=cellNames(SpeedChime.NAMES);
     private static String[] cellNames(String[] a){a=a.clone();for(int i=0;i<a.length;i++)if("삐빅 · 높게".equals(a[i])||"빠른 상승 4음".equals(a[i])||"GR86 삐삐삐".equals(a[i]))a[i]+=" / Cell";return a;}
-    private String stepText(int cat,int i){return cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?String.format(java.util.Locale.US,"%,d kg",VirtualDyno.massKg):i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";}
+    private String stepText(int cat,int i){return cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?VirtualDyno.massText()+" kg":i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":profile.rpmText(i==SettingsLayout.RPM_SHIFT?shiftTarget:profile.redline)+" rpm";}
     /** Texts of a cell drawn smaller than asked, to fit, and which (GridPaneTest: none, in either language). */
     static int shrunk;static final java.util.Set<String> SHRUNK=new java.util.TreeSet<String>();
     private float roomFor(String s,float size,boolean bold,float room){paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);float m=NumText.width(s,paint);
@@ -2056,7 +2056,7 @@ public final class PitRenderer {
             text(c,MediaState.time(music.positionMs)+" / "+MediaState.time(music.durationMs),510,413,13,WHITE,false);
             box(c,510,428,766,432,LINE);box(c,510,428,510+256*music.progress(),432,BLUE);
         }
-        button(c,"−",210,438,42,40,false,BLUE);text(c,UiText.t("목표 ")+shiftTarget+" rpm",267,464,12,BLUE,true);
+        button(c,"−",210,438,42,40,false,BLUE);text(c,UiText.t("목표 ")+profile.rpmText(shiftTarget)+" rpm",267,464,12,BLUE,true);
         button(c,"+",440,438,42,40,false,BLUE);
         String[] lab={UiText.t("이전"),music!=null&&music.playState==1?"Ⅱ":music!=null&&music.playState==0?"▶":"▶ / Ⅱ",UiText.t("다음")};int n=MediaState.keys(music);
         for(int i=0;i<n;i++){float[] e=MediaState.keyX(F1_KEY_L,F1_KEY_R,n,i);button(c,lab[MediaState.keyCmd(n,i)+1],e[0],438,e[1]-e[0],40,false,BLUE);}   // as MediaState.keys says (owner 12-20)
@@ -2368,7 +2368,7 @@ public final class PitRenderer {
         if(ClusterKit.phone)box(c,0,52,800,480+ClusterKit.ey,BG);   // one plain ground under a phone's pieces: the page's gradient showed where they meet
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",20,83,11,cue.shift?RED:MUTED,true);
-        text(c,shiftTarget+" rpm",690,83,11,MUTED,true);
+        text(c,profile.rpmText(shiftTarget)+" rpm",690,83,11,MUTED,true);
         int flash=cue.shift?((frameTime/390)%2==0?255:165):255;
         for(int i=0;i<15;i++){   // 3D 변속등 (upstream 2d191424): green, red, blue in fives, all blue-white to shift
             c.save();c.translate(152+i*33+6*(i/5),79);c.scale(.8f,.8f);
@@ -2401,7 +2401,7 @@ public final class PitRenderer {
         if(profile.trans==VehicleProfile.Trans.MT)clutchChip(c,406+230,382);   // 6MT: the clutch beside the brake (EMS12 CLU_ACK)
         else clutchTempChip(c,406+230,382);   // 7DCT: the clutch temperatures in the same place
         button(c,"−",548,438,42,40,false,BLUE);
-        text(c,UiText.t("목표 ")+shiftTarget+" rpm",604,464,12,BLUE,true);
+        text(c,UiText.t("목표 ")+profile.rpmText(shiftTarget)+" rpm",604,464,12,BLUE,true);
         button(c,"+",740,438,42,40,false,BLUE);
     }
     private static final String[] HEAD={"SPEED / km/h","ENGINE / rpm","EMS GEAR","ACCEL / %","BRAKE / bar"};

@@ -19,7 +19,7 @@ package com.veloster.vehicle;
  * A pull: pedal >= PEDAL_MIN %, one gear, no brake, >= MIN_KMH; it ends when one of those breaks or no sample for GAP_MS.
  * Counted when it lasted MIN_S and swept MIN_SPAN rpm; a slope over MAX_GRADE (ax and the speed slope disagree) or rpm per
  * km/h moving more than MAX_SLIP (wheelspin) gives a reason instead. No accelerometer: the speed slope, flat road assumed.
- * ponytail: CdA, Crr and the rotating mass are fixed (an i30 PD 5-door); k takes up what they and the mass miss. No SAE / STD
+ * ponytail: Crr and the rotating mass are fixed, CdA and the mass the car's (CarSpec; the i30 PD's below); k takes up what they and the mass miss. No SAE / STD
  * air correction: a boost-controlled turbo follows it poorly; each result keeps the air and intake temperature instead.
  * No Android: host-tested (VirtualDynoTest).
  */
@@ -31,7 +31,20 @@ public final class VirtualDyno {
     static final int MAXPTS=600,KEEP=10;
 
     /** 설정 (dyno_mass kg, dyno_k %, dyno_sheet), the car's and the phone's: what a result is shown with. */
-    public static volatile int massKg=MASS_DEFAULT,kPct=K_DEFAULT;
+    public static volatile int massKg=MASS_DEFAULT,kPct=K_DEFAULT;   // massKg 0: no weight known, a result reads "—"
+    private static volatile int massSet;   // the user's, 0 = the car's own
+    /** A driver and a bag over the kerb weight: the PD's 1,380 kg (1.6 T DCT) and its 1480 above. */
+    static final int LOAD_KG=100;
+    /** The car's own: the PD's as always, another car's from CarSpec, 0 / NaN while not known. */
+    public static int massDefault(){if(CarModel.current()==CarModel.PD)return MASS_DEFAULT;int m=CarSpec.massKg();return m>0?m+LOAD_KG:0;}
+    static float cda(){return CarModel.current()==CarModel.PD?CDA:CarSpec.cda();}
+    static float tyreR(){if(CarModel.current()==CarModel.PD)return TYRE_R;float r=CarSpec.tyreR();return Float.isNaN(r)?TYRE_R:r;}   // only in the small rotating part, so not known is no reason for "—"
+    /** The user's weight (0 = the car's own). */
+    public static void mass(int kg){massSet=kg<=0?0:Math.max(MASS_MIN,Math.min(MASS_MAX,kg));follow();}
+    static void follow(){int m=massSet>0?massSet:massDefault();if(m!=massKg)massKg=m;}
+    /** One − / + : from the weight on screen, the PD's while that reads "—". */
+    public static int step(int kg){return Math.max(MASS_MIN,Math.min(MASS_MAX,(massKg>0?massKg:MASS_DEFAULT)+kg));}
+    public static String massText(){return massKg>0?String.format(java.util.Locale.US,"%,d",massKg):"—";}
     public static volatile float[] sheet=new float[0];
 
     public static final class Result {
@@ -40,7 +53,7 @@ public final class VirtualDyno {
         /** Per 100 rpm bin from bin lo: A W/kg, B W (see the class), the ECU's own PS (EMS11 torque) for the same samples. */
         public float[] a=new float[0],b=new float[0],ecu=new float[0];
         /** Wheel PS at bin i (PowerCurve's bins) for this mass and k; 0 outside the pull. */
-        public float ps(int i,int mass,int k){int j=i-lo;return j<0||j>=n||a[j]==0&&b[j]==0?0:Math.max(0,k/100f*(mass*a[j]+b[j])/735.5f);}
+        public float ps(int i,int mass,int k){int j=i-lo;return j<0||j>=n||mass<=0||a[j]==0&&b[j]==0?0:Math.max(0,k/100f*(mass*a[j]+b[j])/735.5f);}
         public float[] curve(int mass,int k){float[] o=new float[PowerCurve.N];for(int i=0;i<o.length;i++)o[i]=ps(i,mass,k);return o;}
         public float[] ecuCurve(){float[] o=new float[PowerCurve.N];for(int j=0;j<n;j++)if(lo+j>=0&&lo+j<o.length)o[lo+j]=ecu[j];return o;}
         /** {PS, rpm} at the peak of the smoothed curve. */
@@ -78,13 +91,14 @@ public final class VirtualDyno {
         if(t[m-1]<MIN_S||rpm[m-1]-rpm[0]<MIN_SPAN){res.why="구간 짧음";return res;}
         float r0=avgRatio(0,m/5+1),r1=avgRatio(m-m/5-1,m);
         if(Math.abs(r1-r0)/r0>MAX_SLIP){res.why="휠 스핀";return res;}
+        float cda=cda();if(Float.isNaN(cda)){res.why="공기 저항 모름";return res;}   // another car, its drag not known: no result rather than the i30's
         int haveAx=0;for(int i=0;i<m;i++)if(!Float.isNaN(ax[i]))haveAx++;boolean useAx=haveAx>=m*4/5;
-        float ratio=avgRatio(0,m),iTot=ratio*3.6f*2*(float)Math.PI*TYRE_R/60,delta=1.03f+.0012f*iTot*iTot;
+        float ratio=avgRatio(0,m),iTot=ratio*3.6f*2*(float)Math.PI*tyreR()/60,delta=1.03f+.0012f*iTot*iTot;
         float[] A=new float[m],B=new float[m],kin=new float[m];double gsum=0;int gn=0;
         for(int i=0;i<m;i++){
             kin[i]=slope(i,m,.5f);float x=useAx?mean(i,m,.25f):kin[i];
             if(useAx&&!Float.isNaN(x)&&!Float.isNaN(kin[i])){gsum+=x-kin[i];gn++;}
-            A[i]=v[i]*(x+(delta-1)*kin[i]+CRR*G);B[i]=.5f*RHO*CDA*v[i]*v[i]*v[i];
+            A[i]=v[i]*(x+(delta-1)*kin[i]+CRR*G);B[i]=.5f*RHO*cda*v[i]*v[i]*v[i];
         }
         res.grade=gn==0?0:(float)(gsum/gn/G);
         if(Math.abs(res.grade)>MAX_GRADE){res.why="경사";return res;}
@@ -125,7 +139,7 @@ public final class VirtualDyno {
     public static String sheetText(){return sheetText;}
     /** The car's settings (prefs on the car, its cfg line on the phone): clamped; the sheet parsed when its text changed. */
     public static void configure(int mass,int k,String sheetS,String pin){
-        massKg=Math.max(MASS_MIN,Math.min(MASS_MAX,mass));kPct=Math.max(K_MIN,Math.min(K_MAX,k));
+        mass(mass);kPct=Math.max(K_MIN,Math.min(K_MAX,k));
         if(sheetS==null)sheetS="";if(!sheetS.equals(sheetText)){sheetText=sheetS;sheet=parseSheet(sheetS);}
         long p=0;try{p=Long.parseLong(pin);}catch(RuntimeException e){/* none */}
         Saved sv=saved();synchronized(sv){if(sv.pinned!=p){sv.pinned=p;sv.version++;}}

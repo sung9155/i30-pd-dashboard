@@ -29,6 +29,7 @@ public final class RevMatch {
      *  screen coasting in N after it) that the engine can take at kmh (the car's own speed, 10 up), nearest first; a 6MT
      *  up to three down, a DCT one (the paddle steps one gear at a time). Fills gear[] / rpm[] up to their length. */
     public static int targetsFrom(VehicleProfile p,GearRatios learned,float kmh,int base,boolean withBase,float redline,int[] gear,float[] rpm){
+        if(p.unknown(redline))return 0;   // the car's redline is not known: no gear down is called safe
         if(!(kmh>=10)||base<1||base>p.topGear)return 0;
         int most=p.trans==VehicleProfile.Trans.MT?3:1,n=0;
         for(int k=withBase?0:1;k<=most&&base-k>=1&&n<gear.length;k++){float t=rpmIn(p,learned,kmh,base-k);

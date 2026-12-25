@@ -1,6 +1,6 @@
-# Usage: python scripts/make_icons.py <out dir>  -> dash.png (apps/dashboard ic_launcher), hub.png (apps/hub ic_launcher)
+# Usage: python scripts/make_icons.py <out dir>  -> ic_launcher*.png (apps/dashboard, one per car: CarIcon), hub.png (apps/hub ic_launcher)
 """Icon mockups in the OEM all-menu style (glossy blue, soft glow), 4x supersampled."""
-import math, sys
+import math, pathlib, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 OUT = sys.argv[1]
 K = 4; N = 128 * K
@@ -32,28 +32,25 @@ def glow(img):
 
 BLUE_T, BLUE_B = (110, 190, 255, 255), (20, 70, 170, 255)
 
-def gauge(variant):
-    m = Image.new('L', (N, N), 0); d = ImageDraw.Draw(m)
-    c, r = N / 2, N * 0.42
-    d.ellipse((c - r, c - r, c + r, c + r), fill=255)
-    body = gloss(masked(lin((N, N), BLUE_T, BLUE_B), m), m)
-    d2 = ImageDraw.Draw(body)
-    ri = r * 0.80
-    d2.ellipse((c - ri, c - ri, c + ri, c + ri), fill=(10, 30, 70, 255))
-    # tick arc 225 deg sweep, red zone at the end
-    for i in range(0, 11):
-        a = math.radians(135 + i * 27)
-        r0, r1 = ri * (0.78 if i % 5 else 0.70), ri * 0.92
-        col = (255, 80, 60, 255) if i >= 9 else (200, 230, 255, 255)
-        d2.line((c + r0 * math.cos(a), c + r0 * math.sin(a), c + r1 * math.cos(a), c + r1 * math.sin(a)), fill=col, width=K * 3)
-    a = math.radians(135 + 7.2 * 27)
-    d2.line((c, c, c + ri * 0.82 * math.cos(a), c + ri * 0.82 * math.sin(a)), fill=(255, 120, 40, 255), width=K * 4)
-    d2.ellipse((c - K * 7, c - K * 7, c + K * 7, c + K * 7), fill=(230, 240, 255, 255))
-    if variant == 'pd':
-        f = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', int(ri * 0.38))
-        w = d2.textbbox((0, 0), 'PD', font=f)[2]
-        d2.text((c - w / 2, c + ri * 0.28), 'PD', font=f, fill=(200, 230, 255, 255))
-    return glow(body)
+def car(name):
+    """The dashboard's icon (owner 12-25: B): a dark face, the car's name large, one rpm arc; no name = a needle there instead."""
+    k = 8; n = 128 * k; c = n / 2; r = n * 0.44; rr = r * 0.90; w = k * 8.5
+    m = Image.new('L', (n, n), 0); ImageDraw.Draw(m).ellipse((c - r, c - r, c + r, c + r), fill=255)
+    img = masked(lin((n, n), (28, 66, 128, 255), (8, 22, 54, 255)), m); d = ImageDraw.Draw(img)
+    at = lambda q, a: (c + q * math.cos(math.radians(a)), c + q * math.sin(math.radians(a)))
+    def dot(p, q, col): d.ellipse((p[0] - q, p[1] - q, p[0] + q, p[1] + q), fill=col)
+    for a0, a1, col in ((150, 390, (52, 92, 156, 255)), (330, 390, (255, 80, 60, 255)), (150, 312, (104, 190, 255, 255))):
+        d.arc((c - rr, c - rr, c + rr, c + rr), a0, a1, fill=col, width=int(w))
+        for a in (a0, a1): dot(at(rr - w / 2, a), w / 2, col)
+    if name:
+        path = str(pathlib.Path(__file__).resolve().parent.parent / 'apps/dashboard/res/raw/chakra_petch_bold.ttf')
+        f = ImageFont.truetype(path, int(n * 0.30 / 0.70)); b = f.getbbox(name); most = r * 1.34
+        if b[2] - b[0] > most: f = ImageFont.truetype(path, int(f.size * most / (b[2] - b[0]))); b = f.getbbox(name)
+        s = int(2.2 * k / 2); d.text((c - (b[0] + b[2]) / 2, c + n * 0.015 - (b[1] + b[3]) / 2), name, font=f, fill=(255, 255, 255, 255), stroke_width=s, stroke_fill=(255, 255, 255, 255))
+    else:
+        o = (c, c + n * 0.06); tip = at(r * 0.62, 312); d.line((o, tip), fill=(255, 255, 255, 255), width=int(k * 7)); dot(tip, k * 3.5, (255, 255, 255, 255)); dot(o, k * 10, (255, 255, 255, 255))
+    a = img.split()[3].filter(ImageFilter.GaussianBlur(k * 5)); g = Image.new('RGBA', (n, n), (40, 140, 255, 0)); g.putalpha(a.point(lambda v: int(v * 0.22)))
+    g.alpha_composite(img); return g
 
 def grid():
     m = Image.new('L', (N, N), 0); d = ImageDraw.Draw(m)
@@ -69,6 +66,6 @@ def grid():
     body.paste(gloss(masked(lin((N, N), (120, 230, 255, 255), (0, 130, 170, 255)), acc), acc), (0, 0), acc)
     return glow(body)
 
-icons = {'dash': gauge('plain'), 'dash_pd': gauge('pd'), 'hub': grid()}
+icons = {'ic_launcher': car(''), 'hub': grid(), **{'ic_launcher_' + n.lower(): car(n) for n in ('i30', 'AD', 'JS', 'LF')}}
 for k, v in icons.items():
     v.resize((128, 128), Image.LANCZOS).save(f'{OUT}/{k}.png')

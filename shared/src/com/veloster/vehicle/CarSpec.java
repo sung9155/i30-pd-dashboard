@@ -41,32 +41,37 @@ public final class CarSpec {
     private static CarSpec lpi(String car, String id, String engine, int cc10, Trans t) { return new CarSpec(car, id, engine, Fuel.PETROL, true, cc10, false, t, 6, -1); }
     private static CarSpec diesel(String car, String id, String engine, int cc10, Trans t) { return new CarSpec(car, id, engine, Fuel.DIESEL, false, cc10, true, t, t == Trans.MT ? 6 : 7, -1); }
 
-    /** Ids are saved and sent to the phone: never renamed. */
+    // Rolling radius as the cluster's speed has it: the i30 PD's 225/40 R18 turns 2.058 m a round by its own hscan speed (GearRpm.K);
+    // the others by their size against it. A car's stock sizes are within 2 % of each other.
+    private static final float R_40R18 = .3275f, R_AD = .326f, R_LF = .344f;
+    // Drag area as the PD's .66 (VirtualDyno): Cd x .84 x width x height; Cd .27, .33, .27
+    private static final float CDA_AD = .59f, CDA_JS = .70f, CDA_LF = .62f;
+    /** Ids are saved and sent to the phone: never renamed. The figures (kerb weight) and their sources: docs/CAR_SPECS_ko.md. */
     private static final CarSpec[] ALL = {
         turbo("pd_kr", "14t_dct", "1.4 터보", 14, Trans.DCT, 7, -1),
         turbo("pd_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1),
         turbo("pd_kr", "16t_mt", "1.6 터보", 16, Trans.MT, 6, GearRpm.M6CF3),
         diesel("pd_kr", "16d_dct", "1.6 디젤", 16, Trans.DCT),
 
-        petrol("ad_kr", "16g_at", "1.6 가솔린", 16, Trans.AT, 6, GearRpm.A6GF1),
-        petrol("ad_kr", "16g_mt", "1.6 가솔린", 16, Trans.MT, 6, -1),
-        petrol("ad_kr", "20g_at", "2.0 가솔린", 20, Trans.AT, 6, GearRpm.A6GF1),
-        turbo("ad_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1),
-        turbo("ad_kr", "16t_mt", "1.6 터보", 16, Trans.MT, 6, GearRpm.M6CF3),
-        diesel("ad_kr", "16d_dct", "1.6 디젤", 16, Trans.DCT),
-        diesel("ad_kr", "16d_mt", "1.6 디젤", 16, Trans.MT),
-        lpi("ad_kr", "16l_at", "1.6 LPi", 16, Trans.AT),
+        petrol("ad_kr", "16g_at", "1.6 가솔린", 16, Trans.AT, 6, GearRpm.A6GF1).fixed(0, 0, 50, 1250, R_AD, CDA_AD),
+        petrol("ad_kr", "16g_mt", "1.6 가솔린", 16, Trans.MT, 6, -1).fixed(0, 0, 50, 1220, R_AD, CDA_AD),
+        petrol("ad_kr", "20g_at", "2.0 가솔린", 20, Trans.AT, 6, GearRpm.A6GF1).fixed(0, 0, 50, 1305, R_AD, CDA_AD),
+        turbo("ad_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1).fixed(6500, 6000, 50, 1380, R_40R18, CDA_AD),
+        turbo("ad_kr", "16t_mt", "1.6 터보", 16, Trans.MT, 6, GearRpm.M6CF3).fixed(6500, 6000, 50, 1350, R_40R18, CDA_AD),
+        diesel("ad_kr", "16d_dct", "1.6 디젤", 16, Trans.DCT).fixed(0, 0, 50, 1350, R_AD, CDA_AD),
+        diesel("ad_kr", "16d_mt", "1.6 디젤", 16, Trans.MT).fixed(0, 0, 50, 1325, R_AD, CDA_AD),
+        lpi("ad_kr", "16l_at", "1.6 LPi", 16, Trans.AT).fixed(0, 0, 53, 1270, R_AD, CDA_AD),
 
-        turbo("js_kr", "14t_dct", "1.4 터보", 14, Trans.DCT, 7, -1),
-        turbo("js_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1),
-        turbo("js_kr", "16t_mt", "1.6 터보", 16, Trans.MT, 6, GearRpm.M6CF3),
+        turbo("js_kr", "14t_dct", "1.4 터보", 14, Trans.DCT, 7, -1).fixed(0, 0, 50, 1285, R_40R18, CDA_JS),
+        turbo("js_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1).fixed(6500, 6000, 50, 1300, R_40R18, CDA_JS),
+        turbo("js_kr", "16t_mt", "1.6 터보", 16, Trans.MT, 6, GearRpm.M6CF3).fixed(6500, 6000, 50, 1270, R_40R18, CDA_JS),
 
-        petrol("lffl_kr", "20g_at", "2.0 가솔린", 20, Trans.AT, 6, -1),
-        turbo("lffl_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7UF1),
-        turbo("lffl_kr", "20t_at", "2.0 터보", 20, Trans.AT, 8, GearRpm.A8LF1),
-        diesel("lffl_kr", "17d_dct", "1.7 디젤", 17, Trans.DCT),
-        lpi("lffl_kr", "20l_at", "2.0 LPi", 20, Trans.AT),
-        lpi("lffl_kr", "20l_mt", "2.0 LPi", 20, Trans.MT),
+        petrol("lffl_kr", "20g_at", "2.0 가솔린", 20, Trans.AT, 6, -1).fixed(0, 0, 70, 1460, R_LF, CDA_LF),
+        turbo("lffl_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7UF1).fixed(0, 0, 70, 1465, R_LF, CDA_LF),
+        turbo("lffl_kr", "20t_at", "2.0 터보", 20, Trans.AT, 8, GearRpm.A8LF1).fixed(0, 0, 70, 0, R_LF, CDA_LF),
+        diesel("lffl_kr", "17d_dct", "1.7 디젤", 17, Trans.DCT).fixed(0, 0, 70, 1515, R_LF, CDA_LF),
+        lpi("lffl_kr", "20l_at", "2.0 LPi", 20, Trans.AT).fixed(0, 0, 72, 1470, R_LF, CDA_LF),
+        lpi("lffl_kr", "20l_mt", "2.0 LPi", 20, Trans.MT).fixed(0, 0, 72, 0, R_LF, CDA_LF),
     };
     private static final CarSpec[] NONE = {};
     private static volatile String rowsOf = ""; private static volatile CarSpec[] rows = NONE;

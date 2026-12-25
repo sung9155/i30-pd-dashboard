@@ -27,7 +27,7 @@ final class EngineCluster extends PlateKit {
     /** N1, TEMP, LOAD: from, to, caution, warning, step between figures, ticks a step. */
     private static final float[][] DIAL={{0,110,92,100,10,2},{40,130,100,110,30,3},{0,110,95,105,50,5}};
     private static final String[] DN={"N1 %","TEMP °C","LOAD %"};
-    private float at(int i){if(i==0){float q=v(0);return q/prof.redline*100;}return v(i==1?2:Telemetry.ENGINE_LOAD);}
+    private float at(int i){if(i==0){float q=v(0);return prof.unknown(prof.redline)?Float.NaN:q/prof.redline*100;}return v(i==1?2:Telemetry.ENGINE_LOAD);}
     private static float part(int i,float v){return clamp((v-DIAL[i][0])/(DIAL[i][1]-DIAL[i][0]),0,1);}
     private int ink(int i,float v){return Float.isNaN(v)?mut:lamp(v>=DIAL[i][3]?2:v>=DIAL[i][2]?1:0);}
     private static float deg(float f){return 180+210*f;}

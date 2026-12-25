@@ -35,7 +35,7 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
-        {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1225m",null},   // 엔진 · 변속기: 구성 목록
+        {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1225n",null},   // 엔진 · 변속기: 구성 목록
         {VIEW,0,0,                                                  "1225d",null},   // 화면 목록: 묶음 | 내 순서
         {SCREEN,ClusterPicker.CARAUDIO,0,                           "1225c",null},
         {PART,ClusterPicker.MUSIC,0,                                "1224o","2.37"}, // 가사 전체 화면

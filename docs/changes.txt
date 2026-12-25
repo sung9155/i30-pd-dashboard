@@ -13,12 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
-[car test-1225m] 2026-12-25
-i30이 아닌 차: 엔진 · 변속기를 주행 중 스스로 알아냄 | Cars other than the i30: engine and gearbox recognised
-설정 → 차 · 번호판 → 엔진 · 변속기: 차종별 구성 목록 | Settings, Car · plate: a powertrain list for each car
-아반떼 스포츠 · LF 터보: 터보로 알아내면 부스트 표시 | Avante Sport, LF turbo: boost once a turbo is recognised
-단별 RPM · 기어비: 그 차 변속기 값으로, 모르면 — | Gear rpm and ratios of that car's own gearbox, else —
-i30은 전과 같음 | i30 as before
+[car test-1225n] 2026-12-25
+앱 아이콘에 차 이름: i30 · AD · JS · LF | App icon with the car name: i30, AD, JS, LF
+i30이 아닌 차: 엔진 · 변속기를 주행 중 스스로 알아냄 | Other cars: engine and gearbox recognised while driving
+설정 → 차 · 번호판 → 엔진 · 변속기에서 직접 고르기 | Or pick it: Settings, Car · plate, Engine · gearbox
+기어비 · 부스트 · 탱크 · 무게 · 레드라인을 그 차 값으로 | Own gear ratios, boost, tank, weight and redline
+모르는 값은 —, i30은 전과 같음 | — for a value not known, i30 as before
 
 [car test-1225l] 2026-12-25
 쏘나타 뉴 라이즈에도 설치(시험, 테스트 버전만) | Installs on the Sonata New Rise (trial, test only)
@@ -1167,9 +1167,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
-[phone 2.54] 2026-12-25
-i30이 아닌 차: 차가 알아낸 엔진 · 변속기를 그대로 따름 | Cars other than the i30: uses the powertrain it recognised
-단별 RPM · 기어비 · 부스트가 차 화면과 같음 | Gear rpm, ratios and boost match the car's screen
+[phone 2.55] 2026-12-25
+i30이 아닌 차: 차가 알아낸 엔진 · 변속기를 그대로 따름 | Other cars: uses the powertrain the car recognised
+기어비 · 부스트 · 탱크 · 무게 · 레드라인이 차와 같음 | Gear ratios, boost, tank, weight, redline match the car
+업데이트 화면의 차 앱 아이콘이 연결된 차에 맞음 | Update page: the icon of the connected car
+문제 신고에 차종 · 엔진 · 변속기 | Problem reports: car, engine, gearbox
 
 [phone 2.53] 2026-12-25
 쏘나타 뉴 라이즈(시험): 로고 LF, 내 차 3D 없음 | Sonata New Rise (trial): LF logo, no My Car 3D

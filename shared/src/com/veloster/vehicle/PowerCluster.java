@@ -41,7 +41,7 @@ final class PowerCluster extends ClusterKit {
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
     private float load(){return s.length>Telemetry.ENGINE_LOAD&&s[Telemetry.ENGINE_LOAD].valid?s[Telemetry.ENGINE_LOAD].value:Float.NaN;}
     private float raw(int i){return i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)?s[i].value:Float.NaN;}
-    private float rpmMax(){return (float)(Math.ceil((prof.redline+300)/1000f)*1000);}
+    private float rpmMax(){return (float)(Math.ceil((prof.redlineFrom()+300)/1000f)*1000);}
 
     /** Every frame from VehicleDash.powerTick (>= 25 ms apart): raw N·m, PS, pedal %, TQI %, km/h; NaN = no value. */
     static void learn(float rpm,float nm,float ps,float pedal,float ld,float kmh,long now){
@@ -386,9 +386,9 @@ final class PowerCluster extends ClusterKit {
             text(c,t("평지 · 브레이크 없이"),x+12,WT+88,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);}
         else{float[] pk=r.peakPs(m,k),pt=r.peakNm(m,k);
             bold(c,(i+1)+"/"+n+"  ·  "+date(r.wall)+"  ·  "+("en".equals(com.veloster.i18n.UiText.language())?"G"+r.gear:r.gear+"단"),x+12,WT+2,13,acc,Paint.Align.LEFT);
-            String a=Telemetry.format("%.0f",pk[0]);text(c,a,x+12,WT+52,44,FG,Paint.Align.LEFT,num());
-            text(c,"PS @"+Math.round(RpmText.step(pk[1])),x+16+width(a,44,num()),WT+52,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
-            text(c,tqText(pt[0])+" "+tqUnit()+" @"+Math.round(RpmText.step(pt[1])),x+12,WT+78,15,FG,Paint.Align.LEFT,num());
+            String a=m==0?"—":Telemetry.format("%.0f",pk[0]);text(c,a,x+12,WT+52,44,FG,Paint.Align.LEFT,num());
+            text(c,m==0?"PS":"PS @"+Math.round(RpmText.step(pk[1])),x+16+width(a,44,num()),WT+52,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
+            text(c,m==0?t("차량 무게")+" —":tqText(pt[0])+" "+tqUnit()+" @"+Math.round(RpmText.step(pt[1])),x+12,WT+78,15,FG,Paint.Align.LEFT,num());
             text(c,Math.round(r.rpm0)+"–"+Math.round(r.rpm1)+" rpm",x+12,WT+100,14,MUT,Paint.Align.LEFT,num());
             text(c,t("흡기")+" "+(Float.isNaN(r.iat)?"—":Math.round(r.iat)+" °C")+(Float.isNaN(r.amb)?"":"  ·  "+t("외기")+" "+Math.round(r.amb)+" °C"),x+12,WT+122,13,MUT,Paint.Align.LEFT,Typeface.DEFAULT);}
         round(c,x,WT+140,x+BW,WT+252,8,CELL);outline(c,x,WT+140,x+BW,WT+252,8,1,EDGE);
@@ -396,10 +396,10 @@ final class PowerCluster extends ClusterKit {
         bold(c,t(pin!=null&&pin!=r?"기준 결과":"기준 다이노"),x+12,WT+162,13,acc,Paint.Align.LEFT);
         if(bp<=0)text(c,t("폰 → 다이노 → 기준 입력"),x+12,WT+196,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         else{float[] bk=PowerCurve.peak(base);text(c,Telemetry.format("%.0f",bp)+" PS @"+Math.round(RpmText.step(bk[1])),x+12,WT+194,20,FG,Paint.Align.LEFT,num());
-            if(r!=null){float d=r.peakPs(m,k)[0]/bp-1;bold(c,(d>=0?"+":"")+Telemetry.format("%.1f",d*100)+" %",x+BW-12,WT+162,14,d>=0?GRN:FG,Paint.Align.RIGHT);}
+            if(r!=null&&m>0){float d=r.peakPs(m,k)[0]/bp-1;bold(c,(d>=0?"+":"")+Telemetry.format("%.1f",d*100)+" %",x+BW-12,WT+162,14,d>=0?GRN:FG,Paint.Align.RIGHT);}
             int mk=pin!=null&&pin!=r||r==null?-1:VirtualDyno.matchK(r,sheet,m);
             if(mk>0&&mk!=k)text(c,t("맞추면 보정")+" "+mk+" %",x+12,WT+220,13,MUT,Paint.Align.LEFT,Typeface.DEFAULT);}
-        text(c,String.format(java.util.Locale.US,"%,d kg · ",m)+t("보정")+" "+k+" %",x+12,WT+244,13,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,VirtualDyno.massText()+" kg · "+t("보정")+" "+k+" %",x+12,WT+244,13,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         String[] lab={"◀","▶",r!=null&&pin==r?t("기준 해제"):t("기준으로")};
         for(int q=0;q<3;q++){float l=q==0?x:q==1?x+56:x+112,rr=q==0?x+50:q==1?x+106:x+BW;boolean dim=r==null;
             round(c,l,BY0,rr,BY0+BH2,6,dim?CELL:mix(acc,BG,.7f));outline(c,l,BY0,rr,BY0+BH2,6,1,dim?EDGE:acc);bold(c,lab[q],(l+rr)/2,BY0+26,15,dim?MUT:FG,Paint.Align.CENTER);}

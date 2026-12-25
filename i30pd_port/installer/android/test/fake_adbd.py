@@ -86,7 +86,7 @@ def session(s, no):
         if svc.startswith('shell:'):
             c = svc[6:]; log('shell ' + c)
             out = ''
-            if c == 'getprop ro.product.name': out = 'pd_kr2' if no == 4 else 'pd_kr'
+            if c == 'getprop ro.product.name': out = 'pd_kr2' if no == 4 else os.environ.get('FAKE_PRODUCT', 'pd_kr')
             elif c == 'getprop ro.product.device': out = 'daudioplus_kr'
             elif c == 'getprop ro.build.version.incremental': out = 'eng.vmadmin.20260114.084130'
             elif c == 'getprop persist.sys.key.custom': out = star if no == 3 else 'com.hkmc.intent.action.MYMENU_SHORTCUT'

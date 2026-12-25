@@ -1314,6 +1314,7 @@ public final class UiText {
         EN.put("범위 밖","Out of range");
         EN.put("베스트","Best");
         EN.put("벨로스터 JS","Veloster JS");
+        EN.put("벨로스터 JS는 v1.36.2부터","Veloster JS: v1.36.2 or later");
         EN.put("벨로스터 N","Veloster N");
         EN.put("벨트 프리텐셔너 6회 작동","Seat belt pretensioner activated 6 times");
         EN.put("벨트 프리텐셔너만 작동한 충돌 기록","Crash recorded with only the seat belt pretensioners activated");
@@ -1809,6 +1810,7 @@ public final class UiText {
         EN.put("시험 송신기 기다림","Waiting for test sender");
         EN.put("시험 접속정보 보기","Show test credentials");
         EN.put("시험 진행 중","Test running");
+        EN.put("시험 차종 · 지원 안 함","Trial car · not available");
         EN.put("시험 핫스팟","Trial hotspot");
         EN.put("시험 핫스팟 켜기","Test hotspot");
         EN.put("신스웨이브","Synthwave");

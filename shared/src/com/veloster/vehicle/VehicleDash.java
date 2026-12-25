@@ -2065,6 +2065,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(i==SettingsLayout.NAVI_ALPHA){int sg=segTap(x,SettingsLayout.NAVI_ALPHAS.length);naviAlpha=sg>=0?sg:(naviAlpha+1)%SettingsLayout.NAVI_ALPHAS.length;e.putInt("navi_alpha",naviAlpha);}
         else if(i==SettingsLayout.NAVI_INSTALL||i==SettingsLayout.NAVI_REMOVE){
             final boolean install=i==SettingsLayout.NAVI_INSTALL;PitRenderer.NaviView n=renderer.navi;
+            if(install&&!CarModel.current().asks()){say(UiText.t("시험 차종 · 지원 안 함"));return;}   // 원래대로 stays: an AD may have the patch from before
             if(n.busy){say(UiText.t("내비 패치 작업 중"));return;}
             if(install&&driving()){say(UiText.t("주행 중 설치 불가"));return;}
             if(install&&n.state==com.veloster.navipatch.NaviPatchStatus.NO_NAVI){say(UiText.t("순정 내비 없음"));return;}
@@ -2176,6 +2177,11 @@ public final class VehicleDash extends View implements Runnable {
                 if(w.length<2||!w[1].equals("probe")){testLog("TEST obd probe");return;}
                 if(!engineOn){testLog("TEST obd probe: the car data is not held (open the dashboard or the floating window)");return;}
                 ObdLive.probeNow=true;testLog("TEST obd probe: asked"+(ObdLive.held()?" once the start-up wait is over":"")+", see OBD probe in the log");return;}
+            if(verb.equals("car")){   // a bench unit as another car (CarModel): its table, values and refusals; bright bench's rules
+                String me=null;try{me=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* null: refused */}
+                String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused car: "+no);return;}
+                if(w.length>1){CarModel.bench=w[1].equals("off")?null:w[1];CarModel.use(android.os.Build.PRODUCT);if(d!=null)d.postInvalidate();}
+                testLog("TEST car "+CarModel.current().tag()+", requests "+(CarModel.current().asks()?"open":"closed"));return;}
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
             if(verb.equals("daynight")){String m=w.length>1?w[1]:"";int v=m.equals("night")?2:m.equals("day")?1:m.equals("auto")?DayNight.UNKNOWN:-9;   // the stock screen mode (DayNight.oemDim) as the car would send it: B 밤 · the floating window's day / night on a bench unit
                 if(v==-9){testLog("TEST daynight day | night | auto");return;}DayNight.oemDim=v;FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST daynight "+m);return;}

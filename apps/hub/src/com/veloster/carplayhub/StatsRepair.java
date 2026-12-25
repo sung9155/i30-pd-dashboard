@@ -35,6 +35,7 @@ public final class StatsRepair extends BroadcastReceiver {
 
     /** BootRestore, 90 s after boot: one light read; arms the shutdown delete only for a bad header. */
     static void check(final Context context){
+        String car=android.os.Build.PRODUCT;if(!"pd_kr".equals(car)&&!"ad_kr".equals(car))return;   // CarModel.roots (not in this APK): no root commands on the JS
         final Context app=context.getApplicationContext();
         Thread t=new Thread(new Runnable(){public void run(){
             try{

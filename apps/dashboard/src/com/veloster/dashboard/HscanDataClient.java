@@ -31,7 +31,7 @@ final class HscanDataClient {
         com.veloster.vehicle.CarModel car = com.veloster.vehicle.CarModel.current();
         if (car.mode != com.veloster.vehicle.CarModel.FULL && carLogged != car) {   // once per process: start() is retried
             carLogged = car;
-            android.util.Log.i("VehicleDash", "CAR " + car.tag() + (car.decodes() ? ": the PD's hscan table, unverified" : ": no hscan"));
+            android.util.Log.i("VehicleDash", "CAR " + car.tag() + (car.decodes() ? ": hscan table from the firmware, no capture yet" : ": no hscan"));
         }
         if (!car.decodes()) return;
         String build = android.os.Build.VERSION.INCREMENTAL;

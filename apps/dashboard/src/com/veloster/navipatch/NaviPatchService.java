@@ -171,7 +171,11 @@ public final class NaviPatchService extends IntentService {
         }
     }
 
+    /** The PD only (owner 12-25). remove() asks nothing: an AD patched before v1.36.2 goes back to the factory navigation. */
+    private static boolean allowed() { return com.veloster.vehicle.CarModel.of(android.os.Build.PRODUCT).asks(); }
+
     private void install() throws Exception {
+        if (!allowed()) throw new IOException("시험 차종 · 지원 안 함");
         File apk = new File(NaviPatchStatus.FACTORY_APK), odex = new File(NaviPatchStatus.FACTORY_ODEX);
         if (!apk.isFile() || !odex.isFile()) throw new IOException("순정 내비 파일 없음 · " + NaviPatchStatus.FACTORY_APK);
         report("루트 권한 확인", true, false);
@@ -393,6 +397,7 @@ public final class NaviPatchService extends IntentService {
             kept.delete();
             return;
         }
+        if (!allowed()) { android.util.Log.i("NaviPatch", "restore: not on this car, the factory navigation stays"); return; }
         String out = pmInstall(kept);   // the safety net: something removed the patch though /system is the same
         android.util.Log.i("NaviPatch", "restore: " + tail(out) + ", state " + NaviPatchStatus.read(this).state);
     }

@@ -17,7 +17,7 @@ if (mine.acts["q-bring"] && !mine.cable) tick("q-cable");   // on the way since 
 let cur, unit, solids = {}, showing = 0, show; const calm = matchMedia("(prefers-reduced-motion:reduce)");
 // ---- one card
 const label = $("#where");
-const NAMES = {car: {dct: t("i30 1.6 터보 DCT", "i30 1.6 turbo DCT"), mt: t("i30 1.6 터보 수동", "i30 1.6 turbo manual"), 14: t("i30 1.4 터보", "i30 1.4 turbo"), diesel: t("i30 디젤", "i30 diesel"), ad: t("아반떼 AD", "Avante AD")}, env: {win: t("윈도우 노트북", "Windows laptop"), phone: t("안드로이드 폰", "Android phone"), mac: t("맥", "Mac"), linux: t("리눅스", "Linux")}};
+const NAMES = {car: {dct: t("i30 1.6 터보 DCT", "i30 1.6 turbo DCT"), mt: t("i30 1.6 터보 수동", "i30 1.6 turbo manual"), 14: t("i30 1.4 터보", "i30 1.4 turbo"), diesel: t("i30 디젤", "i30 diesel"), ad: t("아반떼 AD", "Avante AD"), js: t("벨로스터 JS", "Veloster JS")}, env: {win: t("윈도우 노트북", "Windows laptop"), phone: t("안드로이드 폰", "Android phone"), mac: t("맥", "Mac"), linux: t("리눅스", "Linux")}};
 function paint() {
   const all = list(), here = all.filter(c => step(c) === step(cur) && asks(c) === asks(cur)), s = step(cur), i = all.indexOf(cur);
   for (const c of cards) c.classList.toggle("on", c === cur);
@@ -44,7 +44,7 @@ const pair = b => { const [k, v] = b.dataset.set.split(":"); return [k, k === "u
 for (const b of $$("[data-set]")) b.onclick = () => { const [k, v] = pair(b), stop = $(`[data-when="${b.dataset.set}"]`), card = b.closest(".act"); for (const e of $$("[data-when]", card)) e.hidden = e !== stop;
   if (k === "job" && v !== "new") return land("#" + v); if (["no", "other"].includes(v)) { set(k, null); for (const o of $$("[data-set]", card)) o.setAttribute("aria-pressed", o === b); return stop.scrollIntoView({block: "nearest", behavior: way()}); }
   if (k !== "job") set(k, v); tick(card.id); if (stop) { for (const o of $$("[data-set]", card)) o.setAttribute("aria-pressed", o === b); return stop.scrollIntoView({block: "nearest", behavior: way()}); } go(next(card)); };
-$("[data-next]").onclick = e => go(next(e.target.closest(".act")));
+for (const b of $$("[data-next]")) b.onclick = () => go(next(b.closest(".act")));
 // ---- the car went off in between: USB debugging is off again
 const note = H("div", {className: "stale", hidden: true}, H("p", {textContent: t("시동을 껐다 켰다면 USB 디버깅이 꺼져 있습니다. 엔지니어 모드부터 다시 합니다.", "If the engine has been off since, USB debugging is off too. Start again from engineer mode.")}), H("button", {className: "key", type: "button", textContent: t("엔지니어 모드부터", "From engineer mode"), onclick: () => { for (const c of $$("#s1 .act, #s2 .act, #s3 .act")) tick(c.id, false); go($("#a-park")); }})); route.after(note);
 const stale = () => { const s = step(cur)?.id, last = Math.max(0, ...$$("#s1 .act, #s2 .act, #s3 .act").map(c => mine.acts[c.id] || 0)); note.hidden = !(["s1", "s2", "s3"].includes(s) && last && Date.now() - last > 18e5); };

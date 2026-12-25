@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car v1.36.2] 2026-12-25
+벨로스터 JS 1.6 터보 시험 (실차 확인 전) | Veloster JS 1.6 turbo trial (not checked in a car)
+벨로스터 JS: 내 차 3D가 벨로스터 모습 | Veloster JS: My Car 3D shows a Veloster
+아반떼 AD: 고장코드 · 내비 패치 설치 막음 | Avante AD: no trouble codes or navi patch install
+아반떼 AD: 깔린 내비 패치는 [원래대로] 가능 | Avante AD: an installed navi patch can be removed
+i30 PD는 전과 같음 | i30 PD as before
+
 [car v1.36.1] 2026-12-25
 플로팅 창을 띄우면 최고값이 지워지던 것 고침 | Peaks no longer reset while the floating window is up
 플로팅 선 그래프가 처음부터 다시 그려지던 것 고침 | Floating line graph no longer starts over
@@ -70,6 +77,9 @@ DCT 클러치 잔량 % | DCT clutch life %
 끊긴 값 2.5초 뒤 '—' · 상단 바 자리 고정 · 겹침 고침 | Stale values '—' after 2.5 s; steady header; overlaps
 블루투스 켜면 바로 재연결 · 폰 업데이트는 바뀐 부분만 | BT on: reconnects at once; phone updates: changes only
 화면 전환 효과 켬/끔 (기본 끔), 화면 바꾼 뒤 렉 고침 | Screen transition switch (off); less lag after a switch
+
+[phone 2.39.2] 2026-12-25
+벨로스터 JS: 내 차 3D가 벨로스터 모습 | Veloster JS: My Car 3D shows a Veloster
 
 [phone 2.39.1] 2026-12-25
 작은 토크 칸에도 최고값(▲) | Peak (▲) on small torque tiles too

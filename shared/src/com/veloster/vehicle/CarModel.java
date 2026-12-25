@@ -7,6 +7,7 @@ package com.veloster.vehicle;
  * FULL   the verified car (i30 PD): every value as before.
  * TRIAL  same firmware image and the same hscan slot table as the PD (AD: hyundaiA, Can2BPDMessage, VCRMSPEC bit 1),
  *        no capture yet: hscan values only, no OBD (the PD's mode 22 formulas are the 1.6 T-GDi's), 시험 in 진단.
+ *        The JS too (owner 12-25: open it, wrong values are fine): its own table (slot), 1.6 T-GDi with the 7DCT or the 6MT.
  * RECORD any other product: nothing decoded, every value '—'. The installers still make a 진단 기록 and a 주행 기록.
  *
  * trans: the 변속기 default (설정 → 차 · 번호판 → 변속기); null = detect from the signals (the PD's DCT / 6MT).
@@ -14,7 +15,8 @@ package com.veloster.vehicle;
  * logo: drawn where "i30 PD" is (header logo, intro, the phone's bar), in the same lettering (owner 12-22: app name and
  *       icon stay, only the on-screen logo follows the car; the code only, "AD" / "JS", no model name); "" for any other
  *       car: the place stays empty. name: the model name for 진단 and the installers.
- * ponytail: two rows, no slot map; a car with another table (JS: EMS20 at 0x22) gets one with its first capture.
+ * The Veloster N is another product (jsn_kr, onebin id 0x57; the JS 0x18) with the upstream app: RECORD here. Its
+ * ro.product.vcrm.model is "js" as well, so only ro.product.name tells the two apart.
  */
 public final class CarModel {
     public static final int FULL = 0, TRIAL = 1, RECORD = 2;
@@ -42,9 +44,12 @@ public final class CarModel {
     // AD 1.6 GDi 6AT is the common trim (NA); a Sport (1.6 T 7DCT / 6MT) owner picks 변속기 and still sees load, not boost.
     static final CarModel AD = new CarModel("ad_kr", "아반떼 AD", TRIAL, VehicleProfile.Trans.AT, false);
 
+    static final CarModel JS = new CarModel("js_kr", "벨로스터 JS", TRIAL, null, true);
+
     public static CarModel of(String product) {
         if (PD.product.equals(product)) return PD;
         if (AD.product.equals(product)) return AD;
+        if (JS.product.equals(product)) return JS;
         String p = String.valueOf(product), n = known(p);
         return new CarModel(p, n.isEmpty() ? p : n, RECORD, null, true);
     }
@@ -52,7 +57,22 @@ public final class CarModel {
     private static volatile CarModel now = PD;   // host tests and the phone: the PD
     public static CarModel current() { return now; }
     /** The app sets it from Build.PRODUCT before reading any value (VehicleDash.loadFloat, HscanDataClient.start). */
-    public static void use(String product) { if (!now.product.equals(product)) now = of(product); }
+    public static void use(String product) { if (bench != null) product = bench; if (!now.product.equals(product)) now = of(product); }
+
+    /** TEST `car js_kr` (docs/TEST_SHORTCUTS.md): a bench unit shows itself as this product; memory only, null = its own. */
+    public static volatile String bench;
+
+    /** This car's hscan slot as the PD's number (what the decoder and Telemetry know), -1 = not on the PD. The stock parser's
+     *  Can2BJSMessage against Can2BPDMessage (V141): CLU15 (0x52A, 8 bytes) is put in at 0x21, so EMS20 is at 0x22, ACU11 at
+     *  0x23 and ACU13 at 0x28; every other message has the PD's slot, CAN id and length. */
+    public int slot(int function) { return this != JS ? function : function == 0x21 ? -1 : function == 0x22 ? 0x21 : function; }
+    /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS lists the same message there and shows all it sends. */
+    public boolean battery() { return mode == FULL || this == JS; }
+    /** What was proven on the PD only goes out: requests to the car's units (trouble codes) and a new navigation patch. Not on the
+     *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
+    public boolean asks() { return this == PD; }
+    /** Root commands may run at all. The AD too: a navigation patch put on before v1.36.2 is still taken off there (원래대로). */
+    public boolean roots() { return this == PD || this == AD; }
 
     /** hscan values are read and shown (FULL, TRIAL). */
     public boolean decodes() { return mode != RECORD; }

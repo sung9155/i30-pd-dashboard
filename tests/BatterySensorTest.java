@@ -60,9 +60,10 @@ public final class BatterySensorTest {
         // offered on the PD only: another model's 0x00 may be anything
         check(!Telemetry.noSource(SOC)&&!Telemetry.noSource(A)&&!Telemetry.noSource(T)&&Telemetry.noSource(Telemetry.BAT_REF),"on the lists; the 참고 flag is not");
         int[] g=Tiles.group(Tiles.groupOf(SOC),VehicleProfile.PETROL_DCT,true);int hit=0;for(int s:g)if(s==SOC||s==A||s==T)hit++;else check(s!=Telemetry.BAT_REF,"flag listed");check(hit==3,"전기 · 차체 lists the three");
-        for(String car:new String[]{"ad_kr","jsn_kr","js_kr"}){CarModel.use(car);m=new Telemetry();bat(m,f(5,70,14.2,20,0,0),1000);ecu(m,13.9,1000);
+        for(String car:new String[]{"ad_kr","jsn_kr"}){CarModel.use(car);m=new Telemetry();bat(m,f(5,70,14.2,20,0,0),1000);ecu(m,13.9,1000);
             check(!m.sample(SOC,1000).seen&&!m.sample(A,1000).seen,car+": 0x00 not read");near(v(m,V,1000),13.9,car+": 0x0a's voltage");
             check(Telemetry.noSource(SOC)&&Telemetry.noSource(A)&&Telemetry.noSource(T),car+": not on the lists");}
+        CarModel.use("js_kr");m=new Telemetry();bat(m,f(5,70,14.2,20,0,0),1000);check(m.sample(SOC,1000).seen&&!Telemetry.noSource(SOC),"js_kr: read, all it sends is shown (owner 12-25)");
         CarModel.use("pd_kr");
         // the default overview is as before; an older one keeps its cards, the new three wait at its end, off
         OverviewLayout o=new OverviewLayout();check(o.isDefault()&&o.count()==20&&!o.on(SOC)&&!o.on(A)&&!o.on(T),"off at first");

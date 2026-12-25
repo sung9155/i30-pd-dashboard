@@ -64,13 +64,24 @@ grep -q '^\[앱 오류 기록\]' "$D" && grep -q 'VN-ERROR 1 1794880000000 rear_
 cp "$D" "$F/diag_$WHO.txt"; rm -f "$D"
 grep -q 'support Can2BPDMessage' "$F/diag_$WHO.txt" && ! grep -q '9999-8888\|Unable to open' "$F/diag_$WHO.txt" && grep -q '^ro.daudio.telematics.features: ' "$F/diag_$WHO.txt" || fail "4 diag keeps only the CAN table line, with the features prop"
 # another car (owner 12-22, CarModel): 진단 기록 yes, install no
-export FAKE_PRODUCT=js_kr
+export FAKE_PRODUCT=jsn_kr   # the Veloster N: not the JS, never installed
 if [ $WHO = win ]; then run -Diag; else run --diag; fi
 D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"
-[ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: js_kr' "$D" && grep -q '다른 차종: js_kr (기록만)' $F/out.txt || fail "4b another car's diag"
-rm -f "$D"; for FAKE_PRODUCT in js_kr adpe_kr ad_kr2 pd_kr2; do   # look-alike names too: only exactly pd_kr and ad_kr
-  run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'install|push' $F/calls.log || fail "4c no install on another car ($FAKE_PRODUCT)"; done
+[ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: jsn_kr' "$D" && grep -q '다른 차종: jsn_kr (기록만)' $F/out.txt || fail "4b another car's diag"
+rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr ad_kr2 pd_kr2 js_kr2; do   # look-alike names too: only exactly pd_kr, ad_kr and js_kr
+  run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log || fail "4c no install on another car ($FAKE_PRODUCT)"; done
 export FAKE_PRODUCT=ad_kr; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ad_kr (시험 · 실차에서 확인 전)' $F/out.txt || fail "4d the AD (시험) installs"
+# the Veloster JS (시험, owner 12-25): only apps with its signal table (assets/cars/js_kr, v1.36.2 on), from either channel or from beside the installer
+export FAKE_PRODUCT=js_kr; reset; [ $WHO = win ] && CH=-Channel || CH=--channel
+for c in stable test; do run "${A[@]}" $CH $c; [ "$(cat $F/rc)" != 0 ] && grep -q '벨로스터 JS용 신호 표가 없습니다' $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4e the JS: no app without its table ($c)"; done
+printf 'assets/cars/js_kr' >> "$SRV/dashboard-i30pd-platform.apk"
+for c in stable test; do reset; run "${A[@]}" $CH $c; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: js_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4f the JS (시험) installs ($c)"; done
+if [ $WHO = win ]; then run -Diag; else run --diag; fi
+D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"
+[ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: js_kr' "$D" && ! grep -qE 'pm install|uninstall|push' $F/calls.log || fail "4g the JS's diag"; rm -f "$D"
+if [ $WHO = win ]; then run -Uninstall; else run --uninstall; fi
+[ "$(cat $F/rc)" = 0 ] && [ -z "$(ls $F/inst)" ] || fail "4h the JS: removed"
+export FAKE_PRODUCT=ad_kr; reset; run "${A[@]}"   # the apps are back for what follows
 unset FAKE_PRODUCT
 if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed
 [ "$(cat $F/rc)" != 0 ] && grep -q '내비 → 원래대로' $F/out.txt && ! grep -qE '삭제 완료|순정 상태' $F/out.txt && grep -q 'pm path com.mnsoft.navi' $F/calls.log || fail "5 uninstall with the navi patch on: says what to do first"

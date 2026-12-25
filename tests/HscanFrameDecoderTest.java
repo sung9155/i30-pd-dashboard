@@ -68,6 +68,15 @@ public final class HscanFrameDecoderTest {
             decoder.accept(value, 0, 264, 2);
             check(count[0] == ++before, "allowlisted function " + function);
         }
+        // another car's slots (CarModel.slot): the JS's EMS20 comes at 0x22 and is handed on as the PD's 0x21; its CLU15 at 0x21 is dropped
+        final int[] got = {-1};
+        HscanFrameDecoder car = new HscanFrameDecoder(new HscanFrameDecoder.Sink() { public void record(int function, byte[] data, long at) { got[0] = function; } });
+        int[][] want = {{0x22, 6, -1, 0x21}, {0x21, 6, 0x21, -1}, {0x21, 8, -1, -1}, {0x08, 8, 0x08, 0x08}, {0x20, 6, 0x20, 0x20}, {0x1f, 8, 0x1f, 0x1f}};   // slot, bytes, the PD, the JS
+        for (int[] w : want) for (int js = 0; js < 2; js++) {
+            com.veloster.vehicle.CarModel.use(js == 1 ? "js_kr" : "pd_kr"); got[0] = -1; car.accept(frame(w[0], new byte[w[1]]), 0, 264, 1);
+            check(got[0] == w[2 + js], (js == 1 ? "JS" : "PD") + " slot " + w[0] + " of " + w[1] + " bytes -> " + got[0]);
+        }
+        com.veloster.vehicle.CarModel.use("pd_kr");
         System.out.println("PASS " + checks + " synthetic HSCAN decoder checks");
     }
 }

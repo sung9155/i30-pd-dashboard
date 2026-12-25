@@ -46,6 +46,7 @@ public final class DtcReader {
 
     /** Reads every ECU in turn on the calling (background) thread. Throws only when the service itself is missing. */
     public static synchronized List<Result> readAll(Progress progress) throws Exception {   // one read at a time: the first to end would let the poller back in under the second
+        if(!CarModel.current().asks())throw new IllegalStateException("no requests on "+CarModel.current().tag());   // before anything is sent
         IBinder svc=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);
         if(svc==null)throw new IllegalStateException(SERVICE+" not found");
         DtcReader r=new DtcReader();

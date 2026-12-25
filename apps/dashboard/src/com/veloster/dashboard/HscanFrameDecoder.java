@@ -81,8 +81,9 @@ final class HscanFrameDecoder {
         }
         for (int i = offset; i < 263; i++) if (frame[i] != 0) return;
         offset = 11;
+        com.veloster.vehicle.CarModel car = com.veloster.vehicle.CarModel.current();   // another car's slot numbers become the PD's here, once
         for (int i = 0; i < count; i++) {
-            int function = frame[offset++] & 255, size = frame[offset++] & 255;
+            int function = car.slot(frame[offset++] & 255), size = frame[offset++] & 255;
             if (size == expectedSize(function)) {
                 byte[] value = new byte[size]; System.arraycopy(frame, offset, value, 0, size);
                 sink.record(function, value, receivedAt);

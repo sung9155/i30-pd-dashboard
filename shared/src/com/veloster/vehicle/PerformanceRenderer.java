@@ -51,7 +51,7 @@ public final class PerformanceRenderer extends PlateKit {
         plate(c,12,64,788,331);rpmGround(c,28,112,772,154,6,20);
         text(c,"km/h",352,312,18,mut,LEFT,REG);
         gearGround(c,412,177,510,312);for(int g=1;g<=prof.topGear;g++)dot(c,526,stepY(g),3,mix(mut,face,.45f));
-        text(c,NumText.str((char)('0'+prof.topGear)),526,188,14,mut,MID,scale());text(c,"1",526,311,14,mut,MID,scale());
+        if(prof.topGear>0){text(c,NumText.str((char)('0'+prof.topGear)),526,188,14,mut,MID,scale());text(c,"1",526,311,14,mut,MID,scale());}
         for(int i=0;i<2;i++){float y=177+75*i;name(c,PN[i],546,y+11,14,acc,LEFT);text(c,PU[i],633,y+44,13,mut,LEFT,REG);rr(c,546,y+52,652,y+60,4,trk);}
         gGround(c,718,227,50);text(c,"G",768,312,14,mut,RIGHT,REG);
     }
@@ -72,7 +72,7 @@ public final class PerformanceRenderer extends PlateKit {
     private void portGround(Canvas c){
         c.save();c.translate(0,PY);
         plate(c,12,12,788,488);rpmGround(c,36,102,764,174,10,38);text(c,"km/h",596,474,30,mut,RIGHT,REG);
-        gearGround(c,622,212,764,436);firm(c,"1",624,474,28,mut,LEFT);firm(c,NumText.str((char)('0'+prof.topGear)),762,474,28,mut,RIGHT);
+        gearGround(c,622,212,764,436);if(prof.topGear>0){firm(c,"1",624,474,28,mut,LEFT);firm(c,NumText.str((char)('0'+prof.topGear)),762,474,28,mut,RIGHT);}
         for(int g=1;g<=prof.topGear;g++)dot(c,stepX(g),464,4,mix(mut,face,.45f));
         plate(c,12,500,788,800);
         for(int i=0;i<2;i++){float y=527+134*i;firm(c,t(PN[i]),36,y+20,28,acc,LEFT);text(c,PU[i],372,y+84,28,mut,LEFT,REG);rr(c,36,y+98,424,y+112,7,trk);}

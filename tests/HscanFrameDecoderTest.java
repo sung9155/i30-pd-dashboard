@@ -83,6 +83,11 @@ public final class HscanFrameDecoderTest {
         com.veloster.vehicle.CarModel.use("lffl_kr");
         for (int[] w : lf) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1);
             check(got[0] == w[2] && size[0] == w[3], "LF slot " + w[0] + " of " + w[1] + " bytes -> " + got[0] + " of " + size[0]); }
+        // the AD facelift: the Veloster N's numbers at the PD's lengths; the PD's own numbers are other messages there
+        int[][] pe = {{0x20, 8, 0x08, 8}, {0x73, 8, 0x09, 8}, {0x10, 4, 0x02, 4}, {0x53, 5, 0x19, 5}, {0x5e, 8, 0x1d, 8}, {0x60, 8, 0x1f, 8}, {0x76, 6, 0x21, 6}, {0x66, 6, 0x20, 6}, {0x28, 8, 0x0e, 8}, {0x53, 6, -1, 0}, {0x08, 8, -1, 0}, {0x02, 4, -1, 0}, {0x5a, 4, -1, 0}, {0x00, 8, -1, 0}};
+        com.veloster.vehicle.CarModel.use("adpe_kr");
+        for (int[] w : pe) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1);
+            check(got[0] == w[2] && size[0] == w[3], "AD PE slot " + w[0] + " of " + w[1] + " bytes -> " + got[0] + " of " + size[0]); }
         com.veloster.vehicle.CarModel.use("pd_kr");
         System.out.println("PASS " + checks + " synthetic HSCAN decoder checks");
     }

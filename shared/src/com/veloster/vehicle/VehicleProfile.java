@@ -21,7 +21,7 @@ public final class VehicleProfile {
     public int redlineDefault;       // the PD's by fuel; another car's from CarSpec (follow), past the scale (unknown) while not known
     public final int redlineBase, redlineMin, redlineMax;
     public final float maxRpm;       // full-scale rpm for bars and gauges
-    public final int topGear;        // highest gear; the shift cue never asks to upshift out of it
+    public final int topGear;        // highest gear; the shift cue never asks to upshift out of it; 0 on an IVT: it has none, so no screen shows one
     public final int shiftMin, shiftMax, shiftBase;  // adjustable shift-light target range
     public int shiftDefault;
     public final boolean hasSpark;   // diesels have no ignition timing (EMS16 SPK_TIME)
@@ -30,8 +30,8 @@ public final class VehicleProfile {
 
     private VehicleProfile(Fuel fuel, Trans trans, boolean turbo) {
         this.fuel = fuel; this.trans = trans; this.turbo = turbo;
-        // the only automatic with a turbo is the LF 2.0 T-GDi's 8AT (CarSpec); IVT = 8 steps
-        this.topGear = trans == Trans.MT || trans == Trans.AT && !turbo ? 6 : trans == Trans.AT ? 8 : trans == Trans.IVT ? 8 : 7;
+        // the only automatic with a turbo is the LF 2.0 T-GDi's 8AT (CarSpec)
+        this.topGear = trans == Trans.MT || trans == Trans.AT && !turbo ? 6 : trans == Trans.AT ? 8 : trans == Trans.IVT ? 0 : 7;
         if (fuel == Fuel.DIESEL) {
             this.redlineBase = 4600; this.redlineMin = 3500; this.redlineMax = 5000; this.maxRpm = 5500;
             // The petrol shift range scaled by the redline ratio (4600/6500), rounded to 100 rpm.

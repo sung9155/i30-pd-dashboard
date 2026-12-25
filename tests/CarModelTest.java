@@ -20,7 +20,7 @@ public final class CarModelTest {
         u.hscanPd(0xc7, 0x08, b(5, 11, 0x70, 0x17, 11, 10, 0, 0x7f), 1003);   // EMS11 rpm 1500 (over 2000 with no lever would read as a 6MT)
         return u;
     }
-    public static void main(String[] a) {
+    public static void main(String[] a) throws Exception {
         try {
             // the table
             CarModel pd = CarModel.of("pd_kr"), ad = CarModel.of("ad_kr"), js = CarModel.of("js_kr"), none = CarModel.of(null);
@@ -32,7 +32,7 @@ public final class CarModelTest {
             check("ad_kr trial".equals(ad.tag()) && "js_kr trial".equals(js.tag()), "log tags");
             check("i30 PD".equals(pd.logo) && "AD".equals(ad.logo) && "JS".equals(js.logo) && "".equals(CarModel.of("jsn_kr").logo), "logo: the code only, AD / JS (owner 12-22)");
             check("".equals(none.logo) && "".equals(CarModel.of("nc18_kr").logo) && "nc18_kr".equals(CarModel.of("nc18_kr").name), "logo: an unknown car leaves it empty, 진단 shows the product");
-            check("AD".equals(CarModel.of("adpe_kr").logo) && "아반떼 AD 후기형".equals(CarModel.of("adpe_kr").name) && CarModel.of("adpe_kr").mode == CarModel.RECORD, "AD PE: AD, still 기록만");
+            check("AD".equals(CarModel.of("adpe_kr").logo) && "아반떼 AD 후기형".equals(CarModel.of("adpe_kr").name) && "adpe_kr trial".equals(CarModel.of("adpe_kr").tag()), "AD PE: AD, 시험");
 
             // the Veloster N is another product with the upstream app: never the JS
             CarModel jsn = CarModel.of("jsn_kr"); check(jsn.mode == CarModel.RECORD && !jsn.decodes() && !jsn.asks() && "벨로스터 N".equals(jsn.name), "jsn_kr: 기록만");
@@ -55,6 +55,29 @@ public final class CarModelTest {
               check(Telemetry.mtGear(3000, 60) == 0, "LF: no gear from the PD's 6MT ratios"); check(Float.isNaN(GearRpm.perKmh(VehicleProfile.PETROL_DCT, null, 3)), "LF: no PD ratio table"); }
             { Telemetry l = new Telemetry(); l.hscanPd(0xc7, 0x1f, b(0, 0, 0x80, 0, 0, 0, 0, 0), 1004); check(l.sample(8, 1004).valid && l.sample(8, 1004).value == 8, "LF: the 2.0T's 8th gear");
               CarModel.use("pd_kr"); l = new Telemetry(); l.hscanPd(0xc7, 0x1f, b(0, 0, 0x80, 0, 0, 0, 0, 0), 1004); check(!l.sample(8, 1004).valid, "PD: no 8th gear, as before"); }
+            // the AD facelift (owner 12-25): Can2B20JFPEMessage's slots (the Veloster N's numbers); the IVT until the car is recognised
+            CarModel pe = CarModel.of("adpe_kr"); CarModel.use("adpe_kr");
+            check(pe.trans == VehicleProfile.Trans.IVT && !pe.turbo() && pe.battery() && !pe.model3d() && "ad".equals(CarModel.icon("adpe_kr")), "adpe_kr: IVT, no turbo, no 3D, the AD's icon");
+            for (String h : new String[] {"adpe_kr2", "adpehev_kr", "adpe", "adpe_us"}) check(CarModel.of(h).mode == CarModel.RECORD && !CarModel.of(h).decodes(), h + ": 기록만");
+            // {its slot, the PD's}: every slot the decoder reads (HscanFrameDecoder.expectedSize), and the PD's numbers that mean something else here
+            int[][] peAt = {{0x07, 0x00}, {0x09, 0x01}, {0x10, 0x02}, {0x11, 0x03}, {0x12, 0x04}, {0x20, 0x08}, {0x73, 0x09}, {0x22, 0x0a}, {0x23, 0x0b}, {0x24, 0x0c}, {0x28, 0x0e}, {0x2b, 0x10}, {0x2e, 0x12},
+                {0x30, 0x13}, {0x31, 0x14}, {0x44, 0x17}, {0x53, 0x19}, {0x5c, 0x1b}, {0x5d, 0x1c}, {0x5e, 0x1d}, {0x60, 0x1f}, {0x66, 0x20}, {0x76, 0x21}, {0x00, -1}, {0x01, -1}, {0x02, -1}, {0x08, -1}, {0x21, -1}, {0x27, -1}, {0x5a, -1}, {0x6e, -1}, {0xff, -1}};
+            for (int[] s : peAt) check(pe.slot(s[0]) == s[1], "AD PE slot " + Integer.toHexString(s[0]));
+            had = new boolean[256]; int peSlots = 0; for (int f = 0; f < 256; f++) { int s = pe.slot(f); if (s >= 0) { peSlots++; check(!had[s], "one AD PE slot for " + s); had[s] = true; } }
+            check(peSlots == 36, "AD PE: 36 slots, " + peSlots);
+            // an IVT: the lever, never a gear, a shift recommendation or a step scale, whatever the car sends
+            { Telemetry v = new Telemetry(); long at0 = 1000; check(v.profile() == VehicleProfile.of(VehicleProfile.Fuel.PETROL, VehicleProfile.Trans.IVT, false) && v.profile().topGear == 0, "IVT until recognised");
+              for (int g = 1; g <= 8; g++) { at0 += 100; v.hscanPd(0xc7, 0x1d, b(0, 5, 0x70, 0, 0, 0, 0, g), at0); v.hscanPd(0xc7, 0x1f, b(0, 0, g << 4, 0, 0, 0, 0, 0), at0); v.hscanPd(0xc7, 0x10, b(0, 0, 0, 0, 0, 70, g << 2 | 1, 0), at0);
+                  check(!v.sample(8, at0).valid && !v.sample(Telemetry.SHIFT_HINT, at0).valid && v.sample(Telemetry.GEAR_SELECTOR, at0).value == 3, "IVT, step " + g + " sent: none shown"); }
+              for (int s = 0; s < 5; s++) for (float g : s == 0 ? new float[] {Float.NaN} : new float[] {Float.NaN, 1, 3, 8}) check(Telemetry.gearText(g, s, v.profile()).matches("[PRNDM]"), "IVT: " + Telemetry.gearText(g, s, v.profile()));
+              check(Float.isNaN(GearRpm.perKmh(v.profile(), null, 1)), "IVT: no rpm by gear");
+              CarModel.use("lffl_kr"); v = new Telemetry(); v.hscanPd(0xc7, 0x10, b(0, 0, 0, 0, 0, 70, 3 << 2 | 1, 0), 1000); check(v.sample(Telemetry.SHIFT_HINT, 1000).valid, "another car: the recommendation as before"); }
+            // no request and no root command on any 시험 or 기록만 car but the AD's way back (원래대로), and every way out asks the table
+            for (String h : new String[] {"ad_kr", "js_kr", "lffl_kr", "adpe_kr", "adpe_kr2", "jsn_kr", "ig_kr", "", null}) check(!CarModel.of(h).asks() && CarModel.of(h).roots() == "ad_kr".equals(h), h + ": no requests, no root");
+            String[][] gate = {{"shared/src/com/veloster/vehicle/DtcReader.java", "if(!CarModel.current().asks())throw"}, {"shared/src/com/veloster/vehicle/ObdLive.java", "!\"pd_kr\".equals(android.os.Build.PRODUCT))return;"},
+                {"shared/src/com/veloster/vehicle/FontManager.java", "if(!CarModel.of(android.os.Build.PRODUCT).roots())throw"}, {"apps/dashboard/src/com/veloster/navipatch/NaviPatchService.java", "CarModel.of(android.os.Build.PRODUCT).asks()"},
+                {"apps/hub/src/com/veloster/carplayhub/StatsRepair.java", "if(!\"pd_kr\".equals(car)&&!\"ad_kr\".equals(car))return;"}};
+            for (String[] g : gate) check(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(g[0])), "UTF-8").contains(g[1]), "the gate in " + g[0]);
             CarModel.use("pd_kr");
             check(Telemetry.mtGear(3000, 60) > 0, "PD: the 6MT ratios as before");
 

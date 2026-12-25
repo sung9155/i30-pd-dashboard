@@ -927,6 +927,7 @@ public final class UiText {
         EN.put("다이얼","Dial");
         EN.put("단","gear");
         EN.put("단 / Gear label","Gear");
+        EN.put("단 없음","No gears");
         EN.put("단별 RPM","RPM per gear");
         EN.put("단선","Open circuit");
         EN.put("단속","Camera");
@@ -1873,6 +1874,7 @@ public final class UiText {
         EN.put("아래로","Down");
         EN.put("아반떼 AD","Avante AD");
         EN.put("아반떼 AD 후기형","Avante AD FL");
+        EN.put("아반떼 AD 후기형은 테스트 버전만","Avante AD FL: test builds only");
         EN.put("아반떼 AD는 v1.35.8부터","Avante AD: v1.35.8 or later");
         EN.put("아이스","Ice");
         EN.put("아이언 그레이","Iron Grey");

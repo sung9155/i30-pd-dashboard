@@ -453,6 +453,7 @@ public final class Telemetry {
         VehicleProfile.Fuel fuel;              // null not known yet
         boolean lever,noLever,boost,noBoost;   // a live shift lever; surely none; a turbo's pressure; full load without any
         int dct,vol,top;                       // 1 a DCT, -1 another gearbox, 0 not known; 0.1 L, 0 none; the highest gear held
+        VehicleProfile.Trans box;              // what CONF_TCU says, null nothing
         int chr=-1,tcu=-1,type=-1,std;         // raw, for the report: ENG_CHR, CONF_TCU, GEAR_TYPE, TQ_STND
         String raw(){return "vol "+vol+" chr "+chr+" tcu "+tcu+"/"+type+" std "+std;}
     }
@@ -463,6 +464,8 @@ public final class Telemetry {
         Hints h=new Hints();h.fuel=sparkSeen?VehicleProfile.Fuel.PETROL:diesel()?VehicleProfile.Fuel.DIESEL:null;
         h.lever=leverAlive||selectorSeen;h.noLever=!h.lever&&(emsGearSeen||leverFrozen>=30||rpmMax>2000);
         h.dct=hTcuN<HINT_N?0:hTcu==11?1:hTcu==10||hTcu==15?-1:0;   // the stock parser's four kinds; only 11 (our two DCT cars) was ever seen
+        // CanCsm.getGearType's names. 0 is its AT, but also what a car that fills nothing in sends: only with a live lever, so not a manual.
+        h.box=hTcuN<HINT_N?null:hTcu==10?VehicleProfile.Trans.IVT:hTcu==11?VehicleProfile.Trans.DCT:hTcu==15?VehicleProfile.Trans.MT:hTcu==0&&h.lever?VehicleProfile.Trans.AT:null;
         h.vol=hVolN<HINT_N?0:hVol;h.top=hTop;h.boost=hBoost;h.noBoost=hNoBoost;h.chr=hChr;h.tcu=hTcu;h.type=hType;h.std=(int)pdStdNm;return h;
     }
     private void hintsClear(){hVol=hVolN=hTcuN=hGear=hTop=0;hChr=hTcu=hType=-1;hGearAt=hBoostAt=hLoadAt=0;hBoost=hNoBoost=false;}
@@ -1032,7 +1035,9 @@ public final class Telemetry {
             // A 6MT has no TCU: there the slot is meaningless and the gear comes from rpm/speed (EMS11 above).
             int gear=(b[2]>>4)&15;
             hintGear(gear,now);
-            if(profile().trans!=VehicleProfile.Trans.MT)put(8,gear,gear>=1&&gear<=(CarModel.current()==CarModel.PD?7:8),now);
+            // An IVT sends a target step here too, but nothing says when it is driving in steps: no gear at all rather than a made-up one.
+            VehicleProfile.Trans box=profile().trans;
+            if(box!=VehicleProfile.Trans.MT)put(8,gear,box!=VehicleProfile.Trans.IVT&&gear>=1&&gear<=(CarModel.current()==CarModel.PD?7:8),now);
         }else if(funcLow==0x10&&b.length==8){
             // EMS_H12 CF_Ems_DesCurGr @50|4 (byte6 bits 2-5), next to UpTarGr/DownTarGr: the cluster's shift-indicator
             // gear. Always 0 on the 7DCT (10/29 drive log, 3581 frames), so nonzero marks a manual. Not the engaged gear:
@@ -1045,7 +1050,7 @@ public final class Telemetry {
             mtReverse=(des==14||des==7)&&up==0&&down==0;
             // R_NEngIdlTgC @40|8 *10 rpm (byte5): the ECU's idle target, 630-1000 rpm in-car.
             int it=b[5]&255;idleTarget=it>0&&it<255?it*10f:Float.NaN;
-            put(SHIFT_HINT,up==1?des:-des,des>=1&&des<=7&&(up^down)==1,now);
+            put(SHIFT_HINT,up==1?des:-des,des>=1&&des<=7&&(up^down)==1&&profile().trans!=VehicleProfile.Trans.IVT,now);
         }
     }
     /** Explicit CAN-ID input only. No MICOM function has been mapped to e-LSD yet.

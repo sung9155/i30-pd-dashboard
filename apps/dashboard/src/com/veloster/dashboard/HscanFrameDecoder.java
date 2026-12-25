@@ -85,8 +85,8 @@ final class HscanFrameDecoder {
         for (int i = 0; i < count; i++) {
             int function = car.slot(frame[offset++] & 255), size = frame[offset++] & 255;
             int full = expectedSize(function);
-            if (size == full || size == car.size(function, full)) {   // a shorter frame of another car: the PD's length, the rest 0
-                byte[] value = new byte[full]; System.arraycopy(frame, offset, value, 0, size);
+            if (full > 0 && (size == full || size == car.size(function, full))) {   // another car's frame of another length: the PD's length, the rest 0 or cut
+                byte[] value = new byte[full]; System.arraycopy(frame, offset, value, 0, Math.min(size, full));
                 sink.record(function, value, receivedAt);
             }
             offset += size;

@@ -8,6 +8,7 @@ package com.veloster.vehicle;
  * TRIAL  same firmware image and the same hscan slot table as the PD (AD: hyundaiA, Can2BPDMessage, VCRMSPEC bit 1),
  *        no capture yet: hscan values only, no OBD (the PD's mode 22 formulas are the 1.6 T-GDi's), 시험 in 진단.
  *        The JS too (owner 12-25: open it, wrong values are fine): its own table (slot), 1.6 T-GDi with the 7DCT or the 6MT.
+ *        The LF and the AD facelift as well: their own tables, test builds only.
  * RECORD any other product: nothing decoded, every value '—'. The installers still make a 진단 기록 and a 주행 기록.
  *
  * trans, turbo: what the car is taken for until CarSense has recognised its engine and gearbox (CarSpec's rows); trans null =
@@ -24,6 +25,8 @@ public final class CarModel {
     public final int mode;
     public final VehicleProfile.Trans trans;
     private final boolean turbo;
+    /** This car's slot to the PD's, -1 = not on the PD; null: the PD's as they are (slots). */
+    private final int[] at;
 
     /** Short names by Build.PRODUCT (onebin <car>/mobis.prop, V141: hyundaiA pd · ad, hyundaiB js · lffl* · os, hyundaiF
      *  adpe · jsn · os19): 진단 and the installers. nc18 is not named: not sure which car. */
@@ -41,25 +44,48 @@ public final class CarModel {
     public static final String[] ICONS = {"any", "i30", "ad", "js", "lf"};
     public static String icon(String product) { String l = logo(product); return l.isEmpty() ? ICONS[0] : l.equals("i30 PD") ? "i30" : l.toLowerCase(java.util.Locale.US); }
 
-    private CarModel(String product, String name, int mode, VehicleProfile.Trans trans, boolean turbo) {
-        this.product = product; this.name = name; this.logo = logo(product); this.mode = mode; this.trans = trans; this.turbo = turbo;
+    private CarModel(String product, String name, int mode, VehicleProfile.Trans trans, boolean turbo, int[] at) {
+        this.product = product; this.name = name; this.logo = logo(product); this.mode = mode; this.trans = trans; this.turbo = turbo; this.at = at;
     }
+    /** A car's table from {its slot, the PD's} pairs; a slot not named is dropped. */
+    private static int[] slots(int... pairs) {
+        int[] r = new int[256]; java.util.Arrays.fill(r, -1); for (int i = 0; i < pairs.length; i += 2) r[pairs[i]] = pairs[i + 1]; return r;
+    }
+    /** The stock parser's Can2BJSMessage against Can2BPDMessage (V141): CLU15 (0x52A, 8 bytes) is put in at 0x21, so EMS20 is at 0x22,
+     *  ACU11 at 0x23 and ACU13 at 0x28; every other message has the PD's slot, CAN id and length. */
+    private static int[] js() { int[] r = new int[256]; for (int i = 0; i < 256; i++) r[i] = i; r[0x21] = -1; r[0x22] = 0x21; return r; }
+    /** Can2BLFFLMessage (picked for a product "lf..fl.." without com.hkmc.software.vcrm), by CAN id. The boost and DPF frame (0x5CE) is at
+     *  0x1e, WHL_SPD11 at 0x26 is not on the PD. The stock parser reads both tables' frames with the same code (Can2BCsm), so the bits
+     *  are the PD's. */
+    private static final int[] LF_AT = slots(0x00, 0x00, 0x01, 0x01, 0x02, 0x02, 0x03, 0x03, 0x04, 0x04, 0x05, 0x05, 0x06, 0x06, 0x07, 0x07,
+        0x08, 0x08, 0x09, 0x09, 0x0a, 0x0a, 0x0b, 0x0b, 0x0c, 0x0c, 0x0d, 0x0d, 0x0e, 0x10, 0x0f, 0x11, 0x10, 0x12, 0x11, 0x13, 0x12, 0x14, 0x13, 0x15,
+        0x14, 0x17, 0x15, 0x18, 0x16, 0x19, 0x17, 0x1a, 0x18, 0x1b, 0x19, 0x1c, 0x1a, 0x1d, 0x1b, 0x1e, 0x1c, 0x1f, 0x1d, 0x20, 0x1e, 0x0e, 0x1f, 0x0f,
+        0x20, 0x16, 0x21, 0x21, 0x22, 0x22, 0x25, 0x25, 0x27, 0x27);
+    /** Can2B20JFPEMessage (hyundaiF: com.hkmc.software.vcrm with a product "adpe.."), by CAN id; ids, lengths and the parser (Can2BCsm) are
+     *  the PD's. The slots are the Veloster N's (Can2B20JSNMessage), so its 0x07, 0x23, 0x53, 0x5a, 0x6e are the ones the upstream app reads. */
+    private static final int[] ADPE_AT = slots(0x07, 0x00, 0x09, 0x01, 0x10, 0x02, 0x11, 0x03, 0x12, 0x04, 0x1a, 0x05, 0x1b, 0x06, 0x1d, 0x07, 0x20, 0x08,
+        0x73, 0x09, 0x22, 0x0a, 0x23, 0x0b, 0x24, 0x0c, 0x26, 0x0d, 0x28, 0x0e, 0x29, 0x0f, 0x2b, 0x10, 0x2d, 0x11, 0x2e, 0x12, 0x30, 0x13, 0x31, 0x14,
+        0x41, 0x15, 0x42, 0x16, 0x44, 0x17, 0x75, 0x18, 0x53, 0x19, 0x55, 0x1a, 0x5c, 0x1b, 0x5d, 0x1c, 0x5e, 0x1d, 0x5f, 0x1e, 0x60, 0x1f, 0x66, 0x20,
+        0x76, 0x21, 0x77, 0x22, 0x79, 0x27);
 
-    static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true);
+    static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true, null);
     // the 1.6 GDi 6AT is the common trim (NA)
-    static final CarModel AD = new CarModel("ad_kr", "아반떼 AD", TRIAL, VehicleProfile.Trans.AT, false);
+    static final CarModel AD = new CarModel("ad_kr", "아반떼 AD", TRIAL, VehicleProfile.Trans.AT, false, null);
 
-    static final CarModel JS = new CarModel("js_kr", "벨로스터 JS", TRIAL, null, true);
+    static final CarModel JS = new CarModel("js_kr", "벨로스터 JS", TRIAL, null, true, js());
     /** 쏘나타 뉴 라이즈 (LF facelift, 2017 on; owner 12-25): taken for the common 2.0 6AT until recognised. The hybrids are other products: RECORD. */
-    static final CarModel LF = new CarModel("lffl_kr", "쏘나타 뉴 라이즈", TRIAL, VehicleProfile.Trans.AT, false);
+    static final CarModel LF = new CarModel("lffl_kr", "쏘나타 뉴 라이즈", TRIAL, VehicleProfile.Trans.AT, false, LF_AT);
+    /** 아반떼 AD 후기형 (더 뉴 아반떼, 2018.9 on; owner 12-25): taken for the common 1.6 with the IVT until recognised, so no gear number yet. */
+    static final CarModel ADPE = new CarModel("adpe_kr", "아반떼 AD 후기형", TRIAL, VehicleProfile.Trans.IVT, false, ADPE_AT);
 
     public static CarModel of(String product) {
         if (PD.product.equals(product)) return PD;
         if (AD.product.equals(product)) return AD;
         if (JS.product.equals(product)) return JS;
         if (LF.product.equals(product)) return LF;
+        if (ADPE.product.equals(product)) return ADPE;
         String p = String.valueOf(product), n = known(p);
-        return new CarModel(p, n.isEmpty() ? p : n, RECORD, null, true);
+        return new CarModel(p, n.isEmpty() ? p : n, RECORD, null, true, null);
     }
 
     private static volatile CarModel now = PD;   // host tests and the phone: the PD
@@ -70,35 +96,24 @@ public final class CarModel {
     /** TEST `car js_kr` (docs/TEST_SHORTCUTS.md): a bench unit shows itself as this product; memory only, null = its own. */
     public static volatile String bench;
 
-    /** This car's hscan slot as the PD's number (what the decoder and Telemetry know), -1 = not on the PD. The stock parser's
-     *  Can2BJSMessage against Can2BPDMessage (V141): CLU15 (0x52A, 8 bytes) is put in at 0x21, so EMS20 is at 0x22, ACU11 at
-     *  0x23 and ACU13 at 0x28; every other message has the PD's slot, CAN id and length. */
-    public int slot(int function) {
-        if (this == LF) return function >= 0 && function < LF_SLOT.length ? LF_SLOT[function] : -1;
-        return this != JS ? function : function == 0x21 ? -1 : function == 0x22 ? 0x21 : function;
-    }
-    /** The LF's: Can2BLFFLMessage (picked for a product "lf..fl.." without com.hkmc.software.vcrm), slot to the PD's by CAN id. The
-     *  boost and DPF frame (0x5CE) is at 0x1e, WHL_SPD11 at 0x26 is not on the PD. The stock parser reads both tables' frames
-     *  with the same code (Can2BCsm), so the bits are the PD's. */
-    private static final int[] LF_SLOT = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
-        0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20,   // 0x0e .. 0x1d
-        0x0e, 0x0f, 0x16, 0x21, 0x22, -1, -1, 0x25, -1, 0x27};                                                  // 0x1e .. 0x27
+    /** This car's hscan slot as the PD's number (what the decoder and Telemetry know), -1 = not on the PD. */
+    public int slot(int function) { return at == null ? function : function >= 0 && function < at.length ? at[function] : -1; }
     /** The length this car sends the PD's slot at, where shorter: the LF's ESP12 has 7 bytes (no counter byte) and its EMS20 3 (the
-     *  fuel is in the first two). Its TPMS11 has 2, the lamps only: no pressures, dropped. */
+     *  fuel is in the first two). Its TPMS11 has 2, the lamps only: no pressures, dropped. A longer frame is cut to the PD's length. */
     public int size(int slot, int pd) { return this == LF && slot == 0x13 ? 7 : this == LF && slot == 0x21 ? 3 : pd; }
 
-    /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS and the LF list the same message there. */
-    public boolean battery() { return mode == FULL || this == JS || this == LF; }
+    /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS, the LF and the AD facelift list the same message there. */
+    public boolean battery() { return mode == FULL || this == JS || this == LF || this == ADPE; }
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes) and a new navigation patch. Not on the
      *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
     public boolean asks() { return this == PD; }
     /** Boost is shown. The PD: always. Another car: once CarSense leaves petrol turbos only (a car without rows in CarSpec: the table's). */
     public boolean turbo() { return this == PD || this != now || CarSpec.rows(product).length == 0 ? turbo : CarSense.turbo(); }
-    /** The i30 PD's own gear tables hold as they are (GearRpm, 225/40 R18): the PD, and a manual 1.6 T-GDi JS or AD Sport (the same
+    /** The i30 PD's own gear tables hold as they are (GearRpm, 225/40 R18): the PD, and a manual 1.6 T-GDi JS or AD Sport, early or facelift (the same
      *  M6CF3 and tyre; the JS manual is sold with that engine only). Any other: its table is told from the gears it has driven. */
     public boolean pdGears(VehicleProfile.Trans t) {
         if (this == PD || this == JS && t == VehicleProfile.Trans.MT) return true;
-        if (this != AD || t != VehicleProfile.Trans.MT) return false;
+        if (this != AD && this != ADPE || t != VehicleProfile.Trans.MT) return false;
         CarSpec s = CarSpec.current(); return s != null && s.trans == t && s.box == GearRpm.M6CF3;
     }
     /** Root commands may run at all. The AD too: a navigation patch put on before v1.36.2 is still taken off there (원래대로). */

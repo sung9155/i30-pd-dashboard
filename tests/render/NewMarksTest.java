@@ -59,12 +59,12 @@ public final class NewMarksTest {
         NewMarks.tick(OV,0,false,true,SettingsLayout.MODE,0);check(NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_TAPE),"the row keeps it while the category is open");
         NewMarks.tick(OV,0,false,true,SettingsLayout.SOUND,0);check(!NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_TAPE)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_TAXI)&&!NewMarks.cat(SettingsLayout.SOUND),"left: the row that was drawn clears, one further down does not; 엔진 사운드 opened: cleared");
         car(null,true,"v1.35.8",OLD);
-        for(int i=0;i<41;i++)NewMarks.tick(ClusterPicker.has(i)?i:OV,4,false,false,-1,0);PitRenderer.look(ClusterPicker.RETRO8,8);NewMarks.tick(ClusterPicker.RETRO8,8,false,false,-1,0);
+        for(int i=0;i<42;i++)NewMarks.tick(ClusterPicker.has(i)?i:OV,4,false,false,-1,0);PitRenderer.look(ClusterPicker.RETRO8,8);NewMarks.tick(ClusterPicker.RETRO8,8,false,false,-1,0);
         for(int c=0;c<SettingsLayout.CATS.length;c++){NewMarks.tick(OV,0,false,true,c,0);for(int i=0;i<20;i++)NewMarks.row(c,i);}
         NewMarks.tick(OV,0,false,false,-1,0);check(!any(),"everything opened: nothing left, "+NewMarks.state());
 
         // ---- what this owner cannot open lights no button
-        car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA)|(1L<<ClusterPicker.MUSIC);NewMarks.tick(OV,0,false,false,-1,off);
+        car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA)|(1L<<ClusterPicker.CARAUDIO)|(1L<<ClusterPicker.MUSIC);NewMarks.tick(OV,0,false,false,-1,off);
         check(!NewMarks.list(),"only switched-off screens are new: ☷ stays plain");
         NewMarks.tick(OV,0,false,false,-1,0);check(NewMarks.list(),"switched on again: marked");
         SettingsLayout.diesel=false;car(null,true,"v1.35.8",OLD);check(!NewMarks.cat(SettingsLayout.FX),"DPF 알림 in a petrol car: 알림음 stays plain");SettingsLayout.diesel=true;
@@ -90,7 +90,7 @@ public final class NewMarksTest {
      *  the settings rows' highest number + 1 on 2026-12-24. Do not raise these: a new one gets its line in NewMarks.TABLE. */
     static final int LOOKS_NAMP=6;   // N앰프: its low 3 bits, the film of each look sits above them
     static final int[][] LOOKS={{ClusterPicker.TACHO,5},{ClusterPicker.RETRO8,8},{ClusterPicker.POWER,5},{ClusterPicker.MAINT,3},{ClusterPicker.CLASSIC,3},{ClusterPicker.NIGHT,4},{ClusterPicker.NEON,2},
-        {ClusterPicker.MANUAL,3},{ClusterPicker.APEX,6},{ClusterPicker.TAXI,2},{ClusterPicker.BOOST,10},{ClusterPicker.CIRCUIT,2},{ClusterPicker.NAMP,LOOKS_NAMP},{ClusterPicker.CASSETTE,2},{ClusterPicker.TRIPLE,4}};
+        {ClusterPicker.MANUAL,3},{ClusterPicker.APEX,6},{ClusterPicker.TAXI,2},{ClusterPicker.BOOST,10},{ClusterPicker.CIRCUIT,2},{ClusterPicker.NAMP,LOOKS_NAMP},{ClusterPicker.CASSETTE,2},{ClusterPicker.TRIPLE,4},{ClusterPicker.CARAUDIO,6}};
     static final int[][] ROWS={{SettingsLayout.MODE,16},{SettingsLayout.PAINT,18},{SettingsLayout.LANG,9},{SettingsLayout.RPM,8},{SettingsLayout.FX,14},{SettingsLayout.NAVI,8},{SettingsLayout.DIAG,7}};
     static final String ADD=" has no line in NewMarks.TABLE (shared/src/com/veloster/vehicle/NewMarks.java): add one with the first build that has it";
     static boolean line(int kind,int a,int b){for(Object[] t:NewMarks.TABLE)if((Integer)t[0]==kind&&(Integer)t[1]==a&&(b<0||(Integer)t[2]==b))return true;return false;}
@@ -108,7 +108,7 @@ public final class NewMarksTest {
         for(int s:ClusterPicker.defaultOrder())if(s>=ClusterPicker.NAMP)check(line(NewMarks.SCREEN,s,0),"screen "+s+" "+ClusterPicker.NAMES[s]+ADD);
         for(int s:PitRenderer.LOOK_SCREENS){if(s==ClusterPicker.ANALOG)continue;   // its style is any number, wrapped when drawn
             int base=-1;for(int[] l:LOOKS)if(l[0]==s)base=l[1];check(base>=0,"screen "+s+" got looks: add its count to LOOKS here");
-            int was=PitRenderer.look(s),n=0;for(int v=0;v<(s==ClusterPicker.NAMP?8:100);v++){PitRenderer.look(s,v);if(PitRenderer.look(s)==v&&(n++)>=base)check(line(NewMarks.LOOK,s,v),"look "+v+" of "+ClusterPicker.NAMES[s]+ADD);}
+            int was=PitRenderer.look(s),n=0;for(int v=0;v<(s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO?8:100);v++){PitRenderer.look(s,v);if(PitRenderer.look(s)==v&&(n++)>=base)check(line(NewMarks.LOOK,s,v),"look "+v+" of "+ClusterPicker.NAMES[s]+ADD);}
             PitRenderer.look(s,was);}
         for(int[] r:ROWS)for(int p=0;p<SettingsLayout.count(r[0]);p++){int i=SettingsLayout.row(r[0],p);check(i<r[1]||line(NewMarks.ROW,r[0],i),"row "+i+" of settings "+SettingsLayout.CATS[r[0]]+ADD);}
     }

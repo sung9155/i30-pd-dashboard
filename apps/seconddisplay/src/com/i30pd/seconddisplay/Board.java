@@ -789,8 +789,10 @@ final class Board extends View {
         PitRenderer r=renderer(s);float[] m=s==ClusterPicker.BOOST?new float[]{800*x/getWidth(),300}:carAt(x,y);   // 부스트: the phone's thirds, as the car's
         if(m!=null&&r.lookControl(m[0],m[1])){
             if(!r.clusterTap(m[0],m[1]))return false;
+            if(s==ClusterPicker.CARAUDIO){int k=PitRenderer.audioKey();   // 카오디오's track keys: pressed on the car, as 음악's
+                if(k!=PitRenderer.MISS){if(a.link==null)a.toast("연결 끊김 · 전송 안 됨");else a.send(Frame.media(k));invalidate();return true;}}
             if(s==ClusterPicker.MANUAL)lookSet("lambda_down_always",PitRenderer.lambdaDownAlways(),"람다 목표 항상");
-            if(s==ClusterPicker.BOOST||s==ClusterPicker.NAMP)lookKept(true,s);   // 부스트: its middle swaps the gauge and the graph
+            if(s==ClusterPicker.BOOST||s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO)lookKept(true,s);   // 부스트: its middle swaps the gauge and the graph
             return true;}
         return lookKept(r.lookStep(x<getWidth()/2f?-1:1),s);
     }

@@ -180,6 +180,9 @@ public final class SettingsLayout {
     /** 출력·토크 화면(33)·RPM 바 토크 농담·파워 밴드(레이스 줄·플로팅 띠): 정식(main)은 false로 셋을 숨김 — 화면 33은 없는 번호(번호는 beta와 같음),
      *  설정 줄·진단 '곡선 지우기'·플로팅 띠 칸이 빠지고, 학습도 안 돎. 저장된 설정·곡선은 무시. beta·test는 true. */
     public static final boolean POWER_ON=true;
+    /** 카오디오 화면(41)의 음량 노브 · −/+ (VehicleVolume): 실차에서 확인하기 전이라 정식(main)은 false — 노브 없는 배치로 나오고 음량 서비스를
+     *  부르지 않음. beta·test는 true. */
+    public static final boolean VOLUME_KNOB=true;
     /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). MODE_ORDER places them in three groups under MODE_HEADS. */
@@ -247,7 +250,7 @@ public final class SettingsLayout {
             case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1+(diesel?1:0);case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
-    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?5:cat==SPICK?4:cat==THEME?7:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브; SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
+    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
     private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H+THEME_PREV_H:TOP;}
     /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
     public static final float THEME_BAR_H=46;

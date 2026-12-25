@@ -264,7 +264,7 @@ public final class CarOutlet {
         if(q.size()<64)q.add(line.substring(0,m.start(1))+r[1]+line.substring(m.end(1)));
     }
     public static final String[] SYNC={"theme","mode_color","mode_theme","mode_theme_eco","mode_theme_sport","car_paint","sky_8bit","torque_unit","grade_unit","rpm_step","clock_12h","header_logo","header_logo_n",
-        "shift_target","redline","analog_look","retro_style","tacho_style","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","namp_look","triple_look","lambda_down_always","eco_l100","eco_coins","eco_vsavg","eco_goal","speed_cal","speed_cal_ratio",
+        "shift_target","redline","analog_look","retro_style","tacho_style","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","namp_look","triple_look","audio_look","lambda_down_always","eco_l100","eco_coins","eco_vsavg","eco_goal","speed_cal","speed_cal_ratio",
         "speed_cal_samples","language","lyric_size","lyric_color",LyricSync.KEY,PlatePixels.WIDE_KEY,PlatePixels.NARROW_KEY,
         "dyno_mass","dyno_k","dyno_sheet","dyno_pin",OverviewLayout.KEY,"screen_fx"};   // 휠 다이노 (12-11): mass kg, 보정 %, the 기준 dyno sheet ("rpm:PS,.."), the 기준 result (its wall ms as text)   // the plates: 내 차 · 네온 드라이브 · 아케이드 on the phone
     public static final String[] SYNC_PREFIX={"overview_style_","tile_"};

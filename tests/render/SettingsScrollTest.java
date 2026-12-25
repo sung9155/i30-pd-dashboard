@@ -22,6 +22,27 @@ public final class SettingsScrollTest {
     }
     /** The accent over the word of category i's pill. */
     static boolean pill(BufferedImage b,int i){return (b.getRGB(Math.round(SettingsLayout.CAT_L+SettingsLayout.CAT_W+4-NewMarks.W/2),Math.round(SettingsLayout.catTop(i)+SettingsLayout.CAT_H/2-5.5f))&0xffffff)==(Look.accent()&0xffffff);}
+    /** 차 · 번호판's 엔진 · 변속기: half a pane wide, so no car's engine name runs over the row's name, its NEW or its value (그랜저's "3.3 가솔린 · 8단 자동" did). */
+    static void transRow(){
+        final java.util.List<float[]> at=new java.util.ArrayList<float[]>();final java.util.List<String> said=new java.util.ArrayList<String>();
+        final float l=SettingsLayout.left(SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS),r=l+SettingsLayout.itemW(SettingsLayout.PAINT);
+        for(String car:new String[]{"pd_kr","ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr"})for(String lang:new String[]{"ko","en"}){
+            CarModel.use(car);com.veloster.i18n.UiText.configure(lang,lang);
+            for(CarSpec row:CarSpec.rows(CarModel.current().product)){
+                CarSense.pick(row);NewMarks.load(null,true,"v1.35.8",null,1000,20000,false);
+                final float t=SettingsLayout.top(SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS),h=SettingsLayout.itemH(SettingsLayout.PAINT);
+                PitRenderer p=new PitRenderer();p.setPicker(true,true,0);p.setSettings(SettingsLayout.PAINT,lang,-1,new int[]{-1,-1,-1});p.setOrder(ClusterPicker.defaultOrder(),0);
+                at.clear();said.clear();
+                p.draw(new Canvas(new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB).createGraphics()){
+                    @Override public void drawText(String s,float x,float y,Paint q){if(x>=l&&x<r&&y>t&&y<=t+h){at.add(new float[]{x,y-q.getTextSize()*.75f,x+q.measureText(s),y});said.add(s);}super.drawText(s,x,y,q);}
+                },800,480,false,new Telemetry(),1_000_000,0,false,null);
+                if(!String.join("",said).contains(row.name()))throw new AssertionError(car+" "+lang+": no "+row.name()+" in "+said);
+                for(int i=0;i<at.size();i++){float[] a=at.get(i);if(a[2]>r)throw new AssertionError(car+" "+lang+": "+said.get(i)+" out of its cell");
+                    for(int k=0;k<i;k++){float[] b=at.get(k);if(a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3])throw new AssertionError(car+" "+lang+": "+said.get(i)+" over "+said.get(k));}}
+            }
+            CarSense.pick(null);
+        }
+    }
     public static void main(String[] a){
         PitRenderer p=new PitRenderer();Telemetry m=new Telemetry();int[] order=ClusterPicker.defaultOrder();
         p.setPicker(true,true,0);p.setFav(7);p.setSettings(SettingsLayout.SCREENS,"ko",-1,new int[]{-1,-1,-1});
@@ -39,6 +60,7 @@ public final class SettingsScrollTest {
         if(!pill(frame(p,m,order,0),SettingsLayout.PAINT)||!pill(frame(p,m,order,0),SettingsLayout.FX)||pill(frame(p,m,order,0),SettingsLayout.THEME))throw new AssertionError("the pills are not where the marks are");
         NewMarks.tick(0,0,false,true,SettingsLayout.PAINT,0);BufferedImage after=frame(p,m,order,0);
         if(pill(after,SettingsLayout.PAINT)||!pill(after,SettingsLayout.FX))throw new AssertionError("an opened category keeps its pill, or another lost it");
+        transRow();
         System.out.println("PASS SettingsScrollTest: "+perFrame+" texts a frame, no new paths");
     }
 }

@@ -839,7 +839,7 @@ public final class PitRenderer {
                     swatchBg=th.map(0xff101315);break;}
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 화면 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
-                    if(i==SettingsLayout.PAINT_TRANS){name="엔진 · 변속기";sub=CarSense.picked()?"직접 고름":"자동";value=CarSense.name()+"  ›";break;}   // a tap opens the car's list (VehicleDash.specDialog)
+                    if(i==SettingsLayout.PAINT_TRANS){name="엔진 · 변속기";sub=CarSense.name();value=UiText.t(CarSense.picked()?"직접 고름":"자동")+"  ›";break;}   // half a pane wide: the long name under, not over the row's own   // a tap opens the car's list (VehicleDash.specDialog)
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow)+"  ›";break;}   // ›: a tap opens the plate dialog
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
@@ -981,6 +981,7 @@ public final class PitRenderer {
             else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,!bOn);
                 if(step)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.defL()-tx-8,MUTED);   // clear of the [기본값] chip
                 else if(seg!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.segL(seg.length,0)-tx-8,MUTED);   // clear of the choices
+                else if(cat==SettingsLayout.PAINT&&value!=null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);fitted(c,UiText.t(sub),tx,t+h/2+17,13,l+w-20-NumText.width(UiText.t(value),paint)-10-tx,MUTED);}   // clear of the value
                 else text(c,UiText.t(sub),tx,t+h/2+17,13,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
             if(t+h>SettingsLayout.TOP&&t<SettingsLayout.BOTTOM&&NewMarks.row(cat,i)){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(ns);NewMarks.draw(c,paint,tx+NumText.width(UiText.t(name),paint)+8+NewMarks.W,sub==null?t+h/2+.5f:t+h/2-9,1);}
             if(step){

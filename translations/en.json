@@ -3105,7 +3105,6 @@
   "시계 길게 눌러도 바뀜": "Hold the clock to switch too",
   "길안내": "Guidance",
   "꺼짐 · 아래 화면 고르면 켬": "Off · picking a screen below turns it on",
-  "미사용 · 고르면 사용": "Unused · picking uses it",
   "i30 PD": "i30 PD",
   "N": "N",
   "다운시프트 목표 늘 진하게": "Downshift targets always bright",
@@ -3483,5 +3482,15 @@
   "업데이트: 폰 앱이나 USB": "Updates: phone app or USB",
   "플로팅 켜기": "Turn on",
   "켜짐": "On",
-  "다시 보기: 설정 → 언어 · 단위": "Again: Settings → Language & units"
+  "다시 보기: 설정 → 언어 · 단위": "Again: Settings → Language & units",
+  "카오디오": "Car Audio",
+  "데크 6종·음량 노브": "6 decks · volume knob",
+  "은빛 2단": "Silver Stack",
+  "쌍둥이 노브": "Twin Knobs",
+  "큰 다이얼": "Big Dial",
+  "파란 창": "Blue Window",
+  "월넛 쌍바늘": "Walnut Meters",
+  "앰버 나이트": "Amber Night",
+  "노래 제목": "Song title",
+  "가수": "Artist"
 }

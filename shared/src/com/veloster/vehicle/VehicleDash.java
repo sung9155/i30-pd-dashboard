@@ -1796,7 +1796,7 @@ public final class VehicleDash extends View implements Runnable {
      *  behind (돌아가기, the home key) nobody draws it, and the view stays attached for the whole drive. */
     @Override protected void onWindowVisibilityChanged(int v){super.onWindowVisibilityChanged(v);TbtReader.hold(TbtReader.VIEW,v==VISIBLE);}
     protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0;vsyncMs=VsyncPace.period(activity.getWindowManager().getDefaultDisplay().getRefreshRate()); artwork.open();mediaReceiver.start(activity);TbtReader.hold(TbtReader.VIEW,true); post(this); }
-    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);aimSteps=0;removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;guideDrop();dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaStop();artwork.close();TbtReader.hold(TbtReader.VIEW,false);super.onDetachedFromWindow(); }
+    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);aimSteps=0;removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;guideDrop();audioVolume(false);dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaStop();artwork.close();TbtReader.hold(TbtReader.VIEW,false);super.onDetachedFromWindow(); }
     private boolean pickerSynced;
     public void run() {
         long delay=100;boolean asked=false;aimSteps=0;
@@ -1811,9 +1811,12 @@ public final class VehicleDash extends View implements Runnable {
             if(cue!=0){boolean audible=resumed&&getVisibility()==VISIBLE&&!picker&&screen==ClusterPicker.DRAG&&SettingsLayout.fxVol>0;
                 if(!audible||beep.playDrag(mixPath(this),cue,SettingsLayout.fxVol/100f))dr.clearCue();}}
         boolean ampOn=resumed&&getVisibility()==VISIBLE&&!picker&&!blocked&&renderer.ampShown();
-        mediaReceiver.cassetteVisible(resumed&&getVisibility()==VISIBLE&&!picker&&(screen==ClusterPicker.CASSETTE||ampOn));   // 카세트 (N앰프 too) 에 들어오면 지금 곡을 다시 물음 (upstream 348d43ee)
+        mediaReceiver.cassetteVisible(resumed&&getVisibility()==VISIBLE&&!picker&&(screen==ClusterPicker.CASSETTE||ampOn||renderer.audioShown()));   // 카세트 (N앰프 too) 에 들어오면 지금 곡을 다시 물음 (upstream 348d43ee)
         boolean deckOn=resumed&&getVisibility()==VISIBLE&&!picker&&!blocked&&screen==ClusterPicker.CASSETTE;
-        if(ampOn||deckOn)ampTick(tick,ampOn);else stopAmp();
+        boolean audioOn=resumed&&getVisibility()==VISIBLE&&!picker&&!blocked&&renderer.audioShown();
+        if(ampOn||deckOn||audioOn)ampTick(tick,ampOn,audioOn);else stopAmp();
+        audioVolume(audioOn);
+        if(!renderer.audioShown()&&renderer.audio.release())invalidate();   // off 카오디오: its panel goes at once
         if(!ampOn)renderer.amp.faces.film.release();   // off N앰프: its picture and the worker go at once
         {int ck=CassetteCluster.cue;if(ck!=0){CassetteCluster.cue=0;   // a key of the 카세트 screen: latched, released or tapped
             if(CassetteCluster.clickSound&&resumed&&getVisibility()==VISIBLE&&!picker)beep.playCassette(mixPath(this),ck,SettingsLayout.fxVol/100f);}}
@@ -1832,6 +1835,7 @@ public final class VehicleDash extends View implements Runnable {
             else if(symmetric&&page==PitRenderer.PAGE_RECORDS)delay=100;   // the live run timer shows tenths; nothing else moves
             else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MUSIC))delay=renderer.musicMoving()?pace(50):200;   // 음악: the bar, the lyric line and a small drive strip, 5 a second; a crossfade and the title sliding in at the race pages' pace
             else if(symmetric&&screen==ClusterPicker.CASSETTE)delay=renderer.deckMoving()?pace(50):200;   // 카세트: paused with the needles down, 5 a second
+            else if(symmetric&&renderer.audioShown())delay=renderer.audio.moving()?pace(50):200;   // 카오디오: as 카세트
             else if(symmetric&&page>=PitRenderer.PAGE_RACE)delay=pace(50);  // shift blink, upshift pop, live run timers
             else if(!(cluster&&media&&!gauges) && mediaState.snapshot(now).notice)delay=16;
             else delay=pace(100);   // the tab pages: needles and bars
@@ -1920,9 +1924,11 @@ public final class VehicleDash extends View implements Runnable {
     // ---- N앰프 · 카세트 (from upstream e06f4977 · c62ab394 · 5c06d2ac): the Visualizer and the iPod / USB list only while it shows -------------
     private AmpCapture ampCapture;
     private AmpLibrary ampQueue;
-    private void ampTick(long now,boolean amp){
+    private void ampTick(long now,boolean amp,boolean audio){
         if(ampCapture==null){ampCapture=new AmpCapture();ampQueue=new AmpLibrary();}
         CassetteCluster d=renderer.deck();
+        if(audio){ampQueue.clear();d.spectrum=null;renderer.audio.spectrum=ampCapture.select(renderer.audio.session(),true);return;}   // 카오디오: as 카세트, at the playing level
+        renderer.audio.spectrum=null;
         if(!amp){ampQueue.clear();d.spectrum=ampCapture.select(d.session(),!CassetteCluster.carNeedles);return;}   // 카세트: the capture alone, no playlist; at the playing level for the music needles
         d.spectrum=null;
         NAmpCluster a=renderer.amp;
@@ -1930,9 +1936,30 @@ public final class VehicleDash extends View implements Runnable {
         a.spectrum=ampCapture.select(a.session());   // 0 (paused, radio, CarPlay ...): no capture
     }
     private void stopAmp(){
+        audioVolume(false);
         if(ampCapture==null)return;
-        ampCapture.select(0);ampQueue.clear();renderer.amp.spectrum=renderer.deck().spectrum=null;renderer.amp.setQueue(null);
+        ampCapture.select(0);ampQueue.clear();renderer.amp.spectrum=renderer.deck().spectrum=renderer.audio.spectrum=null;renderer.amp.setQueue(null);
     }
+    // 카오디오's volume: read only while the screen shows; sent only from a finger on the knob or − / + (from upstream 4c1937d4)
+    private VehicleVolume volume;private final KnobDrag knob=new KnobDrag();private VehicleVolume.Reading knobFrom;
+    static{CarAudioCluster.async=true;}   // the car: its panels are made off this thread
+    private void audioVolume(boolean on){
+        if(!SettingsLayout.VOLUME_KNOB)return;
+        if(volume==null){if(!on)return;volume=new VehicleVolume(new MicomVolume());}
+        volume.show(on);if(!on){knob.cancel();return;}
+        renderer.audio.knob=!volume.gone();renderer.audio.volume=volume.value();
+    }
+    /** The whole gesture is the knob's once it begins there: no swipe, no tap. A second finger or leaving the screen ends it. */
+    private boolean knobTouch(MotionEvent e,float x,float y){
+        int a=e.getActionMasked();boolean on=volume!=null&&!blocked&&!picker&&renderer.audioShown();
+        if(a==MotionEvent.ACTION_DOWN){knobbing=false;if(!on||!knob.begin(renderer.audio.dial(),x,y))return false;knobFrom=volume.reading();touching=false;knobbing=true;return true;}
+        if(!knobbing)return false;
+        if(!on||a==MotionEvent.ACTION_POINTER_DOWN||a==MotionEvent.ACTION_CANCEL)knob.cancel();
+        int s=knob.move(x,y,a==MotionEvent.ACTION_UP);if(s!=0)volume.step(knobFrom,s);
+        if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_CANCEL)knobbing=false;
+        return true;
+    }
+    private boolean knobbing;
     private void requestMedia(int command){if(!blocked)mediaKey(activity,command,activity);}
     /** A media key (-1 previous, 1 next, 2 play, 3 pause, 4 stop, 5 mute, 0 play/pause toggle) to the source shown, off the
      *  main thread, one at a time: the dashboard's keys, and the phone's 음악 keys (mediaOut, issue #11, no toast on the car). */
@@ -2752,8 +2779,10 @@ public final class VehicleDash extends View implements Runnable {
             if(!blocked&&!picker&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             if(!blocked&&!picker&&renderer.ecoShown()&&EcoCluster.onFare(x,y)){EcoCluster.holding=true;postDelayed(ecoHold,1000);}
             removeCallbacks(musicHold);musicHeld=false;musicDir=!blocked&&!picker&&symmetric?renderer.musicHoldDir(x,y):0;if(musicDir!=0)postDelayed(musicHold,450);
+            knobTouch(event,x,y);
             return true;
         }
+        if(knobTouch(event,x,y))return true;
         if(slideTouch(event.getAction(),x,y))return true;
         if(event.getAction()==MotionEvent.ACTION_MOVE&&gripRow>=0){   // a row held by its grip: drag it once the finger has moved
             if(dragRow<0&&Math.abs(y-downY)>=16){dragRow=gripRow;touching=false;postDelayed(dragTick,30);}
@@ -2990,7 +3019,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!lapHeld)lap.tap(SystemClock.elapsedRealtime());
             invalidate();return true;
         }
-        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>=PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);int ak=NAmpCluster.consume();if(ak!=NAmpCluster.NONE)requestMedia(ak);if(EcoCluster.consumeChanged())saveEco();if(DragCluster.consumeSoundChanged())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("drag_sound",DragCluster.soundEnabled).apply();saveMusic();
+        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>=PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);int ak=NAmpCluster.consume();if(ak!=NAmpCluster.NONE)requestMedia(ak);ak=CarAudioCluster.consume();if(ak!=CarAudioCluster.NONE)requestMedia(ak);ak=CarAudioCluster.consumeVolume();if(ak!=0&&volume!=null)volume.step(volume.reading(),ak);if(EcoCluster.consumeChanged())saveEco();if(DragCluster.consumeSoundChanged())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("drag_sound",DragCluster.soundEnabled).apply();saveMusic();
             if(page==PitRenderer.PAGE_MANUAL)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("lambda_down_always",LambdaCluster.downAlways).apply();
             lookSave();   // 넘긴 하위 페이지: kept whatever screen took the tap (owner 12-13)
             if(page==ClusterPicker.page(ClusterPicker.MAINT))maintPending();invalidate();return true;}   // 아날로그: the dial look

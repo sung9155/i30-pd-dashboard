@@ -75,6 +75,10 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 N앰프의 움직이는 장면 8종(`AmpScenes`)은 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`c73e6d3b` `RetroScenes`, MIT)를 옮긴 것이며, 미로의 벽·빛줄기 회로·튕기는 테이프는 새로 그렸습니다. 영상이나 그림 파일 없이 코드로 계산합니다.
 
+## 카오디오
+
+카오디오 화면의 구성과 음량 조절 방식(`VehicleVolume`·`MicomVolume`·`KnobDrag`)은 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`89d5adef`·`4c1937d4`, MIT)를 참고해 옮겼습니다. 앞판 6종은 이 레포에서 코드로 새로 그렸고 원작의 앞판 그림은 넣지 않았습니다. 실제 제품의 상표·모델명·사진은 없습니다.
+
 ## 네온 드라이브 · 내 차
 
 네온 드라이브(`apps/neondrive/src/`: `DriveSignals`·`DriveModel`·`NeonRenderer`·`NeonView`·`RoadRenderer`·`PixelFont`·`SolarClock`·`Theme`, `tests/NeonDriveTest.java`, `tests/neondrive-preview/`)와 내 차(`apps/dashboard/src/com/veloster/car3d/`, `tests/Car3DTest.java`, `scripts/car3d_model.py`·`scripts/car3d_backdrops.py`)는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`7de6571`, MIT)의 것을 옮겼습니다. i30 PD에서는 원작의 벨로스터 N hscand 해석 대신 계기판의 `Telemetry` 값을 쓰고(`PdSignals`), 네온 드라이브의 차는 원작의 AI 생성 벨로스터 N 그림 대신 아케이드 화면의 i30 N(`ArcadeCarFrames`, 위 "아케이드 화면의 차 그림")으로 그리며, 차 색은 계기판의 차량 색을 따릅니다. 따로 실행하는 네온 드라이브 앱은 넣지 않았습니다.

@@ -408,6 +408,7 @@ public final class UiText {
         EN.put("가속 페달 위치 센서 E 회로 낮음","Accelerator pedal position sensor E circuit low");
         EN.put("가속 페달 위치 센서 E 회로 높음","Accelerator pedal position sensor E circuit high");
         EN.put("가솔린","Petrol");
+        EN.put("가수","Artist");
         EN.put("가장자리 버튼 + 알림","Floating + notification");
         EN.put("가장자리 버튼 + 알림 / Floating + notification","Floating + notification");
         EN.put("가장자리 버튼 불가 · 알림만 (다른 앱 위 표시 권한)","Edge button unavailable · notification only (overlay permission)");
@@ -817,6 +818,7 @@ public final class UiText {
         EN.put("네이비","Navy");
         EN.put("네트워크 통신","Network communication");
         EN.put("년","y");
+        EN.put("노래 제목","Song title");
         EN.put("노면 결빙","Black ice");
         EN.put("노면 결빙 위험","Black ice risk");
         EN.put("노면 결빙 위험 띠","Black ice band");
@@ -947,6 +949,7 @@ public final class UiText {
         EN.put("데미타스 브라운","Demitasse Brown");
         EN.put("데이터 메모리 오류","Data memory error");
         EN.put("데이터 손상","Damaged data");
+        EN.put("데크 6종·음량 노브","6 decks · volume knob");
         EN.put("도구","Tools");
         EN.put("도난 방지(스마트키) 제어기와 통신 끊김","Lost communication with security module");
         EN.put("도어 제어기와 통신 끊김","Lost communication with door module");
@@ -1206,7 +1209,6 @@ public final class UiText {
         EN.put("미리보기 — ▶","Preview — ▶");
         EN.put("미리보기 열기 실패","Could not open the preview");
         EN.put("미사용","Off");
-        EN.put("미사용 · 고르면 사용","Unused · picking uses it");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
         EN.put("미사용 화면","Unused");
         EN.put("미사용에 안 남음 · 되돌릴 수 없음","Not kept in unused · cannot be undone");
@@ -1848,6 +1850,7 @@ public final class UiText {
         EN.put("실행할 화면 없음: ","No launchable activity: ");
         EN.put("심야 %s시 최대 %d%%","Night %s h up to %d%%");
         EN.put("심야 할증 ","Night surcharge ");
+        EN.put("쌍둥이 노브","Twin Knobs");
         EN.put("쏘나타","Sonata");
         EN.put("쏘나타 HEV","Sonata HEV");
         EN.put("쏘나타 PHEV","Sonata PHEV");
@@ -1912,6 +1915,7 @@ public final class UiText {
         EN.put("앨범 아트","Album art");
         EN.put("앨범 아트·가사","Album art, lyrics");
         EN.put("앰버","Amber");
+        EN.put("앰버 나이트","Amber Night");
         EN.put("앰버 트리플","Amber triple");
         EN.put("앱","Apps");
         EN.put("앱 관리","Manage apps");
@@ -2276,6 +2280,7 @@ public final class UiText {
         EN.put("원형 게이지","Round gauges");
         EN.put("원형 게이지는 링이 값을 따라 차오릅니다 (그래프 고르기 없음)","A round gauge fills its ring with the reading (no graph to choose)");
         EN.put("원형 게이지는 테마 색","Round gauges use the theme colours");
+        EN.put("월넛 쌍바늘","Walnut Meters");
         EN.put("위","Top");
         EN.put("위 줄에 다음 회전 · 300 m 앞부터 크게","Next turn in the top bar · bigger from 300 m");
         EN.put("위로","Up");
@@ -2289,6 +2294,7 @@ public final class UiText {
         EN.put("유온 (ECU)","Oil temp (ECU)");
         EN.put("유턴","U-turn");
         EN.put("유형 %02X","Type %02X");
+        EN.put("은빛 2단","Silver Stack");
         EN.put("은행나무숲 입구","Ginkgo forest");
         EN.put("음량","Volume");
         EN.put("음성 입력","Voice input");
@@ -3032,6 +3038,7 @@ public final class UiText {
         EN.put("카세트 찰칵 소리","Cassette click sound");
         EN.put("카세트 화면 건반","Cassette screen keys");
         EN.put("카세트 화면의 건반: 재생·일시정지는 철컥, 곡 넘김은 딸깍 · 엔진 사운드와 별개","Cassette screen keys: play and pause latch with a clunk, a track skip clicks · separate from the engine sound");
+        EN.put("카오디오","Car Audio");
         EN.put("카키","Khaki");
         EN.put("칸"," cells");
         EN.put("칸 %d","Cell %d");
@@ -3119,6 +3126,7 @@ public final class UiText {
         EN.put("크루즈 제어기와 통신 끊김","Lost communication with cruise module");
         EN.put("큰","Big");
         EN.put("큰 값 + 목록","Big + list");
+        EN.put("큰 다이얼","Big Dial");
         EN.put("큰 바늘","Big dial");
         EN.put("큰 반원","Wide arc");
         EN.put("클래식","Classic");
@@ -3242,6 +3250,7 @@ public final class UiText {
         EN.put("틱틱","Double tick");
         EN.put("틸","Teal");
         EN.put("파란 점","Blue dot");
+        EN.put("파란 창","Blue Window");
         EN.put("파랑","Blue");
         EN.put("파워","Power");
         EN.put("파워 밴드","Power band");

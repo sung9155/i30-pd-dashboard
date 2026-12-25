@@ -72,14 +72,19 @@ public final class PitRenderer {
     final NAmpCluster amp=new NAmpCluster();   // N앰프 (39): VehicleDash gives it the spectrum and the playlist
     /** N앰프 on screen now (VehicleDash: the Visualizer runs only then). */
     public boolean ampShown(){return symmetric&&more(page)==amp;}
+    /** 카오디오 (41): VehicleDash gives it the same capture and the volume. */
+    final CarAudioCluster audio=new CarAudioCluster();
+    /** The phone: the track key the last tap on 카오디오 pressed (-1, 0, 1), or MISS. */
+    public static int audioKey(){int k=CarAudioCluster.consume();return k==CarAudioCluster.NONE?MISS:k;}
+    public boolean audioShown(){return symmetric&&more(page)==audio;}
     /** 카세트 (20): its bars and music needles take the same capture (VehicleDash). */
     CassetteCluster deck(){return (CassetteCluster)clusterRenderer.kit(ClusterPicker.CASSETTE-ClusterPicker.CLASSIC);}
     /** The phone app: see ClusterKit.phone. */
     public static void onPhone(){ClusterKit.phone=true;}
-    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster(),train,apex,new BoostCluster(),amp,new TripleCluster()};   // RetroCluster: 레트로 9종 (upstream 6289e95)
+    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster(),train,apex,new BoostCluster(),amp,new TripleCluster(),audio};   // RetroCluster: 레트로 9종 (upstream 6289e95)
     /** Background thread (VehicleDash): the screens that build a lot on first sight draw once off screen (ClusterKit.warm). */
     public void warm(int screen,VehicleProfile p,long now){if(screen==ClusterPicker.ARCADE)clusterRenderer.warm(screen-ClusterPicker.CLASSIC,p,now);else if(screen==ClusterPicker.NEON)neon.warm(p,now);}   // ClusterPicker order: 아날로그, 신스웨이브
-    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:s==ClusterPicker.MUSIC?more[5]:s==ClusterPicker.TRAIN?more[6]:s==ClusterPicker.APEX?more[7]:s==ClusterPicker.BOOST?more[8]:s==ClusterPicker.NAMP?more[9]:s==ClusterPicker.TRIPLE?more[10]:null;}
+    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:s==ClusterPicker.MUSIC?more[5]:s==ClusterPicker.TRAIN?more[6]:s==ClusterPicker.APEX?more[7]:s==ClusterPicker.BOOST?more[8]:s==ClusterPicker.NAMP?more[9]:s==ClusterPicker.TRIPLE?more[10]:s==ClusterPicker.CARAUDIO?audio:null;}
     private final ShowRenderer showRenderer=new ShowRenderer();
     private final ClusterRenderer clusterRenderer=new ClusterRenderer();
     public static final int PAGE_PERFORMANCE=1,PAGE_RACE=2,PAGE_RECORDS=3,PAGE_SHOW=4,PAGE_CLASSIC=5,PAGE_RETRO=6,PAGE_RALLY=7;
@@ -228,8 +233,8 @@ public final class PitRenderer {
     public static int tachoStyle(){return TachoCluster.validStyle(TachoCluster.style);}
     /** 넘긴 하위 페이지 (owner 12-13): the screens that keep a look or tab, and the setting each is kept in. */
     public static final int[] LOOK_SCREENS={ClusterPicker.TACHO,ClusterPicker.RETRO8,ClusterPicker.ANALOG,ClusterPicker.POWER,ClusterPicker.MAINT,
-        ClusterPicker.CLASSIC,ClusterPicker.NIGHT,ClusterPicker.NEON,ClusterPicker.MANUAL,ClusterPicker.APEX,ClusterPicker.TAXI,ClusterPicker.BOOST,ClusterPicker.CIRCUIT,ClusterPicker.NAMP,ClusterPicker.CASSETTE,ClusterPicker.TRIPLE};
-    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","circuit_look","namp_look","cassette_needles","triple_look"};   // cassette_needles (0 music, 1 pedal and boost): the car's own, the phone has no music signal; circuit_look stays off CarOutlet.SYNC: the phone has no GPS position for either view
+        ClusterPicker.CLASSIC,ClusterPicker.NIGHT,ClusterPicker.NEON,ClusterPicker.MANUAL,ClusterPicker.APEX,ClusterPicker.TAXI,ClusterPicker.BOOST,ClusterPicker.CIRCUIT,ClusterPicker.NAMP,ClusterPicker.CASSETTE,ClusterPicker.TRIPLE,ClusterPicker.CARAUDIO};
+    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","circuit_look","namp_look","cassette_needles","triple_look","audio_look"};   // cassette_needles (0 music, 1 pedal and boost): the car's own, the phone has no music signal; circuit_look stays off CarOutlet.SYNC: the phone has no GPS position for either view
     /** The setting that keeps screen s's look or tab (ClusterPicker id), null for none. */
     public static String lookKey(int s){for(int i=0;i<LOOK_SCREENS.length;i++)if(LOOK_SCREENS[i]==s)return LOOK_KEYS[i];return null;}
     /** The number look(s) gives for screen s's look dot i (클래식: its kept numbers are not in the dots' order). */
@@ -240,7 +245,7 @@ public final class PitRenderer {
             case ClusterPicker.POWER:return PowerCluster.view;case ClusterPicker.MAINT:return MaintenanceCluster.tab;case ClusterPicker.CLASSIC:return ClusterRenderer.validClassic(ClusterRenderer.classic);
             case ClusterPicker.NIGHT:return NightCluster.validStyle(NightCluster.style);
             case ClusterPicker.NEON:return NeonCluster.validStyle(NeonCluster.style);case ClusterPicker.MANUAL:return LambdaCluster.validStyle(LambdaCluster.style);
-            case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);case ClusterPicker.BOOST:return BoostCluster.validStyle(BoostCluster.style);case ClusterPicker.CIRCUIT:return CircuitCluster.style;case ClusterPicker.NAMP:return NAmpCluster.look();case ClusterPicker.CASSETTE:return CassetteCluster.carNeedles?1:0;case ClusterPicker.TRIPLE:return TripleCluster.validStyle(TripleCluster.style);default:return 0;}
+            case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);case ClusterPicker.BOOST:return BoostCluster.validStyle(BoostCluster.style);case ClusterPicker.CIRCUIT:return CircuitCluster.style;case ClusterPicker.NAMP:return NAmpCluster.look();case ClusterPicker.CASSETTE:return CassetteCluster.carNeedles?1:0;case ClusterPicker.TRIPLE:return TripleCluster.validStyle(TripleCluster.style);case ClusterPicker.CARAUDIO:return CarAudioCluster.look();default:return 0;}
     }
     /** Puts back a kept look or tab (the car's settings at start, the phone's copy of them); out of range = the first. */
     public static void look(int s,int v){
@@ -248,7 +253,7 @@ public final class PitRenderer {
             case ClusterPicker.ANALOG:AnalogCluster.style=v;break;case ClusterPicker.POWER:PowerCluster.view=v<0||v>=PowerCurve.TABS?0:v;break;
             case ClusterPicker.MAINT:MaintenanceCluster.tab=MaintenanceCluster.validTab(v);break;case ClusterPicker.CLASSIC:ClusterRenderer.classic=ClusterRenderer.validClassic(v);break;
             case ClusterPicker.NIGHT:NightCluster.style=NightCluster.validStyle(v);break;
-            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;case ClusterPicker.APEX:ApexCluster.look(v);break;case ClusterPicker.TAXI:TaxiCluster.style=TaxiCluster.validStyle(v);break;case ClusterPicker.BOOST:BoostCluster.style=BoostCluster.validStyle(v);break;case ClusterPicker.CIRCUIT:CircuitCluster.style=CircuitCluster.validStyle(v);break;case ClusterPicker.NAMP:NAmpCluster.look(v);break;case ClusterPicker.CASSETTE:CassetteCluster.carNeedles=v==1;break;case ClusterPicker.TRIPLE:TripleCluster.style=TripleCluster.validStyle(v);break;default:}
+            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;case ClusterPicker.APEX:ApexCluster.look(v);break;case ClusterPicker.TAXI:TaxiCluster.style=TaxiCluster.validStyle(v);break;case ClusterPicker.BOOST:BoostCluster.style=BoostCluster.validStyle(v);break;case ClusterPicker.CIRCUIT:CircuitCluster.style=CircuitCluster.validStyle(v);break;case ClusterPicker.NAMP:NAmpCluster.look(v);break;case ClusterPicker.CASSETTE:CassetteCluster.carNeedles=v==1;break;case ClusterPicker.TRIPLE:TripleCluster.style=TripleCluster.validStyle(v);break;case ClusterPicker.CARAUDIO:CarAudioCluster.look(v);break;default:}
     }
     /** 모습 one on for the page on show (the phone's tap beside a control: dir -1 the left half, +1 the right); false = no looks. */
     public boolean lookStep(int dir){
@@ -830,7 +835,7 @@ public final class PitRenderer {
                     name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
                     sel=i==cur;break;}
                 case SettingsLayout.PICK:{int s=ClusterPicker.pick(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
-                    if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용 · 고르면 사용";}break;}
+                    if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용";}break;}
                 case SettingsLayout.RPM:   // the numbers; the shift beep rows are in 알림음 since 12-10
                     if(i==SettingsLayout.RPM_COLD){sel=ColdRpm.on;name="냉간 한계";sub="엔진 찰 때 RPM 게이지 선 · 80 °C까지";value=sel?"켬":"끔";break;}
                     if(i==SettingsLayout.RPM_COLD_RPM){name="냉간 RPM";dim=!ColdRpm.on;sub="60 °C 아래 한계";break;}
@@ -927,7 +932,7 @@ public final class PitRenderer {
             else box(c,l,t,l+w,t+h,sel?0xff1c303b:dim?0xff08090a:0xff101315);
             if(bOn){}else if(done)box(c,l,t,l+w,t+h,BLUE);
             else if(sel&&!info){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
-            float tx=l+(cat==SettingsLayout.PICK||cat==SettingsLayout.SPICK?11:16),ns=cat==SettingsLayout.PICK||cat==SettingsLayout.SPICK?16:18;   // PICK: five across (네온 드라이브 fits)
+            float tx=l+(cat==SettingsLayout.PICK||cat==SettingsLayout.SPICK?11:16),ns=cat==SettingsLayout.PICK||cat==SettingsLayout.SPICK?16:18;
             if(swatch!=0){float s=30,sy=t+(h-s)/2;   // the real colours, not remapped by the current theme
                 paint.setColor(0xff303638);c.drawRect(l+14,sy,l+14+s,sy+s,paint);paint.setColor(swatchBg);c.drawRect(l+15,sy+1,l+13+s,sy+s-1,paint);
                 paint.setColor(swatch);c.drawRect(l+19,sy+5,l+9+s,sy+s-5,paint);tx=l+56;}
@@ -936,6 +941,7 @@ public final class PitRenderer {
             if(done)centered(c,UiText.t(name),l+w/2,t+h/2+7,ns,ink,true);
             else if(cat==SettingsLayout.SPICK){String n=UiText.t(name);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(ns);float m=NumText.width(n,paint);   // a long engine name shrinks to its tile
                 text(c,n,tx,t+h/2+6,m>w-20?ns*(w-20)/m:ns,ink,true);}
+            else if(cat==SettingsLayout.PICK){fitted(c,UiText.t(name),tx,t+h/2+(sub==null?7:-3),ns,w-18,ink);if(sub!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,w-18,MUTED);}   // six across: a long name shrinks to its tile
             else if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,!bOn);   // B: the name regular, the state carries the weight
             else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,!bOn);
                 if(step)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.defL()-tx-8,MUTED);   // clear of the [기본값] chip
@@ -1505,7 +1511,7 @@ public final class PitRenderer {
             if(a==null||a.key!=key)a=thumbAsk[s]=d.ask("s"+s,key,thumbWake);
             if(!a.done)return null;
             if(a.b!=null){Bitmap b=a.b;a.b=null;if(b.getWidth()==TW&&b.getHeight()==TH){thumbs[s]=b;thumbKey[s]=key;}}}
-        if(thumbs[s]==null&&(own||thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||makerDrag().ready()))){if(!own)thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
+        if(thumbs[s]==null&&(own||thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||maker().drag().ready())&&(s!=ClusterPicker.CARAUDIO||maker().audio.ready()))){if(!own)thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.RGB_565);   // as it is kept: a stored one and a fresh one are the same px
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));if(own){tc.scale(TW/800f,TW/800f);tc.translate(0,-52);drawBodyFor(tc,s);}else picture(tc,s,TW,TW*428/800f);
@@ -1515,8 +1521,8 @@ public final class PitRenderer {
         }
         return thumbs[s];
     }
-    /** 드래그's pictures for its preview, read off this thread by the screen that draws it. */
-    private DragCluster makerDrag(){if(maker==null){Example.on(true);try{maker=new PitRenderer();}finally{Example.on(false);}}return maker.drag();}
+    /** The screens the previews draw: 드래그's pictures and 카오디오's panel are read or made off this thread by them. */
+    private PitRenderer maker(){if(maker==null){Example.on(true);try{maker=new PitRenderer();}finally{Example.on(false);}}return maker;}
     /** Draw a given screen's body (no header) with the values set here (picture). */
     private void drawBodyFor(Canvas c,int s){boolean was=b(false);try{bodyFor(c,s);}finally{bBack(was);}}
     private void bodyFor(Canvas c,int s){

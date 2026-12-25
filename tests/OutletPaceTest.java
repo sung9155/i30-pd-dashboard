@@ -2,54 +2,56 @@ import com.veloster.vehicle.CarEngine;
 import com.veloster.vehicle.CarOutlet;
 import com.veloster.vehicle.Telemetry;
 
-/** The outlet's pace (2026-12-08): every state the engine publishes goes out as it comes, at the source's ~12.3 Hz, none
- *  dropped, none sent twice, a few ms after the tick; a quiet engine still gets the 1 s heartbeat. Prints the gaps for the
- *  report (before: a 100 ms poll sent ~10 of 12.3 a second, 0..100 ms late, gaps of 100 or 200 ms). */
+/** The outlet's pace: each published state sent once, at the moment it was published, and a heartbeat a second when the engine
+ *  is quiet. On a clock of the test's own (CarOutlet.clock): time moves only when the loop is asleep, so a busy PC changes
+ *  nothing here (on the real clock 3 of 12 runs failed, the PC waking late, 2026-12-25). */
 public final class OutletPaceTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    /** Each line's arrival on the client side. */
-    static final class Clock extends java.io.OutputStream {
-        final StringBuilder cur=new StringBuilder();final java.util.List<long[]> states=new java.util.ArrayList<long[]>();int beats,bytes;long lastBeat;
-        @Override public synchronized void write(int b){bytes++;if(b!='\n'){cur.append((char)b);return;}
-            String l=cur.toString();cur.setLength(0);long now=System.currentTimeMillis();
-            if(l.startsWith("{\"seq\":")){int a=l.indexOf("\"at\":")+5;states.add(new long[]{now,Long.parseLong(l.substring(a,l.indexOf(',',a))),l.length()+1});}
-            else if(l.startsWith("{\"hb\":")){beats++;lastBeat=now;}}
+    /** The loop's time. The loop parks in sleep(); a kick or its own deadline lets it go, and to() waits until it is parked again. */
+    static final class Steps extends CarOutlet.Clock {
+        volatile long t=1000000;volatile boolean parked;private volatile long due;private volatile Object lock;volatile Thread loop;private volatile int asks;
+        @Override public long now(){asks++;return t;}
+        @Override public void sleep(Object l,long ms)throws InterruptedException{lock=l;due=t+ms;asks=0;parked=true;while(parked)l.wait();}
+        @Override public void wake(Object l){parked=false;l.notifyAll();}
+        void settle()throws InterruptedException{
+            while(!parked){Thread.State s=loop.getState();
+                check(s!=Thread.State.TERMINATED,"the loop ended by itself");
+                check(s!=Thread.State.TIMED_WAITING,"the loop sleeps past its clock: states would go out later than published");
+                check(asks<100000,"the loop runs round without sleeping: a state is held back");
+                Thread.sleep(1);}
+        }
+        void go(){synchronized(lock){wake(lock);}}
+        void to(long x)throws InterruptedException{settle();while(due<=x){t=due;go();settle();}t=x;}
+    }
+    /** Each line's arrival on the client side, in the loop's time. */
+    static final class Client extends java.io.OutputStream {
+        final Steps time;final StringBuilder cur=new StringBuilder();
+        final java.util.List<long[]> states=new java.util.ArrayList<long[]>();final java.util.List<Long> beats=new java.util.ArrayList<Long>();
+        Client(Steps time){this.time=time;}
+        @Override public synchronized void write(int b){if(b!='\n'){cur.append((char)b);return;}
+            String l=cur.toString();cur.setLength(0);long now=time.now();
+            if(l.startsWith("{\"seq\":")){int a=l.indexOf("\"at\":")+5;states.add(new long[]{now,Long.parseLong(l.substring(a,l.indexOf(',',a)))});}
+            else if(l.startsWith("{\"hb\":"))beats.add(now);}
     }
     public static void main(String[] args)throws Exception{
-        final Telemetry m=new Telemetry();
-        final Clock out=new Clock();
-        CarOutlet.open=true;
+        final Telemetry m=new Telemetry();final Steps time=new Steps();final Client out=new Client(time);
+        CarOutlet.clock=time;CarOutlet.open=true;
         Thread c=new Thread(){public void run(){try{CarOutlet.stream(out);}catch(java.io.IOException e){throw new RuntimeException(e);}}};
-        // Both ahead of the PC's other programs (Windows; Linux ignores it): at 100 % CPU the outlet's thread waited up to 36 ms for its turn, 1-3 ms so (12-24)
-        c.setPriority(Thread.MAX_PRIORITY);Thread.currentThread().setPriority(Thread.MAX_PRIORITY);c.start();
-        Thread.sleep(200);
-        // One state before the 37, not counted: a new JVM's first tick reads its classes and sets up JDK 17's string joining (neither is
-        // the outlet's pace), 14-20 ms of the 20 allowed below on a PC at rest too (12-24: over it in 2 of 15 runs; the other states 0.3-0.8 ms).
-        {long now=System.currentTimeMillis();m.tm(0,800,true,now);m.tm(7,1,true,now);CarEngine.tick(m,now,0);}
-        for(int i=0;i<100;i++){Thread.sleep(20);synchronized(out){if(!out.states.isEmpty()){out.states.clear();break;}}}
-        int n=37;long t0=System.currentTimeMillis(),last=0;   // 3 s of hscan: one chunk every 81 ms
-        // Held up itself (a busy PC), the source goes on as the engine does, never closer than MIN_GAP_MS. It used to make up for it with
-        // ticks 0.01 ms apart, which the engine cannot: the outlet sends the newest, so 35 or 36 of the 37 went out (12-24).
-        for(int i=0;i<n;i++){long due=Math.max(t0+i*81L,last+CarEngine.Pace.MIN_GAP_MS);long w=due-System.currentTimeMillis();if(w>0)Thread.sleep(w);
-            long now=last=System.currentTimeMillis();m.tm(0,800+i*50,true,now);m.tm(7,i,true,now);CarEngine.tick(m,now,0);}
-        Thread.sleep(150);
-        int sent;synchronized(out){sent=out.states.size();}
-        long quiet=System.currentTimeMillis();int beats0=out.beats;
-        Thread.sleep(2300);   // the engine stops publishing: heartbeats only
-        CarOutlet.open=false;c.join(2000);
+        c.setDaemon(true);time.loop=c;c.start();
+        time.to(time.t+200);
+        int[] gap={81,81,66,96,81,12,150,81};   // hscan's chunks, 81 ms on average, some late and the next one right behind
+        int n=40;long at=time.t;java.util.List<Long> ticks=new java.util.ArrayList<Long>();
+        for(int i=0;i<n;i++){at+=gap[i%gap.length];time.to(at);ticks.add(at);
+            m.tm(0,800+i*50,true,at);m.tm(7,i,true,at);CarEngine.tick(m,at,0);time.settle();}
+        time.to(at+2300);   // the engine stops publishing: heartbeats only
+        CarOutlet.open=false;time.go();c.join(10000);
         check(!c.isAlive(),"the loop ends when the outlet closes");
-        java.util.List<Long> late=new java.util.ArrayList<Long>(),gaps=new java.util.ArrayList<Long>();long bytes=0,ahead=0;
-        for(int i=0;i<sent;i++){long[] s=out.states.get(i);late.add(s[0]-s[1]);bytes+=s[2];
-            if(i>0){long[] p=out.states.get(i-1);gaps.add(s[0]-p[0]);ahead=Math.max(ahead,(s[1]-p[1])-(s[0]-p[0]));}}
-        java.util.Collections.sort(late);java.util.Collections.sort(gaps);
-        String pace=sent+"/"+n+" states sent, late median "+late.get(late.size()/2)+" max "+late.get(late.size()-1)
-            +" ms, gaps p10/median/p90 "+gaps.get(gaps.size()/10)+"/"+gaps.get(gaps.size()/2)+"/"+gaps.get(gaps.size()*9/10)+" ms, "+bytes/sent+" B a line here";
-        System.out.println("pace: "+pace);
-        check(sent==n,"every published state sent once: "+sent+" of "+n);
-        check(late.get(late.size()/2)<=20,"sent as published, not on the next poll: median "+late.get(late.size()/2)+" ms");
-        // against the ticks' own times: a busy PC oversleeps and then ticks back to back (min gap 0 here 12-15, CI green)
-        check(ahead<=20,"never faster than the source: a gap "+ahead+" ms shorter than the ticks'");
-        check(out.beats-beats0>=2,"a quiet engine still gets a heartbeat a second: "+(out.beats-beats0)+" in 2.3 s");
-        System.out.println("PASS OutletPaceTest: "+pace);
+        check(out.states.size()==n,"every published state sent once: "+out.states.size()+" of "+n);
+        for(int i=0;i<n;i++){long[] s=out.states.get(i);
+            check(s[1]==ticks.get(i),"state "+i+" is the one published then");
+            check(s[0]==s[1],"state "+i+" sent as published, not later: "+(s[0]-s[1])+" ms");}
+        java.util.List<Long> quiet=new java.util.ArrayList<Long>();for(long b:out.beats)if(b>at)quiet.add(b-at);
+        check(quiet.equals(java.util.Arrays.asList(1000L,2000L)),"a quiet engine still gets a heartbeat a second: at "+quiet+" ms");
+        System.out.println("PASS OutletPaceTest: "+n+"/"+n+" states sent at their own ticks, heartbeats at "+quiet+" ms");
     }
 }

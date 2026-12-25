@@ -19,6 +19,8 @@ const BODY = 0, LAMP = 1, GLASS = 2, PLATE = 3, FIXED = 0, WHEEL = 1, CALLIPER =
 // upstream DOOR_L DOOR_RF DOOR_RR BONNET HATCH MIRROR_L MIRROR_R ENGINE -> ours (CarModel)
 const PART = [0, 1, 3, 4, 5, 6, 7, 8], ENGINE = 8;
 const STRIDE = 28;
+/** The front plate this much further out, metres: the grille's mesh came through it in dots. */
+const PLATE_OUT = 0.012;
 /** What a connected piece is: the paint, a bright badge or letter, outer trim (the N's red lines, grille, diffuser), or the
  *  cabin and what else is matte. n: its triangles, c: its mean colour, a: its gloss (0..255). */
 const PAINTED = 0, BADGE = 1, TRIM = 2, CABIN = 3, KINDS = 4;
@@ -79,6 +81,7 @@ for (let i = 0; i < count; i++) {
         kept.push(...r);
         if (process.env.V) console.log(i, program, motion, h[2], 'kind', k, idx.length / 3, '->', r.length / 3);
     });
+    if (program === PLATE) for (let k = 0; k < vertices; k++) if (xyz[k * 3 + 2] > 0) v.writeFloatLE(xyz[k * 3 + 2] + PLATE_OUT, k * STRIDE + 8);
     const indices = Uint32Array.from(kept);
     const [remap, n] = encoder.reorderMesh(indices, true, false);   // vertex cache order; also rewrites indices
     const packed = Buffer.alloc(n * STRIDE);

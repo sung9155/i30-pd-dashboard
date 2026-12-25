@@ -379,7 +379,7 @@ public final class CarOutlet {
     static final int ANSWERS_MAX=32;
     static void queue(Client me,String a)throws IOException{
         while(me.q.size()>=ANSWERS_MAX&&!me.gone)try{Thread.sleep(5);}catch(InterruptedException e){throw new IOException("gone");}
-        me.q.add(a);synchronized(WAKE){WAKE.notifyAll();}
+        me.q.add(a);synchronized(WAKE){clock.wake(WAKE);}
     }
     /** A line at least BIG long goes out BIG_GAP_MS after the last big one at the soonest, the state lines between: no
      *  4 at once (8 KB / 20 ms = 400 KB/s, far above the link's ~90 KB/s: only a burst waits). */
@@ -408,10 +408,10 @@ public final class CarOutlet {
             catch(IOException e){/* the client went away (or a bin line past MAX_BIN): the writer finds out on its next line */
                 if(e.getMessage()!=null&&e.getMessage().startsWith("bin"))try{in.close();}catch(IOException x){/* gone */}}}};rx.setDaemon(true);rx.start();}
         try{
-            long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false,binNow=false;long[] lastBig={0};
+            long sent=-1,last=clock.now(),t0=last;boolean upSent=false,binNow=false;long[] lastBig={0};
             int locLa=Integer.MIN_VALUE,locLo=0;long locAt=0;int gpsSeen=-1;
             while(bt?btOpen:open){
-                CarEngine.CarState s=CarEngine.state;long now=System.currentTimeMillis();
+                CarEngine.CarState s=CarEngine.state;long now=clock.now();
                 if(cfgSeq!=cs){cs=cfgSeq;java.util.Map<String,Object> m=cfg;String l=cfgLine(m,sentCfg);sentCfg=m;if(l!=null)send(out,l);}   // a settings change: what differs only
                 if(taxiSeq!=ts){ts=taxiSeq;String l=taxi;if(l!=null)send(out,l);}   // the meter: what the head unit counted
                 if(maintSeq!=ms){ms=maintSeq;String l=maint;if(l!=null)send(out,l);}   // 정비 records and change times
@@ -433,14 +433,22 @@ public final class CarOutlet {
                 if(in!=null&&!upSent&&(sent!=-1||now-t0>=1000)){upSent=true;send(out,BtUpdate.status());}   // 차 업데이트 (a client that talks back): this app's build and a transfer's state, after the first state line
                 synchronized(WAKE){CarEngine.CarState n=CarEngine.state;   // asleep until the next state (kick) or 1000/HZ ms for the rest and the heartbeat
                     long w=me.q.isEmpty()?1000/HZ:hold;   // an answer waiting: at once, or when its big line may go
-                    if((n==null||n.seq==sent)&&w>0)try{WAKE.wait(w);}catch(InterruptedException e){return;}}
+                    if((n==null||n.seq==sent)&&w>0)try{clock.sleep(WAKE,w);}catch(InterruptedException e){return;}}
             }
         }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){me.gone=true;if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}phoneSound(false,me);}   // a phone gone: its 대기 단 too
     }
+    /** What the loop tells time by and sleeps on (sleep, wake: with the lock held). Another one only in OutletPaceTest: steps of
+     *  its own, so the pace is checked the same on a busy PC. */
+    public static class Clock{
+        public long now(){return System.currentTimeMillis();}
+        public void sleep(Object lock,long ms)throws InterruptedException{lock.wait(ms);}
+        public void wake(Object lock){lock.notifyAll();}
+    }
+    public static volatile Clock clock=new Clock();
     private static final Object WAKE=new Object();
     /** The engine published a state: the clients send it now, not on their next 100 ms look (2026-12-08: a 10 Hz poll of a
      *  12.3 Hz source dropped ~2 a second, added ~50 ms on average and sent at uneven gaps). Cheap with no client. */
-    static void kick(){if(clients.get()>0)synchronized(WAKE){WAKE.notifyAll();}}
+    static void kick(){if(clients.get()>0)synchronized(WAKE){clock.wake(WAKE);}}
     /** Clients streaming now: the lines only they read (records, meter, curve) are not built while none is. */
     public static final java.util.concurrent.atomic.AtomicInteger clients=new java.util.concurrent.atomic.AtomicInteger();
     private static void send(OutputStream out,String line)throws IOException{byte[] b=(line+"\n").getBytes("UTF-8");synchronized(out){out.write(b);out.flush();}}

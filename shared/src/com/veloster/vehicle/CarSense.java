@@ -24,6 +24,7 @@ public final class CarSense {
     private static volatile int mask, saved;       // what the screens use; what is in the preferences
     private static volatile int pick;              // the picked row's bit, 0 자동
     private static long steadyAt, againstAt = -1;
+    private static volatile boolean read;          // load() was here: before it nothing is dirty (the first states can come sooner)
 
     private static int all() { return (1 << CarSpec.rows(product).length) - 1; }
     private static void car() {
@@ -108,7 +109,7 @@ public final class CarSense {
 
     // ---- kept, picked, sent ----
     /** Something was recognised that is not saved yet; text() then goes to SEEN and saved() is called. */
-    public static boolean dirty() { car(); return known != saved; }
+    public static boolean dirty() { car(); return read && known != saved; }
     public static synchronized String seen() { saved = known; return ids(known); }
     private static String ids(int m) {
         StringBuilder b = new StringBuilder(product).append(':'); CarSpec[] r = CarSpec.rows(product); int n = 0;
@@ -124,7 +125,7 @@ public final class CarSense {
     /** The settings: the pick, what earlier drives recognised, and the 변속기 setting from before (a gearbox one row has is
      *  that row; one that several have keeps only those; one this car was never sold with is not used). */
     public static synchronized void load(String id, String seen, Trans before) {
-        car(); int s = bits(seen); if (s != 0) { known = saved = s; }
+        car(); read = true; int s = bits(seen); if (s != 0) { known = saved = s; }
         pick = id == null || id.isEmpty() ? 0 : bits(product + ":" + id); Telemetry.transPick = null;
         if (pick == 0 && (id == null || id.isEmpty()) && before != null) {
             CarSpec[] r = CarSpec.rows(product); int n = 0; for (int i = 0; i < r.length; i++) if (r[i].trans == before) n |= 1 << i;
@@ -139,7 +140,7 @@ public final class CarSense {
     /** The result for the phone. */
     public static String text() { return ids(mask()); }
     /** Tests: nothing recognised, saved or picked. */
-    static synchronized void reset() { product = ""; car(); }
+    static synchronized void reset() { product = ""; read = false; car(); }
 
     /** The settings row: "1.6 터보 · 7단 DCT", what the rows left share ("1.6 터보", "7단 DCT"), or 확인 중. */
     public static String name() {

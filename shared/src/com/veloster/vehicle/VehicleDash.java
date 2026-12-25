@@ -1687,7 +1687,7 @@ public final class VehicleDash extends View implements Runnable {
         {Telemetry.Sample v=st.samples[7];BtInstall.tick(v!=null&&v.valid?v.value:Float.NaN);}   // 차 업데이트: asks at 정차 only
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
-         if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
+         if(speedCalSavedN>=0&&!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
         CarEngine.stats.ratios.keep(ratioStore(engineCtx.getSharedPreferences("pit_vehicle_ui",0)),st.profile,now);   // 배운 기어비 (owner 12-13): kept for the next start, once a minute when it moved
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;

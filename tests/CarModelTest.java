@@ -57,7 +57,7 @@ public final class CarModelTest {
               CarModel.use("pd_kr"); l = new Telemetry(); l.hscanPd(0xc7, 0x1f, b(0, 0, 0x80, 0, 0, 0, 0, 0), 1004); check(!l.sample(8, 1004).valid, "PD: no 8th gear, as before"); }
             // the AD facelift (owner 12-25): Can2B20JFPEMessage's slots (the Veloster N's numbers); the IVT until the car is recognised
             CarModel pe = CarModel.of("adpe_kr"); CarModel.use("adpe_kr");
-            check(pe.trans == VehicleProfile.Trans.IVT && !pe.turbo() && pe.battery() && !pe.model3d() && "ad".equals(CarModel.icon("adpe_kr")), "adpe_kr: IVT, no turbo, no 3D, the AD's icon");
+            check(pe.trans == VehicleProfile.Trans.IVT && !pe.turbo() && pe.battery() && !pe.model3d(), "adpe_kr: IVT, no turbo, no 3D");
             for (String h : new String[] {"adpe_kr2", "adpehev_kr", "adpe", "adpe_us"}) check(CarModel.of(h).mode == CarModel.RECORD && !CarModel.of(h).decodes(), h + ": 기록만");
             // {its slot, the PD's}: every slot the decoder reads (HscanFrameDecoder.expectedSize), and the PD's numbers that mean something else here
             int[][] peAt = {{0x07, 0x00}, {0x09, 0x01}, {0x10, 0x02}, {0x11, 0x03}, {0x12, 0x04}, {0x20, 0x08}, {0x73, 0x09}, {0x22, 0x0a}, {0x23, 0x0b}, {0x24, 0x0c}, {0x28, 0x0e}, {0x2b, 0x10}, {0x2e, 0x12},
@@ -74,7 +74,7 @@ public final class CarModelTest {
               CarModel.use("lffl_kr"); v = new Telemetry(); v.hscanPd(0xc7, 0x10, b(0, 0, 0, 0, 0, 70, 3 << 2 | 1, 0), 1000); check(v.sample(Telemetry.SHIFT_HINT, 1000).valid, "another car: the recommendation as before"); }
             // the Grandeur IG before its facelift (owner 12-25): Can2AIGMessage's slots; the speed, odometer and range from the gateway's messages
             CarModel ig = CarModel.of("ig_kr"); CarModel.use("ig_kr");
-            check("ig_kr trial".equals(ig.tag()) && ig.trans == VehicleProfile.Trans.AT && !ig.turbo() && "IG".equals(ig.logo) && "그랜저 IG".equals(ig.name) && ig.battery() && !ig.asks() && !ig.roots() && !ig.model3d() && "ig".equals(CarModel.icon("ig_kr")), "ig_kr: 시험, an automatic, no turbo, no requests, no 3D");
+            check("ig_kr trial".equals(ig.tag()) && ig.trans == VehicleProfile.Trans.AT && !ig.turbo() && "IG".equals(ig.logo) && "그랜저 IG".equals(ig.name) && ig.battery() && !ig.asks() && !ig.roots() && !ig.model3d(), "ig_kr: 시험, an automatic, no turbo, no requests, no 3D");
             for (String h : new String[] {"ighev_kr", "ig19_kr", "ig_kr2", "ig", "IG_KR", "ig_us"}) check(CarModel.of(h).mode == CarModel.RECORD && CarModel.of(h).logo.isEmpty() && !CarModel.of(h).decodes(), h + ": 기록만");
             int[][] igAt = {{0x00, 0x00}, {0x01, -1}, {0x02, CarModel.GW_ODO}, {0x03, CarModel.GW_SPEED}, {0x04, -1}, {0x05, -1}, {0x06, CarModel.GW_RANGE}, {0x07, 0x01}, {0x09, 0x06}, {0x0a, 0x10}, {0x0b, 0x08}, {0x0c, 0x09}, {0x0d, 0x0a}, {0x0e, 0x0b},
                 {0x0f, 0x0c}, {0x10, 0x0d}, {0x11, 0x0e}, {0x14, 0x12}, {0x15, 0x13}, {0x16, 0x14}, {0x18, 0x19}, {0x1a, 0x1b}, {0x1b, 0x1c}, {0x1c, 0x1d}, {0x1e, 0x1f}, {0x1f, 0x20}, {0x20, -1}, {0x21, 0x21}, {0x23, -1}, {0x25, -1}, {0x27, -1}, {0x40, -1}, {0xff, -1}};

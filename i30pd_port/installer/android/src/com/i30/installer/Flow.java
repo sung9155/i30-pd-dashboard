@@ -50,7 +50,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-25.2";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-25.3";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -77,12 +77,13 @@ final class Flow {
     static final String[] PROPS = {"ro.product.name", "ro.product.device", "ro.build.product", "ro.build.version.incremental",
             "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom",
             "ro.daudio.telematics.features", "ro.product.vcrm.model"};   // other cars (owner 12-22): the stock CAN parser's inputs (CarModel)
-    /** Cars the apps go on: the PD, the AD and the Veloster JS (CarModel 시험; the JS only builds with its table, jsReady). Others, the Veloster N (jsn_kr) too: 진단 기록 · 주행 기록 only. */
-    static final String[] CARS = {"pd_kr", "ad_kr", "js_kr"};
+    /** Cars the apps go on: the PD, the AD, the Veloster JS and the LF Sonata facelift (CarModel 시험; the last two only builds with their table, tableIn). Others, the Veloster N (jsn_kr) too: 진단 기록 · 주행 기록 only. */
+    static final String[] CARS = {"pd_kr", "ad_kr", "js_kr", "lffl_kr"};
     static final String JS_OLD = "이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 인터넷에 연결하고 새 버전을 다시 받으세요.";
-    /** The dashboard APK has the JS's signal table: assets/cars/js_kr is in it from v1.36.2 on (names in a ZIP are not packed). A kept, older file has not. */
-    static boolean jsReady(File apk) throws IOException {
-        return new String(Files.readAllBytes(apk.toPath()), StandardCharsets.ISO_8859_1).contains("assets/cars/js_kr");
+    static final String LF_TEST_ONLY = "쏘나타 뉴 라이즈는 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요. 아무것도 설치하지 않았습니다.";
+    /** The dashboard APK has this car's signal table: assets/cars/js_kr is in it from v1.36.2 on, lffl_kr in test builds (names in a ZIP are not packed). A kept, older file has not. */
+    static boolean tableIn(File apk, String product) throws IOException {
+        return new String(Files.readAllBytes(apk.toPath()), StandardCharsets.ISO_8859_1).contains("assets/cars/" + product);
     }
     /** Why this head unit is refused for the mode, or null. Any D-Audio Plus car (device daudioplus*) for the two read-only modes. */
     static String refuse(String product, String device, Mode mode) {
@@ -154,7 +155,8 @@ final class Flow {
         Adb adb = connect(car, dir, ui, mode);
         try {
             String build = prop(adb, "ro.build.version.incremental");
-            if (mode == Mode.INSTALL && prop(adb, "ro.product.name").equals("js_kr") && !jsReady(apk[0])) throw new Stop(JS_OLD);
+            String car1 = prop(adb, "ro.product.name");
+            if (mode == Mode.INSTALL && (car1.equals("js_kr") || car1.equals("lffl_kr")) && !tableIn(apk[0], car1)) throw new Stop(car1.equals("js_kr") ? JS_OLD : LF_TEST_ONLY);
             if (mode == Mode.DIAG) return diag(adb, dir, ui);
             if (mode == Mode.RECORD) return record(adb, dir, car, ui);
             if (mode == Mode.LAUNCH_DASH || mode == Mode.LAUNCH_HUB) { launch(adb, mode == Mode.LAUNCH_DASH ? 0 : 1, ui); return null; }

@@ -24,9 +24,9 @@ public final class CarModelTest {
         try {
             // the table
             CarModel pd = CarModel.of("pd_kr"), ad = CarModel.of("ad_kr"), js = CarModel.of("js_kr"), none = CarModel.of(null);
-            check(pd.mode == CarModel.FULL && pd.decodes() && pd.turbo && pd.trans == null, "pd_kr: full, detected gearbox, turbo");
-            check(ad.mode == CarModel.TRIAL && ad.decodes() && !ad.turbo && ad.trans == VehicleProfile.Trans.AT, "ad_kr: 시험, 6AT, no turbo");
-            check(js.mode == CarModel.TRIAL && js.decodes() && js.turbo && js.trans == null, "js_kr: 시험, 1.6 T, detected gearbox");
+            check(pd.mode == CarModel.FULL && pd.decodes() && pd.turbo() && pd.trans == null, "pd_kr: full, detected gearbox, turbo");
+            check(ad.mode == CarModel.TRIAL && ad.decodes() && !ad.turbo() && ad.trans == VehicleProfile.Trans.AT, "ad_kr: 시험, 6AT, no turbo");
+            check(js.mode == CarModel.TRIAL && js.decodes() && js.turbo() && js.trans == null, "js_kr: 시험, 1.6 T, detected gearbox");
             check(none.mode == CarModel.RECORD && !none.decodes(), "others: 기록만");
             check(CarModel.current() == pd, "host default: the PD");
             check("ad_kr trial".equals(ad.tag()) && "js_kr trial".equals(js.tag()), "log tags");
@@ -44,7 +44,19 @@ public final class CarModelTest {
             CarModel.use("js_kr"); { Telemetry j = boosted(); check(j.sample(Telemetry.BOOST, 1003).valid && j.sample(0, 1003).value == 1500, "the JS shows boost and rpm");
                 check(Tiles.defaults(Tiles.CLASSIC, j.profile())[2] == Telemetry.BOOST, "the JS keeps the boost tile"); }
 
+            // the LF facelift (owner 12-25): Can2BLFFLMessage's slots, one PD slot each; 6AT and no boost until the car is recognised
+            CarModel lf = CarModel.of("lffl_kr"); CarModel.use("lffl_kr");
+            check(lf.mode == CarModel.TRIAL && lf.trans == VehicleProfile.Trans.AT && !lf.turbo() && "LF".equals(lf.logo) && lf.battery() && !lf.asks() && !lf.roots() && !lf.model3d(), "lffl_kr: 시험, 6AT, no turbo, no requests, no 3D");
+            for (String h : new String[] {"lfflhev_kr", "lfflphev_kr", "lf_kr"}) check(CarModel.of(h).mode == CarModel.RECORD, h + ": 기록만");
+            int[][] at = {{0x02, 0x02}, {0x08, 0x08}, {0x0e, 0x10}, {0x10, 0x12}, {0x11, 0x13}, {0x12, 0x14}, {0x14, 0x17}, {0x16, 0x19}, {0x18, 0x1b}, {0x19, 0x1c}, {0x1a, 0x1d}, {0x1c, 0x1f}, {0x1d, 0x20}, {0x1e, 0x0e}, {0x20, 0x16}, {0x21, 0x21}, {0x26, -1}, {0x28, -1}, {0xff, -1}};
+            for (int[] s : at) check(lf.slot(s[0]) == s[1], "LF slot " + Integer.toHexString(s[0]));
+            boolean[] had = new boolean[256]; for (int f = 0; f < 256; f++) { int s = lf.slot(f); if (s >= 0) { check(!had[s], "one LF slot for " + s); had[s] = true; } }
+            { Telemetry l = boosted(); check(!l.sample(Telemetry.BOOST, 1003).valid && Tiles.defaults(Tiles.CLASSIC, l.profile())[2] == Telemetry.ENGINE_LOAD, "LF: load, not boost"); check(l.profile().topGear == 6, "LF: 6AT");
+              check(Telemetry.mtGear(3000, 60) == 0, "LF: no gear from the PD's 6MT ratios"); check(Float.isNaN(GearRpm.perKmh(VehicleProfile.PETROL_DCT, null, 3)), "LF: no PD ratio table"); }
+            { Telemetry l = new Telemetry(); l.hscanPd(0xc7, 0x1f, b(0, 0, 0x80, 0, 0, 0, 0, 0), 1004); check(l.sample(8, 1004).valid && l.sample(8, 1004).value == 8, "LF: the 2.0T's 8th gear");
+              CarModel.use("pd_kr"); l = new Telemetry(); l.hscanPd(0xc7, 0x1f, b(0, 0, 0x80, 0, 0, 0, 0, 0), 1004); check(!l.sample(8, 1004).valid, "PD: no 8th gear, as before"); }
             CarModel.use("pd_kr");
+            check(Telemetry.mtGear(3000, 60) > 0, "PD: the 6MT ratios as before");
 
             // the PD: exactly as before (the four shared profiles, boost shown)
             Telemetry t = boosted();

@@ -330,7 +330,7 @@ public final class Telemetry {
      * ponytail: 0.8 is from physics, not a sport-drive log; retune from one if real spools get held back.
      */
     private void boost(float v,boolean ok,long now){
-        if(!CarModel.current().turbo)return;   // a non-turbo car: no boost value ('—'), the tiles show engine load (CarModel)
+        if(!CarModel.current().turbo())return;   // a non-turbo car: no boost value ('—'), the tiles show engine load (CarModel)
         boolean confirmed=Math.abs(v-boostLast)<=0.15f;
         boostLast=ok?v:Float.NaN;
         if(ok&&(v<-1f||v>2.5f||(now-boostGoodAt<1000&&v-boostGood>0.8f&&!confirmed)))return;
@@ -424,7 +424,7 @@ public final class Telemetry {
     /** 6MT: the rpm `gear` (1..6) turns at this speed, to 50 rpm; NaN for no such gear. */
     public static float mtRpmIn(float kmh,int gear){return gear<1||gear>MT_RATIO.length||Float.isNaN(kmh)?Float.NaN:Math.round(kmh*MT_K*MT_RATIO[gear-1]/50f)*50f;}
     public static int mtGear(float rpm,float kmh){
-        if(kmh<8||rpm<600)return 0;
+        if(kmh<8||rpm<600||!CarModel.current().pdParts())return 0;   // the ratios are the PD's 6MT's
         float r=rpm/kmh/MT_K;
         for(int i=0;i<MT_RATIO.length;i++)if(Math.abs(Math.log(r/MT_RATIO[i]))<0.09)return i+1;
         return 0;
@@ -442,7 +442,7 @@ public final class Telemetry {
         VehicleProfile.Trans trans = transPick!=null ? transPick : car.trans!=null ? car.trans
             : leverAlive || selectorSeen ? VehicleProfile.Trans.DCT
             : (emsGearSeen || leverFrozen>=30 || rpmMax>2000 ? VehicleProfile.Trans.MT : VehicleProfile.Trans.DCT);
-        return VehicleProfile.of(fuel, trans, car.turbo);
+        return VehicleProfile.of(fuel, trans, car.turbo());
     }
     public synchronized void clear() {
         grade.reset();gradeAt=0;speedUnit=-1; rearView=0; rawSpeed=0; hscanSpeed=false;
@@ -867,6 +867,7 @@ public final class Telemetry {
             int open=(b[3]>>7)&1;if(clutchLast>=0&&open!=clutchLast)clutchToggled=true;clutchLast=open;
             put(CLUTCH,open,true,now);   // shown only on the 6MT race page; on the DCT the same bit means P/N
         }else if(funcLow==0x0e&&b.length==8){
+            if(diesel()&&!CarModel.current().pdParts())return;   // the diesel formulas below are the PD 1.6's
             // EMS19 CR_Ems_BstPre @20|12 *1.322 hPa absolute; shown as gauge bar against EMS14 baro.
             // In-car: idle -0.02 bar, peak +0.89 bar at 70 % load (r=0.72 with TQI).
             // A diesel lays this slot out differently: 20|12 runs backwards (highest at idle, r=-0.85 with rpm, read as
@@ -991,7 +992,7 @@ public final class Telemetry {
             // Current gear in the high nibble of byte2: 1-7 (7DCT) in D and in the manual gate; 0xe = R, 0 = P/N.
             // A 6MT has no TCU: there the slot is meaningless and the gear comes from rpm/speed (EMS11 above).
             int gear=(b[2]>>4)&15;
-            if(profile().trans!=VehicleProfile.Trans.MT)put(8,gear,gear>=1&&gear<=7,now);
+            if(profile().trans!=VehicleProfile.Trans.MT)put(8,gear,gear>=1&&gear<=(CarModel.current().pdParts()?7:8),now);
         }else if(funcLow==0x10&&b.length==8){
             // EMS_H12 CF_Ems_DesCurGr @50|4 (byte6 bits 2-5), next to UpTarGr/DownTarGr: the cluster's shift-indicator
             // gear. Always 0 on the 7DCT (10/29 drive log, 3581 frames), so nonzero marks a manual. Not the engaged gear:
@@ -1095,7 +1096,7 @@ public final class Telemetry {
         // OEM startup/low-RPM policy may independently zero torque and boost.
         if(!close(power,c.power)||!(torque==0||close(torque,c.torque))||!(boostKpa==0||close(boostKpa,c.boost)))return;
         lastComputedPt=c.pt;lastComputedGf=c.gf;
-        put(POWER,power,true,c.time);put(TORQUE,torque,true,c.time);if(CarModel.current().turbo)put(BOOST,boostKpa/100,true,c.time);
+        put(POWER,power,true,c.time);put(TORQUE,torque,true,c.time);if(CarModel.current().turbo())put(BOOST,boostKpa/100,true,c.time);
     }
     /** Standalone calculation from received source frames, using the captured OEM formula.
      * No cached OEM app fields, peak values or synthetic receipts are involved. */

@@ -1851,9 +1851,10 @@ public final class UiText {
         EN.put("심야 %s시 최대 %d%%","Night %s h up to %d%%");
         EN.put("심야 할증 ","Night surcharge ");
         EN.put("쌍둥이 노브","Twin Knobs");
-        EN.put("쏘나타","Sonata");
         EN.put("쏘나타 HEV","Sonata HEV");
         EN.put("쏘나타 PHEV","Sonata PHEV");
+        EN.put("쏘나타 뉴 라이즈","Sonata New Rise");
+        EN.put("쏘나타 뉴 라이즈는 테스트 버전만","Sonata New Rise: test builds only");
         EN.put("쓸 수 없는 USB 업데이트","Unusable USB update");
         EN.put("아날로그","Analog");
         EN.put("아래 띠","Bottom strip");

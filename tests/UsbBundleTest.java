@@ -38,14 +38,15 @@ public class UsbBundleTest {
             UsbBundle rb = UsbBundle.verify(rm, sign(kp.getPrivate(), rm), kp.getPublic()); boolean went = true;
             rb.checkDevice("pd_kr", 17); try { rb.checkDevice("js_kr", 17); } catch (java.io.IOException old) { went = false; }
             check(went == !v.equals("v1.36.1"), "the JS takes " + v + ": " + went);
+            try { rb.checkDevice("lffl_kr", 17); check(false, "the LF: no release"); } catch (java.io.IOException e) { check(UsbBundle.LF_TEST_ONLY.equals(e.getMessage()), "the LF: test builds only"); }
         }
         try { b.checkDevice("ad_kr", 17); check(false, "the AD as before"); } catch (java.io.IOException expected) { }
         byte[] tm = new String(m, StandardCharsets.US_ASCII).replace("v1.20.3", "test-1225a").getBytes(StandardCharsets.US_ASCII);
         UsbBundle tb = UsbBundle.verify(tm, sign(kp.getPrivate(), tm), kp.getPublic());
-        tb.checkDevice("pd_kr", 17); tb.checkDevice("js_kr", 17);   // a test bundle: the PD and the JS
-        for (String p : new String[] {"jsn_kr", "ad_kr", "adpe_kr"}) try { tb.checkDevice(p, 17); check(false, p + ": refused as before"); } catch (java.io.IOException expected) { }
+        tb.checkDevice("pd_kr", 17); tb.checkDevice("js_kr", 17); tb.checkDevice("lffl_kr", 17);   // a test bundle: the PD, the JS and the LF
+        for (String p : new String[] {"jsn_kr", "ad_kr", "adpe_kr", "lfflhev_kr", "lfflphev_kr"}) try { tb.checkDevice(p, 17); check(false, p + ": refused as before"); } catch (java.io.IOException expected) { }
         try { tb.checkDevice("js_kr", 19); check(false, "the JS, another API refused"); } catch (java.io.IOException expected) { }
-        check(UsbBundle.benchRefuse("test-1225a", "js_kr") != null, "no bench mode on a JS");
+        check(UsbBundle.benchRefuse("test-1225a", "js_kr") != null, "no bench mode on a JS"); check(UsbBundle.benchRefuse("test-1225a", "lffl_kr") != null, "nor on an LF");
         try { b.checkDevice("pd_kr", 19); check(false, "another API refused"); } catch (java.io.IOException expected) { }
         // 시험 창구 (btup bench): test builds on a bench unit only
         check(UsbBundle.benchRefuse("test-1219-52cf0279", "trek2") == null, "bench: a test build on a bench unit");

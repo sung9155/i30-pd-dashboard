@@ -80,6 +80,12 @@ public final class HscanFrameDecoderTest {
         int[][] lf = {{0x11, 7, 0x13, 8}, {0x21, 3, 0x21, 6}, {0x21, 2, -1, 0}, {0x1e, 8, 0x0e, 8}, {0x26, 8, -1, 0}};   // slot, bytes, the PD's slot, its bytes
         final int[] size = {0};
         HscanFrameDecoder lfd = new HscanFrameDecoder(new HscanFrameDecoder.Sink() { public void record(int function, byte[] data, long at) { got[0] = function; size[0] = data.length; } });
+        // the Grandeur IG: the gateway's messages under numbers of their own, which no other car's frame reaches
+        int[][] igs = {{0x02, 8, 0x100, 8}, {0x03, 6, 0x101, 6}, {0x06, 6, 0x102, 6}, {0x03, 4, -1, 0}, {0x0b, 8, 0x08, 8}, {0x15, 8, 0x13, 8}, {0x21, 6, 0x21, 6}, {0x01, 6, -1, 0}, {0x20, 6, -1, 0}, {0x25, 8, -1, 0}};
+        com.veloster.vehicle.CarModel.use("ig_kr");
+        for (int[] w : igs) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1); check(got[0] == w[2] && size[0] == w[3], "IG slot " + w[0] + " of " + w[1] + " bytes -> " + got[0] + " of " + size[0]); }
+        for (String p : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr"}) { com.veloster.vehicle.CarModel.use(p);
+            for (int f = 0; f < 256; f++) for (int n : new int[] {6, 8}) { got[0] = -1; lfd.accept(frame(f, new byte[n]), 0, 264, 1); check(got[0] < 0x100, p + ": no IG message from slot " + f); } }
         com.veloster.vehicle.CarModel.use("lffl_kr");
         for (int[] w : lf) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1);
             check(got[0] == w[2] && size[0] == w[3], "LF slot " + w[0] + " of " + w[1] + " bytes -> " + got[0] + " of " + size[0]); }

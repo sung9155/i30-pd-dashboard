@@ -8,7 +8,7 @@ package com.veloster.vehicle;
  * TRIAL  same firmware image and the same hscan slot table as the PD (AD: hyundaiA, Can2BPDMessage, VCRMSPEC bit 1),
  *        no capture yet: hscan values only, no OBD (the PD's mode 22 formulas are the 1.6 T-GDi's), 시험 in 진단.
  *        The JS too (owner 12-25: open it, wrong values are fine): its own table (slot), 1.6 T-GDi with the 7DCT or the 6MT.
- *        The LF and the AD facelift as well: their own tables, test builds only.
+ *        The LF, the AD facelift and the Grandeur IG as well: their own tables, test builds only.
  * RECORD any other product: nothing decoded, every value '—'. The installers still make a 진단 기록 and a 주행 기록.
  *
  * trans, turbo: what the car is taken for until CarSense has recognised its engine and gearbox (CarSpec's rows); trans null =
@@ -21,6 +21,8 @@ package com.veloster.vehicle;
  */
 public final class CarModel {
     public static final int FULL = 0, TRIAL = 1, RECORD = 2;
+    /** Messages the PD does not have, by numbers no frame can carry (a slot is one byte; slot(), the decoder, Telemetry.hscanPd): the Grandeur IG's gateway ones. */
+    public static final int GW_ODO = 0x100, GW_SPEED = 0x101, GW_RANGE = 0x102;
     public final String product, name, logo;
     public final int mode;
     public final VehicleProfile.Trans trans;
@@ -32,16 +34,17 @@ public final class CarModel {
      *  adpe · jsn · os19): 진단 and the installers. nc18 is not named: not sure which car. */
     private static final String[][] NAMES = {{"pd_kr", "i30 PD"}, {"ad_kr", "아반떼 AD"}, {"adpe_kr", "아반떼 AD 후기형"},
         {"js_kr", "벨로스터 JS"}, {"jsn_kr", "벨로스터 N"}, {"os_kr", "코나"}, {"os19_kr", "코나"},
-        {"lffl_kr", "쏘나타 뉴 라이즈"}, {"lfflhev_kr", "쏘나타 HEV"}, {"lfflphev_kr", "쏘나타 PHEV"}};
+        {"lffl_kr", "쏘나타 뉴 라이즈"}, {"lfflhev_kr", "쏘나타 HEV"}, {"lfflphev_kr", "쏘나타 PHEV"},
+        {"ig_kr", "그랜저 IG"}, {"ighev_kr", "그랜저 IG HEV"}};   // hyundaiD; the 2019.11 facelift is another product, not in that image
     static String known(String product) { for (String[] n : NAMES) if (n[0].equals(product)) return n[1]; return ""; }
     /** The logo: the PD's as before, the AD (early and facelift) "AD", the Veloster 1.6 "JS" (owner 12-22), else none. */
     static String logo(String product) {
-        return "pd_kr".equals(product) ? "i30 PD" : "ad_kr".equals(product) || "adpe_kr".equals(product) ? "AD" : "js_kr".equals(product) ? "JS" : "lffl_kr".equals(product) ? "LF" : "";
+        return "pd_kr".equals(product) ? "i30 PD" : "ad_kr".equals(product) || "adpe_kr".equals(product) ? "AD" : "js_kr".equals(product) ? "JS" : "lffl_kr".equals(product) ? "LF" : "ig_kr".equals(product) ? "IG" : "";
     }
 
     /** The dashboard's own icon by car (owner 12-25: B, the name large): the manifest's Icon_<this>, drawable ic_launcher_<this>, the phone's
      *  car_icon_<this>.png. First = no car name, for every car without a logo: never another car's name. */
-    public static final String[] ICONS = {"any", "i30", "ad", "js", "lf"};
+    public static final String[] ICONS = {"any", "i30", "ad", "js", "lf", "ig"};
     public static String icon(String product) { String l = logo(product); return l.isEmpty() ? ICONS[0] : l.equals("i30 PD") ? "i30" : l.toLowerCase(java.util.Locale.US); }
 
     private CarModel(String product, String name, int mode, VehicleProfile.Trans trans, boolean turbo, int[] at) {
@@ -68,6 +71,13 @@ public final class CarModel {
         0x41, 0x15, 0x42, 0x16, 0x44, 0x17, 0x75, 0x18, 0x53, 0x19, 0x55, 0x1a, 0x5c, 0x1b, 0x5d, 0x1c, 0x5e, 0x1d, 0x5f, 0x1e, 0x60, 0x1f, 0x66, 0x20,
         0x76, 0x21, 0x77, 0x22, 0x79, 0x27);
 
+    /** Can2AIGMessage (hyundaiD V141: can type 2A, no com.hkmc.software.vcrm, isChange2AMessageDLC), by CAN id; ids and lengths of the ones the PD
+     *  has are the PD's, and its parser (Can2ACsm) takes the same bits. No CLU11 / 12 / 13, MDPS11 or LKAS: the gateway's messages carry the
+     *  odometer, the speed and the range (GW_*); drive mode, average fuel and steering torque are nowhere. */
+    private static final int[] IG_AT = slots(0x00, 0x00, 0x02, GW_ODO, 0x03, GW_SPEED, 0x06, GW_RANGE, 0x07, 0x01, 0x08, 0x05, 0x09, 0x06, 0x0a, 0x10, 0x0b, 0x08,
+        0x0c, 0x09, 0x0d, 0x0a, 0x0e, 0x0b, 0x0f, 0x0c, 0x10, 0x0d, 0x11, 0x0e, 0x12, 0x0f, 0x13, 0x11, 0x14, 0x12, 0x15, 0x13, 0x16, 0x14, 0x17, 0x18,
+        0x18, 0x19, 0x19, 0x1a, 0x1a, 0x1b, 0x1b, 0x1c, 0x1c, 0x1d, 0x1d, 0x1e, 0x1e, 0x1f, 0x1f, 0x20, 0x21, 0x21, 0x22, 0x22, 0x24, 0x25, 0x26, 0x27);
+
     static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true, null);
     // the 1.6 GDi 6AT is the common trim (NA)
     static final CarModel AD = new CarModel("ad_kr", "아반떼 AD", TRIAL, VehicleProfile.Trans.AT, false, null);
@@ -77,6 +87,8 @@ public final class CarModel {
     static final CarModel LF = new CarModel("lffl_kr", "쏘나타 뉴 라이즈", TRIAL, VehicleProfile.Trans.AT, false, LF_AT);
     /** 아반떼 AD 후기형 (더 뉴 아반떼, 2018.9 on; owner 12-25): taken for the common 1.6 with the IVT until recognised, so no gear number yet. */
     static final CarModel ADPE = new CarModel("adpe_kr", "아반떼 AD 후기형", TRIAL, VehicleProfile.Trans.IVT, false, ADPE_AT);
+    /** 그랜저 IG before the facelift (2016.11 ~ 2019.10; owner 12-25): 6 or 8 gears, no turbo but the diesel's. The hybrid is another product: RECORD. */
+    static final CarModel IG = new CarModel("ig_kr", "그랜저 IG", TRIAL, VehicleProfile.Trans.AT, false, IG_AT);
 
     public static CarModel of(String product) {
         if (PD.product.equals(product)) return PD;
@@ -84,6 +96,7 @@ public final class CarModel {
         if (JS.product.equals(product)) return JS;
         if (LF.product.equals(product)) return LF;
         if (ADPE.product.equals(product)) return ADPE;
+        if (IG.product.equals(product)) return IG;
         String p = String.valueOf(product), n = known(p);
         return new CarModel(p, n.isEmpty() ? p : n, RECORD, null, true, null);
     }
@@ -102,8 +115,9 @@ public final class CarModel {
      *  fuel is in the first two). Its TPMS11 has 2, the lamps only: no pressures, dropped. A longer frame is cut to the PD's length. */
     public int size(int slot, int pd) { return this == LF && slot == 0x13 ? 7 : this == LF && slot == 0x21 ? 3 : pd; }
 
-    /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS, the LF and the AD facelift list the same message there. */
-    public boolean battery() { return mode == FULL || this == JS || this == LF || this == ADPE; }
+    /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS, the LF, the AD facelift and the IG list the same message there (the IG's stock
+     *  parser reads its charge and fault bits; Telemetry.battery takes no frame that does not make sense whole). */
+    public boolean battery() { return mode == FULL || this == JS || this == LF || this == ADPE || this == IG; }
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes) and a new navigation patch. Not on the
      *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
     public boolean asks() { return this == PD; }

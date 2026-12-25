@@ -72,8 +72,28 @@ public final class CarModelTest {
               for (int s = 0; s < 5; s++) for (float g : s == 0 ? new float[] {Float.NaN} : new float[] {Float.NaN, 1, 3, 8}) check(Telemetry.gearText(g, s, v.profile()).matches("[PRNDM]"), "IVT: " + Telemetry.gearText(g, s, v.profile()));
               check(Float.isNaN(GearRpm.perKmh(v.profile(), null, 1)), "IVT: no rpm by gear");
               CarModel.use("lffl_kr"); v = new Telemetry(); v.hscanPd(0xc7, 0x10, b(0, 0, 0, 0, 0, 70, 3 << 2 | 1, 0), 1000); check(v.sample(Telemetry.SHIFT_HINT, 1000).valid, "another car: the recommendation as before"); }
+            // the Grandeur IG before its facelift (owner 12-25): Can2AIGMessage's slots; the speed, odometer and range from the gateway's messages
+            CarModel ig = CarModel.of("ig_kr"); CarModel.use("ig_kr");
+            check("ig_kr trial".equals(ig.tag()) && ig.trans == VehicleProfile.Trans.AT && !ig.turbo() && "IG".equals(ig.logo) && "그랜저 IG".equals(ig.name) && ig.battery() && !ig.asks() && !ig.roots() && !ig.model3d() && "ig".equals(CarModel.icon("ig_kr")), "ig_kr: 시험, an automatic, no turbo, no requests, no 3D");
+            for (String h : new String[] {"ighev_kr", "ig19_kr", "ig_kr2", "ig", "IG_KR", "ig_us"}) check(CarModel.of(h).mode == CarModel.RECORD && CarModel.of(h).logo.isEmpty() && !CarModel.of(h).decodes(), h + ": 기록만");
+            int[][] igAt = {{0x00, 0x00}, {0x01, -1}, {0x02, CarModel.GW_ODO}, {0x03, CarModel.GW_SPEED}, {0x04, -1}, {0x05, -1}, {0x06, CarModel.GW_RANGE}, {0x07, 0x01}, {0x09, 0x06}, {0x0a, 0x10}, {0x0b, 0x08}, {0x0c, 0x09}, {0x0d, 0x0a}, {0x0e, 0x0b},
+                {0x0f, 0x0c}, {0x10, 0x0d}, {0x11, 0x0e}, {0x14, 0x12}, {0x15, 0x13}, {0x16, 0x14}, {0x18, 0x19}, {0x1a, 0x1b}, {0x1b, 0x1c}, {0x1c, 0x1d}, {0x1e, 0x1f}, {0x1f, 0x20}, {0x20, -1}, {0x21, 0x21}, {0x23, -1}, {0x25, -1}, {0x27, -1}, {0x40, -1}, {0xff, -1}};
+            for (int[] s : igAt) check(ig.slot(s[0]) == s[1], "IG slot " + Integer.toHexString(s[0]));
+            { java.util.Set<Integer> to = new java.util.HashSet<Integer>(); int n2 = 0; for (int f = 0; f < 256; f++) if (ig.slot(f) >= 0) { n2++; check(to.add(ig.slot(f)), "one IG slot for " + ig.slot(f)); }
+              check(n2 == 33, "IG: 33 slots, " + n2); for (int no : new int[] {0x02, 0x03, 0x04, 0x17, 0x15, 0x16}) check(!to.contains(no), "not on the IG: " + no);
+              for (int gw = CarModel.GW_ODO; gw <= CarModel.GW_RANGE; gw++) check(gw > 0xff, "no other car's frame can carry it"); }
+            { Telemetry g = new Telemetry(); long at0 = 1000;
+              g.hscanPd(0xc7, CarModel.GW_ODO, b(0x41, 0xe2, 0x01, 0, 0, 0, 0, 0), at0); check(Math.abs(g.sample(Telemetry.ODOMETER, at0).value - 12345.7f) < .01f, "IG odometer 12345.7 km");
+              g.hscanPd(0xc7, CarModel.GW_SPEED, b(121, 0, 0, 0, 0, 0), at0); check(g.sample(7, at0).valid && g.sample(7, at0).value == 60.5f, "IG speed, 0.5 km/h steps");
+              g.hscanPd(0xc7, CarModel.GW_SPEED, b(0x2c, 0xfd, 0xff, 0xff, 0xff, 0xff), at0); check(g.sample(7, at0).value == 150, "IG speed: bit 8, the unit bit and the rest left out");
+              g.hscanPd(0xc7, CarModel.GW_SPEED, b(0xff, 1, 0, 0, 0, 0), at0); check(!g.sample(7, at0).valid, "511: no speed");
+              g.hscanPd(0xc7, CarModel.GW_RANGE, b(0x93, 0xf6, 0, 0, 0, 0), at0); check(g.sample(Telemetry.RANGE, at0).value == 420, "IG range 420 km, the unit bits left out");
+              g.hscanPd(0xc7, CarModel.GW_RANGE, b(0xff, 0xff, 0, 0, 0, 0), at0); check(!g.sample(Telemetry.RANGE, at0).valid, "1023: no range");
+              g.hscanPd(0xc7, CarModel.GW_ODO, b(0, 0, 0, 0, 0, 0, 0, 0), at0); check(!g.sample(Telemetry.ODOMETER, at0).valid, "0: no odometer");
+              g.hscanPd(0xc7, CarModel.GW_SPEED, b(100, 0, 0, 0, 0, 0), at0); check(g.sample(7, at0 + 2000).valid && !g.sample(7, at0 + 2600).valid, "no message for 2.5 s: '—', not the last speed");
+              for (int no : new int[] {Telemetry.DRIVE_MODE, Telemetry.AVG_FUEL, Telemetry.STEER_TORQUE, Telemetry.BOOST}) check(!g.sample(no, at0).valid, "IG: '—' " + no); }
             // no request and no root command on any 시험 or 기록만 car but the AD's way back (원래대로), and every way out asks the table
-            for (String h : new String[] {"ad_kr", "js_kr", "lffl_kr", "adpe_kr", "adpe_kr2", "jsn_kr", "ig_kr", "", null}) check(!CarModel.of(h).asks() && CarModel.of(h).roots() == "ad_kr".equals(h), h + ": no requests, no root");
+            for (String h : new String[] {"ad_kr", "js_kr", "lffl_kr", "adpe_kr", "adpe_kr2", "jsn_kr", "ig_kr", "ighev_kr", "", null}) check(!CarModel.of(h).asks() && CarModel.of(h).roots() == "ad_kr".equals(h), h + ": no requests, no root");
             String[][] gate = {{"shared/src/com/veloster/vehicle/DtcReader.java", "if(!CarModel.current().asks())throw"}, {"shared/src/com/veloster/vehicle/ObdLive.java", "!\"pd_kr\".equals(android.os.Build.PRODUCT))return;"},
                 {"shared/src/com/veloster/vehicle/FontManager.java", "if(!CarModel.of(android.os.Build.PRODUCT).roots())throw"}, {"apps/dashboard/src/com/veloster/navipatch/NaviPatchService.java", "CarModel.of(android.os.Build.PRODUCT).asks()"},
                 {"apps/hub/src/com/veloster/carplayhub/StatsRepair.java", "if(!\"pd_kr\".equals(car)&&!\"ad_kr\".equals(car))return;"}};

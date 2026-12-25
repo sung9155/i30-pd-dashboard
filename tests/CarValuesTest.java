@@ -44,6 +44,7 @@ public final class CarValuesTest {
             for(String p:new String[]{"ad_kr","js_kr","lffl_kr"})for(CarSpec s:CarSpec.rows(p)){car(p);CarSense.pick(s);check(!Float.isNaN(CarSpec.tankL())&&CarSpec.cda()>.5f&&CarSpec.tyreR()>.3f,p+" "+s.id);}
             car("adpe_kr");pick("16g_ivt");check(Math.abs(refuel()-47*.6f)<.01f&&VirtualDyno.massKg==1350&&pet.unknown(pet.redline),"AD facelift IVT: 47 L, its weight, no redline");
             pick("16t_dct");check(pet.redline==6500&&Float.isNaN(refuel())&&VirtualDyno.massKg==0,"AD facelift Sport: the engine's redline, no tank or weight two sources agree on");
+            for(CarSpec s:CarSpec.rows("ig_kr")){car("ig_kr");pick(s.id);check(Float.isNaN(refuel())&&VirtualDyno.massKg==0&&pet.unknown(pet.redline),"IG "+s.id+": no tank, weight or redline two sources agree on");}
             CarSense.pick(null);
         }finally{CarModel.use("ad_kr");CarSense.pick(null);CarModel.use("pd_kr");VehicleProfile.setRedline(0);VirtualDyno.mass(0);}
         // the icon (owner 12-25, B): the activity opened by name everywhere is always there, one entry on out of the box, a picture for each
@@ -55,7 +56,7 @@ public final class CarValuesTest {
             check(at.contains("targetActivity=\"com.veloster.dashboard.DashboardActivity\"") && at.contains("@drawable/" + pic + "\"") && at.contains("enabled=\"" + k.equals("any") + "\"")
                 && java.nio.file.Files.exists(java.nio.file.Paths.get("apps/dashboard/res/drawable-nodpi/" + pic + ".png")), "icon entry " + k);
         }
-        String[][] icon = {{"pd_kr", "i30"}, {"ad_kr", "ad"}, {"adpe_kr", "ad"}, {"js_kr", "js"}, {"lffl_kr", "lf"}, {"lfflhev_kr", "any"}, {"jsn_kr", "any"}, {"os_kr", "any"}, {null, "any"}};
+        String[][] icon = {{"pd_kr", "i30"}, {"ad_kr", "ad"}, {"adpe_kr", "ad"}, {"js_kr", "js"}, {"lffl_kr", "lf"}, {"ig_kr", "ig"}, {"ighev_kr", "any"}, {"lfflhev_kr", "any"}, {"jsn_kr", "any"}, {"os_kr", "any"}, {null, "any"}};
         for (String[] c : icon) check(CarModel.icon(c[0]).equals(c[1]), "icon of " + c[0]);
         System.out.println("CarValuesTest: "+checks+" checks passed");
     }

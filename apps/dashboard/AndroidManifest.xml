@@ -42,6 +42,9 @@
         <activity-alias android:name="com.veloster.dashboard.Icon_lf" android:targetActivity="com.veloster.dashboard.DashboardActivity" android:icon="@drawable/ic_launcher_lf" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
+        <activity-alias android:name="com.veloster.dashboard.Icon_ig" android:targetActivity="com.veloster.dashboard.DashboardActivity" android:icon="@drawable/ic_launcher_ig" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
         <service android:name="com.veloster.dashboard.FloatService" android:exported="false" />
         <!-- 엔진 사운드 in its own process (hidden engine_sound_process 1, SoundLink): this app's GC pauses never reach the audio thread -->
         <service android:name="com.veloster.dashboard.SoundService" android:exported="false" android:process=":sound" />

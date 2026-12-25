@@ -30,7 +30,7 @@ public class Car3DTest {
         for (String p : new String[] {"pd_kr", "ad_kr", "adpe_kr", "os_kr", "", null, "js", "JS_KR"}) check(CarKind.of(p) == CarKind.I30, "the i30 mesh for " + p);
         check(CarKind.of("js_kr") == CarKind.JS && CarKind.of("jsn_kr") == CarKind.JS, "the Veloster mesh for js / jsn");
         for (String p : new String[] {"pd_kr", "js_kr", "jsn_kr"}) check(com.veloster.vehicle.CarModel.of(p).model3d(), "its own 3D model: " + p);
-        for (String p : new String[] {"ad_kr", "adpe_kr", "lffl_kr", "lfflhev_kr", "lfflphev_kr", "os_kr", "K88", "", null}) check(!com.veloster.vehicle.CarModel.of(p).model3d(), "no 3D model, no 내 차: " + p);
+        for (String p : new String[] {"ad_kr", "adpe_kr", "lffl_kr", "lfflhev_kr", "lfflphev_kr", "ig_kr", "ighev_kr", "os_kr", "K88", "", null}) check(!com.veloster.vehicle.CarModel.of(p).model3d(), "no 3D model, no 내 차: " + p);
         CarKind i = CarKind.I30, j = CarKind.JS;
         check(i.model.equals(CarScene.MODEL) && i.lampBase.equals("car3d/lamp_base.png") && i.lampGlow.equals("car3d/lamp_glow.png") && i.credit.length == 1 && i.plate.equals("i30 PD")
             && i.rimRadius == .263f && i.rimFaceX == .122f && i.tyreRadius == CarState.TYRE_RADIUS_M && i.barPosition && !i.plateLamp && i.rearDoor.equals("뒷문"), "the i30 as it was");

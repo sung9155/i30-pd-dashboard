@@ -582,6 +582,9 @@ public final class VehicleDash extends View implements Runnable {
         NewMarks.load(s,p.contains("cluster_order")||p.contains("news_seen"),prev,savedOrder,installedAt,(int)(System.currentTimeMillis()/86400000L),false);newSave.run();
         String g=null;try{g=p.getString(FirstGuide.KEY,null);}catch(ClassCastException e){g="";}   // 처음 쓰는 법: a new install waits for it, an app that ran here before does not
         String gs=FirstGuide.state(g,p.contains("cluster_order")||p.contains("news_seen"));guideWait=FirstGuide.WAIT.equals(gs);if(!gs.equals(g))p.edit().putString(FirstGuide.KEY,gs).apply();
+        boolean ran=p.contains("cluster_order")||p.contains("news_seen");   // 화면 목록 묶음 | 내 순서: chosen once here, then only by the user
+        try{ClusterPicker.groups=p.getBoolean(ClusterPicker.GROUPS_KEY,ClusterPicker.groupsAtStart(ran));}catch(ClassCastException e){ClusterPicker.groups=false;}
+        if(!p.contains(ClusterPicker.GROUPS_KEY))p.edit().putBoolean(ClusterPicker.GROUPS_KEY,ClusterPicker.groups).apply();
     }
     private long installedAt;
     /** Posted, not in the drawing; apply() writes the file on its own thread. */
@@ -859,6 +862,7 @@ public final class VehicleDash extends View implements Runnable {
     private static boolean backupRestore(android.content.Context c){
         try{java.util.Map<String,java.util.Map<String,Object>> all=SettingsBackup.values(SettingsBackup.read(backupFile()));if(all.isEmpty())return false;
             SharedPreferences ui=c.getSharedPreferences("pit_vehicle_ui",0);Object marks=ui.getAll().get(NewMarks.KEY);PrefsSnap.put(c,all);ui.edit().putString(FirstGuide.KEY,FirstGuide.DONE).commit();   // settings put back: not a first-time user
+            if(!all.containsKey("pit_vehicle_ui")||!all.get("pit_vehicle_ui").containsKey(ClusterPicker.GROUPS_KEY))ui.edit().putBoolean(ClusterPicker.GROUPS_KEY,false).commit();   // a backup from before 묶음: the list its owner had
             if(marks instanceof String)ui.edit().putString(NewMarks.KEY,(String)marks).commit();   // this install's own: a new install has no NEW, old settings put back or not
             c.getSharedPreferences(SettingsBackup.PREFS,0).edit().putBoolean(SettingsBackup.ASKED,true).commit();return true;
         }catch(Exception e){android.util.Log.w("VehicleDash","settings backup not restored: "+e);return false;}
@@ -2547,13 +2551,14 @@ public final class VehicleDash extends View implements Runnable {
         // the header (HeaderTabs): the tabs shown, the chip at the strip's end, the clock, ☷ ⚙ ⌂
         for(int i=0;i<header.count();i++)if(header.shown(i)){int s=header.screenAt(i);float l=Math.max(header.x(i),header.visL()),r=Math.min(header.x(i)+header.width(i),header.visR());
             if(r>l)t.add("tab."+s,UiText.t(ClusterPicker.NAMES[s]),i==header.current()?"current":"",l,HeaderTabs.TOP,r,HeaderTabs.TOP+HeaderTabs.H,A|Taps.HOLD);}
-        if(HeaderTabs.RIGHT<HeaderTabs.END)t.add("head.chip",UiText.t(renderer.wxHit(HeaderTabs.RIGHT+1,HeaderTabs.TOP+1)?"날씨":"길안내"),"",HeaderTabs.RIGHT,HeaderTabs.TOP,HeaderTabs.END,HeaderTabs.TOP+HeaderTabs.H,A);
+        if(!list&&HeaderTabs.RIGHT<HeaderTabs.END)t.add("head.chip",UiText.t(renderer.wxHit(HeaderTabs.RIGHT+1,HeaderTabs.TOP+1)?"날씨":"길안내"),"",HeaderTabs.RIGHT,HeaderTabs.TOP,HeaderTabs.END,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.clock",UiText.t("시계"),renderer.clock12?"12h":"24h",HeaderClock.left(),HeaderTabs.TOP,HeaderClock.right(),HeaderTabs.TOP+HeaderTabs.H,Taps.HOLD);
         t.add("head.list",UiText.t("화면 목록"),list?"open":"",HeaderTabs.LIST_L,HeaderTabs.TOP,HeaderTabs.LIST_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.gear",UiText.t("설정"),set?"open":"",HeaderTabs.GEAR_L,HeaderTabs.TOP,HeaderTabs.GEAR_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.home",UiText.t("돌아가기"),"",HeaderTabs.HOME_L,HeaderTabs.TOP,HeaderTabs.HOME_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
-        if(list){int[] g=ClusterPicker.grid(order,hidden);   // the list of every screen: a tile opens it
-            for(int i=0;i<g.length;i++)if(g[i]>=0)t.add("list."+g[i],UiText.t(ClusterPicker.NAMES[g[i]]),g[i]==screen?"current":"",ClusterPicker.left(i),ClusterPicker.top(i),ClusterPicker.left(i)+ClusterPicker.TILE_W,ClusterPicker.top(i)+ClusterPicker.TILE_H,A);
+        if(list){boolean gr=ClusterPicker.groups;int[] g=ClusterPicker.grid(order,hidden,gr);   // the list of every screen: a tile opens it
+            for(int v=0;v<2;v++)t.add(v==0?"list.groups":"list.mine",UiText.t(HeaderTabs.VIEWS[v]),(v==0)==gr?"selected":"",HeaderTabs.viewL(v),0,HeaderTabs.viewL(v)+HeaderTabs.VIEW_W,HeaderTabs.LINE,A);
+            for(int i=0;i<g.length;i++)if(g[i]>=0)t.add("list."+g[i],UiText.t(ClusterPicker.NAMES[g[i]]),g[i]==screen?"current":"",ClusterPicker.left(i,gr),ClusterPicker.top(i),ClusterPicker.left(i,gr)+ClusterPicker.width(gr),ClusterPicker.top(i)+ClusterPicker.TILE_H,A);
             return t;}
         if(!set){if(!blocked)cells(t);t.add("body",UiText.t(ClusterPicker.NAMES[screen]),"left = next screen, right = previous",0,52,800,480,A|Taps.HOLD|Taps.SWIPE);return t;}
         for(int i=0;i<SettingsLayout.CATS.length;i++)if(SettingsLayout.shown(i)){float c=SettingsLayout.catTop(i);
@@ -2996,8 +3001,12 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(picker){   // a tile picks that screen, any other tap closes the list
             if(!tap)return true;
-            int i=ClusterPicker.hit(x,y),slot=i==ClusterPicker.hit(downX,downY)?i:-1;
-            int[] list=ClusterPicker.grid(order,hidden);
+            int v=HeaderTabs.view(x,y);
+            if(v>=0){if(v==HeaderTabs.view(downX,downY)&&(v==0)!=ClusterPicker.groups){ClusterPicker.groups=v==0;   // the list stays open
+                activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean(ClusterPicker.GROUPS_KEY,ClusterPicker.groups).apply();}
+                invalidate();return true;}
+            boolean gr=ClusterPicker.groups;int i=ClusterPicker.hit(x,y,gr),slot=i==ClusterPicker.hit(downX,downY,gr)?i:-1;
+            int[] list=ClusterPicker.grid(order,hidden,gr);
             if(slot>=0&&slot<list.length&&list[slot]>=0){screen=list[slot];picker=false;showCluster();}
             else{picker=false;editing=false;}
             invalidate();return true;

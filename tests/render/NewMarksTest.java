@@ -32,8 +32,8 @@ public final class NewMarksTest {
         SettingsLayout.TRIAL_SOUNDS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-1&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
         String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
-        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==3,"a test user on 1223q: only what came after it (1223r, 1223v, 1224o), "+left());
-        car(null,true,"test-1224z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
+        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==4&&NewMarks.view(),"a test user on 1223q: only what came after it (1223r, 1223v, 1224o, 1225c), "+left());
+        car(null,true,"test-1230z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
         NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==3,"phone 2.18: 2.19, 2.24 and 2.37 only, "+left());
         NewMarks.load(null,true,"9.99",null,1000,DAY,true);check(!any(),"the newest phone build: none");
         check(NewMarks.after("0105a","test-1230b",false)&&!NewMarks.after("1230b","test-0105a",false),"over new year");
@@ -45,6 +45,10 @@ public final class NewMarksTest {
         car(known,true,"test-1223p",ClusterPicker.defaultOrder());check(!NewMarks.tab(TR),"(in the saved order already: no)");
         car(known,true,"test-1223p",OLD);check(NewMarks.tab(TR)&&left()==1,"a line it did not know, later than the build it ran: marked");
 
+        // ---- the list's own buttons (묶음 | 내 순서): ☷ until the list opens, the buttons while it is open that once
+        car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==1&&NewMarks.list()&&NewMarks.view()&&!NewMarks.gear()&&!NewMarks.cat(0),"an update to it: ☷ and the buttons, not the settings");
+        page(OV);check(NewMarks.view(),"a page: stays");NewMarks.tick(OV,0,true,false,-1,0);check(!NewMarks.list()&&NewMarks.view(),"the list open: on the buttons");
+        page(OV);check(!NewMarks.view()&&left()==0,"closed: gone");
         // ---- opened
         car(null,true,"v1.35.8",OLD);
         check(NewMarks.tab(TR)&&NewMarks.tile(TR)&&NewMarks.tile(CL)&&!NewMarks.tab(CL)&&NewMarks.look(CL,4)&&!NewMarks.look(CL,0),"a new screen: tab and tile. A look: the tile and its dot, no tab");
@@ -61,11 +65,11 @@ public final class NewMarksTest {
         car(null,true,"v1.35.8",OLD);
         for(int i=0;i<42;i++)NewMarks.tick(ClusterPicker.has(i)?i:OV,4,false,false,-1,0);PitRenderer.look(ClusterPicker.RETRO8,8);NewMarks.tick(ClusterPicker.RETRO8,8,false,false,-1,0);
         for(int c=0;c<SettingsLayout.CATS.length;c++){NewMarks.tick(OV,0,false,true,c,0);for(int i=0;i<20;i++)NewMarks.row(c,i);}
-        NewMarks.tick(OV,0,false,false,-1,0);check(!any(),"everything opened: nothing left, "+NewMarks.state());
+        NewMarks.tick(OV,0,true,false,-1,0);NewMarks.tick(OV,0,false,false,-1,0);check(!any(),"everything opened: nothing left, "+NewMarks.state());
 
         // ---- what this owner cannot open lights no button
         car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA)|(1L<<ClusterPicker.CARAUDIO)|(1L<<ClusterPicker.MUSIC);NewMarks.tick(OV,0,false,false,-1,off);
-        check(!NewMarks.list(),"only switched-off screens are new: ☷ stays plain");
+        NewMarks.tick(OV,0,true,false,-1,off);NewMarks.tick(OV,0,false,false,-1,off);check(!NewMarks.list(),"only switched-off screens are new: ☷ stays plain");
         NewMarks.tick(OV,0,false,false,-1,0);check(NewMarks.list(),"switched on again: marked");
         SettingsLayout.diesel=false;car(null,true,"v1.35.8",OLD);check(!NewMarks.cat(SettingsLayout.FX),"DPF 알림 in a petrol car: 알림음 stays plain");SettingsLayout.diesel=true;
         check(NewMarks.cat(SettingsLayout.FX),"in a diesel: marked");

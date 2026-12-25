@@ -26,14 +26,16 @@ public final class NewMarks {
     /** The preference (car: pit_vehicle_ui, phone: sd). Not a setting: an import leaves it (SettingsBackup.setting). */
     public static final String KEY="new_marks";
     /** SCREEN: a new screen (its tab and tile). PART: new inside an old screen without look dots (its tile). LOOK: a new look
-     *  (the tile and its dot). ROW: a settings row (⚙, its category, the row). CAT: a whole category made anew. */
-    static final int SCREEN='s',PART='p',LOOK='l',ROW='r',CAT='c';
+     *  (the tile and its dot). ROW: a settings row (⚙, its category, the row). CAT: a whole category made anew.
+     *  VIEW: the list's own buttons, 묶음 | 내 순서 (☷, then the buttons for one opening of the list). */
+    static final int SCREEN='s',PART='p',LOOK='l',ROW='r',CAT='c',VIEW='v';
     /** The phone's settings groups, apart from the car's categories. */
     public static final int PHONE=100;
     static final int UPDATES=3,DAYS=14;
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {VIEW,0,0,                                                  "1225d",null},   // 화면 목록: 묶음 | 내 순서
         {SCREEN,ClusterPicker.CARAUDIO,0,                           "1225c",null},
         {PART,ClusterPicker.MUSIC,0,                                "1224o","2.37"}, // 가사 전체 화면
         {CAT ,SettingsLayout.SOUND,0,                               "1223r",null},   // 엔진 사운드: 로드 · 트랙, 탭
@@ -120,10 +122,11 @@ public final class NewMarks {
 
     // ---- what shows a mark ----------------------------------------------------------------------------------------
     private static boolean screen(Left x){return x.kind==SCREEN||x.kind==PART||x.kind==LOOK;}
+    private static boolean row(Left x){return x.kind==ROW||x.kind==CAT;}
     /** Its place is there to be opened: a screen that is on, a row this car has. */
     private static boolean there(Left x){
         if(screen(x))return ClusterPicker.has(x.a)&&(hidden&(1L<<x.a))==0;
-        if(x.a>=PHONE)return true;
+        if(x.a>=PHONE||x.kind==VIEW)return true;
         if(!SettingsLayout.shown(x.a))return false;
         if(x.kind==CAT)return true;
         for(int p=0,n=SettingsLayout.count(x.a);p<n;p++)if(SettingsLayout.row(x.a,p)==x.b)return true;
@@ -137,11 +140,13 @@ public final class NewMarks {
     /** Screen s's look i (its dot). */
     public static boolean look(int s,int i){if(quiet)return false;for(Left x:left)if(x.kind==LOOK&&x.a==s&&x.b==i)return true;return false;}
     /** The list's button ☷. */
-    public static boolean list(){for(Left x:left)if(screen(x)&&!x.road&&there(x))return true;return false;}
+    public static boolean list(){for(Left x:left)if(!row(x)&&!x.road&&there(x))return true;return false;}
+    /** The list's 묶음 | 내 순서. */
+    public static boolean view(){for(Left x:left)if(x.kind==VIEW)return true;return false;}
     /** The settings' button ⚙. */
-    public static boolean gear(){for(Left x:left)if(!screen(x)&&!x.road&&there(x))return true;return false;}
+    public static boolean gear(){for(Left x:left)if(row(x)&&!x.road&&there(x))return true;return false;}
     /** A settings category (the phone: PHONE + group). */
-    public static boolean cat(int c){for(Left x:left)if(!screen(x)&&x.a==c&&!x.cat&&there(x))return true;return false;}
+    public static boolean cat(int c){for(Left x:left)if(row(x)&&x.a==c&&!x.cat&&there(x))return true;return false;}
     /** Row i of category c, being drawn: seen, it goes when the category is left. */
     public static boolean row(int c,int i){for(Left x:left)if(x.kind==ROW&&x.a==c&&x.b==i){x.drawn=true;return true;}return false;}
 
@@ -156,7 +161,8 @@ public final class NewMarks {
     private static synchronized void seen(int screen,int look,boolean list,boolean settings,int cat){
         boolean change=false;int gone=0;Left[] l=left;
         for(int i=0;i<l.length;i++){Left x=l[i];boolean drop=false;
-            if(screen(x)){
+            if(x.kind==VIEW){if(list&&!x.road)change=x.road=true;else if(!list&&x.road)drop=true;}
+            else if(screen(x)){
                 if(list&&!x.road&&there(x))change=x.road=true;
                 if(!list&&!settings&&x.a==screen&&(x.kind!=LOOK||x.b==look))drop=true;
             }else{

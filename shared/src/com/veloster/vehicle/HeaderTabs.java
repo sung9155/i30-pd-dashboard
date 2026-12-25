@@ -22,6 +22,13 @@ public final class HeaderTabs {
     public static void chip(boolean on){RIGHT=on?END-CHIP_W:END;}
     /** A chip w wide (0: none): the turn and camera chips are CHIP_W, the weather chip as wide as its number (PitRenderer.wxChipW). */
     public static void chip(float w){RIGHT=w>0?END-w:END;}
+    /** While the list of every screen is open, 묶음 | 내 순서 stands at the strip's end, beside the button that opened it, where the
+     *  chip does otherwise (the list's tiles fill the page below). */
+    public static final float VIEW_W=84,VIEW_ROOM=2*VIEW_W+8;
+    public static final String[] VIEWS={"묶음","내 순서"};
+    public static float viewL(int k){return END-(2-k)*VIEW_W;}
+    /** 0 묶음, 1 내 순서, -1 neither; the whole height of the bar takes the finger. Only while the list is open. */
+    public static int view(float x,float y){return y<0||y>LINE||x<viewL(0)||x>END?-1:x<viewL(1)?0:1;}
     /** On the turn chip (only while it shows). */
     public static boolean onChip(float x,float y){return RIGHT<END&&x>=RIGHT&&x<=END&&y>=TOP&&y<=TOP+H;}
     /** The strip's left edge, where the clock's cell (HeaderClock) ends. Not a constant: the cell is wider on the 12-hour

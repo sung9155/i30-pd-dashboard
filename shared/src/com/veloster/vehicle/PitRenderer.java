@@ -599,7 +599,7 @@ public final class PitRenderer {
     private void settingsBackdrop(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,boolean media){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(BLUE);k=k*31+T(WHITE);k=k*31+T(LINE);k=k*31+T(0xff1c303b);
         k=k*31+Look.key()+3;k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+(editing?1:2);   // not settingsCat: a tab change redrew the whole page under it (car 12-07 theme tab 215 ms); the lit tab is drawn live (catCell)
-        if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
+        if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+(ClusterPicker.groups?1:0);k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
         for(String cat:SettingsLayout.CATS)k=k*31+UiText.t(cat).hashCode();
         if(k==0)k=1;   // 0: none made (draw() clears it while the settings are shut, so they open over the page as it is then)
         int hh=Math.max(1,Math.round(height*52/480f));
@@ -672,15 +672,16 @@ public final class PitRenderer {
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
         if(blank){clockText="";clockMark="";clockMinute=Long.MIN_VALUE;}else clock();   // 마지막 화면: no time of that moment (read again on the next frame)
         float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
-        String chip=blank?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?wxChipW(chip):chipW);   // the next turn at the strip's end: the tabs give way to it too
+        boolean listOn=picker&&!editing;   // the list open: 묶음 | 내 순서 in the chip's place
+        String chip=blank||listOn?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(listOn?HeaderTabs.VIEW_ROOM:chip==null?0:chipWx>0?wxChipW(chip):chipW);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
         for(int i=0;i<shownTabs.length;i++){tabW[i]=tabWidth(UiText.t(ClusterPicker.NAMES[shownTabs[i]]));if(shownTabs[i]==cur)curTab=i;}
         header.setTabs(shownTabs,tabW,curTab);
-        boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
+        boolean gearOn=picker&&editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;k=k*31+NewMarks.version;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(gearOn?1:0)+(listOn?ClusterPicker.groups?6:2:0);if(listOn)k=k*31+UiText.t(HeaderTabs.VIEWS[1]).hashCode();k=k*31+time.hashCode();k=k*31+curTab;k=k*31+NewMarks.version;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -697,7 +698,7 @@ public final class PitRenderer {
             h.restore();
             if(header.moreLeft())arrow(h,HeaderTabs.LEFT+HeaderTabs.ARROW/2-1,-1);
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-HeaderTabs.ARROW/2+1,1);
-            if(chip!=null)drawChip(h,chip);
+            if(chip!=null)drawChip(h,chip);if(listOn)viewSwitch(h);
             listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
             if(!listOn&&NewMarks.list())NewMarks.draw(h,paint,HeaderTabs.LIST_L+HeaderTabs.GEAR_W+1,8f,1);if(!gearOn&&NewMarks.gear())NewMarks.draw(h,paint,HeaderTabs.GEAR_L+HeaderTabs.GEAR_W+1,8f,1);
             }finally{bBack(wasB);}
@@ -713,6 +714,15 @@ public final class PitRenderer {
         float t=HeaderTabs.TOP,b=t+HeaderTabs.H;if(on){round(c,x,t,x+w,b,HeaderTabs.H/2,Look.S2);paint.setColor(T(BLUE));c.drawCircle(x+w/2,b-5,2,paint);}
         paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(14);float m=paint.measureText(s);
         centered(c,s,x+w/2,t+HeaderTabs.H/2+4,m>w-16?14*(w-16)/m:14,on?WHITE:MUTED,on);
+    }
+    /** 묶음 | 내 순서 (HeaderTabs.view), as drawSeg draws a choice. */
+    private void viewSwitch(Canvas c){
+        float t=HeaderTabs.TOP,b=t+HeaderTabs.H,l=HeaderTabs.viewL(0),w=HeaderTabs.VIEW_W;if(bOn)round(c,l,t,l+2*w,b,Look.R_BTN,Look.S2);
+        for(int k=0;k<2;k++){boolean on=(k==0)==ClusterPicker.groups;float x=HeaderTabs.viewL(k);String s=UiText.t(HeaderTabs.VIEWS[k]);
+            if(!bOn)panel(c,x,t,w,b-t,on?0xff233b46:0xff0d1012,on?BLUE:LINE);else if(on)round(c,x+3,t+3,x+w-3,b-3,Look.R_BTN-2,T(BLUE));
+            paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(15);float m=NumText.width(s,paint);
+            centered(c,s,x+w/2,t+HeaderTabs.H/2+5.5f,m>w-12?15*(w-12)/m:15,on?bOn?DARK_INK:BLUE:bOn?WHITE:MUTED,on);}
+        if(NewMarks.view())NewMarks.draw(c,paint,l+w-4,8,1);
     }
     /** The list of every screen (HeaderTabs.LIST_L): nine squares; lit while the list is open. */
     private void listButton(Canvas c,boolean on){
@@ -755,11 +765,13 @@ public final class PitRenderer {
     private void drawPicker(Canvas c,int cur){if(!editing)return;boolean was=b(true);try{drawSettings(c);}finally{bBack(was);}}   // the screen list itself is in the still backdrop
     /** The screen list's cover and 6×6 tiles (into settingsBackdrop). */
     private void pickerGrid(Canvas c,int cur){
-        box(c,0,52,800,480,0xe6040506);
-        int[] list=ClusterPicker.grid(order,hidden);
+        box(c,0,52,800,480,ClusterPicker.groups?0xf4040506:0xe6040506);   // 묶음: the rows' names stand on the cover itself, the page's words must not show through them
+        boolean gr=ClusterPicker.groups;int[] list=ClusterPicker.grid(order,hidden,gr);
         for(int i=0;i<list.length;i++){
-            int s=list[i];if(s<0)continue;boolean off=false,own=ClusterPicker.own(s);
-            float l=ClusterPicker.left(i),t=ClusterPicker.top(i),w=ClusterPicker.TILE_W,h=ClusterPicker.TILE_H;
+            int s=list[i];if(s<0)continue;boolean off=false,own=!gr&&ClusterPicker.own(s);
+            float l=ClusterPicker.left(i,gr),t=ClusterPicker.top(i),w=ClusterPicker.width(gr),h=ClusterPicker.TILE_H;
+            if(gr&&i%ClusterPicker.COLS==0){int g=ClusterPicker.groupOf(s);boolean on=ClusterPicker.groupOf(cur)==g;String n=UiText.t(ClusterPicker.GROUP_NAMES[g]);   // the row's name
+                paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(16);float m=NumText.width(n,paint),z=Math.min(16,16*ClusterPicker.G_NAME_W/m);text(c,n,ClusterPicker.G_NAME_L,t+h/2+z*.36f,z,on?BLUE:bOn?0xffc8d3d8:MUTED,on);}
             if(bOn){boolean on=s==cur;round(c,l,t,l+w,t+h,Look.R_CARD,on?Look.S3:own?Look.S2:Look.S1);if(on)ring(c,l,t,l+w,t+h,Look.R_CARD,2,T(BLUE));   // B: faces; the current one lit with an accent edge, a favourite's dot
                 if(ClusterPicker.starred(order,fav,s)){paint.setColor(T(BLUE));c.drawCircle(l+w-11,t+11,3,paint);}
                 String nm=UiText.t(ClusterPicker.NAMES[s]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);float nw=NumText.width(nm,paint);

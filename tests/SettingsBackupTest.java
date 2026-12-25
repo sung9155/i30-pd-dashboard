@@ -75,6 +75,9 @@ public final class SettingsBackupTest {
         check(SettingsBackup.imported(SettingsBackup.parseJson("{\"settings\":{\"pit_vehicle_ui\":{}}}"),other).get("pit_vehicle_ui").get("float_hide_button").equals(false),"no shape = off: the button stays");
         for(String broken:new String[]{"","{","{\"a\":}","[1]","{\"a\":1}x","{\"a\":\"\\u12\"}"}){
             boolean threw=false;try{SettingsBackup.parseJson(broken);}catch(IllegalArgumentException e){threw=true;}check(threw,"not JSON: "+broken);}
+        // 화면 목록 묶음 | 내 순서: a setting like the order; a file without it leaves none, and the next start of an app that ran here reads 내 순서
+        String gk=com.veloster.vehicle.ClusterPicker.GROUPS_KEY;ui.put(gk,true);check(SettingsBackup.imported(SettingsBackup.parseJson(SettingsBackup.toJson("1","",cur)),cur).get("pit_vehicle_ui").get(gk).equals(true)&&SettingsBackup.setting("pit_vehicle_ui",gk),"묶음 in the file and back");
+        other.get("pit_vehicle_ui").put(gk,true);check(!SettingsBackup.imported(v2,other).get("pit_vehicle_ui").containsKey(gk)&&!com.veloster.vehicle.ClusterPicker.groupsAtStart(true),"a file from before 묶음: 내 순서");
         boolean threw=false;try{SettingsBackup.imported(SettingsBackup.parseJson("{\"x\":1}"),other);}catch(IllegalArgumentException e){threw=true;}check(threw,"no settings object");
     }
 }

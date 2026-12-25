@@ -123,6 +123,35 @@ public final class ClusterPicker {
         for(int s:shown)if(own(s)&&n<SLOTS)g[n++]=s;
         return g;
     }
+    /** 묶음 (owner 12-25, 안 가): the list with one kind of screen a row, its name at the left. The saved choice (GROUPS_KEY, the
+     *  buttons in the header while the list is open); 내 순서 is the list as it was. The screens' numbers, order, favourites and
+     *  what is switched off are the same in both. */
+    public static final String GROUPS_KEY="cluster_groups";
+    public static volatile boolean groups;
+    public static final String[] GROUP_NAMES={"기본 / Group","변속","엔진 값","측정·기록","음악","레트로","콘셉트"};
+    /** Every screen in one group, at most COLS in each (ClusterPickerTest: a new screen needs its place here). */
+    static final int[][] GROUPS={{0,8,26,17,24,40},{25,23,5,3,4,10},{1,2,33,38,36,19},{22,18,16,37,6,30},{34,20,39,41},{9,32,12,14,15,27},{28,29,13,21,7,11}};
+    public static final float G_LEFT=82,G_STEP=118.4f,G_W=112,G_NAME_L=10,G_NAME_W=68;
+    public static int groupOf(int s){for(int g=0;g<GROUPS.length;g++)for(int x:GROUPS[g])if(x==s)return g;return GROUPS.length-1;}
+    /** For the test: how many screens a group holds, and how many groups hold screen s. */
+    public static int[] groupSizes(){int[] n=new int[GROUPS.length];for(int g=0;g<n.length;g++)n[g]=GROUPS[g].length;return n;}
+    public static int groupsWith(int s){int n=0;for(int[] g:GROUPS)for(int x:g)if(x==s)n++;return n;}
+    /** The choice at a start when none is saved: 묶음 on a new install only; an app that ran here keeps the list it had. */
+    public static boolean groupsAtStart(boolean ranBefore){return !ranBefore;}
+    /** The list's tiles (SLOTS, -1 = empty) in either look. In 묶음 a group's screens keep the order's order and close up over the
+     *  ones switched off; a group with none on has no row. */
+    public static int[] grid(int[] order,long hidden,boolean groups){
+        if(!groups)return grid(order,hidden);
+        int[] g=new int[SLOTS],shown=slots(order,hidden,false);java.util.Arrays.fill(g,-1);int row=0;
+        for(int k=0;k<GROUPS.length;k++){int n=0;for(int s:shown)if(groupOf(s)==k&&n<COLS)g[row*COLS+n++]=s;if(n>0)row++;}
+        return g;
+    }
+    public static float left(int i,boolean groups){return groups?G_LEFT+(i%COLS)*G_STEP:left(i);}
+    public static float width(boolean groups){return groups?G_W:TILE_W;}
+    public static int hit(float x,float y,boolean groups){
+        for(int i=0;i<SLOTS;i++){float l=left(i,groups),t=top(i);if(x>=l&&x<=l+width(groups)&&y>=t&&y<=t+TILE_H)return i;}
+        return -1;
+    }
     /** PitRenderer page of a screen after F1. */
     public static int page(int s){return s-F1;}
     public static float left(int i){return LEFT+(i%COLS)*(TILE_W+GAP);}

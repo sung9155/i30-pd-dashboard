@@ -1,4 +1,5 @@
 import com.veloster.vehicle.ClusterPicker;
+import com.veloster.vehicle.HeaderTabs;
 
 /** Screen list behind the header tabs: 6 x 6 tiles (the last is the edit button), hidden screens, stepping. */
 public final class ClusterPickerTest {
@@ -186,6 +187,32 @@ public final class ClusterPickerTest {
          check(ClusterPicker.joinNew(o.clone(),off|(1L<<NA),f,ClusterPicker.known(null,o))==f,"switched off: stays off");
          int[] r=ClusterPicker.validOrder(old);check(ClusterPicker.joinNew(r,0,5,ClusterPicker.known(ClusterPicker.ALL,old))==8,"old settings put back into this build: they join as in an update");
          check(ClusterPicker.known(null,null)==ClusterPicker.ALL,"no order saved: the default order has them, nothing joins");}
+        groups();
         System.out.println("PASS "+checks+" cluster picker checks");
     }
+    /** 묶음 (owner 12-25): every screen in one group of at most six, so no row runs over; rows close up over what is switched off. */
+    private static void groups(){
+        final int G=ClusterPicker.GROUP_NAMES.length,C=ClusterPicker.COLS;int[] o=ClusterPicker.defaultOrder(),in=new int[G];
+        check(G*C==ClusterPicker.SLOTS&&ClusterPicker.groupSizes().length==G,"a row a group");
+        for(int k=0;k<G;k++)check(ClusterPicker.groupSizes()[k]<=C,ClusterPicker.GROUP_NAMES[k]+" has "+ClusterPicker.groupSizes()[k]+" screens: a row holds "+C);
+        for(int s=0;s<ClusterPicker.COUNT;s++)if(ClusterPicker.has(s))check(ClusterPicker.groupsWith(s)==1,"screen "+s+" "+ClusterPicker.NAMES[s]+" is in "+ClusterPicker.groupsWith(s)+" groups: ClusterPicker.GROUPS needs it once");
+        long[] offs={0,ClusterPicker.ALL&~keep(0,8,26,25,3,1,22,34,32,28),ClusterPicker.ALL&~keep(22),keep(34,20,39),keep(8)};   // all · ten on · one on · 음악 off · 클래식 off
+        for(long off:offs){int[] g=ClusterPicker.grid(o,off,true);int n=0;boolean end=false;int last=-1;
+            for(int r=0;r<G;r++){int k=-1;boolean gap=false;
+                for(int c=0;c<C;c++){int s=g[r*C+c];if(s<0){gap=true;continue;}
+                    n++;check(!gap&&!end,"no hole in a row, no empty row above another");check((off&(1L<<s))==0,"nothing switched off: "+s);
+                    if(k<0)k=ClusterPicker.groupOf(s);check(ClusterPicker.groupOf(s)==k&&k>last,"one group a row, the groups in their order");
+                    if(c>0)check(at(o,g[r*C+c-1])<at(o,s),"a group keeps the saved order");
+                    float x=ClusterPicker.left(r*C+c,true),y=ClusterPicker.top(r*C+c);check(ClusterPicker.hit(x+1,y+1,true)==r*C+c&&ClusterPicker.hit(x+ClusterPicker.G_W-1,y+ClusterPicker.TILE_H-1,true)==r*C+c&&x+ClusterPicker.G_W<=800,"tile hits itself");}
+                if(k<0)end=true;else last=k;}
+            check(n==ClusterPicker.slots(o,off,false).length,"every screen that is on: "+n);
+            check(java.util.Arrays.equals(ClusterPicker.grid(o,off,false),ClusterPicker.grid(o,off)),"내 순서 is the list as it was");}
+        int[] one=ClusterPicker.grid(o,offs[2],true);check(one[0]==22&&one[1]<0&&one[C]<0,"one on: one row, one tile");
+        int[] r=o.clone(),b=ClusterPicker.grid(o,0,true);r[at(o,0)]=26;r[at(o,26)]=0;int[] g=ClusterPicker.grid(r,0,true);check(g[0]==26&&b[0]==0,"the user's order inside a group");
+        for(int i=0;i<ClusterPicker.SLOTS;i++)check(ClusterPicker.hit(ClusterPicker.G_NAME_L+20,ClusterPicker.top(i)+20,true)==-1,"a group's name is no tile");
+        check(!ClusterPicker.groupsAtStart(true)&&ClusterPicker.groupsAtStart(false),"묶음 on a new install only");
+        check(HeaderTabs.view(HeaderTabs.viewL(0)+5,20)==0&&HeaderTabs.view(HeaderTabs.viewL(1)+5,20)==1&&HeaderTabs.view(HeaderTabs.LIST_L+1,20)==-1&&HeaderTabs.view(HeaderTabs.viewL(0)-1,20)==-1&&HeaderTabs.view(HeaderTabs.viewL(0)+5,61)==-1,"묶음 | 내 순서: its halves, not ☷, not a tile");
+    }
+    private static long keep(int... s){long m=0;for(int x:s)if(ClusterPicker.has(x))m|=1L<<x;return m;}
+    private static int at(int[] o,int s){for(int i=0;i<o.length;i++)if(o[i]==s)return i;return -1;}
 }

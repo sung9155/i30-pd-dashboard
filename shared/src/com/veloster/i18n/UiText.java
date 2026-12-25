@@ -652,6 +652,7 @@ public final class UiText {
         EN.put("기록하기","Record");
         EN.put("기본","Default");
         EN.put("기본 %,d원 (%.1f km)","Base %,d won (%.1f km)");
+        EN.put("기본 / Group","Everyday");
         EN.put("기본 배치로 복원","Reset layout");
         EN.put("기본 파랑","N blue");
         EN.put("기본값","Default");
@@ -738,6 +739,7 @@ public final class UiText {
         EN.put("낮은 톤","Low tone");
         EN.put("낮은 판","Older build");
         EN.put("낮음","Low");
+        EN.put("내 순서","My order");
         EN.put("내 앱","My Apps");
         EN.put("내 앱 / My Apps","My Apps");
         EN.put("내 앱 버튼 숨기기","Hide the My Apps button");
@@ -1181,6 +1183,7 @@ public final class UiText {
         EN.put("무단","CVT");
         EN.put("무선 시험","Wi-Fi test");
         EN.put("무향","None");
+        EN.put("묶음","Groups");
         EN.put("묶음 zip만","Bundle zip only");
         EN.put("묶음 깨짐","Bundle damaged");
         EN.put("문 열림","Door open");
@@ -1987,6 +1990,7 @@ public final class UiText {
         EN.put("엔진 · 연료·공기 계량","Engine · fuel and air metering");
         EN.put("엔진 · 점화 계통 / 실화","Engine · ignition system / misfire");
         EN.put("엔진 가동 시간","Engine run time");
+        EN.put("엔진 값","Engine");
         EN.put("엔진 경고등","Engine warning lamp");
         EN.put("엔진 경고등 꺼짐","Engine warning lamp off");
         EN.put("엔진 경고등 켜짐","Engine warning lamp on");
@@ -3026,6 +3030,7 @@ public final class UiText {
         EN.put("측정 중","timing");
         EN.put("측정 중 · 버튼","Timing");
         EN.put("측정 칸을 누르면 기록실","Tap a run for the records");
+        EN.put("측정·기록","Timing");
         EN.put("측정하는 중","Measuring");
         EN.put("카드","Card");
         EN.put("카세트","Cassette");
@@ -3105,6 +3110,7 @@ public final class UiText {
         EN.put("코스까지 %s","%s to the road");
         EN.put("코치","Coach");
         EN.put("코퍼","Copper");
+        EN.put("콘셉트","Concept");
         EN.put("크게","Large");
         EN.put("크기","Size");
         EN.put("크기 다름","Size differs");
@@ -3508,6 +3514,7 @@ public final class UiText {
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
         KO.put("개 (가득 찬 병)","개");
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
+        KO.put("기본 / Group","기본");
         KO.put("내 앱 / My Apps","내 앱");
         KO.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","내 앱 열기 · 끌어서 위치 변경");
         KO.put("단 / Gear label","단");

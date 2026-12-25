@@ -165,9 +165,9 @@ final class LambdaCluster extends ClusterKit {
     /** The gear column under the rpm apex, with the downshift targets drawn onto it. */
     private void gears(Canvas c,float rpm,float kmh,float gear,String shown,boolean mt,int matched){
         // the gears, then one circle for N / R / P that shows whichever the car is in (N, dimmed, while driving)
-        String cur=shown.startsWith("M")?shown.substring(1):shown;   // the DCT manual gate: M4 rings 4
+        String cur=lit(shown);
         boolean still=cur.equals("N")||cur.equals("R")||cur.equals("P");
-        int top=mt?6:7;String[] gs=new String[top+1];for(int k=0;k<top;k++)gs[k]=String.valueOf(top-k);gs[top]=still?cur:"N";
+        String[] gs=labels(prof,still?cur:"N");
         float dy=(COL_Y1-COL_Y0)/(gs.length-1),rad=Math.min(18,dy/2-2);float fs=rad>=17?22:19;
         int n=RevMatch.targets(s,prof,learned(),tg,tr),alpha=downAlways||RevMatch.active(s)?0xff:0x80;
         int g=Float.isNaN(gear)?0:(int)gear;   // the gear up and where it would land
@@ -176,7 +176,7 @@ final class LambdaCluster extends ClusterKit {
         for(int j=0;j<n;j++){boolean ok=tg[j]==matched;int col=((ok?GREEN:GEAR_INK[tg[j]])&0xffffff)|((g-tg[j]>=2?0x99:0xcc)*alpha/0xff<<24);
             level(c,tr[j]/prof.maxRpm,col,!ok&&g-tg[j]>=2);}
         if(!Float.isNaN(up))level(c,up/prof.maxRpm,(acc&0xffffff)|0x80000000,false);
-        for(int i=0;i<gs.length;i++){float y=COL_Y0+i*dy;boolean on=i==top?still:gs[i].equals(cur);
+        for(int i=0;i<gs.length;i++){float y=COL_Y0+i*dy;boolean on=gs[i].equals(cur);
             int t=-1;for(int j=0;j<n;j++)if(String.valueOf(tg[j]).equals(gs[i]))t=j;
             boolean isUp=!Float.isNaN(up)&&gs[i].equals(String.valueOf(g+1))&&!gs[i].equals(cur);
             if(t>=0){boolean ok=tg[t]==matched;int col=((ok?GREEN:GEAR_INK[tg[t]])&0xffffff)|(alpha<<24);
@@ -285,7 +285,7 @@ final class LambdaCluster extends ClusterKit {
     private void prep(){
         rpm=v(0);kmh=v(7);kmhRaw=s[7].valid?s[7].value:Float.NaN;float gear=v(8);   // the car's speed: ratios are learned against it
         mt=prof.trans==VehicleProfile.Trans.MT;matched=RevMatch.matched(s,prof,learned());
-        shown=Telemetry.gearText(gear,v(Telemetry.GEAR_SELECTOR),prof);cur=shown.startsWith("M")?shown.substring(1):shown;
+        shown=Telemetry.gearText(gear,v(Telemetry.GEAR_SELECTOR),prof);cur=lit(shown);
         still=cur.equals("N")||cur.equals("R")||cur.equals("P");
         n=RevMatch.targets(s,prof,learned(),tg,tr);alpha=downAlways||RevMatch.active(s)?0xff:0x80;
         g=Float.isNaN(gear)?0:(int)gear;
@@ -297,8 +297,8 @@ final class LambdaCluster extends ClusterKit {
     /** Target j's ink: its gear's colour (green on a match), dimmed until the clutch / brake unless downAlways; lighter two or more down. */
     private int targetCol(int j,boolean line){boolean ok=tg[j]==matched;int a=line&&!ok?(g-tg[j]>=2?0xb3:0xe6)*alpha/0xff:alpha;return ((ok?GREEN:GEAR_INK[tg[j]])&0xffffff)|(a<<24);}
     /** One gear chip: a target filled in its ink, the gear up ringed in the accent, the current gear ringed white (R red). */
-    private void chip(Canvas c,float x,float y,float rad,String lbl,boolean nrp){
-        boolean on=nrp?still:lbl.equals(cur);float fs=rad*1.2f;
+    private void chip(Canvas c,float x,float y,float rad,String lbl){
+        boolean on=lbl.equals(cur);float fs=rad*1.2f;
         int t=-1;for(int j=0;j<n;j++)if(String.valueOf(tg[j]).equals(lbl))t=j;
         if(t>=0){boolean ok=tg[t]==matched;dot(c,x,y,rad,targetCol(t,false));if(ok)ring(c,x,y,rad+4,2.5f,GREEN);bold(c,lbl,x,y+fs*0.36f,fs,INK,Paint.Align.CENTER);return;}
         if(!Float.isNaN(up)&&lbl.equals(String.valueOf(g+1))&&!lbl.equals(cur)){dot(c,x,y,rad,INK);ring(c,x,y,rad,2.5f,acc);bold(c,lbl,x,y+fs*0.36f,fs,acc,Paint.Align.CENTER);return;}
@@ -306,7 +306,13 @@ final class LambdaCluster extends ClusterKit {
         ring(c,x,y,rad,on?3:1.2f,on?(lbl.equals("R")?RED:WH):lineC);bold(c,lbl,x,y+fs*0.36f,fs,on?WH:GREY,Paint.Align.CENTER);
     }
     /** The gear labels, top gear first, the one N / R / P place last. */
-    private String[] gearLabels(){int top=mt?6:7;String[] gs=new String[top+1];for(int k=0;k<top;k++)gs[k]=String.valueOf(top-k);gs[top]=still?cur:"N";return gs;}
+    private String[] gearLabels(){return labels(prof,still?cur:"N");}
+    /** The column's places: the gears and nrp last; an IVT has no gears, only its lever's places. */
+    static String[] labels(VehicleProfile p,String nrp){
+        if(p.topGear==0)return new String[]{"M","D","N","R","P"};
+        int top=p.trans==VehicleProfile.Trans.MT?6:7;String[] gs=new String[top+1];for(int k=0;k<top;k++)gs[k]=String.valueOf(top-k);gs[top]=nrp;return gs;}
+    /** The place lit for the gear text: the DCT manual gate's M4 lights 4, a bare M itself. */
+    static String lit(String shown){return shown.length()>1&&shown.charAt(0)=='M'?shown.substring(1):shown;}
     private String bigGear(){return cur.isEmpty()?"—":cur;}
 
     // 원형: the dial in the middle
@@ -338,11 +344,11 @@ final class LambdaCluster extends ClusterKit {
             bold(c,String.valueOf(tg[j]),bx,by+7,19,INK,Paint.Align.CENTER);}
         if(!Float.isNaN(rpm)){float a=dAng(f);rline(c,px(DCX,DR-50,a),py(DCY,DR-50,a),px(DCX,DR+4,a),py(DCY,DR+4,a),3,WH);}
         String bg=bigGear();firm=true;bold(c,bg,DCX,DCY+38,bg.length()>1?80:110,cur.equals("R")?RED:matched>0?GREEN:WH,Paint.Align.CENTER);firm=false;   // B: the gear and the blip's green stay bold
-        if(shown.startsWith("M"))mono(c,"M",DCX+52,DCY-46,18,acc,Paint.Align.CENTER);
+        if(shown.length()>1&&shown.startsWith("M"))mono(c,"M",DCX+52,DCY-46,18,acc,Paint.Align.CENTER);
         bold(c,fmt("%,.0f",RpmText.step(rpm)),DCX,DCY+82,24,matched>0?GREEN:WH,Paint.Align.CENTER);
         // left: the gear column and the lamps
         String[] gs=gearLabels();float y0=104,y1=446,dy=(y1-y0)/(gs.length-1),rad=Math.min(18,dy/2-3);
-        for(int i=0;i<gs.length;i++)chip(c,40,y0+i*dy,rad,gs[i],i==gs.length-1);
+        for(int i=0;i<gs.length;i++)chip(c,40,y0+i*dy,rad,gs[i]);
         lamps(c,shown,mt,new float[]{142,142,142,142},new float[]{214,262,310,358},100);
         // right: the speed, the last shift (DCT: the clutches under it)
         bold(c,fmt("%.0f",kmh),690,170,60,WH,Paint.Align.CENTER);
@@ -372,10 +378,10 @@ final class LambdaCluster extends ClusterKit {
         if(!Float.isNaN(rpm)){float x=bx(f);fill(c,x-2.5f,BT-8,x+2.5f,BB+8,WH);}
         // the gears in a row, N / R / P first
         String[] gs=gearLabels();float dx=Math.min(52,380f/(gs.length-1));
-        for(int i=0;i<gs.length;i++){int k=i==0?gs.length-1:gs.length-1-i;chip(c,60+i*dx,272,19,gs[k],k==gs.length-1);}
+        for(int i=0;i<gs.length;i++){int k=i==0?gs.length-1:gs.length-1-i;chip(c,60+i*dx,272,19,gs[k]);}
         firm=true;bold(c,fmt("%,.0f",RpmText.step(rpm)),140,352,40,matched>0?GREEN:WH,Paint.Align.CENTER);
         String bg=bigGear();bold(c,bg,340,370,bg.length()>1?60:84,cur.equals("R")?RED:matched>0?GREEN:WH,Paint.Align.CENTER);firm=false;   // B: the gear and the blip's green stay bold
-        if(shown.startsWith("M"))mono(c,"M",392,318,16,acc,Paint.Align.CENTER);
+        if(shown.length()>1&&shown.startsWith("M"))mono(c,"M",392,318,16,acc,Paint.Align.CENTER);
         lamps(c,shown,mt,new float[]{70,170,270,370},new float[]{430,430,430,430},88);
         bold(c,fmt("%.0f",kmh),640,290,84,WH,Paint.Align.CENTER);
         lastShift(c,640,342,120,1.2f,mt);

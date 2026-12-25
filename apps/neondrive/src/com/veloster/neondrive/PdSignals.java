@@ -30,8 +30,8 @@ public final class PdSignals extends DriveSignals {
 
     /** The LVR12 gear lever only comes from a DCT car (Telemetry.profile's rule). */
     @Override public boolean dctSeen() { return t.sample(Telemetry.GEAR_SELECTOR, 0).seen; }
-    /** The dashboard's car profile (6MT or 7DCT): the gear display follows it. */
-    @Override public int transmission() { return t.profile().trans == com.veloster.vehicle.VehicleProfile.Trans.DCT ? 1 : 0; }
+    /** The dashboard's car profile: 0 the 6MT's H gate, 1 the P R N D gate of every other box (DCT, AT, IVT). */
+    @Override public int transmission() { return t.profile().trans == com.veloster.vehicle.VehicleProfile.Trans.MT ? 0 : 1; }
 
     @Override public synchronized Snapshot snapshot(long now, Snapshot s) {
         Telemetry.Sample speed = fresh(7, now), pedal = fresh(9, now), bar = fresh(10, now), brake = fresh(Telemetry.BRAKE_SWITCH, now),

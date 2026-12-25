@@ -91,7 +91,7 @@ public final class CarSpecTest {
                 drive("adpe_kr", petrol(16, false, 15, 0, false, true), "16g_mt"); check(Telemetry.mtGear(8.1f * 4.467f * .976f * 80, 80) == 0, "AD PE 1.6 6MT: its ratios are not confirmed, no gear");
                 c = drive("adpe_kr", diesel(16, true, 11), "16d_dct"); check(!c.t.sample(Telemetry.BOOST, 20999).valid && !c.t.sample(Telemetry.DPF_SOOT, 20999).valid && c.t.sample(8, 20999).value == 3, "AD PE diesel: gears, none of the i30 diesel's formulas");
                 c = drive("adpe_kr", petrol(16, true, 0, 3, false, true), "16l_at"); check(c.t.profile().trans == Trans.AT && c.t.sample(8, 20999).value == 3, "AD PE LPi: the 6AT's gears");
-                drive("ad_kr", petrol(16, true, 0, 3, false, false), "16g_at,16l_at"); drive("ad_kr", petrol(16, true, 15, 3, false, false), "16g_at,16l_at");   // the others: 0, 10, 15 as before
+                drive("ad_kr", petrol(16, true, 0, 3, false, false), "16g_at,16t_dct,16l_at"); drive("ad_kr", petrol(16, true, 15, 3, false, false), "16g_at,16l_at");   // the others: 0, 10, 15 as before
             }
 
             // ratios learned wrong fit no table: that alone never names the row whose table is not known (AD was shown as LPi)

@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 SRC, OUT = HERE / "src", HERE.parents[1] / "docs" / "install"
 SITE = "https://sung9155.github.io/i30-pd-dashboard/install/"
 RELEASE = "https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/"
+TEST = "https://github.com/sung9155/i30-pd-dashboard/releases/download/test/"   # the LF Sonata's way: only this one installs on it
 FORM = "https://docs.google.com/forms/d/e/1FAIpQLSfh_wdzi5BnJwM95fYZ31K7xyMc_dbSt_hJFApyhgoX74KfBQ/viewform"
 REPO = "https://github.com/sung9155/i30-pd-dashboard"
 PAGES = {  # name: (title, description)
@@ -131,7 +132,7 @@ def fill(text, lang):
     text = re.sub(r"@VIEWS\(([\d ]+)\)", lambda m: views(lang, m[1].split()), text)
     text = re.sub(r"@SET\((\w+)\|([^|)]+)\|([^)]+)\)", r'<img src="./kit/set/\1@X.webp" alt="{{설정 화면: \2|Settings: \3}}" width="800" height="480" loading="lazy">', text)
     text = re.sub(r"@PIC\(([\w/]+)\|([^|)]+)\|([^)]+)\)", lambda m: f'<noscript><img src="./kit/{m[1]}{"@X" if (OUT / "kit" / f"{m[1]}.en.webp").exists() else ""}.webp" alt="{{{{{m[2]}|{m[3]}}}}}" width="800" height="480" loading="lazy"></noscript>', text)   # what the car's screen shows with scripts
-    for k, v in {"@LOOKS": "".join(f'<button class="key" type="button" aria-pressed="{"false" if i else "true"}">{n}</button>' for i, n in enumerate(screens(lang)["8"][2])), "@TURN": '<div class="turn js-only"><button class="key" type="button" disabled>{{이전|Back}}</button><span></span><button class="key" type="button">{{다음|Next}}</button></div>', "@FOOT": (SRC / "foot.html").read_text(encoding="utf-8").strip(), "@RELEASE/": RELEASE, "@FORM": FORM, "@REPO": REPO, "@SCREENS": wall(lang), "@X": "" if lang == "ko" else ".en"}.items():
+    for k, v in {"@LOOKS": "".join(f'<button class="key" type="button" aria-pressed="{"false" if i else "true"}">{n}</button>' for i, n in enumerate(screens(lang)["8"][2])), "@TURN": '<div class="turn js-only"><button class="key" type="button" disabled>{{이전|Back}}</button><span></span><button class="key" type="button">{{다음|Next}}</button></div>', "@FOOT": (SRC / "foot.html").read_text(encoding="utf-8").strip(), "@RELEASE/": RELEASE, "@TEST/": TEST, "@FORM": FORM, "@REPO": REPO, "@SCREENS": wall(lang), "@X": "" if lang == "ko" else ".en"}.items():
         text = text.replace(k, v)
     return text
 

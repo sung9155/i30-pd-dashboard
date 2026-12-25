@@ -54,7 +54,7 @@ python tests/test_install_page.py               # 링크, 옛 주소, 글자, �
 
 손으로 만든 그림:
 
-- `set/installer.webp`는 `docs/install/img/installer_window.png`에서 (8, 4)–(748, 784)를 자른 것, `pic/window.webp`와 `pic/press.webp`도 같은 창입니다. `press`는 (8, 308)–(448, 572)를 880×528로 키우고 누를 곳 두 군데에 호박색 테두리를 넣었습니다.
+- `set/installer.webp`는 `docs/install/img/installer_window.png`에서 (8, 4)–(748, 784)를 자른 것, `pic/window.webp`와 `pic/press.webp`도 같은 창입니다. `press`는 (8, 308)–(448, 572)를 880×528로 키우고 누를 곳 두 군데에 호박색 테두리를 넣었습니다. `press_test`는 고른 표시와 테두리를 테스트로 옮긴 것으로, LF 쏘나타의 순서에서만 나옵니다(`data-if="lf"`, 다른 차는 `usual`).
 - `neon.mp4`는 `docs/install/video/neon.mp4`를 줄인 것입니다. `ffmpeg -i neon.mp4 -an -vf fps=20 -c:v libx264 -crf 33 -preset veryslow -tune animation -pix_fmt yuv420p -movflags +faststart`
 - `still/29.webp`와 `big/29.webp`는 그 영상의 첫 장면, `first/float_*.webp`는 `pic/home`에 `first/window`를 얹은 것입니다.
 

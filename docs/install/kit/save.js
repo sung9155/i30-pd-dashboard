@@ -6,8 +6,10 @@ export const write = (k, v) => { try { v === null ? localStorage.removeItem(at(k
 const ua = navigator.userAgent, one = (k, ok) => { const v = read(k); return ok.includes(v) ? v : null; };
 /** What they are probably holding: only the order to begin with, the question is still asked. */
 export const guess = /Android/i.test(ua) ? "phone" : /iPhone|iPad/i.test(ua) ? "win" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : "win";
-export const mine = {env: one("env", ["win", "phone", "mac", "linux"]), usbc: one("usbc", [true, false]), cable: one("cable", ["aa", "ac"]), car: one("car", ["dct", "mt", "14", "diesel", "ad"]), nav: one("nav", ["ok", "later"]), acts: read("acts") || {}};
+export const mine = {env: one("env", ["win", "phone", "mac", "linux"]), usbc: one("usbc", [true, false]), cable: one("cable", ["aa", "ac"]), car: one("car", ["dct", "mt", "14", "diesel", "ad", "lf"]), nav: one("nav", ["ok", "later"]), acts: read("acts") || {}};
 export function set(k, v) { mine[k] = v; write(k, v); }
+// the address sent to the laptop says it is for the LF Sonata: its installer is another one. Once: a reload keeps what is chosen after that
+if (new URLSearchParams(location.search).get("car") === "lf") { set("car", "lf"); history.replaceState(null, "", location.pathname + location.hash); }
 /** acts: {id: when it was done}. */
 export function tick(id, on = true) { if (on) mine.acts[id] = Date.now(); else delete mine.acts[id]; write("acts", mine.acts); }
 export function forget() { for (const k of ["acts", "env", "usbc", "cable", "car", "nav"]) { mine[k] = k === "acts" ? {} : null; write(k, null); } write("done", null); }

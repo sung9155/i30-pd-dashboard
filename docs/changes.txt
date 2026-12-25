@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225s] 2026-12-25
+그랜저 IG 2016~2019에도 설치(시험) | Installs on the 2016-2019 Grandeur IG (trial)
+그랜저는 실차 확인 전이라 틀린 값이 나올 수 있음 | Grandeur: never run in a real car, values may be wrong
+그랜저: 주행 모드 · 평균 연비 · 부스트는 — | Grandeur: no drive mode, average fuel or boost
+그랜저: 내 차 3D · OBD 값 · 고장코드 없음 | Grandeur: no My Car 3D, OBD values or trouble codes
+8단 자동: 8단까지 모든 화면에 표시 | 8AT: 8th gear on every screen
+
 [car test-1225r] 2026-12-25
 아반떼 AD 후기형에도 설치(시험, 테스트 버전만) | Installs on the 2019 Avante AD facelift (trial, test only)
 후기형은 실차 확인 전이라 틀린 값이 나올 수 있음 | Facelift: never run in a real car, values may be wrong
@@ -1177,6 +1184,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.57] 2026-12-25
+그랜저 IG 2016~2019(시험): 로고 IG, 내 차 3D 없음 | Grandeur IG 2016-2019 (trial): IG logo, no My Car 3D
+8단 자동: 8단까지 표시 | 8AT: 8th gear shown
 
 [phone 2.56] 2026-12-25
 아반떼 AD 후기형(시험): 로고 AD, 내 차 3D 없음 | Avante AD facelift (trial): AD logo, no My Car 3D

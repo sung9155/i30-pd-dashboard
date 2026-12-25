@@ -53,6 +53,7 @@ final class DeckMotion {
     }
     /** The music needles: RMS and peak, at rest with no signal or no playback (from upstream 5c06d2ac). */
     final Needle rms=new Needle(),peak=new Needle();
+    boolean musicAtRest(){return rms.value()==0&&peak.value()==0;}
     void levels(float rmsDb,float peakDb){rms.follow(playing?Scale.RMS.level(rmsDb):0,dt);peak.follow(playing?Scale.PEAK.level(peakDb):0,dt);}
     static final float RED_FRACTION=.8f;
     private float boostRange=1.5f;
@@ -66,10 +67,40 @@ final class DeckMotion {
     private long last=-1,movingUntil;
     private float dt=-1;
     private MediaState.Snapshot previous;
-    float wound=.5f,leftAngle,rightAngle;
+    // The counter always advances (wound); the reel window shows the tape on the right spindle (rightPack), less and less on side B.
+    float wound=.5f,rightPack=.5f,leftAngle,rightAngle;
     boolean playing;
 
+    // Auto-reverse (from upstream 43f24c7b): another song of the tape brakes the reels where they are, turns the side over at
+    // rest and starts them the other way. The song, its times and the needles go on meanwhile.
+    private static final int BRAKE=140,SWITCH=230,RESTART=320,FULL_SPEED=520;
+    private long reverseAt=-1;
+    private float heldPack,startPack;
+    private boolean switching;
+    boolean sideB;
+    boolean reversing(){return reverseAt>=0;}
+    void cancelReverse(){reverseAt=-1;switching=false;}
+    void newTape(){cancelReverse();sideB=false;startPack=0;}
+
+    /** The mounted tape plays this song (changed: not the one on its label). False: still braking, the old label stays. Songs
+     *  skipped before the reels run again are one stop, with the last title. */
+    boolean selectTrack(long now,boolean changed,float mountedPack){
+        if(reversing()&&!switching&&now-reverseAt>=FULL_SPEED)cancelReverse();
+        if(changed&&!reversing()){reverseAt=now;heldPack=mountedPack;switching=true;}
+        if(switching){
+            if(!changed){cancelReverse();return true;}   // back to the song on the label
+            if(now-reverseAt<SWITCH)return false;
+            sideB=!sideB;
+            startPack=heldPack;   // skipped halfway: the new song has the tape left in that direction
+            switching=false;
+            if(now-reverseAt>=FULL_SPEED)cancelReverse();
+        }
+        return true;
+    }
+    private static float smooth(float t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
+
     void reset(){
+        newTape();
         previous=null;
         boostRange=1.5f;
         playing=false;
@@ -81,8 +112,8 @@ final class DeckMotion {
     static float radius(float fraction){
         return (float)Math.sqrt(36*36+(104*104-36*36)*fraction);
     }
-    float leftRadius(){return radius(1-wound);}
-    float rightRadius(){return radius(wound);}
+    float leftRadius(){return radius(1-rightPack);}
+    float rightRadius(){return radius(rightPack);}
 
     void update(long now,MediaState.Snapshot track,float pedal,float pressureBar,boolean seated){
         dt=last<0?-1:(now-last)/1000f;
@@ -103,11 +134,20 @@ final class DeckMotion {
         if(playing&&known&&same&&previous.hasProgress()&&dt>=0&&progress>wound&&progress-wound<.025f)
             wound+=(progress-wound)*Math.min(1,dt*8);
         else wound=progress;
-        // Insertion gates only the visible hubs. The VU needles and track position still follow their sources.
+        float target=known?startPack+((sideB?0:1)-startPack)*wound:.5f,speed=1;
+        if(!reversing())rightPack=target;
+        else{
+            long elapsed=now-reverseAt;
+            float ramp=switching?0:smooth((elapsed-RESTART)/(float)(FULL_SPEED-RESTART));
+            if(track!=null)rightPack=heldPack+(target-heldPack)*ramp;   // null: the widget's short gap between songs
+            speed=switching?1-smooth(elapsed/(float)BRAKE):ramp;
+        }
+        // Insertion and the reverse gate only the visible hubs. The VU needles and track position still follow their sources.
         if(seated&&playing&&same&&dt>0&&dt<=.5f){
             // Same tape speed on both sides, slower rotation on the larger pack.
-            leftAngle=(leftAngle-dt*6500/leftRadius())%360;
-            rightAngle=(rightAngle-dt*6500/rightRadius())%360;
+            float travel=(sideB?1:-1)*dt*6500*speed;
+            leftAngle=(leftAngle+travel/leftRadius())%360;
+            rightAngle=(rightAngle+travel/rightRadius())%360;
         }
         previous=track;
     }

@@ -16,7 +16,7 @@ public final class AmpFacesTest {
     static String dump=System.getProperty("amp.dump");
     public static void main(String[] args)throws Exception{
         com.veloster.i18n.UiText.configure("ko","ko");
-        looks();taps();faces();film();scales();cassette();
+        looks();taps();faces();film();scales();reverse();cassette();sides();
         for(int i=0;i<2;i++)PitRenderer.look(i==0?A:K,0);
         System.out.println("AmpFacesTest PASS");
     }
@@ -137,6 +137,77 @@ public final class AmpFacesTest {
             check(!s.hot(Float.NaN)&&!s.hot(Float.NEGATIVE_INFINITY)&&s.hot(0),"red at 0, not without a level");
         }
         check(peak.hot(-1)&&!peak.hot(-1.01f)&&!peak.hot(-3)&&!peak.hot(-6)&&rms.hot(-6)&&!rms.hot(-6.01f),"red from -1 and from -6");
+    }
+    static void step(DeckMotion m,MediaState ms,long t,boolean seated){m.update(t,ms==null?null:ms.snapshot(t),0,0,seated);}
+    static MediaState at(MediaState ms,String title,long pos,long t){ms.update(2,title!=null,title,false,null,true,pos,title!=null,100000,false,t);ms.playback(2,1);return ms;}
+    /** Auto-reverse by itself (from upstream 43f24c7b tests/DeckMotionTest). */
+    static void reverse(){
+        DeckMotion m=new DeckMotion();MediaState ms=at(new MediaState(),"One",99999,1000);
+        step(m,ms,1000,true);step(m,ms,1050,true);check(m.leftAngle<0&&m.rightAngle<0&&m.rightPack>.99f,"side A: onto the right");
+        at(ms,"Two",0,1100);float first=m.rightPack;check(!m.selectTrack(1100,true,first),"braking: the old label");
+        step(m,ms,1100,true);float l=m.leftAngle,r=m.rightAngle;step(m,ms,1170,true);check(m.leftAngle<l&&m.rightAngle<r,"still slowing down");
+        l=m.leftAngle;r=m.rightAngle;
+        for(int t:new int[]{1240,1300,1330,1400,1420}){
+            check(m.selectTrack(t,!m.sideB,first)==(t>=1330),"the label turns over at rest "+t);step(m,ms,t,true);
+            check(m.sideB==(t>=1330)&&m.reversing()&&m.playing&&m.wound==0&&m.rightPack>.99f,"the song goes on, the tape stands "+t);close(m.leftAngle,l);close(m.rightAngle,r);}
+        step(m,ms,1500,true);check(m.leftAngle>l&&m.rightAngle>r,"the other way");
+        check(m.selectTrack(1620,false,first)&&!m.reversing(),"done");
+        at(ms,null,20000,1620);step(m,ms,1620,true);close(m.wound,.2f);close(m.rightPack,.8f);
+        // no frame between: the change neither lost nor counted twice, over a short gap in the widget
+        float second=m.rightPack;step(m,null,1700,false);at(ms,"Three",0,1800);
+        check(!m.selectTrack(1800,true,second),"braking");step(m,ms,1800,true);close(m.rightPack,second);
+        check(m.selectTrack(2450,true,second)&&!m.sideB&&!m.reversing(),"late: at once");step(m,ms,2450,true);close(m.rightPack,second);
+        check(m.selectTrack(2500,false,second)&&!m.sideB,"once");
+        at(ms,null,50000,2500);step(m,ms,2500,true);close(m.wound,.5f);close(m.rightPack,.9f);
+        // three songs in one stop: one turn; back to the first while braking: none
+        check(!m.selectTrack(3000,true,.9f)&&!m.selectTrack(3100,true,.9f)&&m.selectTrack(3240,true,.9f)&&m.sideB&&m.selectTrack(3300,true,.9f)&&m.sideB,"one stop, one turn");
+        m.newTape();check(!m.selectTrack(4000,true,.9f)&&m.selectTrack(4100,false,.9f)&&!m.sideB&&!m.reversing(),"back to the label's song");
+        check(!m.selectTrack(5000,true,.9f),"braking");m.newTape();check(!m.sideB&&!m.reversing(),"a new tape: side A");step(m,ms,5050,true);close(m.rightPack,.5f);
+    }
+
+    static final Bitmap COVER=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
+    static long clock;static BufferedImage shot;
+    /** ms of a song in 50 ms frames: album null = not sent, art = the loader's cover (null: none sent). Returns the deck's way: 'U' the tape came out. */
+    static String roll(PitRenderer r,MediaState ms,String title,String album,Bitmap art,long pos,int time)throws Exception{
+        StringBuilder s=new StringBuilder();
+        for(int i=0;i*50<time;i++){clock+=50;ms.update(1,true,title,true,"Moonbird",true,pos+i*50,true,228000,false,clock);if(album!=null)ms.album(1,album);ms.playback(1,1);
+            if(art!=null)ms.artwork(1,true,"/x/"+title,null,false);r.setArtwork(art);shot=draw(r,car(clock),clock,ms.snapshot(clock));
+            float lift=(Float)field(CassetteCluster.class,"lift").get(r.deck());if(lift>.9f&&s.indexOf("U")<0)s.append('U');}
+        return s.append(motion(r).sideB?'B':'A').toString();}
+    static java.lang.reflect.Field field(Class<?> c,String n)throws Exception{java.lang.reflect.Field f=c.getDeclaredField(n);f.setAccessible(true);return f;}
+    static DeckMotion motion(PitRenderer r)throws Exception{return (DeckMotion)field(CassetteCluster.class,"motion").get(r.deck());}
+    static void eq(String a,String b,String why){check(a.equals(b),why+": "+a+", not "+b);}
+    /** Auto-reverse on the screen (owner 12-25): the same album turns the side, another one brings a new tape on side A. */
+    static void sides()throws Exception{
+        ClusterKit.ASSETS=new android.content.res.AssetManager();clock=500000;COVER.eraseColor(0xff3060a0);Bitmap other=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);other.eraseColor(0xffc04020);
+        String X="Night Coast",Y="Quiet Exits";PitRenderer r=screen(K);MediaState ms=new MediaState();ms.mode(0x36);
+        eq(roll(r,ms,"해안도로의 밤",X,COVER,100000,1500),"A","the first song");write(shot,"side_A");float a=motion(r).leftAngle;
+        r.setArtwork(COVER);eq(roll(r,ms,"유리빛 도로",X,COVER,0,300),"B","the second turns the tape");write(shot,"side_turning");check(motion(r).reversing(),"at rest");float held=motion(r).rightPack;
+        eq(roll(r,ms,"유리빛 도로",X,COVER,300,1200),"B","and stays");check(Math.abs(motion(r).rightPack-held)<.02f,"wound on from where it was");
+        eq(roll(r,ms,"유리빛 도로",X,COVER,80000,1000),"B","side B");write(shot,"side_B");
+        check(motion(r).rightPack<held,"back onto the left");
+        roll(r,ms,"곡 3",X,COVER,0,100);roll(r,ms,"곡 4",X,COVER,0,100);eq(roll(r,ms,"곡 5",X,COVER,0,700),"A","three skips: one turn");
+        eq(roll(r,ms,"곡 6",Y,other,0,2000),"UA","another album: a new tape, side A");
+        eq(roll(r,ms,"곡 7",Y,other,0,700),"B","turned");roll(r,ms,"곡 8",Y,other,0,100);eq(roll(r,ms,"곡 9",X,COVER,0,2000),"UA","another album while it turns");
+        // the album's name after the title
+        eq(roll(r,ms,"곡 10",null,COVER,0,700)+roll(r,ms,"곡 10",X,COVER,700,700),"BB","late, the same: no second turn");
+        roll(r,ms,"곡 11",null,other,0,300);eq(roll(r,ms,"곡 11",Y,other,300,2000),"UA","late, another");
+        // no cover at all: the names alone
+        r=screen(K);ms=new MediaState();ms.mode(0x36);roll(r,ms,"곡 1",X,null,0,3000);
+        eq(roll(r,ms,"곡 2",X,null,0,700),"B","no cover, the same album");
+        eq(roll(r,ms,"곡 3",null,null,0,700),"A","no name yet: a turn");
+        eq(roll(r,ms,"곡 3",Y,null,700,4000),"UA","then another album's");check((Float)field(CassetteCluster.class,"lift").get(r.deck())==0,"the next tape comes in without a cover too");
+        eq(roll(r,ms,"곡 4",Y,null,0,700),"B","and turns");
+        // the switch off: no tape moves, the new one is there on side A
+        CassetteCluster.tapeMotion=false;r=screen(K);ms=new MediaState();ms.mode(0x36);roll(r,ms,"곡 1",X,COVER,0,700);
+        eq(roll(r,ms,"곡 2",X,COVER,0,700),"B","끔: the side still turns");roll(r,ms,"곡 3",Y,other,0,50);eq(roll(r,ms,"곡 3",Y,other,50,700),"A","끔: another album, side A at once");CassetteCluster.tapeMotion=true;
+        // paused: still, and it says so (VehicleDash draws 5 a second); a skip while paused turns the tape
+        for(int i=0;i<60;i++){clock+=50;ms.playbackSure(1,0,clock);draw(r,car(clock),clock,ms.snapshot(clock));}check(!r.deckMoving(),"paused: still");
+        roll(r,ms,"곡 3",Y,other,900,200);check(r.deckMoving(),"playing: moves");
+        // SIDE never meets the source, the longest beside a cover
+        for(String src:new String[]{"Bluetooth","Android Auto","CarPlay","USB"}){float w=Math.min(1,(666-573)/Math.max(1,r.deck().width(src,15,android.graphics.Typeface.DEFAULT_BOLD)));
+            check(w>.6f,"readable "+src+" "+w);}
+        r.setArtwork(null);r.trim();ClusterKit.ASSETS=null;
     }
     /** A steady wave of this height (0-127 of 128): its RMS and peak are the same. */
     static AmpSpectrum steady(int height,long t){

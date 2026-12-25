@@ -13,7 +13,8 @@ import java.io.InputStream;
 /** 카세트 (from upstream af19dfe3 · 348d43ee, laid out again from 5c06d2ac · 4fd923f5 · 8acd9603): the tape is printed in one of
  *  14 colours and 6 motifs picked from the album art (TapePalette · TapePrint) and follows the transport; the 32 bars and the
  *  two needles follow the music session (AmpCapture). A tap on the needles shows the pedal and the boost instead (owner
- *  12-23, carNeedles). An album change lifts the tape out and drops the next one in (설정 → 테이프 교체 움직임). */
+ *  12-23, carNeedles). An album change lifts the tape out and drops the next one in (설정 → 테이프 교체 움직임);
+ *  another song of the album turns the side over (DeckMotion.selectTrack, owner 12-25). */
 final class CassetteCluster extends ClusterKit {
     @Override boolean showsMusic(){return true;}   // the label is the track
     private static final int VF=0xff5effc0,VF_OFF=0xff0b2a20,INK=0xff1f3a8a,FACE=0xffefe3c2;
@@ -23,7 +24,7 @@ final class CassetteCluster extends ClusterKit {
      *  music signal, so there they are always the car's. */
     static boolean carNeedles;
     private static boolean carVu(){return carNeedles||phone;}
-    /** 설정 → 화면 옵션 → 테이프 교체 움직임 (tape_motion, on by default). Off: the next tape is simply there. */
+    /** 설정 → 화면 옵션 → 테이프 교체 움직임 (tape_motion, on by default). Off: the next tape is simply there, on side A. */
     public static volatile boolean tapeMotion=true;
     AmpSpectrum spectrum;
     private final float[] bars=new float[AmpSpectrum.BANDS],caps=new float[AmpSpectrum.BANDS],db=new float[2];
@@ -60,7 +61,7 @@ final class CassetteCluster extends ClusterKit {
         pocket=recycle(pocket);shell=recycle(shell);meter=recycle(meter);key=recycle(key);display=recycle(display);
         panel=recycle(panel);rmsFace=recycle(rmsFace);peakFace=recycle(peakFace);pedalFace=recycle(pedalFace);boostFace=recycle(boostFace);spectrum=null;loaded=false;
         tapeCanvas=null;tapeWindow=recycle(tapeWindow);
-        printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;
+        printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;tapeAlbum="";
         stage=SEATED_TAPE;lift=0;coverLoading=false;motion.reset();
     }
     /** 카세트 찰칵 소리 switch (설정 → 사운드). The click fires only when a key is pressed on screen — never on play/track
@@ -77,13 +78,19 @@ final class CassetteCluster extends ClusterKit {
     private static final long RAISE_MS=320,EMPTY_MS=240;
     private int stage;
     private long stageAt,trackAt;
-    private float lift,liftFrom,oldWound;
+    private float lift,liftFrom,mountedPack;
+    private String tapeAlbum="";   // the mounted tape's album, the last one a song of it named
     private boolean coverLoading;
     private MediaState.Snapshot mounted,target;
     private Bitmap sampled;
     private final int[] swatch=new int[32*32],mountedPixels=new int[32*32];
 
+    /** Something here moves between two readings (VehicleDash.run): else a few frames a second do. */
+    boolean moving(){return carVu()||motion.playing||motion.reversing()||stage!=SEATED_TAPE||scrolling||now<tapUntil||mounted!=target||!motion.musicAtRest();}
+    private boolean scrolling;
+
     @Override protected void draw(Canvas c){
+        scrolling=false;
         if(!loaded)load();
         boolean known=music!=null&&music.hasProgress();
         boolean has=music!=null&&(!music.title.isEmpty()||music.positionMs>=0||music.playState==1);
@@ -92,7 +99,7 @@ final class CassetteCluster extends ClusterKit {
         float entryLift=DeckMotion.insertionLift(entryPhase*DashMotion.ENTRY_MS);
         float pedal=v(9),boost=v(Telemetry.BOOST);
         if(st!=null)motion.includePeak(st.maxBoost);
-        motion.update(now,has?music:null,Float.isNaN(pedal)?0:pedal/100,Float.isNaN(boost)?BoostCluster.LO:boost,entryLift==0&&stage==SEATED_TAPE&&mounted==music);
+        motion.update(now,has?music:null,Float.isNaN(pedal)?0:pedal/100,Float.isNaN(boost)?BoostCluster.LO:boost,entryLift==0&&stage==SEATED_TAPE&&(mounted==music||motion.reversing()));
         String[] scale=spectrum!=null&&session()==spectrum.session?spectrum.copyDeck(bars,caps,db,now):null;
         if(scale==null)db[0]=db[1]=Float.NaN;
         motion.levels(db[0],db[1]);
@@ -129,7 +136,7 @@ final class CassetteCluster extends ClusterKit {
             round(c,126,162,421,236,36,0xff221d1a);
         }
         label(c,mounted);
-        reels(c,mounted!=null&&mounted.hasProgress(),mounted==music?motion.wound:oldWound);
+        reels(c,mounted!=null&&mounted.hasProgress(),mounted==music||motion.reversing()?motion.rightPack:mountedPack);
     }
 
     private static final int KEY_X=26,KEY_STEP=75,KEY_WIDTH=68;
@@ -214,17 +221,23 @@ final class CassetteCluster extends ClusterKit {
         int light=motion.playing?VF:AMBER;
         String status=motion.playing?"PLAY":end?"END":paused?"PAUSE":has?"READY":"STOP";
         if(motion.playing){
-            path.reset();path.moveTo(441,361);path.lineTo(452,368);path.lineTo(441,375);path.close();poly(c,VF);
+            path.reset();float tail=motion.sideB?452:441;
+            path.moveTo(tail,361);path.lineTo(893-tail,368);path.lineTo(tail,375);path.close();poly(c,VF);
         }else if(paused){
             fill(c,441,362,445,374,light);fill(c,448,362,452,374,light);
         }else fill(c,441,363,452,374,light);
         bold(c,status,459,374,15,light,Paint.Align.LEFT);
         String source=music==null||music.source.isEmpty()?"TAPE":music.source;
         // The outgoing shell keeps its print. Its artwork must not appear on the new counter.
-        Bitmap currentArt=mounted==music&&!coverLoading?tapeArt:null;
+        Bitmap currentArt=coverLoading?null:mounted==music?tapeArt:motion.reversing()?artwork:null;
         boolean cover=currentArt!=null;
         float right=cover?666:758;
-        bold(c,source,right,374,15,0xffa0dace,Paint.Align.RIGHT);
+        float sourceSize=15;
+        if(has&&stage==SEATED_TAPE){
+            bold(c,motion.sideB?"SIDE B":"SIDE A",544,374,13,AMBER,Paint.Align.CENTER);
+            sourceSize=Math.min(15,15*(right-573)/Math.max(1,width(source,15,Typeface.DEFAULT_BOLD)));   // Android Auto beside a cover
+        }
+        bold(c,source,right,374,sourceSize,0xffa0dace,Paint.Align.RIGHT);
         if(currentArt!=null){
             float scale=78f/Math.max(currentArt.getWidth(),currentArt.getHeight());
             float hw=currentArt.getWidth()*scale/2,hh=currentArt.getHeight()*scale/2;
@@ -254,7 +267,7 @@ final class CassetteCluster extends ClusterKit {
     private void label(Canvas c,MediaState.Snapshot track){
         boolean has=track!=null;
         int ink=palette==null?INK:palette.ink;
-        bold(c,"A",74,105,16,0xffffffff,Paint.Align.LEFT);
+        bold(c,motion.sideB?"B":"A",74,105,16,0xffffffff,Paint.Align.LEFT);
         bold(c,"C-60  ·  TYPE II",474,104,12,0xffffffff,Paint.Align.RIGHT);
         float tx=73;
         String title=has?(track.title.isEmpty()?track.source:track.title):t("재생 중인 곡 없음");
@@ -271,6 +284,7 @@ final class CassetteCluster extends ClusterKit {
     private void inscription(Canvas c,String s,float start,float end,float y,float size,Typeface face,int ink){
         float w=width(s,size,face);
         if(w<=end-start){text(c,s,start,y,size,ink,Paint.Align.LEFT,face);return;}
+        scrolling=true;
         float period=w+42,offset=(float)((now*.04)%period);
         c.save();c.clipRect(start,y-size-3,end,y+size*.32f);
         text(c,s,start-offset,y,size,ink,Paint.Align.LEFT,face);
@@ -303,38 +317,43 @@ final class CassetteCluster extends ClusterKit {
     private void updateTape(MediaState.Snapshot track){
         if(!sameTrack(target,track)){
             trackAt=now;
-            if(mounted==target)oldWound=motion.wound;
+            if(mounted==target)mountedPack=motion.rightPack;
         }
         target=track;
         Bitmap art=track==null||coverLoading?null:artwork;
         if(track==null||track.title.isEmpty()){
             // Some phones briefly clear the widget between tracks.
             if(mounted!=null&&now-trackAt<800)return;
-            stage=SEATED_TAPE;lift=0;mounted=track;selectTape(null);
+            stage=SEATED_TAPE;lift=0;newTape();mounted=track;selectTape(null);
             return;
         }
-        boolean named=mounted!=null&&!mounted.album.isEmpty()&&!track.album.isEmpty();
+        // The same song, its album named only now: news for a tape without a cover; with one, the covers told already.
+        boolean same=mounted!=null&&mounted.source.equals(track.source)&&mounted.title.equals(track.title);
+        boolean late=same&&mounted.album.isEmpty()&&tapeArt!=null;
+        boolean named=mounted!=null&&!tapeAlbum.isEmpty()&&!track.album.isEmpty()&&!late;
         boolean changed=!sameTrack(mounted,track);
         boolean requested=track.artworkBytes!=null||!track.artworkUri.isEmpty();
         // A finished decode with no image selects plain stock.
         // A source that sends no art fields at all must still work. Never time out a decode.
         boolean ready=art!=null||!coverLoading&&(requested);
-        boolean untagged=!named&&!coverLoading&&!requested&&now-trackAt>=2500;
+        boolean bare=!coverLoading&&!requested&&now-trackAt>=2500,untagged=!named&&bare;
         if(stage==DOWN){
             lift=DeckMotion.insertionLift(now-stageAt);
             if(lift==0)stage=SEATED_TAPE;
         }
         if(!tapeMotion){stage=SEATED_TAPE;lift=0;}
-        else if(stage!=UP&&stage!=EMPTY&&changed&&mounted!=null&&!mounted.title.isEmpty()){
-            boolean different=named&&!mounted.album.equalsIgnoreCase(track.album);
-            if(!named&&tapeArt!=null){
+        if(stage!=UP&&stage!=EMPTY&&mounted!=null&&!mounted.title.isEmpty()){
+            boolean different=named&&!tapeAlbum.equalsIgnoreCase(track.album);
+            if(changed&&!named&&tapeArt!=null){
                 if(!ready&&!untagged)return; // No album tag. Compare the decoded covers, never their reused URIs.
                 different=art!=null&&!sameCover(art);
             }
-            if(different){
+            if(different&&!tapeMotion)newTape();
+            else if(different){
+                motion.cancelReverse();
                 stage=UP;
                 liftFrom=lift;stageAt=now;
-            }
+            }else if(stage==SEATED_TAPE&&!motion.selectTrack(now,!same,mountedPack))return;
         }
         if(stage==UP){
             float f=Math.min(1,(now-stageAt)/(float)RAISE_MS);
@@ -343,12 +362,15 @@ final class CassetteCluster extends ClusterKit {
             stage=EMPTY;stageAt=now;
         }
         if(stage==EMPTY){
-            if(!ready||now-stageAt<EMPTY_MS||now-trackAt<180)return;
-            stage=DOWN;stageAt=now;
+            if(!ready&&!bare||now-stageAt<EMPTY_MS||now-trackAt<180)return;
+            stage=DOWN;stageAt=now;newTape();selectTape(art);
         }
         mounted=track;
+        if(!track.album.isEmpty())tapeAlbum=track.album;
         if(ready||untagged)selectTape(art);
     }
+
+    private void newTape(){motion.newTape();tapeAlbum="";}
 
     private void sample(Bitmap art){
         if(sampled==art)return;

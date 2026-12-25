@@ -30,19 +30,30 @@ public final class GearRpm {
         {4.639f,2.826f,1.841f,1.386f,1.000f,0.772f}};                        // AT A6MF2
     private static final VehicleProfile.Trans[] BOX={VehicleProfile.Trans.DCT,VehicleProfile.Trans.DCT,VehicleProfile.Trans.MT,VehicleProfile.Trans.AT,VehicleProfile.Trans.AT,VehicleProfile.Trans.AT,
         VehicleProfile.Trans.MT,VehicleProfile.Trans.MT,VehicleProfile.Trans.AT};
+    static final int D7GF1=0,D7UF1=1,M6CF3=2,A6GF1=3,A8LF1=5;   // CarSpec's rows name their box
     private static final int KNOWN=6;
     /** Learned gears fit one table within this (max / min): our 7DCT's own spread is 1.4 %. */
     static final float FIT=1.025f;
-    /** Gear g on the tables the learned gears fit: rpm per km/h, or the table's own ratio (overall). NaN: under two gears
-     *  learned, no table fits, or those that fit differ on this gear. */
+    /** rpm per km/h over the box's ratio: {learned gears, smallest, largest, mean}. */
+    private static float[] scale(float[] r,GearRatios learned){
+        float min=Float.MAX_VALUE,max=0,sum=0;int n=0;
+        if(learned!=null)for(int i=1;i<=r.length;i++){float l=learned.perKmh(i);if(Float.isNaN(l))continue;float k=l/r[i-1];min=Math.min(min,k);max=Math.max(max,k);sum+=k;n++;}
+        return new float[]{n,min,max,n==0?Float.NaN:sum/n};
+    }
+    /** Learned gears clearly (twice the usual spread) not one multiple of this box: CarSense drops a car that has it. */
+    static boolean rulesOut(int box,GearRatios learned){float[] k=scale(BOXES[box],learned);return k[0]>=2&&k[2]>k[1]*(2*FIT-1);}
+    /** Gear g on the tables the learned gears fit: rpm per km/h, or the table's own ratio (overall). NaN: no table fits, or those that
+     *  fit differ on this gear. The car's box known (CarSense.box): that table alone, from one learned gear, or from none when the
+     *  stock tyre is known too (not an automatic: its final drive is not). */
     private static float fit(VehicleProfile p,GearRatios learned,int g,boolean overall){
-        if(learned==null)return Float.NaN;
-        float lo=Float.MAX_VALUE,hi=0,out=Float.NaN;
-        for(int b=0;b<BOXES.length;b++){float[] r=BOXES[b];if(BOX[b]!=p.trans||r.length!=p.topGear)continue;
-            float min=Float.MAX_VALUE,max=0,sum=0;int n=0;
-            for(int i=1;i<=r.length;i++){float l=learned.perKmh(i);if(Float.isNaN(l))continue;float k=l/r[i-1];min=Math.min(min,k);max=Math.max(max,k);sum+=k;n++;}
-            if(n<2||max>min*FIT)continue;
-            float x=overall?r[g-1]:sum/n*r[g-1];lo=Math.min(lo,x);hi=Math.max(hi,x);if(b<KNOWN&&Float.isNaN(out))out=x;}
+        float lo=Float.MAX_VALUE,hi=0,out=Float.NaN;int own=CarSense.box();
+        if(own>=0&&(BOX[own]!=p.trans||BOXES[own].length!=p.topGear))own=-1;
+        for(int b=0;b<BOXES.length;b++){float[] r=BOXES[b];if(own>=0?b!=own:BOX[b]!=p.trans||r.length!=p.topGear)continue;
+            float[] s=scale(r,learned);float k=s[3];
+            if(own>=0&&s[0]==0)k=p.trans==VehicleProfile.Trans.AT?Float.NaN:(float)(1000/60d/(2*Math.PI*CarSpec.tyreR()));
+            else if(s[0]<(own>=0?1:2)||s[2]>s[1]*FIT)continue;
+            if(Float.isNaN(k))continue;
+            float x=overall?r[g-1]:k*r[g-1];lo=Math.min(lo,x);hi=Math.max(hi,x);if(b<KNOWN&&Float.isNaN(out))out=x;}
         return hi<=lo*FIT?out:Float.NaN;
     }
     /** The gear's overall ratio for the screen, NaN unknown. k: its rpm per km/h. Off the PD the tyres are not known, so it is the

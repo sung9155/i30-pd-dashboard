@@ -59,7 +59,12 @@ public final class UiText {
         EN.put("0→100 재는 중!","Timing 0-100!");
         EN.put("1 MB 왕복","1 MB both ways");
         EN.put("1.3 로터리","1.3 Rotary");
+        EN.put("1.4 터보","1.4 turbo");
+        EN.put("1.6 가솔린","1.6 petrol");
+        EN.put("1.6 디젤","1.6 diesel");
+        EN.put("1.6 터보","1.6 turbo");
         EN.put("1.6 터보 4기통","1.6 turbo I4");
+        EN.put("1.7 디젤","1.7 diesel");
         EN.put("100에서 급제동","Brake hard");
         EN.put("12시간","12 h");
         EN.put("1년","1 year");
@@ -74,8 +79,10 @@ public final class UiText {
         EN.put("1번 점화 코일 회로 이상","Ignition coil 1 circuit");
         EN.put("1번 칸","Cell 1");
         EN.put("1분","1 min");
+        EN.put("2.0 가솔린","2.0 petrol");
         EN.put("2.0 박서 터보","2.0 Boxer turbo");
         EN.put("2.0 직렬 4기통","2.0 Inline-4");
+        EN.put("2.0 터보","2.0 turbo");
         EN.put("2.0 터보 핫해치","2.0 turbo hot hatch");
         EN.put("2.6 직렬 6 터보","2.6 I6 turbo");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
@@ -136,14 +143,18 @@ public final class UiText {
         EN.put("60 °C 아래 한계","Limit below 60 °C");
         EN.put("60 °C 아래 한계 · 이름을 누르면 기본값","Limit below 60 °C · tap the name for the default");
         EN.put("60초","60 s");
+        EN.put("6단 수동","6-speed manual");
+        EN.put("6단 자동","6-speed auto");
         EN.put("6번 칸","Cell 6");
         EN.put("6시간 눈","Snow 6 h");
         EN.put("6시간 비","Rain 6 h");
         EN.put("7.0 V8 크로스","7.0 V8 cross");
+        EN.put("7단 DCT","7-speed DCT");
         EN.put("7일","7 days");
         EN.put("80→120 km/h","80→120 km/h");
         EN.put("80년대","80s");
         EN.put("80년대 디지털","80s digital");
+        EN.put("8단 자동","8-speed auto");
         EN.put("8비트","8-bit");
         EN.put("8비트 게임","8-bit game");
         EN.put("8비트 추격 시점","8-bit chase view");
@@ -1988,6 +1999,7 @@ public final class UiText {
         EN.put("엔진 (EMS)","Engine (EMS)");
         EN.put("엔진 RPM","Engine RPM");
         EN.put("엔진 · 배출가스 보조 장치","Engine · auxiliary emission controls");
+        EN.put("엔진 · 변속기","Engine · gearbox");
         EN.put("엔진 · 실린더 휴지","Engine · cylinder deactivation");
         EN.put("엔진 · 연료·공기 계량","Engine · fuel and air metering");
         EN.put("엔진 · 점화 계통 / 실화","Engine · ignition system / misfire");
@@ -2795,6 +2807,7 @@ public final class UiText {
         EN.put("직전 코너 최대 횡가속","Last corner's peak lateral G");
         EN.put("직전 코너 최저 속도","Last corner's lowest speed");
         EN.put("직접","By hand");
+        EN.put("직접 고름","Picked");
         EN.put("직접 선택","Chosen by you");
         EN.put("직접 입력","Enter");
         EN.put("직진","Straight");

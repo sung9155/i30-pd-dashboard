@@ -1277,7 +1277,8 @@ public final class VehicleDash extends View implements Runnable {
     static final int[] BAR_SLOTS=new int[FloatPanel.CHOICES.length];static{for(int i=0;i<BAR_SLOTS.length;i++)BAR_SLOTS[i]=i;}
     public static void loadFloat(android.content.SharedPreferences p){
         CarModel.use(android.os.Build.PRODUCT);   // the car table before any value (the floating window and the dashboard both come here)
-        try{String tp=p.getString("trans_pick","");Telemetry.transPick=tp.isEmpty()?null:VehicleProfile.Trans.valueOf(tp);}catch(RuntimeException e){Telemetry.transPick=null;}   // 설정 → 차 · 번호판 → 변속기
+        {VehicleProfile.Trans was=null;try{was=VehicleProfile.Trans.valueOf(p.getString("trans_pick",""));}catch(RuntimeException e){/* 기본 */}   // the 변속기 setting before 12-25
+         CarSense.load(p.getString(CarSense.PICK,""),p.getString(CarSense.SEEN,null),was);}   // 설정 → 차 · 번호판 → 엔진 · 변속기
         try{Telemetry.setTorqueUnit(p.getInt("torque_unit",0));}catch(ClassCastException e){Telemetry.setTorqueUnit(0);}
         try{Telemetry.setGradeUnit(p.getInt("grade_unit",0));Grade.load(p.getInt("grade_zero",0));}catch(ClassCastException e){Telemetry.setGradeUnit(0);Grade.load(0);}   // here: the floating window (FloatService) loads only this
         try{RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));}catch(ClassCastException e){RpmText.set(RpmText.DEFAULT);}   // 설정 → RPM 숫자 단위, the floating window too
@@ -1543,7 +1544,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on==(cfgWatch!=null))return;
         if(!on){ui.unregisterOnSharedPreferenceChangeListener(cfgWatch);lang.unregisterOnSharedPreferenceChangeListener(cfgWatch);cfgWatch=null;return;}
         cfgWatch=new android.content.SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences p,String k){
-            if(p==lang||CarOutlet.synced(k)||GearRatios.KEY.equals(k)&&CarModel.current()!=CarModel.PD)CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));}};
+            if(p==lang||CarOutlet.synced(k)||CarSense.PICK.equals(k)||CarSense.SEEN.equals(k)||GearRatios.KEY.equals(k)&&CarModel.current()!=CarModel.PD)CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));}};
         ui.registerOnSharedPreferenceChangeListener(cfgWatch);lang.registerOnSharedPreferenceChangeListener(cfgWatch);
         CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));
     }
@@ -1620,6 +1621,7 @@ public final class VehicleDash extends View implements Runnable {
             if(CarEngine.beep&&beepOn&&beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f)){beepsRung++;soundLog("shift beep",st,d,shown);}
             if(CarEngine.downSound>=0&&beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f)){downsRung++;soundLog("downshift to "+CarEngine.downGear,st,d,shown);}}
         SettingsLayout.diesel=st.profile.fuel==VehicleProfile.Fuel.DIESEL;
+        if(CarSense.dirty()&&engineCtx!=null)engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putString(CarSense.SEEN,CarSense.seen()).apply();   // 차 구성 인식: at once at the next start
         {int k=CarEngine.dpf.due();   // DPF 재생 알림: like the speed chime (another app in front too), but one ring, so before it; a shift sound of this state goes first
          if(k!=0&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0&&beeper(engineCtx,d).playChime(mixPath(d),k==DpfChime.START?DpfChime.START_SOUND:DpfChime.END_SOUND,SettingsLayout.fxVol/100f)){
              CarEngine.dpf.rang(System.currentTimeMillis());dpfUntil=now+ShiftBeep.CHIME_MS[DpfChime.START_SOUND];soundLog("dpf "+(k==DpfChime.START?"start":"end"),st,d,shown);}}
@@ -1726,6 +1728,16 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** pit_vehicle_ui's changes so far (syncStamp, main thread): editsOut builds the records line again on a new one. */
     private static int prefsGen;private static String editsKey;
+    /** 엔진 · 변속기 (owner 12-25): 자동, then every engine x gearbox this car was sold with in Korea (CarSpec), one line each. */
+    private void specDialog(){
+        final CarSpec[] r=CarSpec.rows(CarModel.current().product);if(r.length==0)return;
+        final CharSequence[] n=new CharSequence[r.length+1];int at=0;CarSpec was=CarSense.picked()?CarSpec.current():null;
+        n[0]=UiText.t("자동")+(was==null?" · "+CarSense.name():"");for(int i=0;i<r.length;i++){n[i+1]=r[i].name();if(r[i]==was)at=i+1;}
+        new Win(activity).setTitle(UiText.t("엔진 · 변속기")).setSingleChoiceItems(n,at,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+            CarSpec s=w==0?null:r[w-1];CarSense.pick(s);
+            activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(CarSense.PICK,s==null?"":s.id).putString("trans_pick","").apply();d.dismiss();invalidate();}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
     /** 배운 기어비: pit_vehicle_ui (so 설정 백업 keeps it), tagged with the gearbox it was learned on. */
     static final String RATIOS_KEY=GearRatios.KEY;private static long ratiosSavedAt=Long.MIN_VALUE/2;private static int ratiosSavedN=-1;
     static String ratiosTag(VehicleProfile p){return p.fuel.name()+"_"+p.trans.name();}
@@ -2900,7 +2912,7 @@ public final class VehicleDash extends View implements Runnable {
                     Theme.select(Theme.IDS[i]);e.putString("theme",Theme.chosen().id);break;
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){Weather.nextSky();e.putString("sky_8bit",Weather.skyId());break;}   // the sky tile cycles 자동 -> 맑음 -> 흐림
-                    if(i==SettingsLayout.PAINT_TRANS){Telemetry.transPick=VehicleProfile.nextPick(Telemetry.transPick);e.putString("trans_pick",Telemetry.transPick==null?"":Telemetry.transPick.name());break;}   // 변속기
+                    if(i==SettingsLayout.PAINT_TRANS){specDialog();break;}   // 엔진 · 변속기
                     if(i>CarPaint.IDS.length){plateDialog(activity,i==SettingsLayout.PAINT_WIDE_PLATE,new Runnable(){public void run(){invalidate();}});break;}   // the two plate rows
                     CarPaint.select(SettingsLayout.PAINT_ORDER[i]);e.putString("car_paint",CarPaint.id());break;
                 case SettingsLayout.MODE:   // 화면 옵션

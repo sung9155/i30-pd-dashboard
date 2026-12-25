@@ -3494,5 +3494,18 @@
   "월넛 쌍바늘": "Walnut Meters",
   "앰버 나이트": "Amber Night",
   "노래 제목": "Song title",
-  "가수": "Artist"
+  "가수": "Artist",
+  "엔진 · 변속기": "Engine · gearbox",
+  "직접 고름": "Picked",
+  "1.4 터보": "1.4 turbo",
+  "1.6 터보": "1.6 turbo",
+  "2.0 터보": "2.0 turbo",
+  "1.6 가솔린": "1.6 petrol",
+  "2.0 가솔린": "2.0 petrol",
+  "1.6 디젤": "1.6 diesel",
+  "1.7 디젤": "1.7 diesel",
+  "7단 DCT": "7-speed DCT",
+  "6단 수동": "6-speed manual",
+  "6단 자동": "6-speed auto",
+  "8단 자동": "8-speed auto"
 }

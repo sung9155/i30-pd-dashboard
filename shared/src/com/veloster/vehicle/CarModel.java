@@ -10,8 +10,8 @@ package com.veloster.vehicle;
  *        The JS too (owner 12-25: open it, wrong values are fine): its own table (slot), 1.6 T-GDi with the 7DCT or the 6MT.
  * RECORD any other product: nothing decoded, every value '—'. The installers still make a 진단 기록 and a 주행 기록.
  *
- * trans: the 변속기 default (설정 → 차 · 번호판 → 변속기); null = detect from the signals (the PD's DCT / 6MT).
- * turbo: false = no boost value; tiles show engine load where boost was.
+ * trans, turbo: what the car is taken for until CarSense has recognised its engine and gearbox (CarSpec's rows); trans null =
+ *        detect from the signals (the PD's DCT / 6MT); turbo false = no boost value, tiles show engine load there.
  * logo: drawn where "i30 PD" is (header logo, intro, the phone's bar), in the same lettering (owner 12-22: app name and
  *       icon stay, only the on-screen logo follows the car; the code only, "AD" / "JS", no model name); "" for any other
  *       car: the place stays empty. name: the model name for 진단 and the installers.
@@ -41,12 +41,11 @@ public final class CarModel {
     }
 
     static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true);
-    // AD 1.6 GDi 6AT is the common trim (NA); a Sport (1.6 T 7DCT / 6MT) owner picks 변속기 and still sees load, not boost.
+    // the 1.6 GDi 6AT is the common trim (NA)
     static final CarModel AD = new CarModel("ad_kr", "아반떼 AD", TRIAL, VehicleProfile.Trans.AT, false);
 
     static final CarModel JS = new CarModel("js_kr", "벨로스터 JS", TRIAL, null, true);
-    /** 쏘나타 뉴 라이즈 (LF facelift, 2017 on; owner 12-25). Five engines and nothing on hscan that surely tells them apart: the
-     *  common 2.0 (no turbo, 6AT) until recognised. The hybrids are other products: RECORD. */
+    /** 쏘나타 뉴 라이즈 (LF facelift, 2017 on; owner 12-25): taken for the common 2.0 6AT until recognised. The hybrids are other products: RECORD. */
     static final CarModel LF = new CarModel("lffl_kr", "쏘나타 뉴 라이즈", TRIAL, VehicleProfile.Trans.AT, false);
 
     public static CarModel of(String product) {
@@ -83,18 +82,20 @@ public final class CarModel {
      *  fuel is in the first two). Its TPMS11 has 2, the lamps only: no pressures, dropped. */
     public int size(int slot, int pd) { return this == LF && slot == 0x13 ? 7 : this == LF && slot == 0x21 ? 3 : pd; }
 
-    public boolean turbo() { return turbo; }
-    /** What was fitted on the PD's own gearboxes and diesel holds: the gear ratio tables, the diesel's boost and soot. Not on
-     *  the LF: learned gears only, '—' for the rest. */
-    public boolean pdParts() { return this != LF; }
     /** BAT11 (slot 0x00) is read as on the PD: checked there; the JS and the LF list the same message there. */
     public boolean battery() { return mode == FULL || this == JS || this == LF; }
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes) and a new navigation patch. Not on the
      *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
     public boolean asks() { return this == PD; }
-    /** The i30 PD's own gear tables hold as they are (GearRpm, 225/40 R18): the PD, and a manual JS (sold in Korea with the 1.6 T-GDi
-     *  only, the same M6CF3 and tyre). Any other car: its table is told from the gears it has driven. */
-    public boolean pdGears(VehicleProfile.Trans t) { return this == PD || this == JS && t == VehicleProfile.Trans.MT; }
+    /** Boost is shown. The PD: always. Another car: once CarSense leaves petrol turbos only (a car without rows in CarSpec: the table's). */
+    public boolean turbo() { return this == PD || this != now || CarSpec.rows(product).length == 0 ? turbo : CarSense.turbo(); }
+    /** The i30 PD's own gear tables hold as they are (GearRpm, 225/40 R18): the PD, and a manual 1.6 T-GDi JS or AD Sport (the same
+     *  M6CF3 and tyre; the JS manual is sold with that engine only). Any other: its table is told from the gears it has driven. */
+    public boolean pdGears(VehicleProfile.Trans t) {
+        if (this == PD || this == JS && t == VehicleProfile.Trans.MT) return true;
+        if (this != AD || t != VehicleProfile.Trans.MT) return false;
+        CarSpec s = CarSpec.current(); return s != null && s.trans == t && s.box == GearRpm.M6CF3;
+    }
     /** Root commands may run at all. The AD too: a navigation patch put on before v1.36.2 is still taken off there (원래대로). */
     public boolean roots() { return this == PD || this == AD; }
 

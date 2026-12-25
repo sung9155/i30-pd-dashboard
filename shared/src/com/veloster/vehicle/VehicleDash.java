@@ -920,7 +920,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** 휠 다이노 (VirtualDyno): dyno_mass kg and dyno_k % (설정 → RPM, or the phone), dyno_sheet (the phone's 기준 다이노), dyno_pin (the 기준 result). */
     static void dynoLoad(SharedPreferences p){
-        int m=VirtualDyno.MASS_DEFAULT,k=VirtualDyno.K_DEFAULT;String sh="",pin="0";
+        int m=0,k=VirtualDyno.K_DEFAULT;String sh="",pin="0";
         try{m=p.getInt("dyno_mass",m);}catch(ClassCastException e){/* default */}
         try{k=p.getInt("dyno_k",k);}catch(ClassCastException e){/* default */}
         try{sh=p.getString("dyno_sheet","");pin=p.getString("dyno_pin","0");}catch(ClassCastException e){/* default */}
@@ -1276,6 +1276,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The 가사 막대 sheet's tiles: CHOICES in order on the 5 x 4 grid. */
     static final int[] BAR_SLOTS=new int[FloatPanel.CHOICES.length];static{for(int i=0;i<BAR_SLOTS.length;i++)BAR_SLOTS[i]=i;}
     public static void loadFloat(android.content.SharedPreferences p){
+        com.veloster.diagnostics.ErrorLog.car=new Object(){public String toString(){return CarSense.line(DATA);}};
         CarModel.use(android.os.Build.PRODUCT);   // the car table before any value (the floating window and the dashboard both come here)
         {VehicleProfile.Trans was=null;try{was=VehicleProfile.Trans.valueOf(p.getString("trans_pick",""));}catch(RuntimeException e){/* 기본 */}   // the 변속기 setting before 12-25
          CarSense.load(p.getString(CarSense.PICK,""),p.getString(CarSense.SEEN,null),was);}   // 설정 → 차 · 번호판 → 엔진 · 변속기
@@ -2955,13 +2956,13 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.RPM_POWER){RaceRenderer.powerLine=!RaceRenderer.powerLine;e.putBoolean("power_line",RaceRenderer.powerLine);break;}   // from 화면 옵션 (12-10), same keys
                     if(i==SettingsLayout.RPM_BARS){PowerBand.onBars=!PowerBand.onBars;e.putBoolean("power_bars",PowerBand.onBars);break;}
                     if(i==SettingsLayout.RPM_DYNO_MASS||i==SettingsLayout.RPM_DYNO_K){int zd=SettingsLayout.stepZone(x);if(zd<0||zd!=SettingsLayout.stepZone(downX))break;   // − / + 10 kg or 1 %; [기본값] back
-                        if(i==SettingsLayout.RPM_DYNO_MASS){VirtualDyno.massKg=zd==0?VirtualDyno.MASS_DEFAULT:Math.max(VirtualDyno.MASS_MIN,Math.min(VirtualDyno.MASS_MAX,VirtualDyno.massKg+(zd==1?-10:10)));e.putInt("dyno_mass",VirtualDyno.massKg);}
+                        if(i==SettingsLayout.RPM_DYNO_MASS){int kg=zd==0?0:VirtualDyno.step(zd==1?-10:10);VirtualDyno.mass(kg);if(kg==0)e.remove("dyno_mass");else e.putInt("dyno_mass",kg);}   // 기본값: no value kept, the car's own again
                         else{VirtualDyno.kPct=zd==0?VirtualDyno.K_DEFAULT:Math.max(VirtualDyno.K_MIN,Math.min(VirtualDyno.K_MAX,VirtualDyno.kPct+(zd==1?-1:1)));e.putInt("dyno_k",VirtualDyno.kPct);}
                         break;}
                     int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;
                     VehicleProfile prof=DATA.profile();int d=z==1?-100:z==2?100:0;
-                    if(i==SettingsLayout.RPM_SHIFT){shiftTarget=d==0?0:ShiftGuide.clamp(ShiftGuide.target(shiftTarget,prof)+d,prof.shiftMin,prof.shiftTop());e.putInt("shift_target",shiftTarget);}
-                    else{redline=d==0?0:ShiftGuide.clamp((int)prof.redline+d,prof.redlineMin,prof.redlineMax);VehicleProfile.setRedline(redline);e.putInt("redline",redline);}
+                    if(i==SettingsLayout.RPM_SHIFT){shiftTarget=d==0?0:ShiftGuide.step(shiftTarget,prof,d);e.putInt("shift_target",shiftTarget);}
+                    else{redline=d==0?0:ShiftGuide.clamp(prof.redlineFrom()+d,prof.redlineMin,prof.redlineMax);VehicleProfile.setRedline(redline);e.putInt("redline",redline);}
                     break;}
                 case SettingsLayout.SOUND:break;   // soundPane() above; without ENGINE_SOUND one line, nothing to tap
                 case SettingsLayout.FX:   // 알림음: the shift beep and the downshift sounds (from RPM, 12-10, same keys), then the effects, a sample when one goes on
@@ -3050,11 +3051,11 @@ public final class VehicleDash extends View implements Runnable {
             int mk=media?mediaKeyAt(F1_PREV,x,y):2;if(mk!=2){requestMedia(mk);return true;}
             // Step from the target on screen, inside the detected powertrain's range (petrol 3000-6700, diesel 2100-4700).
             VehicleProfile prof=DATA.profile();
-            int next=ShiftGuide.target(shiftTarget,prof);boolean hit=false;
+            int step=0;
             float[] mb=f1Step(media,false),pb=f1Step(media,true);
-            if(on(mb,x,y)&&on(mb,downX,downY)){next-=100;hit=true;}
-            if(on(pb,x,y)&&on(pb,downX,downY)){next+=100;hit=true;}
-            if(hit){shiftTarget=ShiftGuide.clamp(next,prof.shiftMin,prof.shiftTop());   // a tap beside the buttons saved the profile's value over 0 = "follow the powertrain"
+            if(on(mb,x,y)&&on(mb,downX,downY))step=-100;
+            if(on(pb,x,y)&&on(pb,downX,downY))step=100;
+            if(step!=0){shiftTarget=ShiftGuide.step(shiftTarget,prof,step);   // a tap beside the buttons saved the profile's value over 0 = "follow the powertrain"
                 activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("shift_target",shiftTarget).apply();}
             invalidate();return true;
         }

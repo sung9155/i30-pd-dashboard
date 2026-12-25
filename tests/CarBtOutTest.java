@@ -1,5 +1,6 @@
 import com.veloster.vehicle.CarEngine;
 import com.veloster.vehicle.CarOutlet;
+import com.veloster.vehicle.CarSense;
 import com.veloster.vehicle.Telemetry;
 
 /** CarOutlet over Bluetooth (CarBtOut): the flag file's address/channel line, and the stream loop that ends with btOpen
@@ -43,7 +44,7 @@ ui.put("theme","navy");ui.put("tile_race_0",3);CarOutlet.config(ui,"ko");
         check(all.contains("{\"ack\":\"taxi\",\"a\":\"button\"}")&&all.contains("{\"ack\":\"taxi\",\"ok\":false}")&&"button".equals(CarOutlet.taxiCmds.poll())&&CarOutlet.taxiCmds.isEmpty(),
             "taxi press queued for the main thread, an unknown one refused");
         int cfgs=0;for(String l:lines)if(l.startsWith("{\"cfg\":"))cfgs++;
-        check(cfgs==3&&all.contains("{\"cfg\":1,\"v\":{\"car_product\":\"pd_kr\",\"engine_sound_kind\":0,\"language\":\"ko\",\"theme\":\"red\",\"torque_unit\":1}}")&&all.contains("{\"cfg\":1,\"v\":{\"theme\":\"navy\",\"tile_race_0\":3}}")&&!all.contains("float_x"),
+        check(cfgs==3&&all.contains("{\"cfg\":1,\"v\":{\"car_product\":\"pd_kr\",\"car_spec\":\""+CarSense.text()+"\",\"engine_sound_kind\":0,\"language\":\"ko\",\"theme\":\"red\",\"torque_unit\":1}}")&&all.contains("{\"cfg\":1,\"v\":{\"theme\":\"navy\",\"tile_race_0\":3}}")&&!all.contains("float_x"),
             "settings: all once, then only what changed, unsynced keys never: "+all.substring(0,Math.min(all.length(),600)));
         java.util.Map<String,Object> a=new java.util.TreeMap<String,Object>(),b=new java.util.TreeMap<String,Object>();a.put("x","q\"\\");a.put("r",1.5f);b.put("r",1.5f);b.put("gone",true);
         check(CarOutlet.cfgLine(a,b).equals("{\"cfg\":1,\"v\":{\"gone\":null,\"x\":\"q\\\"\\\\\"}}")&&CarOutlet.cfgLine(b,b)==null,"cfg diff: removed is null, quotes escaped: "+CarOutlet.cfgLine(a,b));

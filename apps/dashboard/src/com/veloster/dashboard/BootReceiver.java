@@ -21,6 +21,7 @@ public final class BootReceiver extends BroadcastReceiver {
             android.content.SharedPreferences.Editor e=context.getSharedPreferences("pit_vehicle_ui",0).edit();
             for(int k=0;k<com.veloster.vehicle.FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,-1);e.commit();}
         final String a=intent==null?null:intent.getAction();
+        if(WAY_BACK_ASK.equals(a))CarIcon.follow(context);   // right after an install by the installer
         if(WAY_BACK_ASK.equals(a)){reportWayBack(context);return;}   // 돌아갈 길: 내 앱 or the installer asks
         final boolean boot=Intent.ACTION_BOOT_COMPLETED.equals(a)||QUICKBOOT.equals(a),floatOn=Intent.ACTION_BOOT_COMPLETED.equals(a)||FLOAT_START.equals(a)||REPLACED.equals(a);   // an update kills the window and nothing else brought it back (QUICKBOOT keeps the process)
         final boolean cold=Intent.ACTION_BOOT_COMPLETED.equals(a);
@@ -33,6 +34,7 @@ public final class BootReceiver extends BroadcastReceiver {
                 if(floatOn)FloatService.startIfOn(app);   // FloatService puts the priority back when the rush is over
                 if(REPLACED.equals(a))reportWayBack(app);   // 돌아갈 길 after an update
                 if(boot)wakeHub(app);
+                if(boot||REPLACED.equals(a))CarIcon.follow(app);
                 // 내비 패치: a cold boot's package scan drops it (same versionCode as the factory copy); one delayed reinstall.
                 // Not on QUICKBOOT: that start does not scan, the patch is still there.
                 if(cold)com.veloster.navipatch.NaviPatchService.scheduleRestore(app);}});}

@@ -217,7 +217,7 @@ public final class MainActivity extends Activity {
     /** 문제 알리기's lines of this app's own state. */
     String[] reportState(){
         Map<String,String> c=carUp==null?null:carUp.car;
-        return new String[]{"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+carVersion(c),"프로토콜: "+frame.proto,"차 연결 시도:"+(prefs.getString("car_link","").isEmpty()?" 없음":"\n"+prefs.getString("car_link",""))};
+        return new String[]{"차종: "+com.veloster.vehicle.CarSense.line(remote==null?null:remote.model),"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+carVersion(c),"프로토콜: "+frame.proto,"차 연결 시도:"+(prefs.getString("car_link","").isEmpty()?" 없음":"\n"+prefs.getString("car_link",""))};
     }
     void report(){ReportUi.open(this,reportState(),null,new Runnable(){public void run(){if(screen!=null)screen.refresh();}});}
     /** 신고 뒤 삭제: the report went, its records are gone here; the car deletes its copies now (or on the next connection's
@@ -1007,7 +1007,7 @@ public final class MainActivity extends Activity {
     void dynoPin(){com.veloster.vehicle.VirtualDyno.Saved sv=com.veloster.vehicle.VirtualDyno.saved();long p;synchronized(sv){p=sv.pinned;}dynoSet("dyno_pin",String.valueOf(p),"다이노 기준");}
     static String dynoRow(com.veloster.vehicle.VirtualDyno.Result r){
         int m=com.veloster.vehicle.VirtualDyno.massKg,k=com.veloster.vehicle.VirtualDyno.kPct;float[] p=r.peakPs(m,k),q=r.peakNm(m,k);
-        return new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(r.wall))+" · "+("en".equals(com.veloster.i18n.UiText.language())?"G"+r.gear:r.gear+"단")+String.format(Locale.US," · %.0f PS @%d · %.0f N·m",p[0],Math.round(p[1]/50)*50,q[0]);
+        return new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(r.wall))+" · "+("en".equals(com.veloster.i18n.UiText.language())?"G"+r.gear:r.gear+"단")+(m==0?" · — PS":String.format(Locale.US," · %.0f PS @%d · %.0f N·m",p[0],Math.round(p[1]/50)*50,q[0]));
     }
     void dyno(){
         final com.veloster.vehicle.VirtualDyno.Saved sv=com.veloster.vehicle.VirtualDyno.saved();final List<com.veloster.vehicle.VirtualDyno.Result> l;final long pin;
@@ -1025,8 +1025,8 @@ public final class MainActivity extends Activity {
                     for(com.veloster.vehicle.VirtualDyno.Result x:new ArrayList<com.veloster.vehicle.VirtualDyno.Result>(ph.list))if(x.wall==r.wall)ph.remove(x);
                     prefs.edit().putString("dyno_phone",ph.encode()).apply();dynoIn();}});}});}
         items.add("## 설정");acts.add(null);
-        items.add(String.format(Locale.US,"차량 무게: %,d kg",com.veloster.vehicle.VirtualDyno.massKg)+Sheet.OPENS);acts.add(new Runnable(){public void run(){
-            text("차량 무게 · kg · 사람·짐 포함",String.valueOf(com.veloster.vehicle.VirtualDyno.massKg),true,new Text(){public void done(String s){int v=dynoInt(s);
+        items.add("차량 무게: "+com.veloster.vehicle.VirtualDyno.massText()+" kg"+Sheet.OPENS);acts.add(new Runnable(){public void run(){
+            text("차량 무게 · kg · 사람·짐 포함",com.veloster.vehicle.VirtualDyno.massKg>0?String.valueOf(com.veloster.vehicle.VirtualDyno.massKg):"",true,new Text(){public void done(String s){int v=dynoInt(s);
                 if(v<com.veloster.vehicle.VirtualDyno.MASS_MIN||v>com.veloster.vehicle.VirtualDyno.MASS_MAX){toast("범위 밖");return;}dynoSet("dyno_mass",Integer.valueOf(v),"차량 무게");}});}});
         items.add("다이노 보정: "+com.veloster.vehicle.VirtualDyno.kPct+" %"+Sheet.OPENS);acts.add(new Runnable(){public void run(){
             text("다이노 보정 · %",String.valueOf(com.veloster.vehicle.VirtualDyno.kPct),true,new Text(){public void done(String s){int v=dynoInt(s);

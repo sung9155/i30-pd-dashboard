@@ -34,6 +34,7 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1225n",null},   // 엔진 · 변속기: 구성 목록
         {SCREEN,ClusterPicker.CARAUDIO,0,                           "1225c",null},
         {PART,ClusterPicker.MUSIC,0,                                "1224o","2.37"}, // 가사 전체 화면
         {CAT ,SettingsLayout.SOUND,0,                               "1223r",null},   // 엔진 사운드: 로드 · 트랙, 탭
@@ -46,7 +47,6 @@ public final class NewMarks {
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAPE,         "1223c",null},
         {PART,ClusterPicker.CIRCUIT,0,                              "1222t",null},   // 와인딩
         {ROW ,SettingsLayout.FX,SettingsLayout.FX_DPF,              "1222n",null},
-        {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1222e",null},
         {SCREEN,ClusterPicker.NAMP,0,                               "1222c","1.97"},
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAXI,         "1221g",null},
     };

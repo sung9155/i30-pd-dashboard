@@ -36,7 +36,7 @@ public final class DiagnosticApplication extends Application {
                 if(late<CarCrash.STALL_MS){told=false;continue;}
                 if(told)continue;told=true;
                 try{Thread m=Looper.getMainLooper().getThread();long now=System.currentTimeMillis();
-                    CarCrash.keep(dir,now,CarCrash.text(now,CarCrash.STALL+" "+late/1000+"s",ErrorLog.version,m.getName(),null,m.getStackTrace(),ErrorLog.recentLog(),ErrorLog.link));
+                    CarCrash.keep(dir,now,CarCrash.text(now,CarCrash.STALL+" "+late/1000+"s",ErrorLog.app(),m.getName(),null,m.getStackTrace(),ErrorLog.recentLog(),ErrorLog.link));
                     android.util.Log.w("VNDiag","STALL main "+late+" ms, kept");}
                 catch(Throwable e){/* best effort */}
             }}};

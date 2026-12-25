@@ -169,7 +169,8 @@ def main():
                      "bg_day_road.jpg", "bg_day_circuit.jpg", "bg_day_overcast.jpg"):   # 내 차 (PhoneCar)
             shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
         shutil.copytree(ROOT / "apps/dashboard/assets/car3d/js", phone_assets / "js")   # 벨로스터 (CarKind)
-        shutil.copyfile(ROOT / "apps/dashboard/res/drawable-nodpi/ic_launcher.png", out / "assets" / "car_icon.png")   # 업데이트's car card (UpdateCard)
+        for name in ("any", "i30", "ad", "js", "lf"):   # 업데이트's car card (UpdateCard): CarModel.ICONS
+            shutil.copyfile(ROOT / "apps/dashboard/res/drawable-nodpi" / ("ic_launcher.png" if name == "any" else f"ic_launcher_{name}.png"), out / "assets" / f"car_icon_{name}.png")
         (out / "assets" / "eco").mkdir()
         for name in ("eco_car_rear.png", "eco_car_paint.png"):   # 에코's car in the coin view (Board.ecoLoad)
             shutil.copyfile(ROOT / "apps/dashboard/res/raw" / name, out / "assets" / "eco" / name)

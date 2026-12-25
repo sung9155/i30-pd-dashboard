@@ -5,6 +5,10 @@ public final class ShiftGuide {
     public static int clamp(int rpm,int min,int max) { return Math.max(min,Math.min(max,rpm/100*100)); }
     /** The saved target inside the profile's range; 0 (never set) is the profile's default (diesel 4200, not 6000). */
     public static int target(int saved,VehicleProfile p) { return saved<=0?p.shiftDefault:clamp(saved,p.shiftMin,p.shiftTop()); }
+    /** One press of F1's − / + (rpm −100 / 100): from the target on screen, inside the detected powertrain's range (petrol 3000-6700, diesel 2100-4700). */
+    public static int step(int saved,VehicleProfile p,int rpm) { return clamp(from(saved,p)+rpm,p.shiftMin,p.shiftTop()); }
+    /** target(), the class's usual one while the car's own is not known ("—"): where a − / + starts from. */
+    private static int from(int saved,VehicleProfile p) { int t=target(saved,p);return p.unknown(t)?p.shiftBase:t; }
     public static final class Cue {
         public final int leds;
         public final boolean shift;
@@ -32,6 +36,7 @@ public final class ShiftGuide {
     }
     public static Cue evaluate(Telemetry.Sample[] s,int target) { return evaluate(s,target,VehicleProfile.PETROL_DCT); }
     public static Cue evaluate(Telemetry.Sample[] s,int target,VehicleProfile p) {
+        if(p.unknown(target))return new Cue(0,false);   // the car's redline is not known: no lights rather than the i30's
         target=clamp(target,p.shiftMin,p.shiftTop());
         boolean fresh=s[0].valid && s[0].ageMs<=500;
         // 15 LEDs over the last quarter below the target: 4500-6000 at 6000 (100 rpm each, as before), 2250-3000 at

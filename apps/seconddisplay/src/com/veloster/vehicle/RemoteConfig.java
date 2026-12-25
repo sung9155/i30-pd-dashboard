@@ -49,7 +49,7 @@ public final class RemoteConfig {
         for(int k=0;k<Telemetry.LABELS.length;k++){int st=i(u,"overview_style_"+k,2);try{overview.style(k,st<0||st>2?2:st);}catch(IllegalArgumentException e){/* not a card */}}
         overview.load(s(car,OverviewLayout.KEY,""));   // 조망 맞춤 (owner 12-13): the car's, whatever is followed (the phone's edits write car too, as the looks)
         for(int k=0;k<Tiles.KEYS.length;k++)for(int j=0;j<Tiles.picked[k].length;j++)Tiles.picked[k][j]=i(u,Tiles.key(k,j),-1);
-        VirtualDyno.configure(i(u,"dyno_mass",VirtualDyno.MASS_DEFAULT),i(u,"dyno_k",VirtualDyno.K_DEFAULT),s(u,"dyno_sheet",""),s(u,"dyno_pin","0"));   // 휠 다이노 (12-11)
+        VirtualDyno.configure(i(u,"dyno_mass",0),i(u,"dyno_k",VirtualDyno.K_DEFAULT),s(u,"dyno_sheet",""),s(u,"dyno_pin","0"));   // 휠 다이노 (12-11)
     }
     /** The head unit's taxi meter (a taxi line, Frame.taxi) into the 택시 screen: shown as counted there, never counted here. */
     public static void taxi(Map<String,Object> v){if(v!=null)ClusterRenderer.TAXI.restore(v);}

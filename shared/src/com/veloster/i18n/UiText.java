@@ -543,6 +543,7 @@ public final class UiText {
         EN.put("곧 챙길 것","Due soon");
         EN.put("곧 출발","Get ready");
         EN.put("공간","Space");
+        EN.put("공기 저항 모름","Drag unknown");
         EN.put("공기압 (psi)","Pressure (psi)");
         EN.put("공기압 보충","Air top-up");
         EN.put("공기유량센서(MAF) 범위·성능 이상","Mass air flow (MAF) sensor range/performance");
@@ -2931,6 +2932,7 @@ public final class UiText {
         EN.put("차임","Chime");
         EN.put("차임 소리","Chime sound");
         EN.put("차임 속도","Chime speed");
+        EN.put("차종","Car");
         EN.put("차체 자세 제어(VSM) CAN 신호 끊김","Stability control (VSM) CAN signal lost");
         EN.put("차체 자세 제어(VSM) 신호 이상","Stability control (VSM) signal fault");
         EN.put("차체 자세 제어기(ESC)에서 잘못된 데이터 수신","Invalid data received from stability control module (ESC)");
@@ -3035,6 +3037,7 @@ public final class UiText {
         EN.put("취소됨","Canceled");
         EN.put("측정 실패","Measuring failed");
         EN.put("측정 안 됨 · 경사","No result · slope");
+        EN.put("측정 안 됨 · 공기 저항 모름","No result · drag unknown");
         EN.put("측정 안 됨 · 구간 짧음","No result · too short");
         EN.put("측정 안 됨 · 휠 스핀","No result · wheel spin");
         EN.put("측정 완료","Run complete");

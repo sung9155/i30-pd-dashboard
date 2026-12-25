@@ -1,4 +1,5 @@
 {
+  "차종": "Car",
   "조금 줄임": "A bit less",
   "많이 줄임": "Much less",
   "줄이면 덜 붕붕": "Less = less boom",
@@ -2994,6 +2995,8 @@
   "경사": "Slope",
   "측정 안 됨 · 구간 짧음": "No result · too short",
   "측정 안 됨 · 휠 스핀": "No result · wheel spin",
+  "측정 안 됨 · 공기 저항 모름": "No result · drag unknown",
+  "공기 저항 모름": "Drag unknown",
   "측정 안 됨 · 경사": "No result · slope",
   "주유 기록": "Refuels",
   "연료 15 %↑ 오르면 자동": "auto when fuel rises 15 %↑",

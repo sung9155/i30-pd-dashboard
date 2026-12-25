@@ -38,7 +38,7 @@ public final class ColdRpm {
      *  레이스 tab's WARM-UP goes by this too, so the note and the amber line come and go together (owner 12-18 all_dup 7A). */
     public static boolean warming(Telemetry.Sample[] s){float t=temp(s);return on&&!Float.isNaN(t)&&t<WARM_C;}
     /** The limit for this car state with the user's setting (0 = off or none). */
-    public static int limit(float t,VehicleProfile p){return on&&p!=null?limit(t,p.redline,Math.min(rpm,(int)p.redline-STEP)):0;}
+    public static int limit(float t,VehicleProfile p){return on&&p!=null?limit(t,p.redlineFrom(),Math.min(rpm,p.redlineFrom()-STEP)):0;}
 
     // ---- drawing (main thread): one amber line at the limit, the part of the scale above it tinted ----
     public static final int AMBER=0xffffb020,TINT=0x59ffb020;

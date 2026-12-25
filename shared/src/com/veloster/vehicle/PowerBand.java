@@ -30,14 +30,14 @@ final class PowerBand {
 
     /** Draws the band in x,y,w,h (the tick may stand 3 px above and below it). Nothing learned yet = an empty track. */
     void draw(Canvas c,float x,float y,float w,float h,float rpm,float redline,long now){
-        PowerCurve pc=PowerCurve.shared();int acc=accent();float mx=rpmMax(redline);
+        PowerCurve pc=PowerCurve.shared();int acc=accent();boolean red=redline%100==0;float mx=red?rpmMax(redline):redline-1;   // not a round 100: not known, just past the scale (VehicleProfile.none)
         String k=pc.version+"/"+pc.confVersion+"/"+acc+"/"+Theme.current().id+"/"+(int)w+"x"+(int)h+"/"+(int)redline;
         boolean size=bmp==null||bmp.isRecycled()||bmp.getWidth()!=(int)w||bmp.getHeight()!=(int)h;
         if(size||!k.equals(key)&&now-at>=500){
             if(size){if(bmp!=null&&!bmp.isRecycled())bmp.recycle();bmp=Bitmap.createBitmap((int)w,(int)h,Bitmap.Config.ARGB_8888);}
             Canvas m=new Canvas(bmp);p.setStyle(Paint.Style.FILL);p.setColor(Theme.current().map(CELL));m.drawRect(0,0,w,h,p);
             float[] tq=PowerCurve.smooth(pc.tq);bars(m,p,0,0,w,h,tq,PowerCurve.peak(tq)[0],acc,mx);
-            p.setColor(Theme.current().map(RED));m.drawRect((redline-1000)/(mx-1000)*w,0,w,2,p);
+            p.setColor(Theme.current().map(RED));if(red)m.drawRect((redline-1000)/(mx-1000)*w,0,w,2,p);
             key=k;at=now;}
         c.drawBitmap(bmp,x,y,null);
         if(!Float.isNaN(rpm)&&rpm>=1000&&rpm<=mx){float cx=x+(rpm-1000)/(mx-1000)*w;p.setStyle(Paint.Style.FILL);p.setColor(Theme.current().map(FG));c.drawRect(cx-1.5f,y-3,cx+1.5f,y+h+3,p);}

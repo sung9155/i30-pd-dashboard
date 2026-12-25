@@ -30,6 +30,12 @@ final class ReportUi {
     /** The form's address; the test path's local stand-in (--es sim .. --es formurl http://10.0.2.2:PORT/) when set. */
     static volatile String url;
     static String formUrl(){String u=url;return u!=null?u:Report.formUrl();}
+    /** After a crash at the start (ReportActivity): the car's product as last kept, without reading the settings in; null when none. */
+    static String[] keptCar(Context c){
+        String s=c.getSharedPreferences("sd",0).getString("car_cfg","");
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("\"car_product\":\"([a-z0-9_]{1,20})\"").matcher(s);
+        return m.find()?new String[]{"차종: "+m.group(1)}:null;
+    }
     static File dir(Context c){return new File(c.getFilesDir(),"report");}
     static String version(Context c){
         try{android.content.pm.PackageInfo p=c.getPackageManager().getPackageInfo(c.getPackageName(),0);return p.versionName+" ("+p.versionCode+")";}

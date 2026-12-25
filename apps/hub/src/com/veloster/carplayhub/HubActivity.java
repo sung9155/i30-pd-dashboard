@@ -534,7 +534,7 @@ public final class HubActivity extends Activity {
                 }finally{logcat.destroy();}
                 StringBuilder b=new StringBuilder();
                 b.append(UiText.t("저장 시각")).append(": ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.US).format(now)).append('\n')
-                 .append(head).append('\n').append("Android ").append(android.os.Build.VERSION.RELEASE).append(" / ").append(android.os.Build.DISPLAY).append('\n')
+                 .append(head).append('\n').append("Android ").append(android.os.Build.VERSION.RELEASE).append(" / ").append(android.os.Build.DISPLAY).append(" / ").append(android.os.Build.PRODUCT).append('\n')
                  .append("logcat: ").append(lines.size()).append(" lines\n\n");
                 for(String l:lines)b.append(l).append('\n');
                 try{out.write(b.toString().getBytes("UTF-8"));out.getFD().sync();}finally{out.close();out=null;}

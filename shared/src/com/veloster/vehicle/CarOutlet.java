@@ -286,6 +286,7 @@ public final class CarOutlet {
         if(!SettingsLayout.TRIAL_SOUNDS){Object e=m.get("engine_sound_engine");if(e instanceof Integer)m.put("engine_sound_engine",SettingsLayout.engine((Integer)e));}   // as it plays; no 소리 종류: the phone shows no synthesizers
         else if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);   // always there: how a phone knows this car has the synthesizers (SoundSheet)
         {Object g=ui==null?null:ui.get(GearRatios.KEY);if(CarModel.current()!=CarModel.PD&&g instanceof String)m.put(GearRatios.KEY,g);}   // 배운 기어비: another car's phone shows the same gear rpm
+        if(CarSpec.rows(CarModel.current().product).length>0)m.put(CarSense.SENT,CarSense.text());   // 구성: the car's result, the phone picks none of its own
         m.put("car_product",CarModel.current().product);   // the phone draws the same logo (owner 12-22); not a setting, never edited back
         if(!m.equals(cfg)){cfg=java.util.Collections.unmodifiableMap(m);cfgSeq++;}
     }

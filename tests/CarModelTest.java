@@ -77,16 +77,10 @@ public final class CarModelTest {
             check(Float.isNaN(GearRpm.perKmh(p, null, 3)), "6AT: no DCT ratio table, learned only");
             check(Telemetry.gearText(4, 3, p).equals("4") && Telemetry.gearText(Float.NaN, 0, p).equals("P"), "6AT: lever and gear as an automatic");
 
-            // 변속기 pick: beats the table and the detection, steps 기본 → DCT → 자동 → 무단 → 수동 → 기본
-            Telemetry.transPick = VehicleProfile.Trans.IVT;
-            check(n.profile().trans == VehicleProfile.Trans.IVT && n.profile().topGear == 8, "pick IVT");
             CarModel.use("pd_kr");
-            Telemetry.transPick = VehicleProfile.Trans.MT;
+            Telemetry.transPick = VehicleProfile.Trans.MT;   // the 변속기 setting from before 12-25 (the picker: CarSpecTest)
             check(boosted().profile() == VehicleProfile.PETROL_MT, "PD picked 수동: the 6MT profile");
             Telemetry.transPick = null;
-            VehicleProfile.Trans s = null; StringBuilder seq = new StringBuilder();
-            for (int i = 0; i < 5; i++) { s = VehicleProfile.nextPick(s); seq.append(s == null ? "기본" : VehicleProfile.transName(s)).append(' '); }
-            check(seq.toString().equals("DCT 자동 무단 수동 기본 "), "steps: " + seq);
             check(VehicleProfile.of(VehicleProfile.Fuel.PETROL, VehicleProfile.Trans.AT, false) == VehicleProfile.of(VehicleProfile.Fuel.PETROL, VehicleProfile.Trans.AT, false), "shared instances");
             VehicleProfile.setRedline(6000);
             check(p.redline == 6000, "the redline reaches the new profiles too");

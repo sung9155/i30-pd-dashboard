@@ -342,6 +342,7 @@ public final class Telemetry {
      * ponytail: 0.8 is from physics, not a sport-drive log; retune from one if real spools get held back.
      */
     private void boost(float v,boolean ok,long now){
+        hintBoost(v,ok,now);
         if(!CarModel.current().turbo())return;   // a non-turbo car: no boost value ('—'), the tiles show engine load (CarModel)
         boolean confirmed=Math.abs(v-boostLast)<=0.15f;
         boostLast=ok?v:Float.NaN;
@@ -436,12 +437,12 @@ public final class Telemetry {
     /** 6MT: the rpm `gear` (1..6) turns at this speed, to 50 rpm; NaN for no such gear. */
     public static float mtRpmIn(float kmh,int gear){return gear<1||gear>MT_RATIO.length||Float.isNaN(kmh)?Float.NaN:Math.round(kmh*MT_K*MT_RATIO[gear-1]/50f)*50f;}
     public static int mtGear(float rpm,float kmh){
-        if(kmh<8||rpm<600||!CarModel.current().pdParts())return 0;   // the ratios are the PD's 6MT's
+        if(kmh<8||rpm<600||!CarModel.current().pdGears(VehicleProfile.Trans.MT))return 0;   // another 6MT's ratios are not these
         float r=rpm/kmh/MT_K;
         for(int i=0;i<MT_RATIO.length;i++)if(Math.abs(Math.log(r/MT_RATIO[i]))<0.09)return i+1;
         return 0;
     }
-    /** 설정 → 차 · 번호판 → 변속기: null = the car's (CarModel.trans, or detected as below). */
+    /** The 변속기 setting from before 12-25 (now 엔진 · 변속기, CarSense), kept while several of the car's rows have it; null none. */
     public static volatile VehicleProfile.Trans transPick;
     /** Example's values: the car's own profile, not one told from them. */
     VehicleProfile as;
@@ -451,10 +452,47 @@ public final class Telemetry {
         VehicleProfile.Fuel fuel = sparkSeen ? VehicleProfile.Fuel.PETROL
             : (diesel() || (rpmMax>2000 && rpmMax<5200) ? VehicleProfile.Fuel.DIESEL : VehicleProfile.Fuel.PETROL);
         // ponytail: 30 frozen lever frames is ~5 s at the 10/29 slot rate; never seen from a 6MT yet
-        VehicleProfile.Trans trans = transPick!=null ? transPick : car.trans!=null ? car.trans
-            : leverAlive || selectorSeen ? VehicleProfile.Trans.DCT
+        VehicleProfile.Trans trans = leverAlive || selectorSeen ? VehicleProfile.Trans.DCT
             : (emsGearSeen || leverFrozen>=30 || rpmMax>2000 ? VehicleProfile.Trans.MT : VehicleProfile.Trans.DCT);
-        return VehicleProfile.of(fuel, trans, car.turbo());
+        if(car==CarModel.PD){   // detected as above, as ever; a picked 구성 or the old setting beats that
+            CarSpec s=CarSense.picked()?CarSpec.current():null;
+            return s!=null?VehicleProfile.of(s.fuel,s.trans):VehicleProfile.of(fuel,transPick!=null?transPick:trans);
+        }
+        return VehicleProfile.of(CarSense.fuel(fuel),CarSense.trans(car.trans!=null?car.trans:trans),car.turbo());
+    }
+    /** What the engine and gearbox ECUs have told about the car since the start, for CarSense: read from frames that come anyway. */
+    static final class Hints{
+        VehicleProfile.Fuel fuel;              // null not known yet
+        boolean lever,noLever,boost,noBoost;   // a live shift lever; surely none; a turbo's pressure; full load without any
+        int dct,vol,top;                       // 1 a DCT, -1 another gearbox, 0 not known; 0.1 L, 0 none; the highest gear held
+        int chr=-1,tcu=-1,type=-1,std;         // raw, for the report: ENG_CHR, CONF_TCU, GEAR_TYPE, TQ_STND
+        String raw(){return "vol "+vol+" chr "+chr+" tcu "+tcu+"/"+type+" std "+std;}
+    }
+    private int hVol,hVolN,hChr=-1,hTcu=-1,hTcuN,hType=-1,hGear,hTop;private long hGearAt,hBoostAt,hLoadAt;private boolean hBoost,hNoBoost;
+    /** The same number in this many frames running counts. */
+    private static final int HINT_N=20;
+    synchronized Hints hints(){
+        Hints h=new Hints();h.fuel=sparkSeen?VehicleProfile.Fuel.PETROL:diesel()?VehicleProfile.Fuel.DIESEL:null;
+        h.lever=leverAlive||selectorSeen;h.noLever=!h.lever&&(emsGearSeen||leverFrozen>=30||rpmMax>2000);
+        h.dct=hTcuN<HINT_N?0:hTcu==11?1:hTcu==10||hTcu==15?-1:0;   // the stock parser's four kinds; only 11 (our two DCT cars) was ever seen
+        h.vol=hVolN<HINT_N?0:hVol;h.top=hTop;h.boost=hBoost;h.noBoost=hNoBoost;h.chr=hChr;h.tcu=hTcu;h.type=hType;h.std=(int)pdStdNm;return h;
+    }
+    private void hintsClear(){hVol=hVolN=hTcuN=hGear=hTop=0;hChr=hTcu=hType=-1;hGearAt=hBoostAt=hLoadAt=0;hBoost=hNoBoost=false;}
+    private void hintEms12(byte[] b){
+        int v=b[7]&255;if(v==hVol)hVolN++;else{hVol=v;hVolN=0;}
+        hChr=(b[4]>>2)&15;
+        if((b[0]&255)>>6==1){int t=b[0]&63;if(t==hTcu)hTcuN++;else{hTcu=t;hTcuN=0;}}
+    }
+    private void hintGear(int g,long now){
+        if(g!=hGear){hGear=g;hGearAt=now;}else if((g==7||g==8)&&g>hTop&&now-hGearAt>=1000)hTop=g;
+    }
+    /** Pressure over the air's for 1 s: a turbo. Full load at 2000-5000 rpm for 1.5 s with none: no turbo. A frame stuck at 0 (-1 bar)
+     *  or invalid says nothing. */
+    private void hintBoost(float v,boolean ok,long now){
+        if(!ok||v>2.5f||v<-.95f){hBoostAt=hLoadAt=0;return;}
+        if(v<.2f)hBoostAt=0;else if(hBoostAt==0)hBoostAt=now;else if(now-hBoostAt>=1000)hBoost=true;
+        boolean full=valid[ENGINE_LOAD]&&values[ENGINE_LOAD]>=70&&valid[0]&&values[0]>=2000&&values[0]<=5000&&v<.1f;
+        if(!full)hLoadAt=0;else if(hLoadAt==0)hLoadAt=now;else if(now-hLoadAt>=1500)hNoBoost=true;
     }
     public synchronized void clear() {
         grade.reset();gradeAt=0;speedUnit=-1; rearView=0; rawSpeed=0; hscanSpeed=false;
@@ -462,7 +500,7 @@ public final class Telemetry {
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
         sparkSeen=false;selectorSeen=false;leverAlive=false;emsGearSeen=false;rpmMax=0;zeroSpark=0;ambientHscan=false;regenHscan=false;
-        leverCheck=-1;leverFrozen=0;mtCand=0;mtShown=0;mtCandAt=0;mtRatioMin=mtRatioMax=0;mtReverse=false;idleTarget=Float.NaN;idleKmh=0;clutchLast=-1;clutchToggled=false;mtStale=false;milSeen=false;
+        hintsClear();leverCheck=-1;leverFrozen=0;mtCand=0;mtShown=0;mtCandAt=0;mtRatioMin=mtRatioMax=0;mtReverse=false;idleTarget=Float.NaN;idleKmh=0;clutchLast=-1;clutchToggled=false;mtStale=false;milSeen=false;
         for(int i=0;i<LABELS.length;i++) { counts[i]=0; valid[i]=false; changed[i]=false; seen[i]=false; history[i]=null; }
     }
     // Many signals have no source on this car. They share one sample instead of a new object each, every frame (from upstream 760eed8f).
@@ -866,6 +904,7 @@ public final class Telemetry {
             // EMS12 (opendbc, ENG_VOL byte7 = 1.6 L in-car): TEMP_ENG @8|8 *0.75-48 C - coolant warm-up
             // 63.8 -> 85.5 C over 15 min, 80-85 C driving (this byte was earlier misread as door lock).
             // PV_AV_CAN @48|8 *0.3906 % accelerator pedal: 0-58 % driving, r=0.90 with EMS11 TQI.
+            hintEms12(b);
             int coolant=b[1]&255,pedal=b[6]&255;
             // MUL_CODE @6|2 multiplexes byte 0; mux 3 is TQ_STND @0|6 x10 N·m, what EMS11's torque percentages are of
             // (opendbc). In-car: 350 on our 1.6 T-GDI, 400 on a 1.6 diesel, never changing; 0 / 63 are no value.
@@ -885,7 +924,6 @@ public final class Telemetry {
             int open=(b[3]>>7)&1;if(clutchLast>=0&&open!=clutchLast)clutchToggled=true;clutchLast=open;
             put(CLUTCH,open,true,now);   // shown only on the 6MT race page; on the DCT the same bit means P/N
         }else if(funcLow==0x0e&&b.length==8){
-            if(diesel()&&!CarModel.current().pdParts())return;   // the diesel formulas below are the PD 1.6's
             // EMS19 CR_Ems_BstPre @20|12 *1.322 hPa absolute; shown as gauge bar against EMS14 baro.
             // In-car: idle -0.02 bar, peak +0.89 bar at 70 % load (r=0.72 with TQI).
             // A diesel lays this slot out differently: 20|12 runs backwards (highest at idle, r=-0.85 with rpm, read as
@@ -894,6 +932,7 @@ public final class Telemetry {
             // 2026-11-08 with a DAG3 asking 01 0B: 461 OBD MAP replies over byte1 52-133 fit MAP kPa = 1.678 x b1 + 25.6,
             // so idle reads +0.10 bar and flat out ~1.46 bar. On a petrol byte1 is no pressure (it rises on overrun).
             // Until the engine type is known (petrol timing seen, or a diesel's zeroed timing slot) nothing is shown.
+            if(diesel()&&CarModel.current()!=CarModel.PD)return;   // the diesel formulas below are the PD 1.6's
             boolean ok;float v;
             boostByte=b[1]&255;
             if(diesel()){int r=b[1]&255;ok=r>0&&r<255&&!Float.isNaN(baroHpa);v=(r*16.78f+256f-baroHpa)/1000f;}
@@ -984,7 +1023,7 @@ public final class Telemetry {
             // byte7 (checksum) cycles every frame from a real lever, P included (10/29 idle log: 4 values in 115 frames).
             int check=b[7]&255;
             if(leverCheck>=0){ if(check!=leverCheck)leverAlive=true; else leverFrozen++; }
-            leverCheck=check;
+            leverCheck=check;hType=(b[2]>>4)&15;
         }else if(funcLow==0x20&&b.length==6){
             // TPMS: 00 00 ff ff ff ff until the sensors report after moving, then byte1=1 and bytes 2-5 hold
             // FL/FR/RL/RR in psi (0x21/0x22 observed while the cluster showed 35). Order assumed FL FR RL RR.
@@ -1010,7 +1049,8 @@ public final class Telemetry {
             // Current gear in the high nibble of byte2: 1-7 (7DCT) in D and in the manual gate; 0xe = R, 0 = P/N.
             // A 6MT has no TCU: there the slot is meaningless and the gear comes from rpm/speed (EMS11 above).
             int gear=(b[2]>>4)&15;
-            if(profile().trans!=VehicleProfile.Trans.MT)put(8,gear,gear>=1&&gear<=(CarModel.current().pdParts()?7:8),now);
+            hintGear(gear,now);
+            if(profile().trans!=VehicleProfile.Trans.MT)put(8,gear,gear>=1&&gear<=(CarModel.current()==CarModel.PD?7:8),now);
         }else if(funcLow==0x10&&b.length==8){
             // EMS_H12 CF_Ems_DesCurGr @50|4 (byte6 bits 2-5), next to UpTarGr/DownTarGr: the cluster's shift-indicator
             // gear. Always 0 on the 7DCT (10/29 drive log, 3581 frames), so nonzero marks a manual. Not the engaged gear:

@@ -839,8 +839,7 @@ public final class PitRenderer {
                     swatchBg=th.map(0xff101315);break;}
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 화면 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
-                    if(i==SettingsLayout.PAINT_TRANS){VehicleProfile.Trans tp=Telemetry.transPick;name="변속기";sub="기어 · 변속 안내";   // a tap steps 기본 → DCT → 자동 → 무단 → 수동
-                        value=tp!=null?UiText.t(VehicleProfile.transName(tp)):UiText.t("기본")+" · "+UiText.t(VehicleProfile.transName(profile.trans));break;}
+                    if(i==SettingsLayout.PAINT_TRANS){name="엔진 · 변속기";sub=CarSense.picked()?"직접 고름":"자동";value=CarSense.name()+"  ›";break;}   // a tap opens the car's list (VehicleDash.specDialog)
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow)+"  ›";break;}   // ›: a tap opens the plate dialog
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;

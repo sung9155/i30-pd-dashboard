@@ -28,8 +28,8 @@ public final class VehicleProfile {
 
     private VehicleProfile(Fuel fuel, Trans trans, boolean turbo) {
         this.fuel = fuel; this.trans = trans; this.turbo = turbo;
-        // ponytail: AT = the AD's 6AT and IVT = 8 steps; an 8AT car gets its own top gear when it is in CarModel
-        this.topGear = trans == Trans.MT || trans == Trans.AT ? 6 : trans == Trans.IVT ? 8 : 7;
+        // the only automatic with a turbo is the LF 2.0 T-GDi's 8AT (CarSpec); IVT = 8 steps
+        this.topGear = trans == Trans.MT || trans == Trans.AT && !turbo ? 6 : trans == Trans.AT ? 8 : trans == Trans.IVT ? 8 : 7;
         if (fuel == Fuel.DIESEL) {
             this.redlineDefault = 4600; this.redlineMin = 3500; this.redlineMax = 5000; this.maxRpm = 5500;
             // The petrol shift range scaled by the redline ratio (4600/6500), rounded to 100 rpm.
@@ -42,7 +42,7 @@ public final class VehicleProfile {
             this.hasSpark = true;
         }
         this.redline = this.redlineDefault;
-        this.label = (fuel == Fuel.DIESEL ? "DIESEL" : "PETROL") + " " + (trans == Trans.MT ? "6MT" : trans == Trans.AT ? "6AT" : trans == Trans.IVT ? "IVT" : "7DCT");
+        this.label = (fuel == Fuel.DIESEL ? "DIESEL" : "PETROL") + " " + (trans == Trans.MT ? "6MT" : trans == Trans.AT ? topGear + "AT" : trans == Trans.IVT ? "IVT" : "7DCT");
     }
 
     /** Every fuel x gearbox x turbo, one shared instance each (the redline is set on all). */
@@ -64,8 +64,6 @@ public final class VehicleProfile {
 
     public static VehicleProfile of(Fuel fuel, Trans trans) { return of(fuel, trans, true); }
     public static VehicleProfile of(Fuel fuel, Trans trans, boolean turbo) { return ALL[at(fuel, trans, turbo)]; }
-    /** 설정 → 차 · 번호판 → 변속기 steps: 기본 (null) → DCT → 자동 → 무단 → 수동 → 기본. */
-    public static Trans nextPick(Trans t) { return t == null ? Trans.DCT : t == Trans.DCT ? Trans.AT : t == Trans.AT ? Trans.IVT : t == Trans.IVT ? Trans.MT : null; }
     /** 변속기 name on screen (설정 → 진단). */
     public static String transName(Trans t) { return t == Trans.MT ? "수동" : t == Trans.AT ? "자동" : t == Trans.IVT ? "무단" : "DCT"; }
 }

@@ -1689,9 +1689,7 @@ public final class VehicleDash extends View implements Runnable {
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
          if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
-        {GearRatios gr=CarEngine.stats.ratios;int n=gr.changes();   // 배운 기어비 (owner 12-13): kept for the next start, once a minute when it moved
-         if(n!=ratiosSavedN&&now-ratiosSavedAt>60000){ratiosSavedAt=now;ratiosSavedN=n;
-             engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putString(RATIOS_KEY,gr.encode(ratiosTag(st.profile))).apply();}}
+        CarEngine.stats.ratios.keep(ratioStore(engineCtx.getSharedPreferences("pit_vehicle_ui",0)),st.profile,now);   // 배운 기어비 (owner 12-13): kept for the next start, once a minute when it moved
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
         if(shown&&(d.newsArmed||d.newsDlg!=null||d.guide!=null))d.newsTick(st.samples);   // 처음 쓰는 법, 업데이트 내역: once after an update, the dashboard opened while stopped
         if(CarOutlet.peakClear){CarOutlet.peakClear=false;Peaks.clear();peaksAt=Long.MIN_VALUE/2;}   // the phone's 최고값 지우기
@@ -1796,8 +1794,10 @@ public final class VehicleDash extends View implements Runnable {
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     /** 배운 기어비: pit_vehicle_ui (so 설정 백업 keeps it), tagged with the gearbox it was learned on. */
-    static final String RATIOS_KEY=GearRatios.KEY;private static long ratiosSavedAt=Long.MIN_VALUE/2;private static int ratiosSavedN=-1;
-    static String ratiosTag(VehicleProfile p){return p.fuel.name()+"_"+p.trans.name();}
+    private static MaintItems.Store ratioStore;
+    private static MaintItems.Store ratioStore(final SharedPreferences p){
+        if(ratioStore==null)ratioStore=new MaintItems.Store(){public String get(String k){return p.getString(k,"");}public void put(String k,String v){p.edit().putString(k,v).apply();}};
+        return ratioStore;}
     /** 넘긴 하위 페이지 (owner 12-13): every screen's look and tab in pit_vehicle_ui (settings backup, the phone's SYNC). */
     private void lookSave(){SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
         for(int sc:PitRenderer.LOOK_SCREENS)e.putInt(PitRenderer.lookKey(sc),PitRenderer.look(sc));e.apply();}
@@ -1807,7 +1807,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
     private static void speedCalLoad(SharedPreferences p){
         CarEngine.speedCalOn=p.getBoolean("speed_cal",false);
-        if(ratiosSavedN<0){CarEngine.stats.ratios.restore(p.getString(RATIOS_KEY,null),ratiosTag(DATA.profile()));ratiosSavedN=CarEngine.stats.ratios.changes();}
+        CarEngine.stats.ratios.load(ratioStore(p),DATA.profile());
         if(speedCalSavedN<0){speedCalSavedN=p.getInt("speed_cal_samples",0);CarEngine.speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),speedCalSavedN);}
     }
     public static boolean diesel(){return DATA.profile().fuel==VehicleProfile.Fuel.DIESEL;}
@@ -2115,7 +2115,7 @@ public final class VehicleDash extends View implements Runnable {
         if(p!=null)p.edit().putString(DYNO_KEY,enc).putString("dyno_pin",String.valueOf(sv.pinned)).apply();CarOutlet.dyno(enc);}
     /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
     static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();
-        CarEngine.stats.ratios.reset();ratiosSavedN=CarEngine.stats.ratios.changes();if(engineCtx!=null)engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().remove(RATIOS_KEY).apply();}   // 배운 기어비 too
+        if(engineCtx!=null)CarEngine.stats.ratios.clear(ratioStore(engineCtx.getSharedPreferences("pit_vehicle_ui",0)));else CarEngine.stats.ratios.reset();}   // 배운 기어비 too
     /** CarEngine's tick: counts the drive, and once per start, after the first odometer, returns the reminder text for what is
      *  due (MaintJudge.due), else null. */
     private static long maintLastTick=Long.MIN_VALUE;

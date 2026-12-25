@@ -101,7 +101,7 @@ DCT 클러치 잔량 % | DCT clutch life %
 [phone 2.39.4] 2026-12-26
 고침: 변속등이 늘 6000 rpm 기준이던 것 → 차 설정대로 | Fixed: shift lamps follow the car's shift target
 고침: Android 6 ~ 8.1에서 계기판이 끊기던 것 | Fixed: slow dash pages on Android 6 - 8.1
-34개 화면 새 배치: 가로 · 세로 모두 화면에 꽉 차게 | 34 screens rearranged to fill the phone, both ways up
+34개 화면 새 배치: 가로 · 세로 모두 빈자리 없이 크게 | 34 screens rearranged to fill the phone, both ways up
 음악 세로: 큰 가사, 버튼은 아래에 | Music upright: large lyrics, keys at the bottom
 내 차 3D: 차를 더 크게 | My Car 3D: a larger car
 

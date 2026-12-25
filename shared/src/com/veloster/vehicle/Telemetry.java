@@ -677,14 +677,15 @@ public final class Telemetry {
     public synchronized void dpfRegenEnd(float odo){regenEndOdo=odo;}
     /** pit_vehicle_ui, a float. */
     public static final String REGEN_KEY="dpf_regen_end_odo";
-    private float regenSaved=Float.NaN;   // what REGEN_KEY holds
-    /** With the settings. Main thread, as dpfRegenKeep. */
-    public void dpfRegenLoad(MaintItems.Store s){
-        try{regenSaved=Float.parseFloat(s.get(REGEN_KEY));}catch(RuntimeException e){regenSaved=Float.NaN;}
-        dpfRegenEnd(regenSaved);
-    }
-    /** Saved when it moved. */
-    public void dpfRegenKeep(MaintItems.Store s){float e=dpfRegenEnd();if(Float.compare(e,regenSaved)!=0){regenSaved=e;s.put(REGEN_KEY,String.valueOf(e));}}
+    private float regenSaved=Float.NaN;private boolean regenRead;   // what REGEN_KEY holds, once read
+    /** Each engine state, main thread, the dashboard up or not (VehicleDash.engineMain): read once, then saved when it moved. One
+     *  that ended before the read stays (the view read it at every opening until 2026-12-26: a regeneration seen with only the
+     *  floating window up was put back to the one before). */
+    public void dpfRegenKeep(MaintItems.Store s){
+        if(!regenRead){regenRead=true;
+            try{regenSaved=Float.parseFloat(s.get(REGEN_KEY));}catch(RuntimeException e){regenSaved=Float.NaN;}
+            synchronized(this){if(Float.isNaN(regenEndOdo))regenEndOdo=regenSaved;}}
+        float e=dpfRegenEnd();if(Float.compare(e,regenSaved)!=0){regenSaved=e;s.put(REGEN_KEY,String.valueOf(e));}}
     /** Text for enumerated signals; null means a plain number. */
     public static String label(int signal,float value) {
         if(signal==8)return gearLabel((int)value);

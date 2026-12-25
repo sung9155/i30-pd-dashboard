@@ -15,7 +15,7 @@ public final class Records {
     private static final HashMap<String,String[]> CACHE=new HashMap<String,String[]>();   // the records screen asks every frame
     private Records(){}
 
-    public static void store(Store s){synchronized(CACHE){store=s;CACHE.clear();}}
+    public static void store(Store s){boolean first=store==null&&s!=null;synchronized(CACHE){store=s;CACHE.clear();}if(first)CircuitTrack.NOW.stored();}
     public static String runKey(int run){return "run_"+run;}
     /** 100-0 braking distance (m) and its time (s), and the 400 m time (s): each a list of its own, smaller is better. */
     public static final String BRAKE="brake_100",BRAKE_TIME="brake_100_s",QUARTER="quarter_400";

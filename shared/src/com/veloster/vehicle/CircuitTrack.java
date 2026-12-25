@@ -87,6 +87,11 @@ final class CircuitTrack {
         lap.track(s[0],s[1],trackPath,Circuits.directionKnown(circuit));
         int[] g="kic".equals(Circuits.id(circuit))?KIC_GATES:THIRDS;lap.gates(g[0],g[1]);
         corners=new CornerPeaks(Circuits.id(circuit),trackPath);
+        kept();
+    }
+    /** 기록실's store came after the circuit (a fix before the dashboard was built): its laps now, before the next one is kept. */
+    void stored(){if(circuit>=0&&lap.laps==0)kept();}
+    private void kept(){
         log=LapLog.parse(Records.raw(LapLog.key(Circuits.id(circuit))));
         seed(!Circuits.directionKnown(circuit)&&!log.isEmpty()&&log.get(0).reverse);   // the last way round, until the line tells
     }

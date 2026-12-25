@@ -127,7 +127,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-22.2'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-25'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이

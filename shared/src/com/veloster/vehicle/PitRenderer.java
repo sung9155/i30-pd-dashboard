@@ -2348,7 +2348,7 @@ public final class PitRenderer {
             float x=OverviewLayout.X0+q*OverviewLayout.CW,y=OverviewLayout.Y0+r*OverviewLayout.CH;round(c,x,y,x+OverviewLayout.CW-OverviewLayout.GX,y+OverviewLayout.CH-OverviewLayout.GY,Look.R_CARD,Look.S1);}
         for(int slot=0;slot<o.count();slot++){
             int i=o.signalAt(slot);
-            if((i==Telemetry.CLUTCH_ODD&&profile.trans==VehicleProfile.Trans.MT||i==Telemetry.DCT_LIFE_ODD&&profile.trans!=VehicleProfile.Trans.DCT)&&!ovEdit)continue;   // a 6MT has no clutch temperatures: the slot stays empty
+            if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_ODD)&&profile.trans!=VehicleProfile.Trans.DCT&&!ovEdit)continue;   // only a DCT has these clutches: the slot stays empty
             float x=o.left(i),y=o.top(i),w=o.width(i),h=o.height(i);int sz=o.size(i);
             if(ovEdit){if(lpP())editMarks(c,i,x,y,w,h);continue;}   // 편집: the name and the chips only (owner 12-21: values under the chips crowded them)
             if(o.grouped(i)){if(lpP()){   // grouped cards: whole, live; 2 x 2 the same card twice as large

@@ -1541,7 +1541,7 @@
   "이모빌라이저 — 인증 시도 횟수 초과": "Immobiliser — too many authentication attempts",
   "가솔린": "Petrol",
   "디젤": "Diesel",
-  "수동 6단": "6-speed manual",
+  "수동 6단": "6MT",
   "CAN 수신 중": "CAN receiving",
   "CAN 수신 없음": "No CAN data",
   "OBD 응답 있음": "OBD answering",
@@ -3495,7 +3495,7 @@
   "앰버 나이트": "Amber Night",
   "노래 제목": "Song title",
   "가수": "Artist",
-  "엔진 · 변속기": "Engine · gearbox",
+  "엔진 · 변속기": "Powertrain",
   "직접 고름": "Picked",
   "1.4 터보": "1.4 turbo",
   "1.6 터보": "1.6 turbo",
@@ -3504,8 +3504,8 @@
   "2.0 가솔린": "2.0 petrol",
   "1.6 디젤": "1.6 diesel",
   "1.7 디젤": "1.7 diesel",
-  "7단 DCT": "7-speed DCT",
-  "6단 수동": "6-speed manual",
-  "6단 자동": "6-speed auto",
-  "8단 자동": "8-speed auto"
+  "7단 DCT": "7DCT",
+  "6단 수동": "6MT",
+  "6단 자동": "6AT",
+  "8단 자동": "8AT"
 }

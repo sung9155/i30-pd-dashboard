@@ -9,7 +9,7 @@ import java.util.Arrays;
  *  IDLE_MS (the car was off), when the clock is that far back, or by reset (전체 조망 편집's MAX 지움). Power and torque are
  *  Telemetry.Peak's (their spikes left out). The phone shows the car's own (line, {"peaks":1,..} over CarOutlet, once a second
  *  at most and only when one changed), so a phone that joined late or lost the link reads the same as the car; its 'clear'
- *  goes to the car (CarOutlet.peakClear). Synchronized: the phone feeds it from its reader thread and draws on another. */
+ *  goes to the car (CarOutlet.peakClear). The app started again on the way goes on with them (PeakStore). Synchronized: the phone feeds it from its reader thread and draws on another. */
 public final class Peaks {
     private Peaks(){}
     static final long IDLE_MS=600000;
@@ -52,18 +52,26 @@ public final class Peaks {
         if(memo[i]==null||memoKey[i]!=k){memo[i]="▲ "+Tiles.text(f,v);memoKey[i]=k;}
         return memo[i];
     }
-    public static synchronized void reset(int s){
+    /** How often the driver has cleared something here (PeakStore: the kept file at once, too). */
+    private static int resets;
+    static synchronized int resets(){return resets;}
+    /** When a signal here was last read (elapsed ms). */
+    static synchronized long seen(){long t=Long.MIN_VALUE/2;for(int s:SIG)if(at[s]>t&&!Float.isNaN(raw[s]))t=at[s];return t;}
+    public static synchronized void reset(int s){resets++;
         if(s==DCT2){raw[Telemetry.CLUTCH_ODD]=raw[Telemetry.CLUTCH_EVEN]=Float.NaN;return;}
         Telemetry.Peak p=Telemetry.peak(s);if(p!=null)p.reset();else if(s>=0&&s<N)raw[s]=Float.NaN;
     }
     /** Every peak starts over (the phone's 최고값 지우기). */
-    public static synchronized void clear(){Arrays.fill(raw,Float.NaN);Telemetry.POWER_PEAK.reset();Telemetry.TORQUE_PEAK.reset();}
+    public static synchronized void clear(){resets++;Arrays.fill(raw,Float.NaN);Telemetry.POWER_PEAK.reset();Telemetry.TORQUE_PEAK.reset();}
     /** All the peaks as the outlet's line, {"peaks":1,"p":{"0":5120.0,"15":[204.0,5800.0],..}}: signal -> the figure (speed as
      *  shown, 실제 속도로 표시 in it; torque N·m), power and torque with their rpm; one without a peak is left out. */
-    public static synchronized String line(){
+    public static synchronized String line(){return line(true);}
+    /** The same as kept in the file: speed as read, without 실제 속도로 표시 (it comes on top again when shown). */
+    static synchronized String kept(){return line(false);}
+    private static String line(boolean shown){
         StringBuilder b=new StringBuilder(320).append("{\"peaks\":1,\"p\":{");int n=0;
-        for(int s:SIG){if(Float.isNaN(raw[s])||Float.isInfinite(raw[s]))continue;b.append(n++>0?",\"":"\"").append(s).append("\":").append(s==7?Telemetry.displayValue(7,raw[s]):raw[s]);}
-        for(int s:new int[]{Telemetry.POWER,Telemetry.TORQUE}){float[] v=Telemetry.peak(s).get();if(Float.isNaN(v[0]))continue;
+        for(int s:SIG){if(Float.isNaN(raw[s])||Float.isInfinite(raw[s]))continue;b.append(n++>0?",\"":"\"").append(s).append("\":").append(s==7&&shown?Telemetry.displayValue(7,raw[s]):raw[s]);}
+        for(int s:new int[]{Telemetry.POWER,Telemetry.TORQUE}){float[] v=(s==Telemetry.POWER?Telemetry.POWER_PEAK:Telemetry.TORQUE_PEAK).get();if(Float.isNaN(v[0]))continue;
             b.append(n++>0?",\"":"\"").append(s).append("\":[").append(v[0]);if(!Float.isNaN(v[1]))b.append(',').append(v[1]);b.append(']');}
         return b.append("}}").toString();
     }
@@ -74,6 +82,16 @@ public final class Peaks {
             Object v=e.getValue();Telemetry.Peak k=Telemetry.peak(s);
             if(k!=null&&v instanceof java.util.List){java.util.List<?> l=(java.util.List<?>)v;float x=l.isEmpty()?Float.NaN:num(l.get(0));if(!Float.isNaN(x))k.take(x,l.size()>1?num(l.get(1)):Float.NaN);}
             else if(k==null&&s>=0&&s<N&&HAS[s]&&!Float.isNaN(num(v))){raw[s]=num(v);at[s]=now;}}   // a signal a newer car keeps: skipped
+        return true;
+    }
+    /** The app started again on the same drive: a kept()'s "p", last read at `at`, under what came in since (the higher stays).
+     *  Not when something was cleared since `was` (resets()). False: nothing taken. */
+    static synchronized boolean restore(Object p,long seenAt,int was){
+        if(!(p instanceof java.util.Map)||resets!=was)return false;
+        for(java.util.Map.Entry<?,?> e:((java.util.Map<?,?>)p).entrySet()){int s;try{s=Integer.parseInt(String.valueOf(e.getKey()));}catch(NumberFormatException x){continue;}
+            Object v=e.getValue();Telemetry.Peak k=s==Telemetry.POWER?Telemetry.POWER_PEAK:s==Telemetry.TORQUE?Telemetry.TORQUE_PEAK:null;
+            if(k!=null&&v instanceof java.util.List){java.util.List<?> l=(java.util.List<?>)v;if(!l.isEmpty())k.restore(num(l.get(0)),l.size()>1?num(l.get(1)):Float.NaN,seenAt);}
+            else if(k==null&&s>=0&&s<N&&HAS[s]&&!Float.isNaN(num(v))){float x=num(v);if(Float.isNaN(raw[s])){raw[s]=x;at[s]=seenAt;}else if(x>raw[s])raw[s]=x;}}
         return true;
     }
     private static float num(Object o){float f=o instanceof Number?((Number)o).floatValue():Float.NaN;return Float.isInfinite(f)?Float.NaN:f;}

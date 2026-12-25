@@ -173,6 +173,10 @@ public final class Telemetry {
         /** The peak and its rpm; take: the car's, on the phone (Peaks.take). */
         synchronized float[] get(){return new float[]{value,rpm};}
         synchronized void take(float v,float atRpm){n=0;value=v;rpm=atRpm;version++;}
+        /** The app started again on the same drive (Peaks.restore): the kept peak, last read at `at`, unless a higher one came since. */
+        synchronized void restore(float v,float atRpm,long at){
+            if(Float.isNaN(v))return;if(lastAt==Long.MIN_VALUE)lastAt=at;
+            if(Float.isNaN(value)||v>value){value=v;rpm=atRpm;version++;}}
         synchronized void feed(float x,float rpmNow,long now){
             if(lastAt!=Long.MIN_VALUE&&(now<lastAt||now-lastAt>IDLE_MS)){n=0;value=Float.NaN;rpm=Float.NaN;version++;lastAt=Long.MIN_VALUE;}
             heldV=heldR=Float.NaN;

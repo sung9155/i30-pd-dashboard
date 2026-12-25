@@ -30,7 +30,7 @@ final class TilePicker {
         for(int i=0;i<gs.length;i++)names[i+top]=gs[i]==mine?Win.mark(UiText.t(Tiles.GROUPS[gs[i]])):UiText.t(Tiles.GROUPS[gs[i]]);
         show(new Win(activity).setTitle(title)
             .setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-                if(peak!=null&&w==clear){peak.reset();return;}
+                if(peak!=null&&w==clear){Peaks.reset(current);return;}
                 if(w<top){pick.pick(-1);return;}
                 group(title,p,tiles,reset,current,gs[w-top],pick);
             }}).setNegativeButton(UiText.t("닫기"),null));

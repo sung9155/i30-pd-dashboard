@@ -1457,6 +1457,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on)afterFirstFrame(ENGINE_LATER);
         if(!on)SpeedCamReader.set(false);
         if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
+        if(on)peakStore(engineCtx);else if(peakStore!=null)peakStore.save();
         inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);if(!on){cfgWatch(engineCtx,false);mediaStop();}
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
         if(on)vsyncOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_novsync").exists();   // in step with the display (VsyncPace) off
@@ -1533,8 +1534,17 @@ public final class VehicleDash extends View implements Runnable {
         accRx=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
             if(isInitialStickyBroadcast())return;int st=ObdLive.accOf(i);
             android.util.Log.i("VehicleDash","TRIP acc "+st+(TRIP.active()?" (driving)":""));
+            if((st==6||st==7||st==255)&&peakStore!=null)peakStore.save();
             if(st==6||st==7||st==255)tripEnd(TRIP.end(System.currentTimeMillis()),"acc off");}};
         try{c.registerReceiver(accRx,new android.content.IntentFilter(ObdLive.ACC_ACTION));}catch(RuntimeException e){android.util.Log.w("VehicleDash","TRIP acc: "+e);}
+    }
+    /** 최고값 이어 가기 (PeakStore): made at the car data's first start, for the process's life. */
+    private static PeakStore peakStore;
+    private static void peakStore(android.content.Context c){
+        if(peakStore!=null)return;
+        final PeakStore s=peakStore=new PeakStore(new java.io.File(c.getFilesDir(),"peaks"),new PeakStore.Boot(){public String id(){return FontManager.bootId();}},SystemClock.elapsedRealtime());
+        final Thread.UncaughtExceptionHandler was=Thread.getDefaultUncaughtExceptionHandler();
+        if(was!=null)Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread t,Throwable e){try{s.last(300);}finally{was.uncaughtException(t,e);}}});
     }
     // ---- 터널 내기 알림 (TunnelAlert, item 291) ----
     static final String TUNNEL_ACTION="com.mnsoft.navi.notify.tunnel.enter_state",NAVI_RAW="com.veloster.navi.RAW";
@@ -1676,7 +1686,8 @@ public final class VehicleDash extends View implements Runnable {
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
         if(shown&&(d.newsArmed||d.newsDlg!=null||d.guide!=null))d.newsTick(st.samples);   // 처음 쓰는 법, 업데이트 내역: once after an update, the dashboard opened while stopped
         if(CarOutlet.peakClear){CarOutlet.peakClear=false;Peaks.clear();peaksAt=Long.MIN_VALUE/2;}   // the phone's 최고값 지우기
-        Peaks.feed(st.samples,now);   // 최고값: 플로팅 and 전체 조망, whatever is on show
+        Peaks.feed(st.samples,now);if(peakStore!=null){peakStore.tick(now);
+            if(peakStore.wentOn>=0){android.util.Log.i("VehicleDash","PEAKS went on, last read "+peakStore.wentOn/1000+" s before");peakStore.wentOn=-1;}}   // 최고값: 플로팅 and 전체 조망, whatever is on show; kept for a restart
         if(CarOutlet.clients.get()==0){CarOutlet.peaks(null);peaksAt=Long.MIN_VALUE/2;}   // no phone: the next one gets the peaks as they are then, at once
         else if(now<peaksAt||now-peaksAt>=1000){peaksAt=now;CarOutlet.peaks(Peaks.line());}   // the phone's 최고값: looked at once a second, sent when one changed
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's line graphs go on while it is down (its own tick records them when up)

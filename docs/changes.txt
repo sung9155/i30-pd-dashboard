@@ -1090,6 +1090,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.48] 2026-12-25
+34개 화면 새 배치: 빈자리 없이 크게 (가로 · 세로) | 34 screens rearranged for the phone: larger, no gaps
+카세트 · N앰프: 꺼진 창 대신 회전수 막대 · 장면 | Cassette, N Amp: rev bars or a scene, no dark window
+부스트: 큰 값 네 개 · 에코: 차와 페트병 더 크게 | Boost: four large values; Eco: larger car and bottle
+태블릿 가로: 회색 카드 대신 30초 그래프 두 개 | Tablets lying down: two 30-second graphs, no grey cards
+RPM · 출력·토크 · 부스트: 겹친 글자 고침 | RPM, Power, Boost: overlapping text fixed
+
 [phone 2.47] 2026-12-25
 레트로 9종 그린 아크: 가로에서 잘리던 작은 다이얼 고침 | Retro 9, Green arcs: small dials no longer cut sideways
 레트로 9종 · 클래식: 화면 옆 줄무늬 고침 | Retro 9, Classic: no more bands at the sides

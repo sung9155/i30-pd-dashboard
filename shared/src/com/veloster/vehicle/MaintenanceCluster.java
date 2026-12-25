@@ -48,7 +48,7 @@ final class MaintenanceCluster extends ClusterKit {
     }
     private final Page[] pages={new Page(),new Page(),new Page()};
     private String mode="",odoText="";private final float[] psi=new float[4];private int tpmsLow;private float chipL=800;
-    private long builtAt=Long.MIN_VALUE;private MaintItems.Store builtStore;
+    private long builtAt=Long.MIN_VALUE;private MaintItems.Store builtStore;private float builtX,builtY;
     /** 상태 → DCT 클러치 잔량 pressed: its trend (ClutchGraph) over the right side, baked into one bitmap when opened (and when
      *  the log, theme or language changes), so a frame only copies it; any tap closes it and frees the bitmap. */
     static volatile boolean detail;
@@ -80,22 +80,24 @@ final class MaintenanceCluster extends ClusterKit {
     private static boolean open(Row r){if(r.id!=null){pendingEdit=r.id;return true;}if(r.action==ACT_CLUTCH){detail=true;return true;}if(r.action!=0){pendingAction=r.action;return true;}return false;}
 
     @Override protected void draw(Canvas c){
-        if(now/1000!=builtAt/1000||stale||store!=builtStore)build();
-        fill(c,0,52,800,480,BG);
+        if(now/1000!=builtAt/1000||stale||store!=builtStore||ex!=builtX||ey!=builtY)build();
+        MaintLayout.shape(ex,ey,tab);fill(c,0,52,800+ex,480+ey,BG);
         float pt=MaintLayout.PILL_T,ph=MaintLayout.PILL_H;
         for(int i=0;i<TABS.length;i++){float l=MaintLayout.PILL_L+i*(MaintLayout.PILL_W+8);boolean on=i==tab;int n=pages[i].past;
             round(c,l,pt,l+MaintLayout.PILL_W,pt+ph,ph/2,on?WHITE:PANEL);
-            String s=t(TABS[i]);float cx=l+MaintLayout.PILL_W/2-(n>0?11:0);bold(c,s,cx,pt+24,16,on?BG:SOFT,Paint.Align.CENTER);
+            String s=t(TABS[i]);float cx=l+MaintLayout.PILL_W/2-(n>0?11:0);bold(c,s,cx,pt+ph/2+6,16,on?BG:SOFT,Paint.Align.CENTER);
             if(n>0){float bx=cx+width(s,16,Typeface.DEFAULT_BOLD)/2+13;dot(c,bx,pt+ph/2,9,danger());bold(c,String.valueOf(n),bx,pt+ph/2+4.5f,12,0xffffffff,Paint.Align.CENTER);}}
-        float cw=width(mode,13,Typeface.DEFAULT)+28;chipL=784-cw;
-        round(c,chipL,pt+3,784,pt+ph-3,(ph-6)/2,TRACK);text(c,mode,chipL+14,pt+23,13,SOFT,Paint.Align.LEFT,Typeface.DEFAULT);
-        fit(c,odoText,chipL-12,pt+24,chipL-12-360,16,WHITE,Paint.Align.RIGHT,true);
+        float cw=width(mode,13,Typeface.DEFAULT)+28,mt=MaintLayout.modeT(),mr=MaintLayout.RIGHT_R;chipL=mr-cw;
+        round(c,chipL,mt+3,mr,mt+33,15,TRACK);text(c,mode,chipL+14,mt+23,13,SOFT,Paint.Align.LEFT,Typeface.DEFAULT);
+        if(mt>pt)fit(c,odoText,18,mt+24,chipL-30,16,WHITE,Paint.Align.LEFT,true);
+        else fit(c,odoText,chipL-12,pt+24,chipL-12-360,16,WHITE,Paint.Align.RIGHT,true);
         Page pg=pages[tab];
         if(tab==1)tireHero(c);else hero(c,pg);
         if(detail&&tab==2){lifeGraph(c);return;}
         if(graph!=null)graph=recycle(graph);
         MaintLayout.Grid g=pg.grid;
         if(pg.cards.size()>0)text(c,pg.cardsHead,MaintLayout.RIGHT_L+2,g.cardsLabel+15,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        bars=false;for(int i=0;i<pg.cards.size();i++)bars|=!Float.isNaN(pg.cards.get(i).fraction);
         for(int i=0;i<pg.cards.size();i++)card(c,pg.cards.get(i),g.cards[i],g.tall);
         if(pg.chips.size()>0)text(c,t("기록 없음 · 눌러서 입력"),MaintLayout.RIGHT_L+2,g.chipsLabel+15,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         for(int i=0;i<pg.chips.size();i++){float[] r=g.chips[i];round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,TRACK);   // B: a pill (was an outline), the old track colour
@@ -118,16 +120,25 @@ final class MaintenanceCluster extends ClusterKit {
     private static int tint(int color,int alpha){return (color&0xffffff)|(alpha<<24);}
     private int well(int st){return st==INFO?TRACK:tint(color(st),0x33);}
 
+    private boolean bars;   // the tab's cards have a bar under their words
     private void card(Canvas c,Row r,float[] q,boolean tall){
-        float l=q[0],t=q[1],rr=q[2],b=q[3];int st=r.state;
-        round(c,l,t,rr,b,10,PANEL);
+        round(c,q[0],q[1],q[2],q[3],10,PANEL);
+        if(ex==0&&ey==0){card(c,r,q[0],q[1],q[2],q[3],tall);return;}
+        float w=q[2]-q[0],h=q[3]-q[1],in=tall?bars?84:62:44,k=clamp(Math.min(h/in,w/(tall?210:250)),1,2);h/=k;   // the phone: as large as its place
+        c.save();c.translate(q[0],q[1]+Math.max(0,h-in)/2*k);c.scale(k,k);card(c,r,0,0,w/k,Math.min(h,in),tall);c.restore();
+    }
+    private void card(Canvas c,Row r,float l,float t,float rr,float b,boolean tall){
+        int st=r.state;
         if(tall){float cy=t+30;dot(c,l+34,cy,20,well(st));icon(c,r.icon,l+34,cy,9,color(st));
             float tx=l+64,aw=r.aside.length()==0?0:Math.min(width(r.aside,12,Typeface.DEFAULT),(rr-tx)/2);
+            if(r.chip){fit(c,r.name,tx,t+28,rr-10-tx,17,WHITE,Paint.Align.LEFT,true);fit(c,r.value,tx,t+48,rr-14-tx,13,MUTED,Paint.Align.LEFT,false);return;}   // nothing recorded (a phone): its name first
+            if((ex!=0||ey!=0)&&aw+width(r.name,13,Typeface.DEFAULT)+8>rr-14-tx)aw=0;
             if(aw>0)fit(c,r.aside,rr-14,t+23,aw,12,MUTED,Paint.Align.RIGHT,false);
             fit(c,r.name,tx,t+23,rr-14-tx-aw-8,13,SOFT,Paint.Align.LEFT,false);
             fit(c,r.value,tx,t+50,rr-14-tx,20,ink(st),Paint.Align.LEFT,true);
             bar(c,r,l+14,rr-14,b-13,5);
         }else{float cy=(t+b)/2-1;dot(c,l+24,cy,14,well(st));icon(c,r.icon,l+24,cy,6.5f,color(st));
+            if(r.chip){float vw=width(r.value,13,Typeface.DEFAULT);fit(c,r.name,l+46,cy+6,rr-l-66-vw,15,WHITE,Paint.Align.LEFT,true);text(c,r.value,rr-12,cy+5,13,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);return;}
             float nw=Math.min(width(r.name,13,Typeface.DEFAULT),(rr-l)*0.45f);
             fit(c,r.name,l+46,cy+5,nw,13,SOFT,Paint.Align.LEFT,false);
             fit(c,r.value,rr-12,cy+5,rr-12-(l+46+nw+8),15,ink(st),Paint.Align.RIGHT,true);
@@ -140,11 +151,12 @@ final class MaintenanceCluster extends ClusterKit {
     }
 
     private void hero(Canvas c,Page pg){
-        float L=MaintLayout.HERO_L,T=MaintLayout.TOP,R=MaintLayout.HERO_R,B=MaintLayout.BOTTOM,w=R-L-32;Row h=pg.hero;
+        float L=MaintLayout.HERO_L,T=MaintLayout.HERO_T,R=MaintLayout.HERO_R,B=MaintLayout.HERO_B,w=R-L-32;Row h=pg.hero;
+        if(ex!=0||ey!=0){phoneHero(c,pg,L,T,R,B);return;}
         if(h==null){round(c,L,T,R,B,14,PANEL);text(c,t("정비 기록"),L+16,T+26,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
             dot(c,L+44,T+70,28,TRACK);icon(c,I_CHECK,L+44,T+70,13,SOFT);
             fit(c,t("기록 없음"),L+16,T+134,w,22,WHITE,Paint.Align.LEFT,true);
-            String[] ln={overlay?"위 항목을 눌러":"오른쪽 항목을 눌러","마지막 교환 시점을 넣으면","남은 거리가 여기 보여요"};
+            String[] ln={"오른쪽 항목을 눌러","마지막 교환 시점을 넣으면","남은 거리가 여기 보여요"};
             for(int i=0;i<ln.length;i++)fit(c,t(ln[i]),L+16,T+166+i*22,w,14,SOFT,Paint.Align.LEFT,false);
             return;}
         int st=h.state;
@@ -161,17 +173,37 @@ final class MaintenanceCluster extends ClusterKit {
             if(pg.buttonIcon)icon(c,I_CHECK,x-16,m,8,BG);bold(c,pg.button,x,m+6,16,BG,Paint.Align.LEFT);
             fit(c,pg.caption,(L+R)/2,bb+19,w,12,MUTED,Paint.Align.CENTER,false);}
     }
+    /** The big card on a phone, as large as its place: upright its words beside the icon; no button, the phone's page takes no taps. */
+    private void phoneHero(Canvas c,Page pg,float L,float T,float R,float B){
+        Row h=pg.hero;int st=h==null?INFO:h.state;boolean up=ex<0,due=st==PAST||st==SOON;float w=R-L,hh=B-T,in=up?128:240,k=clamp(Math.min(hh/in,w/(up?300:236)),1,1.7f);
+        round(c,L,T,R,B,14,due?tint(color(st),0x1c):PANEL);if(due)outline(c,L,T,R,B,14,1,tint(color(st),0x66));
+        c.save();c.translate(L,T+(up?(hh-in*k)/2:0));c.scale(k,k);w/=k;
+        float x=up?88:16,y=up?64:134,tw=w-x-16,cy=up?in/2:70;
+        text(c,h==null?t("정비 기록"):pg.heroHead,x,up?34:26,13,due?color(st):MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        dot(c,46,cy,28,h==null?TRACK:well(st));icon(c,h==null?I_CHECK:h.icon,46,cy,13,h==null?SOFT:color(st));
+        fit(c,h==null?t("기록 없음"):h.name,x,y,tw,22,WHITE,Paint.Align.LEFT,true);
+        if(h==null){fit(c,t("마지막 교환을 기록하면"),x,y+26,tw,14,SOFT,Paint.Align.LEFT,false);fit(c,t("남은 거리가 여기 보여요"),x,y+46,tw,14,SOFT,Paint.Align.LEFT,false);}
+        else{fit(c,h.value,x,y+(up?33:36),tw,27,ink(st),Paint.Align.LEFT,true);
+            String s=h.aside.length()>0?h.aside:h.sub;if(s.length()>0)fit(c,s,x,y+(up?53:62),tw,14,SOFT,Paint.Align.LEFT,false);
+            if(!up&&h.aside.length()>0&&h.sub.length()>0)fit(c,h.sub,x,y+84,tw,13,MUTED,Paint.Align.LEFT,false);}
+        c.restore();
+    }
     /** 타이어's big card: the four pressures around a car seen from above, front up, and this period's low warnings. */
     private void tireHero(Canvas c){
-        float L=MaintLayout.HERO_L,T=MaintLayout.TOP,R=MaintLayout.HERO_R,B=MaintLayout.BOTTOM,cx=(L+R)/2;
-        round(c,L,T,R,B,14,PANEL);text(c,t("공기압 (psi)"),L+16,T+26,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        float top=T+70,bot=T+290;
-        outline(c,cx-32,top,cx+32,bot,24,2,EDGE);round(c,cx-22,top+44,cx+22,top+80,6,TRACK);   // body, windscreen
+        float L=MaintLayout.HERO_L,T=MaintLayout.HERO_T,R=MaintLayout.HERO_R,B=MaintLayout.HERO_B,cx=(L+R)/2;
+        round(c,L,T,R,B,14,PANEL);
+        if(ex!=0||ey!=0){float k=Math.min((B-T)/362,(R-L)/236);if(k>1||ex<0){c.save();c.translate(cx,T);c.scale(k,k);tires(c,(L-R)/2/k,0,(R-L)/2/k,(B-T)/k);c.restore();return;}}
+        tires(c,L,T,R,B);
+    }
+    private void tires(Canvas c,float L,float T,float R,float B){
+        float cx=(L+R)/2;text(c,t("공기압 (psi)"),L+16,T+26,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        float top=T+70,bot=T+290,s=clamp((R-L)/236,1,1.4f),half=32*s;   // wider on a phone lying down, its figures larger
+        outline(c,cx-half,top,cx+half,bot,24*s,2,EDGE);round(c,cx-22*s,top+44,cx+22*s,top+80,6,TRACK);   // body, windscreen
         String[] w={"앞왼","앞오","뒤왼","뒤오"};
-        for(int i=0;i<4;i++){boolean left=i%2==0;float y=i<2?top+40:bot-40,wx=left?cx-32:cx+32;
+        for(int i=0;i<4;i++){boolean left=i%2==0;float y=i<2?top+40:bot-40,wx=left?cx-half:cx+half;
             round(c,wx-5,y-20,wx+5,y+20,4,SOFT);
-            float tx=left?cx-48:cx+48;Paint.Align a=left?Paint.Align.RIGHT:Paint.Align.LEFT;
-            text(c,t(w[i]),tx,y-8,12,MUTED,a,Typeface.DEFAULT);bold(c,fmt("%.0f",psi[i]),tx,y+18,24,WHITE,a);}
+            float tx=left?cx-half-16:cx+half+16;Paint.Align a=left?Paint.Align.RIGHT:Paint.Align.LEFT;
+            text(c,t(w[i]),tx,y-8*s,12*s,MUTED,a,Typeface.DEFAULT);firm=true;bold(c,fmt("%.0f",psi[i]),tx,y+18*s,24*s,WHITE,a);firm=false;}
         int n=tpmsLow;
         fit(c,t("이번 주기 저압 경고")+" "+n+t("회"),cx,B-26,R-L-32,14,n>0?AMBER:SOFT,Paint.Align.CENTER,false);
     }
@@ -198,7 +230,7 @@ final class MaintenanceCluster extends ClusterKit {
     }
 
     private void build(){
-        builtAt=now;stale=false;
+        builtAt=now;stale=false;builtX=ex;builtY=ey;
         boolean ex=Example.on();MaintItems.Store s=ex?null:store;builtStore=s;float odo=v(Telemetry.ODOMETER);int today=ex?Example.TODAY:MaintItems.today(),first=MaintItems.firstRegDate(s);
         MaintLog.Usage u=ex?new MaintLog.Usage():MaintLog.sinceOil();
         MaintJudge.Mode md=MaintJudge.mode(s);MaintJudge.Verdict vd=MaintJudge.judge(md,u,odo);
@@ -261,7 +293,9 @@ final class MaintenanceCluster extends ClusterKit {
     }
     private Page reset(int i){Page p=new Page();pages[i]=p;return p;}
     private static void split(Page p,List<Row> items){for(Row r:items)(r.chip?p.chips:p.cards).add(r);}
-    private static void finish(Page p,float tail){
+    private void finish(Page p,float tail){
+        int i=0;while(pages[i]!=p)i++;MaintLayout.shape(ex,ey,i);
+        if(ex!=0||ey!=0){for(Row r:p.chips)r.value=t("기록 없음");p.cards.addAll(p.chips);p.chips.clear();}   // the phone's page takes no taps: no "+ item" chips
         p.grid=MaintLayout.grid(p.cards.size(),p.chips.size(),tail);
         if(p.hero!=null&&p.hero.state==PAST)p.past++;for(Row r:p.cards)if(r.state==PAST)p.past++;
     }

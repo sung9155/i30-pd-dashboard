@@ -27,6 +27,8 @@ final class Pile{
             Pile p=across(ps).share(rows[r][0]);p.edged=(rows[r].length-1)%4!=0;o[r]=p;}
         return down(o);
     }
+    /** One piece only: the car's page itself, wider or taller. */
+    boolean one(){return in.length==1&&in[0] instanceof float[];}
     /** Width over height of an item. */
     static float aspect(Object o){
         if(o instanceof float[])return ((float[])o)[2]/((float[])o)[3];
@@ -43,9 +45,9 @@ final class Pile{
         if(c*length(1)>room)c=room/length(1);
         else if(c*length(99)<=room)t=99;
         else{float lo=1,hi=99;for(int i=0;i<40;i++){t=(lo+hi)/2;if(c*length(t)>room)hi=t;else lo=t;}t=lo;}
-        float gap=in.length>1?Math.max(0,room-c*length(t))/(in.length-1):0,at=in.length>1?0:Math.max(0,room-c*length(t))/2,top=0;
+        float left=Math.max(0,room-c*length(t)),gap=across?left/(in.length+1):in.length>1?left/(in.length-1):0,at=across?gap:in.length>1?0:left/2,top=0;   // side by side: as much at the phone's two sides as between them
         List<float[]> ground=new ArrayList<float[]>(),out=new ArrayList<float[]>();ground.add(new float[]{799,479,1,1,0,0,w,h,0});
-        if(across)ground.add(new float[]{0,Pages.HEADER,1,480-Pages.HEADER,0,0,w,h,0});   // the car screen's left edge under all of it
+        if(across){ground.add(new float[]{0,Pages.HEADER,1,480-Pages.HEADER,0,0,w,h,0});if(gap>1)ground.add(new float[]{799,Pages.HEADER,1,480-Pages.HEADER,w-gap,0,gap,h,0});}   // the car screen's left edge under all of it, its right edge at the right
         for(int i=0;i<in.length;i++){float a=aspect(in[i]),s=c*Math.min(1,share(i)*t),l=s*(across?a:1/a);
             if(across)lay(in[i],at,(h-s)/2,l,s,out);
             else{int n=out.size();lay(in[i],(w-s)/2,at,s,l,out);
@@ -57,13 +59,13 @@ final class Pile{
         if(o instanceof float[]){float[] p=(float[])o;out.add(new float[]{p[0],p[1],p[2],p[3],x,y,w,h,1});return;}
         Pile p=(Pile)o;for(Object i:p.in){float a=aspect(i);if(p.across){lay(i,x,y,h*a,h,out);x+=h*a;}else{lay(i,x,y,w,w/a,out);y+=w/a;}}
     }
-    /** What lies beside, over and under one row (y, tall l) between top and bottom: the car screen's left edge at the row's height
+    /** What lies beside, over and under one row (y, tall l) between top and bottom: the car screen's left edge at the row's height, right of it its right one
      *  (its own two sides: edged), stretched where the row runs past the screen; under value cards the ground's corner. */
     private static void ground(List<float[]> out,List<float[]> row,Object o,float w,float y,float l,float top,float bottom){
         float y0=9999,y1=0,x0=9999,x1=0;for(float[] p:row)if(p[0]>=0){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]+p[3]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]+p[2]);}
         if(y1==0){out.add(new float[]{799,479,1,1,0,top,w,bottom-top,0});return;}
         float a=Math.max(Math.min(y0,Pages.HEADER),y0+(y1-y0)*(top-y)/l),b=Math.min(Math.max(480,y1),y0+(y1-y0)*(bottom-y)/l),hh=Math.max(1,b-a);
         if(o instanceof Pile&&((Pile)o).edged){out.add(new float[]{x0,a,1,hh,0,top,w/2,bottom-top,0});out.add(new float[]{x1-1,a,1,hh,w/2,top,w-w/2,bottom-top,0});}
-        else out.add(new float[]{0,a,1,hh,0,top,w,bottom-top,0});
+        else{float r=0;for(float[] p:row)r=Math.max(r,p[4]+p[6]);out.add(new float[]{0,a,1,hh,0,top,w,bottom-top,0});if(r<w-1)out.add(new float[]{Math.max(800,x1)-1,a,1,hh,r,top,w-r,bottom-top,0});}
     }
 }

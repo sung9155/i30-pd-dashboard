@@ -22,7 +22,6 @@ final class TripleCluster extends ClusterKit {
     static int validStyle(int s){return s>=0&&s<COLOURS?s:THEME;}
     /** Dial centres and radius (Pages.ownPort cuts the phone's upright pieces between them). */
     static final float[] X={136,400,664};static final float Y=238,R0=120;
-    private static final float CARD=128;   // half a card's width
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,   // the 부스트 page's ground and cards (owner 12-23: one app with its neighbours)
         PEAK=0xffffd23f,HOT=0xffff3020,WARM=0xffffa628,INK=0xfff2f5f7,HUB=0xff16181a,HUB_RIM=0xff555b61,HUB_IN=0xff2c3033;
     private static final float A0=180,SW=270;   // clockwise from 12 o'clock: 6 o'clock round to 3 o'clock
@@ -66,8 +65,23 @@ final class TripleCluster extends ClusterKit {
         for(int i=0;i<3;i++){int s=Tiles.signal(Tiles.TRIPLE,i,prof);k=key(key(key(k,s),name(s).hashCode()),Math.round(width("1000",17.2f,face())*64));}
         if(k!=shKey){shKey=k;shN=0;for(int i=0;i<3;i++)figures(i,Tiles.signal(Tiles.TRIPLE,i,prof));}
         still(c,k);
-        for(int i=0;i<3;i++)live(c,X[i],Y,R0,i,Tiles.signal(Tiles.TRIPLE,i,prof));
+        for(int i=0;i<3;i++){c.save();seat(c,i);live(c,X[i],Y,R0,i,Tiles.signal(Tiles.TRIPLE,i,prof));c.restore();}
     }
+    /** A card's width; a phone lying down has the three ex wider. */
+    private static float wide(){return (768+ex)/3;}
+    /** 폰 가로: dial i with its figures larger, in the middle of its wider card (60 to 472). */
+    private static void seat(Canvas c,int i){
+        if(ey>0){if(i>0)c.translate(8+(i-.5f)*pair()+(i-1)*8-X[i],low()-106);else{float k=big()/R0;c.translate((800+ex)/2,72+big());c.scale(k,k);c.translate(-X[0],-Y);}return;}
+        if(ex<=0)return;
+        float w=wide(),k=Math.min(1.2f,(w-16)/(2*R0));
+        c.translate(8+i*(w+8)+w/2,266-164*k+R0*k);c.scale(k,k);c.translate(-X[i],-Y);   // 328 from a dial's top to its 최고값's foot
+    }
+    /** 폰 세로 up to 18:9 (Shapes: ex, ey): the first dial as large as the page is wide, its reading and its 최고값 in the two lower corners
+     *  of its card, the other two cards under it as the car has them. Their top and width; the reading's size; the large dial's radius, clear of the reading. */
+    private static float low(){return 106+ey;}
+    private static float pair(){return (776+ex)/2;}
+    private static float cornerZ(){return clamp(73+(low()-568)*.185f,60,110);}
+    private static float big(){float z=cornerZ(),d=low()-24-z*.74f-72,x=Math.max(0,(800+ex)/2-24-2.45f*z);return Math.min(Math.min((760+ex)/2,(low()-92)/2),(d*d+x*x-64)/(2*d+16));}
     @Override void trim(){super.trim();shN=0;java.util.Arrays.fill(sh,null);}
 
     // ---- the still dial ----
@@ -81,9 +95,11 @@ final class TripleCluster extends ClusterKit {
     private void grad(Canvas c,float x,float y,float r,int top,int bot){
         disc(c,x,y,r,had()?sh[shAt++]:keep(new LinearGradient(x-r*.35f,y-r,x+r*.35f,y+r,top,bot,Shader.TileMode.CLAMP)));}
     @Override protected void stillPart(Canvas c){
-        fill(c,0,52,800,480,BG);shAt=0;
-        for(int i=0;i<3;i++){float l=X[i]-CARD,rr=X[i]+CARD,top=noted?106:60;round(c,l,top,rr,472,10,CELL);outline(c,l,top,rr,472,10,1,EDGE);}
-        for(int i=0;i<3;i++)dial(c,X[i],Y,R0,i,Tiles.signal(Tiles.TRIPLE,i,prof));
+        fill(c,0,52,800+ex,480+ey,BG);shAt=0;
+        for(int i=0;i<3;i++){float w=wide(),l=8+i*(w+8),top=noted&&ex<=0?106:60,b=472;
+            if(ey>0){l=i<2?8:16+pair();w=i>0?pair():784+ex;top=i>0?low():60;b=i>0?low()+366:low()-8;}
+            round(c,l,top,l+w,b,10,CELL);outline(c,l,top,l+w,b,10,1,EDGE);}
+        for(int i=0;i<3;i++){c.save();seat(c,i);dial(c,X[i],Y,R0,i,Tiles.signal(Tiles.TRIPLE,i,prof));c.restore();}
     }
     private void dial(Canvas c,float x,float y,float r,int i,int s){
         // the housing: a black rolled ring, a lit lip, a deep recess, a face lit from its rim
@@ -188,7 +204,13 @@ final class TripleCluster extends ClusterKit {
         if(lv>0){int w=lv==2?HOT:WARM,g=w&0xffffff;float lx=x+R*.45f,ly=y+R*.75f,q=R*.05f;dot(c,lx,ly,q*2.7f,g|0x20000000);dot(c,lx,ly,q*1.75f,g|0x50000000);dot(c,lx,ly,q,w);dot(c,lx,ly,q*.5f,0xfffff0e0);}
         if(!Float.isNaN(f)){needle(c,x,y,R,f);over(c,x,y,i,f,on);}
         dot(c,x,y,R*.085f,HUB);ring(c,x,y,R*.085f,1.4f,HUB_RIM);if(!Float.isNaN(f))dot(c,x,y,R*.034f,HUB_IN);
-        text(c,memo(i,s,s==0?v*1000:v,""),x,y+r+59,54,lv==2?0xffff5a48:lv==1?WARM:Look.map(INK),Paint.Align.CENTER,face());
+        int ink=lv==2?0xffff5a48:lv==1?WARM:Look.map(INK);
+        if(i==0&&ey>0){   // seat() undone: the corners are the card's
+            float k=R0/big(),z=cornerZ(),b=low()-24;c.translate(x,y);c.scale(k,k);c.translate(-(800+ex)/2,-72-big());
+            text(c,memo(i,s,s==0?v*1000:v,""),776+ex,b,z,ink,Paint.Align.RIGHT,face());
+            if(!Float.isNaN(pk))text(c,memo(3+i,s,pk,t("최고 ")),24,b,z*.42f,PEAK,Paint.Align.LEFT,face());
+            return;}
+        text(c,memo(i,s,s==0?v*1000:v,""),x,y+r+59,54,ink,Paint.Align.CENTER,face());
         if(!Float.isNaN(pk))text(c,memo(3+i,s,pk,t("최고 ")),x,y+r+88,20,PEAK,Paint.Align.CENTER,face());
     }
 }

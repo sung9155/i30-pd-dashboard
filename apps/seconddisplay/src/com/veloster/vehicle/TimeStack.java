@@ -12,7 +12,9 @@ import com.veloster.i18n.UiText;
  *  page (PhoneCards) and the 세로 placements' strip pieces (Pages.strips: 부스트 그래프, 출력·토크, 에코, 드래그) draw it. Phone px. */
 public final class TimeStack {
     private static final int PANEL=0xff101920,EDGE=0xff1f2a31,GRID=0xff293943,WHITE=0xffe1edf2,MUTED=0xff8299a4,ZERO=0xff49616c;
-    private static int T(int c){return Theme.current().map(c);}
+    /** A page with a palette of its own (Shapes.ink): that colour for the lines and figures, dark shades of it for the panel; 0: the theme's. */
+    public int ink;
+    private int T(int c){return ink==0?Theme.current().map(c):Look.mix(0xff000000,ink,c==PANEL?.05f:c==EDGE?.22f:c==GRID?.13f:c==ZERO?.3f:c==MUTED?.6f:1);}
     private final Paint p=new Paint(3);private final RectF r=new RectF();private float[] seg=new float[1024];
     /** The last draw's strips, {left, top, right, bottom} px each (the 그래프 page: hold one to change it). */
     public final java.util.ArrayList<float[]> rects=new java.util.ArrayList<float[]>();

@@ -31,7 +31,15 @@ final class MusicCluster extends ClusterKit {
     static int fill(){return Look.S2;}
     /** The art (CV square at AL, TOP), the keys' cell under it (to BOT) with the bar and the three keys; the right panel (BL..BR,
      *  to INFO_B); the drive strip. Owner 12-09: the art narrower, its cell no wider than the picture, the room to the lyrics. */
-    static final float AL=18,TOP=60,CV=272,AR=AL+CV,CTL_T=TOP+CV+8,BOT=468,BAR_Y=374,KEY_T=402,KEY_B=456,BL=AR+8,BR=782,INFO_B=356,STRIP_T=364;
+    static final float AL=18,TOP=60,CV=272,AR=AL+CV,CTL_T=TOP+CV+8,BOT=468,BAR_Y=374,KEY_T=402,KEY_B=456,BL=AR+8,INFO_B=356,STRIP_T=364;
+    /** The right panel's edge, and what stands from it: 782 in the car, further on a phone lying down (wide). */
+    static float BR,RR,SUB_W,ST_X,GX;private static float wide=-1;
+    static{wide(0);}
+    /** The page x px wider than the car's (ClusterKit.ex): the panel with the lyrics and the drive strip take it. */
+    private static void wide(float x){if(x==wide)return;wide=x;BR=782+x;RR=BR-16;SUB_W=(RR-RL)/4;ST_X=BR-16-GEAR_W;GX=BR-22;}
+    /** The body's width, and the factor its panel's words grow by with it. */
+    private static float pageW(){return own()?800:800+wide;}
+    private static float more(){return 1+wide/900;}
     static final float[] KEY_L={34,117,200},KEY_R={108,191,274};
     MusicCluster(){themed=true;lay.before=1;}
     /** 가사 글씨 (owner 12-10, pit_vehicle_ui "lyric_size", synced to the phone): a step of SCALE, 1 = 보통. */
@@ -53,7 +61,7 @@ final class MusicCluster extends ClusterKit {
     /** ◀◀ previous, ▶/❚❚ play or pause (the race panel's toggle), ▶▶ next; the gear opens the screen's own settings (a tap
      *  outside them closes them). */
     @Override boolean tap(float x,float y){
-        if(panel)return panelTap(x,y);
+        wide(own()?0:ex);if(panel)return panelTap(x,y);
         if(on(x,y,gx())){panel=true;return true;}
         if(on(x,y,ex())){full=!full;fullEdited=true;return true;}   // 가사 전체 화면 ↔ the page
         MediaState.Snapshot m=music;
@@ -64,7 +72,7 @@ final class MusicCluster extends ClusterKit {
         return false;
     }
     @Override void taps(Taps t){
-        if(panel){add(t,"music.close","close","",CL_L,CL_T,PX1-10,CL_B,Taps.TAP);
+        wide(own()?0:ex);if(panel){add(t,"music.close","close","",CL_L,CL_T,PX1-10,CL_B,Taps.TAP);
             if(syncs(music)){add(t,"music.slower","lyrics later","",SL_L,SB_T,SL_R,SB_B,Taps.TAP|Taps.HOLD);add(t,"music.faster","lyrics earlier","",FA_L,SB_T,FA_R,SB_B,Taps.TAP|Taps.HOLD);add(t,"music.sync0","lyrics timing reset","",RS_L,SB_T,RS_R,SB_B,Taps.TAP);}
             for(int i=0;i<SCALE.length;i++)add(t,"music.size"+i,"lyrics size "+(i+1),i==lyricSize?"selected":"",SL_L+i*SZ_W,SZ_T-4,Math.min(RS_R,SL_L+(i+1)*SZ_W),SZ_B+4,Taps.TAP);
             add(t,"music.color0","album art colour",AlbumColor.on?"selected":"",SL_L,CO_T-4,SL_L+CO_W,CO_B+4,Taps.TAP);add(t,"music.color1","theme colour",AlbumColor.on?"":"selected",SL_L+CO_W,CO_T-4,RS_R,CO_B+4,Taps.TAP);
@@ -85,7 +93,7 @@ final class MusicCluster extends ClusterKit {
     private int pressed=-1;private long pressedAt;
 
     @Override protected void draw(Canvas c){
-        MediaState.Snapshot m=music;boolean on=m!=null&&m.title.length()>0;
+        wide(own()?0:ex);MediaState.Snapshot m=music;boolean on=m!=null&&m.title.length()>0;
         acc=album.color(on?artwork:null,col(BLUE),fill(),now);fillNow=album.bg;   // 음악 화면 색: two ints a frame, the art measured once
         keyN=MediaState.keys(m);look(on?artwork:null);track(m,on);if(port())arrange(m,on);else lyAt=-1;
         float f=lookAt<0?1:AlbumColor.ease((now-lookAt)/(float)FADE_MS);if(f>=1)old=null;
@@ -150,7 +158,7 @@ final class MusicCluster extends ClusterKit {
         boolean turned=cur!=null&&cur.shape!=shape();   // 전체 화면 opened or closed, the phone turned: at once, no fade
         Still l=new Still();looks++;l.shape=shape();l.art=a;l.key=key;l.albumOn=AlbumColor.on;l.slot=cur==null?0:1-cur.slot;
         int shown=fillNow,shownAcc=acc,to=AlbumColor.target(a,col(BLUE));fillNow=bg;acc=to;   // the cells and labels in the colours the fade ends on (col() leaves fillNow and acc as they are)
-        try{float q=q();Bitmap b=backS[l.slot]=slot(backS[l.slot],Math.round(800*q),Math.round(bodyH()*q));Canvas bc=new Canvas(b);bc.scale(q,q);bc.translate(0,-52);still(bc,a,to);b.setHasAlpha(false);}   // opaque: a frame copies it without blending
+        try{float q=q();Bitmap b=backS[l.slot]=slot(backS[l.slot],Math.round(pageW()*q),Math.round(bodyH()*q));Canvas bc=new Canvas(b);bc.scale(q,q);bc.translate(0,-52);still(bc,a,to);b.setHasAlpha(false);}   // opaque: a frame copies it without blending
         catch(OutOfMemoryError e){backS[l.slot]=null;}
         finally{fillNow=shown;acc=shownAcc;}
         if(cur!=null&&seen&&!turned&&backS[cur.slot]!=null&&backS[l.slot]!=null){old=cur;lookAt=now;}else{old=null;lookAt=-1;}   // ponytail: mid-fade the older one just goes (its slot is the new one's)
@@ -162,7 +170,7 @@ final class MusicCluster extends ClusterKit {
         boolean art=a!=null&&a.getWidth()>0&&a.getHeight()>0;soft.setAlpha(255);
         Bitmap s=art?blurred(a):null;
         float foot=52+bodyH(),by=bodyH()/(float)BODY_H,y1=52+168*by,y2=52+278*by;
-        if(s!=null){dst.set(0,52,800,foot);c.drawBitmap(s,null,dst,soft);s.recycle();}else fill(c,0,52,800,foot,BG);
+        if(s!=null){dst.set(0,52,pageW(),foot);c.drawBitmap(s,null,dst,soft);s.recycle();}else fill(c,0,52,pageW(),foot,BG);
         if(blobColor!=0){Bitmap bl=blob(blobColor);float r=BLOB_D/2f;   // two soft blobs, where they used to drift around
             soft.setAlpha(BLOB_A);dst.set(250-r,y1-r,250+r,y1+r);c.drawBitmap(bl,null,dst,soft);
             soft.setAlpha(BLOB_A*4/5);dst.set(590-r,y2-r,590+r,y2+r);c.drawBitmap(bl,null,dst,soft);soft.setAlpha(255);bl.recycle();}
@@ -212,10 +220,10 @@ final class MusicCluster extends ClusterKit {
     static float rail(){return port()?foot()-FOOT-KH-34:full?52+56*uk:0;}
     private static float u(){return full?uk:1;}
     /** What a still of another shape cannot fade into. */
-    private static int shape(){return own()?bodyH:0;}
+    private static int shape(){return own()?bodyH:Math.round(wide);}
     /** The still's px a unit: on the phone's 전체 화면 it holds only the blur (the marks are drawn sharp each frame). */
     private static float q(){return own()&&phone?.25f:1;}
-    @Override void body(Canvas c){c.clipRect(0,52,800,52+bodyH());}
+    @Override void body(Canvas c){c.clipRect(0,52,own()?800:800+ex,52+bodyH());}
     /** The gear's and ⛶'s middle, 52 apart (a finger's width each: on()), in either view. */
     static final float APART=52;
     private static float gx(){return port()?800-PM-HALF:800-(800-GX)*u();}
@@ -296,7 +304,7 @@ final class MusicCluster extends ClusterKit {
      *  caller draws it smooth over the body and recycles it). */
     static final int BW=96,BH=52,BLUR=4;static final float DARK=.42f;
     Bitmap blurred(Bitmap a){
-        int H=bodyH(),BH=H==BODY_H?MusicCluster.BH:Math.max(16,Math.round(BW*H/800f));   // the body's shape (the phone's 전체 화면)
+        int H=Math.round(bodyH()*800/pageW()),BH=H==BODY_H?MusicCluster.BH:Math.max(16,Math.round(BW*H/800f));   // the body's shape (the phone's 전체 화면)
         int w=a.getWidth(),h=a.getHeight(),bw=Math.min(w,Math.round(h*800f/H)),bh=Math.min(h,Math.round(bw*H/800f));
         src.set((w-bw)/2,(h-bh)/2,(w+bw)/2,(h+bh)/2);
         Bitmap small=Bitmap.createBitmap(BW,BH,Bitmap.Config.ARGB_8888);dst.set(0,0,BW,BH);new Canvas(small).drawBitmap(a,src,dst,soft);
@@ -358,7 +366,7 @@ final class MusicCluster extends ClusterKit {
         fill(c,BL+16,TOP+62,BR-16,TOP+63,LINE);
         if(panel)return;   // the settings cover the lines
         Lrc l=m.lyrics;long pos=m.lyricMs();   // 가사 싱크 (LyricSync)
-        float s=scale(lyricSize);
+        float s=scale(lyricSize)*more();
         if(l.plain)text(c,t("시간 없는 가사 · LRCLIB"),BL+16,INFO_B-10,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // no times: spread over the track, taps step it
         int i=pos<0&&!l.plain?-1:l.shown(Math.max(0,pos));
         lay.pastOne=false;lay.place(l,i,TOP+72,INFO_B-(l.plain?22:6),BR-BL-36,24*s,15*s,12,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);   // a long line no smaller than 12 px; again only when the line changes
@@ -369,14 +377,14 @@ final class MusicCluster extends ClusterKit {
     private static String source(MediaState.Snapshot m){return m.source.length()==0?"MEDIA":m.source;}
     /** No lyrics: the track in large type, over the room the lyrics would have (two lines for a long title). */
     private void big(Canvas c,MediaState.Snapshot m){
-        float w=BR-BL-32;String[] tl=wrap(m.title,30,w);
+        float w=BR-BL-32,k=more(),sz=30*k;String[] tl=wrap(m.title,sz,w);
         boolean al=m.album.length()>0,mt=m.meta.length()>0;   // no album, no year: no line (no gap)
-        float h=tl.length*40+34+(al?32:0)+(mt?26:0),y=(TOP+36+INFO_B)/2-h/2+28;   // the block centred in the room under the source line
+        float h=(tl.length*40+34+(al?32:0)+(mt?26:0))*k,y=(TOP+36+INFO_B)/2-h/2+28*k;   // the block centred in the room under the source line
         float dx=slide();if(dx>0){c.save();c.clipRect(BL+1,TOP+36,BR-1,INFO_B-24);c.translate(dx,0);}   // a new track's slides in
-        for(String s:tl){fitted(c,s,BL+16,y,30,30,w,WHITE,false);y+=40;}
-        fitted(c,m.artist.length()==0?"—":m.artist,BL+16,y+6,20,15,w,MUTED,false);y+=6;
-        if(al){y+=32;fitted(c,m.album,BL+16,y,16,13,w,DIM,false);}
-        if(mt){y+=26;fitted(c,m.meta,BL+16,y,14,12,w,DIM,false);}   // 2019 · K-Pop (the phone's iTunes search)
+        for(String s:tl){fitted(c,s,BL+16,y,sz,sz,w,WHITE,false);y+=40*k;}
+        fitted(c,m.artist.length()==0?"—":m.artist,BL+16,y+6*k,20*k,15,w,MUTED,false);y+=6*k;
+        if(al){y+=32*k;fitted(c,m.album,BL+16,y,16*k,13,w,DIM,false);}
+        if(mt){y+=26*k;fitted(c,m.meta,BL+16,y,14*k,12,w,DIM,false);}   // 2019 · K-Pop (the phone's iTunes search)
         if(dx>0)c.restore();
         if(m.noLyrics)text(c,t("가사 없음 · LRCLIB"),BL+16,INFO_B-14,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // the phone looked: none (12-11)
         else if(m.lyrics==null&&MediaState.offline!=null)text(c,MediaState.offline,BL+16,INFO_B-14,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // the phone without internet (P1): why there are none yet
@@ -398,8 +406,8 @@ final class MusicCluster extends ClusterKit {
      *  then the RPM number and bar, under them boost · oil (the ECU's, Telemetry 1) · coolant · intake. Labels, units, the
      *  divider and the bar's track are in the still (stripStill, the music colour); a frame draws the values (white, bold as
      *  the title) and the bar's fill. Every value is one the engine already has (hscan, oil from the 5 s 22 E001): nothing asked more. */
-    static final float SP_X=BL+16,GR_X=BL+120,DIV_X=BL+190,RL=BL+204,RR=BR-16,LAB_Y=STRIP_T+22,BAR_T=STRIP_T+31,BAR_B=BAR_T+8,
-        SUB_Y=STRIP_T+64,VAL_Y=BOT-14,SUB_W=(RR-RL)/4;
+    static final float SP_X=BL+16,GR_X=BL+120,DIV_X=BL+190,RL=BL+204,LAB_Y=STRIP_T+22,BAR_T=STRIP_T+31,BAR_B=BAR_T+8,
+        SUB_Y=STRIP_T+64,VAL_Y=BOT-14;
     static final int[] SUB={Telemetry.BOOST,1,2,Telemetry.INTAKE};
     static final String[] SUB_KO={"부스트","유온","냉각수","흡기"};
     private void stripStill(Canvas c){
@@ -418,7 +426,7 @@ final class MusicCluster extends ClusterKit {
         text(c,val(1,0,rpm),RR,LAB_Y+2,20,WHITE,Paint.Align.RIGHT,thin);
         if(!Float.isNaN(rpm))face(c,RL,BAR_T,Math.max(RL+2*rad,RL+(RR-RL)*clamp(rpm/max,0,1)),BAR_B,rad,rpm>=max*.85f?danger():acc);
         ColdRpm.hbar(c,RL,BAR_T,RR,BAR_B,max,4);
-        for(int i=0;i<SUB.length;i++)text(c,val(2+i,SUB[i],v(SUB[i])),RL+i*SUB_W,VAL_Y,20,WHITE,Paint.Align.LEFT,thin);
+        for(int i=0;i<SUB.length;i++)text(c,val(2+i,SUB[i],v(SUB[i])),RL+i*SUB_W,VAL_Y,20*more(),WHITE,Paint.Align.LEFT,thin);
     }
     /** Tiles.text(sig, x), made again only when its digits change (String.format on Dalvik allocates; ENGINE_UI_RULES 3-4). */
     private String val(int k,int sig,float x){
@@ -430,9 +438,9 @@ final class MusicCluster extends ClusterKit {
     // ---- 음악 화면 설정 (owner 12-12 3rd): the gear (in the still) opens a window over the lyrics: 가사 싱크 for this track
     // (LyricSync, synced lyrics only) and 가사 글씨 (lyricSize, moved here from 설정 → 화면 옵션). Closed: nothing drawn.
     /** The gear's and ⛶'s room right of the play state, the gear's middle. */
-    static final float GEAR_W=82,ST_X=BR-16-GEAR_W,GX=BR-22,GY=TOP+22;
+    static final float GEAR_W=82,GY=TOP+22;
     /** The window and its rows: the sync buttons (slower, the value between, faster, reset), the four sizes. */
-    static final float PX0=BL+10,PY0=TOP+68,PX1=BR-10,PY1=PY0+250,CL_L=PX1-74,CL_T=PY0+6,CL_B=PY0+34,
+    static final float PX0=BL+10,PY0=TOP+68,PX1=772,PY1=PY0+250,CL_L=PX1-74,CL_T=PY0+6,CL_B=PY0+34,
         SB_T=PY0+56,SB_B=PY0+96,SL_L=PX0+112,SL_R=PX0+196,FA_L=PX0+280,FA_R=PX0+364,RS_L=PX0+376,RS_R=PX1-16,
         SZ_T=PY0+112,SZ_B=PY0+152,SZ_W=(RS_R-SL_L)/4,CO_T=PY0+168,CO_B=PY0+208,CO_W=(RS_R-SL_L)/2;   // CO: 음악 화면 색 (owner 12-14, M5; 설정 → 화면 옵션 too)
     /** The window is open (a tap on the gear; a tap outside it, 닫기 or leaving the screen closes it). */

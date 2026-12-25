@@ -43,7 +43,7 @@ final class AnalogCluster extends ClusterKit {
     private static final int A_C0=0xff19f0ff,A_C1=0xff7a5cff,A_C2=0xffff2bd6,A_TRACK=0xff13171b;
     private static final float ARC_STEP=2,SMALL_ARC_STEP=4;
     // 레이스: one big tacho
-    private static final float RX=400,RY=214,RR=190,RSPAN=135;
+    private static final float RY=214,RR=190,RSPAN=135;private float RX=400;   // RX: the middle of a phone's wider shape (ClusterKit.ex)
     private static final int R_FACE=0xff17191c,R_BEZEL=0xff3a3d42,R_NEEDLE=0xffff4a1c,R_GEAR=0xffffd21f;
     private static final float BAR_T=70,BAR_B=350,BAR_W=22,BOOST_L=46,COOL_L=800-46-22;
 
@@ -58,6 +58,7 @@ final class AnalogCluster extends ClusterKit {
     private static int look(){int s=style;return s<0||s>=STYLE_NAMES.length?0:s;}
     private Bitmap face;private String faceKey="";
     /** Needles point to 12 o'clock from the pivot at (0,0), with a short counterweight; built once, turned with the canvas. */
+    private Bitmap weave;   // 레이스's carbon, 200 x 200, for a phone's shape
     private final Path bigNeedle=needle(C_TIP,26,6.2f,2.4f),smallNeedle=needle(C_STIP,10,3.6f,1.6f),raceNeedle=needle(RR-18,30,6,1.2f);
     private long lastDraw;private float k;
     private float aSpeed=-SPAN,aRpm=-SPAN,aBoost=-SMALL_SPAN,aTemp=-SMALL_SPAN,aRace=-RSPAN;
@@ -70,12 +71,12 @@ final class AnalogCluster extends ClusterKit {
 
     @Override protected void draw(Canvas c){
         c.save();c.translate(0,52);
-        float bt=boostTop();int lk=look();
+        float bt=boostTop();int lk=look();boolean room=lk==RACE&&(ex!=0||ey!=0);RX=400+ex/2;
         String key=prof.maxRpm+"/"+prof.redline+"/"+bt+"/"+com.veloster.i18n.UiText.language()+"/"+lk+"/"+Theme.current().id+(lk==CLASSIC&&Look.night?"/night":"");
-        if(lk==CLASSIC&&(overlay||Dial3d.PHONE!=null))classicStill(c,bt);   // the phone: drawn, not the 800 px bitmap scaled up (as 부스트)
-        else{if(face==null||!key.equals(faceKey)){face=recycle(face);
+        if(lk==CLASSIC&&(overlay||Dial3d.PHONE!=null))classicStill(c,bt);else if(room)roomStill(c);   // the phone: drawn, not the 800 px bitmap scaled up (as 부스트)
+        else{if(stale(face,800,428)||!key.equals(faceKey)){face=recycle(face);
             face=lk==DIGITAL?buildDigital():lk==MINIMAL?buildMinimal(bt):lk==ARC?buildArc():lk==RACE?buildRace():buildFace(bt);faceKey=key;}
-        c.drawBitmap(face,0,0,null);}
+        put(c,face,0,0,800,428);}
         {boolean rc=lk==RACE;float cx=rc?RX:TX,cy=rc?RY:BY,rr=rc?RR-9:lk==CLASSIC?C_OUT-4.5f:BR-9,sp=rc?RSPAN:SPAN;r.set(cx-rr,cy-rr,cx+rr,cy+rr);   // 냉간 한계 on the red zone's ring, under the needles
             ColdRpm.arc(c,r,-sp-90,2*sp,rpmTop(),prof.redline,rc?14:lk==CLASSIC?9:10,3);}
         float kmh=v(7),rpm=v(0),boost=v(Telemetry.BOOST),cool=v(2),oil=v(Telemetry.OIL_ECU),odo=v(Telemetry.ODOMETER);
@@ -161,7 +162,7 @@ final class AnalogCluster extends ClusterKit {
         line(c,px(cx,r0,deg),py(cy,r0,deg),px(cx,r1,deg),py(cy,r1,deg),rad>100?2.6f:2,0xffffffff);
     }
     private Bitmap buildDigital(){
-        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=sheet(800,428,true);Canvas c=on(b);
         fill(c,0,0,800,428,0xff000000);
         float redA=-SPAN+2*SPAN*prof.redline/rpmTop(),hotA=-SMALL_SPAN+2*SMALL_SPAN*(HOT-T_MIN)/(T_MAX-T_MIN);
         ring(c,SX,BY,BR,SPAN,SEG_STEP,Float.NaN);ring(c,TX,BY,BR,SPAN,SEG_STEP,redA);ring(c,SMX,BOY,SR,SMALL_SPAN,SMALL_SEG_STEP,Float.NaN);ring(c,SMX,TMY,SR,SMALL_SPAN,SMALL_SEG_STEP,hotA);
@@ -200,7 +201,7 @@ final class AnalogCluster extends ClusterKit {
         float m=(o+i)/2;dot(c,px(cx,m,top),py(cy,m,top),rad>100?5:3.5f,0xffffffff);
     }
     private Bitmap buildArc(){
-        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=sheet(800,428,true);Canvas c=on(b);
         fill(c,0,0,800,428,0xff000000);
         track(c,SX,BY,BR,SPAN,ARC_STEP);track(c,TX,BY,BR,SPAN,ARC_STEP);track(c,SMX,BOY,SR,SMALL_SPAN,SMALL_ARC_STEP);track(c,SMX,TMY,SR,SMALL_SPAN,SMALL_ARC_STEP);
         scaleNumbers(c,BR-42,D_MUT);
@@ -221,7 +222,7 @@ final class AnalogCluster extends ClusterKit {
         dot(c,cx,cy,rad>100?5:3.5f,M_NEEDLE);dot(c,cx,cy,rad>100?2:1.5f,0xff000000);
     }
     private Bitmap buildMinimal(float bt){
-        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=sheet(800,428,true);Canvas c=on(b);
         fill(c,0,0,800,428,0xff000000);
         float redA=-SPAN+2*SPAN*prof.redline/rpmTop();
         hair(c,SX,BY,BR,SPAN,Float.NaN);hair(c,TX,BY,BR,SPAN,redA);hair(c,SMX,BOY,SR,SMALL_SPAN,Float.NaN);hair(c,SMX,TMY,SR,SMALL_SPAN,-SMALL_SPAN+2*SMALL_SPAN*(HOT-T_MIN)/(T_MAX-T_MIN));
@@ -253,6 +254,7 @@ final class AnalogCluster extends ClusterKit {
         text(c,g,RX,RY+108,80,R_GEAR,Paint.Align.CENTER,num());
         text(c,Float.isNaN(kmh)?"—":fmt("%.0f",kmh),RX,RY+152,30,0xffffffff,Paint.Align.CENTER,num());
         needle(c,RX,RY,aRace,raceNeedle,16,R_NEEDLE);dot(c,RX,RY,6,R_NEEDLE);
+        if(ex!=0||ey!=0){roomLive(c,boost,cool,oil,hot,bt);return;}
         // side bars: boost left, coolant right
         vbar(c,BOOST_L,Float.isNaN(boost)?Float.NaN:BoostCluster.scale(boost,bt),0xff2fd6ff);
         vbar(c,COOL_L,Float.isNaN(cool)?Float.NaN:(cool-T_MIN)/(T_MAX-T_MIN),hot?danger():0xff3ddc84);
@@ -265,11 +267,48 @@ final class AnalogCluster extends ClusterKit {
     private void vbar(Canvas c,float l,float frac,int color){
         if(Float.isNaN(frac))return;float h=(BAR_B-BAR_T-4)*clamp(frac,0,1);if(h>1)fill(c,l+2,BAR_B-2-h,l+BAR_W-2,BAR_B-2,color);
     }
+    /** A phone's shape (ClusterKit.ex, ey; Shapes): lying down the boost and the coolant are arcs round the dial with large numbers beside
+     *  them; upright they are rows under it, with the oil. */
+    private static final float SIDE=236,SIDE_SPAN=52;
+    private void roomStill(Canvas c){
+        if(weave==null||weave.isRecycled()){weave=opaqueBitmap(200,200);carbon(new Canvas(weave),200,200);}
+        for(float y=0;y<428+ey;y+=200)for(float x=0;x<800+ex;x+=200)c.drawBitmap(weave,x,y,null);
+        raceDial(c);
+        if(ey>0)return;
+        for(int i=0;i<2;i++){float a=i==0?180:0;DialArt.sweep(c,RX,RY,SIDE,a-SIDE_SPAN,2*SIDE_SPAN,28,0xff2a2d31);DialArt.sweep(c,RX,RY,SIDE,a-SIDE_SPAN+.5f,2*SIDE_SPAN-1,24,0xff060708);
+            bold(c,t(i==0?"부스트":"냉각수"),sideX(i),RY-58,19,0xff9aa3ad,Paint.Align.CENTER);}
+        bold(c,"bar",sideX(0),RY+52,19,0xff9aa3ad,Paint.Align.CENTER);
+    }
+    private float sideX(int i){float w=RX-SIDE-14;return i==0?w/2:800+ex-w/2;}
+    private void roomLive(Canvas c,float boost,float cool,float oil,boolean hot,float bt){
+        float fb=Float.isNaN(boost)?0:clamp(BoostCluster.scale(boost,bt),0,1),fc=Float.isNaN(cool)?0:clamp((cool-T_MIN)/(T_MAX-T_MIN),0,1),fo=Float.isNaN(oil)?0:clamp((oil-T_MIN)/(T_MAX-T_MIN),0,1);
+        int cc=hot?danger():0xff3ddc84;String b=fmt("%+.2f",boost),w=fmt("%.0f",cool)+"°",o=fmt("%.0f",oil)+"°",h="H "+t("과열");
+        if(ey>0){float r=ey/3;row(c,0,r,t("부스트"),b+" bar",fb,0xff2fd6ff,0xffffffff);row(c,1,r,t("냉각수"),w,fc,cc,hot?danger():0xffffffff);row(c,2,r,t("유온"),o,fo,0xffd9a13a,0xffffffff);
+            if(hot){float x=212+width(t("냉각수"),19,Typeface.DEFAULT_BOLD)+12,y=428+r+r*.36f;round(c,x,y-19,x+width(h,15,Typeface.DEFAULT_BOLD)+18,y+6,5,danger());bold(c,h,x+9,y,15,0xffffffff,Paint.Align.LEFT);}
+            return;}
+        if(fb>0)DialArt.sweep(c,RX,RY,SIDE,180-SIDE_SPAN+1,(2*SIDE_SPAN-2)*fb,20,col(0xff2fd6ff));
+        if(fc>0)DialArt.sweep(c,RX,RY,SIDE,SIDE_SPAN-1-(2*SIDE_SPAN-2)*fc,(2*SIDE_SPAN-2)*fc,20,col(cc));
+        fitText(c,b,sideX(0),RY+24,66,RX-SIDE-26,0xffffffff,Paint.Align.CENTER,num());text(c,w,sideX(1),RY+24,66,hot?danger():0xffffffff,Paint.Align.CENTER,num());
+        text(c,"OIL "+fmt("%.0f",oil),sideX(1),RY+56,22,0xff9aa3ad,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        if(hot){float x=sideX(1),bw=width(h,17,Typeface.DEFAULT_BOLD)+22;round(c,x-bw/2,RY-122,x+bw/2,RY-92,6,danger());bold(c,h,x,RY-101,17,0xffffffff,Paint.Align.CENTER);}
+    }
+    /** Row i under the dial, h tall: its name, its number, its bar. */
+    private void row(Canvas c,int i,float h,String name,String v,float f,int color,int ink){
+        float y=428+i*h,s=Math.min(54,h*.5f),b=Math.min(26,h*.2f),x0=212,x1=588+ex,y1=y+h*.86f;
+        bold(c,name,x0,y+h*.36f,19,0xff9aa3ad,Paint.Align.LEFT);text(c,v,x1,y+h*.56f,s,ink,Paint.Align.RIGHT,num());
+        round(c,x0,y1-b,x1,y1,4,0xff2a2d31);round(c,x0+2,y1-b+2,x1-2,y1-2,3,0xff060708);if(f>.01f)fill(c,x0+2,y1-b+2,x0+2+(x1-x0-4)*f,y1-2,color);
+    }
+    /** A fine weave of two dark greys. */
+    private void carbon(Canvas c,int w,int h){fill(c,0,0,w,h,0xff0c0d0f);for(int y=0;y<h;y+=4)for(int x=(y/4)%2*4;x<w;x+=8)fill(c,x,y,x+4,y+4,0xff141518);}
     private Bitmap buildRace(){
-        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
-        // carbon: a fine weave of two dark greys
-        fill(c,0,0,800,428,0xff0c0d0f);
-        for(int y=0;y<428;y+=4)for(int x=(y/4)%2*4;x<800;x+=8)fill(c,x,y,x+4,y+4,0xff141518);
+        Bitmap b=sheet(800,428,true);Canvas c=on(b);
+        carbon(c,800,428);raceDial(c);
+        // the side bars' frames
+        for(float l:new float[]{BOOST_L,COOL_L}){round(c,l,BAR_T,l+BAR_W,BAR_B,4,0xff2a2d31);round(c,l+2,BAR_T+2,l+BAR_W-2,BAR_B-2,3,0xff060708);}
+        bold(c,t("부스트"),BOOST_L+BAR_W/2,BAR_T-10,12,0xff9aa3ad,Paint.Align.CENTER);bold(c,t("냉각수"),COOL_L+BAR_W/2,BAR_T-10,12,0xff9aa3ad,Paint.Align.CENTER);
+        return b;
+    }
+    private void raceDial(Canvas c){
         // the tacho: bezel, face, red zone, 500 rpm ticks, numbers every 1,000
         dot(c,RX,RY,RR+8,R_BEZEL);dot(c,RX,RY,RR+2,0xff08090a);dot(c,RX,RY,RR,R_FACE);
         float a0=-RSPAN+2*RSPAN*prof.redline/rpmTop();
@@ -279,14 +318,10 @@ final class AnalogCluster extends ClusterKit {
             if(maj)text(c,String.valueOf(k/1000),px(RX,RR-48,d),py(RY,RR-48,d)+11,30,k>=prof.redline?RED_ZONE:0xffffffff,Paint.Align.CENTER,num());}
         text(c,"x1000 r/min",RX,RY+43,12,0xff9aa3ad,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         text(c,"km/h",RX,RY+168,11,0xff9aa3ad,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
-        // the side bars' frames
-        for(float l:new float[]{BOOST_L,COOL_L}){round(c,l,BAR_T,l+BAR_W,BAR_B,4,0xff2a2d31);round(c,l+2,BAR_T+2,l+BAR_W-2,BAR_B-2,3,0xff060708);}
-        bold(c,t("부스트"),BOOST_L+BAR_W/2,BAR_T-10,12,0xff9aa3ad,Paint.Align.CENTER);bold(c,t("냉각수"),COOL_L+BAR_W/2,BAR_T-10,12,0xff9aa3ad,Paint.Align.CENTER);
-        return b;
     }
 
     // ---- 클래식 ----
-    @Override void trim(){super.trim();face=recycle(face);faceKey="";}
+    @Override void trim(){super.trim();face=recycle(face);faceKey="";weave=recycle(weave);}
     /** What moves: the values in the dials' open bottoms, then the needles (red past the redline / from 110 °C). */
     private void classic(Canvas c,float kmh,float rpm,float boost,float cool,float oil,boolean hot,String g,String odoText){
         if(Float.isNaN(kmh))bold(c,"—",SX,BY+60,30,NUM,Paint.Align.CENTER);if(Float.isNaN(rpm))bold(c,"—",TX,BY+60,30,NUM,Paint.Align.CENTER);
@@ -317,7 +352,7 @@ final class AnalogCluster extends ClusterKit {
         dot(c,cx,cy,hub,rim());dot(c,cx,cy,hub*0.75f,0xff17181a);
     }
     private static int rim(){return Look.night?GREY_NIGHT:GREY;}
-    private Bitmap buildFace(float bt){Bitmap b=opaqueBitmap(800,428);classicStill(new Canvas(b),bt);return b;}
+    private Bitmap buildFace(float bt){Bitmap b=sheet(800,428,true);classicStill(on(b),bt);return b;}
     /** What stands still, drawn once (the phone: with every recording). */
     private void classicStill(Canvas c,float bt){
         nums.clear();fill(c,0,0,800,428,0xff000000);

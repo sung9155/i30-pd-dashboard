@@ -109,7 +109,7 @@ final class EngineCluster extends PlateKit {
         val(c,fmt("%.0f",RpmText.step(v(0))),296,372,100,ink(0,at(0)),RIGHT);
         dialLive(c,1,448,130,54,5,.5f);dialLive(c,2,448,284,54,5,.5f);number(c,1,448,170,30);number(c,2,448,324,30);
         for(int i=0;i<5;i++){float x=14+i*106.5f;mono(c,t[i],x,440,27,k[i],LEFT);barLive(c,i,x,451,x+96,461);}
-        stack(c,562,64,788,17,26,8,1);
+        if(overlay)stack(c,562,64,788,lines>3?13:17,26,3,lines>3?2:1);else stack(c,562,64,788,17,26,8,1);   // a phone's arrangement (Shapes) has room for three lines: two columns, the warnings first
         String g=gear();mono(c,g,599,357,g.length()>1?34:40,gr,MID);mono(c,fmt("%.0f",v(7)),774,357,40,fg,RIGHT);
         mono(c,intake(),604,402,16,intakeInk(),LEFT);mono(c,volts(),788,402,16,fg,RIGHT);mono(c,range(),788,436,20,fg,RIGHT);mono(c,clock(),788,466,20,gr,RIGHT);
     }

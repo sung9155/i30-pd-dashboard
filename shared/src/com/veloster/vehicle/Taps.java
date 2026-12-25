@@ -18,6 +18,8 @@ public final class Taps {
     public final java.util.ArrayList<El> list=new java.util.ArrayList<El>();
     /** One line on the screen and what is over it; the values shown. */
     public String head="",values="";
+    /** The drawing probe() covers; a phone's page is drawn wider or taller than the car's (PitRenderer.taps). */
+    float w=800,h=480;
     public El add(String id,String label,String state,float l,float t,float r,float b,int acts){El e=new El(id,label,state,l,t,r,b,acts);list.add(e);return e;}
     /** By id (case aside), else by the text on it (spaces aside; a row "name: value" by its name too) when only one has it. */
     public El find(String id){
@@ -48,9 +50,9 @@ public final class Taps {
             if(o==null)m.put(k,new float[]{x-step/2,y-step/2,x+step/2,y+step/2});else{o[0]=Math.min(o[0],x-step/2);o[1]=Math.min(o[1],y-step/2);o[2]=Math.max(o[2],x+step/2);o[3]=Math.max(o[3],y+step/2);}}
         return m;
     }
-    /** Each place hit answers in (the 800 x 480 body under the header) as "prefix.answer", named by name (null: the answer). */
+    /** Each place hit answers in (the body under the header) as "prefix.answer", named by name (null: the answer). */
     public void probe(String prefix,Hit h,String[] name,String state,int acts){
-        for(java.util.Map.Entry<Integer,float[]> e:boxes(h,0,52,800,480,4).entrySet()){int k=e.getKey();float[] o=e.getValue();
+        for(java.util.Map.Entry<Integer,float[]> e:boxes(h,0,52,w,this.h,4).entrySet()){int k=e.getKey();float[] o=e.getValue();
             add(prefix+"."+k,name!=null&&k<name.length?name[k]:String.valueOf(k),state,o[0],o[1],o[2],o[3],acts);}
     }
     /** The two halves of a screen with looks: a tap on the left one shows the look before, the right one the next. */

@@ -12,20 +12,18 @@ import java.util.*;
 
 /** 폰 화면 채움 (owner 12-24: the layout itself fills the phone, larger first, then re-placed, other cards only when neither does): every
  *  dashboard page and look drawn, then placed as Board does (Pages.placed) on phones of 16:9 to 21:9 and on tablets, both ways up, under
- *  the 상단바 and without it. Fails on an empty band at an edge or between two rows, a value card that only fills (WAITING: the owner's pick
- *  to come), a word cut by a piece's edge, a bit of one in another piece, a word left out (LEFT), one too small, a piece scaled unevenly,
+ *  the 상단바 and without it. Fails on an empty band at an edge or between two rows, a value card that only fills, a word cut by a piece's edge, a bit of one in another piece, a word left out (LEFT), one too small, a piece scaled unevenly,
  *  and on ink outside the part of itself a page shows lying down (Pages.drawn). The phone's own pages (PhonePage) on the same phones: see own().
  *  -Dfill.table=true: every page x phone; -Dfill.out=DIR: the pictures. */
 public final class SecondDisplayFillTest {
-    /** The widest empty band beside, over or between the pieces, % of that side (a tablet: a phone's upright design is long for it); the smallest word, dp, on a phone 360 dp wide or more; a piece's two scales apart, %. */
-    static final float EDGE=8.5f,EDGE_TABLET=19,MIN_DP=4.5f,STRETCH=.5f;static final int PIPE=6;
-    /** Pages still filled with value cards or left with an empty band, upright s, lying down -s: their own shapes wait for the owner's pick (12-24). */
-    static final List<Integer> WAITING=Arrays.asList(3,4,5,6,8,11,14,15,18,20,23,24,25,26,32,33,36,37,38,39,40,
-        -3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-16,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-30,-32,-33,-34,-36,-37,-38,-39,-40);
+    /** The widest empty band beside, over or between the pieces, % of that side (in the phone's own arrangement what is left is one band between two rows; a tablet: a phone's upright design is long for it); the smallest word, dp, on a phone 360 dp wide or more; a piece's two scales apart, %. */
+    static final float EDGE=8.5f,EDGE_OWN=15,EDGE_TABLET=19,MIN_DP=4.5f,STRETCH=.5f;static final int PIPE=6;
     /** Looks whose ground itself has lines, a weave or a panel out to the edge: their gaps show it too (piped). */
     static final List<String> LINED=Arrays.asList("8_1","8_3","18_0","20_0","20_1","21_0","25_4","26_4","27_0","27_1");
     /** w, h, px per dp: 16:9 (Mi A1), 18:9, 19.5:9, 20:9, low and high resolution, 21:9, 16:10 tablets, a 4:3 tablet, a big 화면 배율. */
     static final float[][] SHAPES={{1080,1920,2.625f},{1080,2160,2.75f},{1080,2340,2.625f},{1080,2400,2.625f},{720,1280,2},{1440,3200,3.5f},{1080,2520,2.625f},{1600,2560,2},{800,1280,1.33f},{1536,2048,2},{1080,2400,3.5f}};
+    /** Of these, the ones the phone's own arrangements (Pages.room) are drawn for: each is another drawing. */
+    static final List<float[]> DRAWN=Arrays.asList(SHAPES[0],SHAPES[3],SHAPES[9]);
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static final class Word{String s;float l,t,r,b,size;}
     static final long SETTLE=4000;
@@ -42,14 +40,14 @@ public final class SecondDisplayFillTest {
         void word(String x,float[] b){if(Canvas.drawing.turned())return;Word w=new Word();w.s=x;w.size=b[3];float in=.06f*b[3];w.l=b[0]+in;w.r=Math.max(w.l+.5f,b[1]-in);w.t=b[2]-.70f*b[3];w.b=b[2];
             List<Word> l=words;if(Canvas.drawing!=this){l=this.in.get(Canvas.drawing.on);if(l==null)this.in.put(Canvas.drawing.on,l=new ArrayList<Word>());}l.add(w);}
     }
-    /** A page as the board records it: the look dots and name by the board; upright its own taller drawing and still art. */
-    static void draw(int s,boolean port,int tall,Telemetry m,long t){
+    /** A page as the board records it: the look dots and name by the board; upright its own taller drawing and still art; ex, ey: wider, taller (Pages.room); over: placed in pieces. */
+    static void draw(int s,boolean port,int tall,float ex,float ey,boolean over,Telemetry m,long t){
         final PitRenderer p=new PitRenderer();boolean sym=s>ClusterPicker.F1;p.setSymmetric(sym);p.setPage(sym?ClusterPicker.page(s):0);
-        pic=new BufferedImage(800,Math.max(480,tall),BufferedImage.TYPE_INT_RGB);words.clear();final Watch c=new Watch(pic.createGraphics());
+        pic=new BufferedImage(800+(int)Math.ceil(Math.max(0,ex)),Math.max(480,tall)+(int)Math.ceil(ey),BufferedImage.TYPE_INT_RGB);words.clear();final Watch c=new Watch(pic.createGraphics());
         Canvas.textHook=(x,b)->{if(!x.trim().isEmpty())c.word(x,b);};
-        PitRenderer.tall(tall>480?tall:0);PitRenderer.tachoBare(port&&s==ClusterPicker.TACHO);PitRenderer.lookOverlay(true,port);
+        PitRenderer.tall(tall>480?tall:0);PitRenderer.tachoBare(over&&s==ClusterPicker.TACHO);PitRenderer.lookOverlay(true,over);PitRenderer.room(ex,ey,1);
         try{p.draw(c,800,480,s==ClusterPicker.F1,m,t-SETTLE);words.clear();p.draw(c,800,480,s==ClusterPicker.F1,m,t);}   // the second time: a tube's switching on (레트로 9종) is over
-        finally{Canvas.textHook=null;PitRenderer.tall(0);PitRenderer.tachoBare(false);PitRenderer.lookOverlay(false);}
+        finally{Canvas.textHook=null;PitRenderer.tall(0);PitRenderer.tachoBare(false);PitRenderer.lookOverlay(false);PitRenderer.room(0,0);}
         for(Iterator<Word> i=words.iterator();i.hasNext();)if(i.next().b<Pages.HEADER)i.remove();   // the car's header: the phone has its own
     }
     /** How much of a word the pieces that show one unbroken part of the page show, 0 to 1 (points over it): the most, the least but none; and the px to a car px of the first. */
@@ -63,22 +61,24 @@ public final class SecondDisplayFillTest {
                 n[0]+=1f/N;}}
         float hi=0,lo=1,k=0;for(float[] n:by.values()){if(n[0]>hi){hi=n[0];k=n[1];}if(n[0]>0)lo=Math.min(lo,n[0]);}return new float[]{hi,hi==0?0:lo,k};
     }
-    /** A placement on a w x h area: {the page's own pieces, value cards, % of it; the widest empty band beside, over or between the pieces, % of its side; the most a piece is stretched, %}. */
+    /** A placement on a w x h area: {the page's own pieces and time strips, value cards, % of it; the widest empty band beside, over or between the pieces, % of its side; the most a piece is stretched, %}. */
     static float[] filled(Pages.Page pg,List<float[]> ps,float w,float h,float d){
-        float own=0,cards=0,band=0,uneven=0;List<float[]> xs=new ArrayList<float[]>(),ys=new ArrayList<float[]>();
-        for(float[] o:ps){if(o[8]==0)continue;if(o[0]<0)cards+=o[6]*o[7];else{own+=o[6]*o[7];uneven=Math.max(uneven,100*Math.abs(o[6]/o[2]/(o[7]/o[3])-1));}xs.add(new float[]{o[4],o[4]+o[6]});ys.add(new float[]{o[5],o[5]+o[7]});}
-        if(!Pages.designed(pg,w,h,PitRenderer.look(pg.screen))&&!Pages.scene(pg.screen,PitRenderer.look(pg.screen)))for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*d)){cards+=b[2]*b[3];xs.add(new float[]{b[0],b[0]+b[2]});ys.add(new float[]{b[1],b[1]+b[3]});}
+        float own=0,cards=0,uneven=0;List<float[]> xs=new ArrayList<float[]>(),ys=new ArrayList<float[]>();int v=PitRenderer.look(pg.screen);
+        for(float[] o:ps){if(o[8]==0)continue;if(o[0]>=0)uneven=Math.max(uneven,100*Math.abs(o[6]/o[2]/(o[7]/o[3])-1));if(o[0]>=0||Pages.strip(o))own+=o[6]*o[7];else cards+=o[6]*o[7];xs.add(new float[]{o[4],o[4]+o[6]});ys.add(new float[]{o[5],o[5]+o[7]});}
+        if(Pages.room(pg,w,h,d,v)==null&&!Pages.designed(pg,w,h,v)&&!Pages.scene(pg.screen,v))for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*d)){if(h>w||w/h>1.6f||!ownCells(pg.screen))cards+=b[2]*b[3];xs.add(new float[]{b[0],b[0]+b[2]});ys.add(new float[]{b[1],b[1]+b[3]});}
         return new float[]{100*own/(w*h),100*cards/(w*h),Math.max(100*gap(xs,w)/w,100*gap(ys,h)/h),uneven};
     }
+    /** The room under a page on a 4:3 tablet lying down, which the page is as wide as already, takes cells of its own look, not value cards. */
+    static boolean ownCells(int s){return Pages.tileLayout(s)>=0||Pages.faced(s)||s==ClusterPicker.TAXI;}
     /** The widest part of 0 to n no span covers. */
     static float gap(List<float[]> spans,float n){Collections.sort(spans,new Comparator<float[]>(){public int compare(float[] p,float[] q){return Float.compare(p[0],q[0]);}});
         float at=0,g=0;for(float[] s:spans){g=Math.max(g,s[0]-at);at=Math.max(at,s[1]);}return Math.max(g,n-at);}
     /** What shows down the two sides of a placement, where no piece covers them: the car screen's edge column drawn out wide. The steps in brightness there no ground has: a dial's rim, a lamp or a grid
-     *  line on that column comes out as a pipe or a band across the gap (레트로 9종's 그린 아크 at 16 : 9, 12-25). */
+     *  line on that column comes out as a pipe or a band across the gap (레트로 9종's 그린 아크 at 16 : 9, 12-25). The picture's last row is drawn in part. */
     static int piped(List<float[]> ps,float w,float h){int n=0;
         for(float x:new float[]{1.5f,w-1.5f}){int was=-1;for(float y=1.5f;y<h;y+=2){float[] at=null;for(float[] o:ps)if(x>=o[4]&&x<o[4]+o[6]&&y>=o[5]&&y<o[5]+o[7])at=o;
             if(at==null||at[8]>0){was=-1;continue;}
-            int c=lum(pic.getRGB(Math.min(799,(int)at[0]),Math.max(0,Math.min(pic.getHeight()-1,(int)(at[1]+(y-at[5])/at[7]*at[3])))));if(was>=0&&Math.abs(c-was)>PIPE)n++;was=c;}}
+            int c=lum(pic.getRGB(Math.min(pic.getWidth()-1,(int)at[0]),Math.max(0,Math.min(pic.getHeight()-2,(int)(at[1]+(y-at[5])/at[7]*at[3])))));if(was>=0&&Math.abs(c-was)>PIPE)n++;was=c;}}
         return n;}
     /** Ink outside the box a page lying down shows (Pages.drawn), px: a step in brightness no ground has. */
     static int outside(float[] b){int n=0;for(int y=(int)Pages.HEADER+2;y<478;y++)for(int x=1;x<798;x++){if(x>=b[0]&&x<b[2]&&y>=b[1]&&y<b[3])continue;int c=lum(pic.getRGB(x,y));if(Math.max(Math.abs(c-lum(pic.getRGB(x+1,y))),Math.abs(c-lum(pic.getRGB(x,y+1))))>40)n++;}return n;}
@@ -86,30 +86,33 @@ public final class SecondDisplayFillTest {
     static final TreeMap<String,Integer> bad=new TreeMap<String,Integer>();
     static void bad(String s){Integer c=bad.get(s);bad.put(s,c==null?1:c+1);}
     public static void main(String[] a){
-        boolean phone=ClusterKit.phone,table=Boolean.getBoolean("fill.table");ClusterKit.phone=true;
+        boolean phone=ClusterKit.phone,table=Boolean.getBoolean("fill.table");ClusterKit.phone=CircuitCluster.phone=true;
         Telemetry m=new Telemetry();long t=9000;for(long at=t-SETTLE;at<=t;at+=SETTLE){for(int i=0;i<Telemetry.LABELS.length;i++)if(!Telemetry.noSource(i)&&Telemetry.pick(i)==i)m.tm(i,GaugeRenderer.max(i,Telemetry.UNITS[i])*.97f,true,at);   // the longest values, every lamp on
             m.tm(7,188,true,at);m.tm(0,6888,true,at);m.tm(8,4,true,at);m.tm(Telemetry.GEAR_SELECTOR,3,true,at);for(int i=0;i<4;i++)m.tm(Telemetry.TIRE_TEMP_FL+i,48,true,at);}
-        int n=0,looks=0;Set<String> waited=new TreeSet<String>();
+        int n=0,looks=0;
         for(int s:Pages.dashScreens()){if(s==ClusterPicker.GAUGES||s==ClusterPicker.GRAPHS||s==ClusterPicker.CAR3D||s==ClusterPicker.NEON_DRIVE)continue;   // the phone's own card grid, the 3D view, the whole-phone scene (NeonDriveTest)
             int was=PitRenderer.look(s);for(int v=0;v<11;v++){PitRenderer.look(s,v);if(PitRenderer.look(s)!=v||s==ClusterPicker.ANALOG&&v>4||s==ClusterPicker.BOOST&&(v&1)!=0&&v!=1||s==ClusterPicker.NAMP&&v>5)continue;looks++;
                 for(boolean port:new boolean[]{true,false}){if(port&&s==ClusterPicker.MUSIC)continue;   // 음악 upright: drawn in the phone's own shape (MusicPortraitTest)
-                    String at=s+"_"+v+(port?" 세로":" 가로");boolean tall=port&&Pages.tall(s,800,1480)>480,scene=Pages.scene(s,v);draw(s,port,tall&&!Pages.whole(s)?Pages.tall(s,800,1480):480,m,t);
+                    String at=s+"_"+v+(port?" 세로":" 가로");boolean tall=port&&Pages.tall(s,800,1480)>480,scene=port?PitRenderer.pixelScreen(s):Pages.scene(s,v);draw(s,port,tall&&!Pages.whole(s)?Pages.tall(s,800,1480):480,0,0,port,m,t);List<Word> plain=new ArrayList<Word>(words);BufferedImage flat=pic;
                     if(!port&&!scene){int k=outside(Pages.drawn(s,v));if(k>0)bad(at+": "+k+" px drawn outside Pages.drawn");}
                     if(System.getProperty("fill.out")!=null)try{javax.imageio.ImageIO.write(pic,"png",new java.io.File(System.getProperty("fill.out"),s+"_"+v+(port?"p":"l")+".png"));}catch(java.io.IOException e){throw new RuntimeException(e);}
-                    float least=99;String tiny="";boolean waits=false;
+                    float least=99;String tiny="";
                     for(float[] q:SHAPES)for(boolean hide:new boolean[]{false,true}){float w=port?q[0]:q[1],h=(port?q[1]:q[0])-(hide?0:Pages.barDp(q[0]/q[2])*q[2]);n++;
                         Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=s;pg.rows=Pages.rowsFor(s,port);List<float[]> ps=Pages.placed(pg,w,h,q[2],v);String on=" on "+(int)w+" x "+(int)h;
                         float[] f=filled(pg,ps,w,h,q[2]);boolean tablet=q[1]/q[0]<1.7f,cards=false;for(float[] o:ps)cards|=o[8]>0&&o[0]<0;
                         if(table)System.out.printf(Locale.US,"%s%s: its own %.0f %%, cards %.0f %%, empty band %.1f %%%n",at,on,f[0],f[1],f[2]);
-                        if(!scene&&!LINED.contains(s+"_"+v)&&piped(ps,w,h)>0)bad(at+": bands across the gap beside the pieces");
                         if(f[3]>STRETCH)bad(at+on+": a piece "+f[3]+" % off its shape");
-                        if(s!=0&&s!=17&&!(scene&&!port)&&(f[1]>1||f[2]>(tablet?EDGE_TABLET:EDGE))){waits=true;if(!WAITING.contains(port?s:-s))bad(at+on+": value cards "+Math.round(f[1])+" %, empty band "+Math.round(f[2])+" %");}
-                        if(tall||scene)continue;
-                        float[][] rd=port?Pages.rounds(s,v):null;
-                        for(Word x:words){if(x.b>480)continue;float[] g=shown(x,ps,rd);String k=g[0]<.05f?cards?null:"left out":g[0]<.97f?"cut":g[1]<.97f&&g[1]>.05f?"a bit of it in another piece":null;   // cards of the design show what its pieces leave out
+                        float[] room=Pages.room(pg,w,h,q[2],v);
+                        if(s!=0&&s!=17&&!scene&&(f[1]>1||f[2]>(tablet?EDGE_TABLET:room!=null?EDGE_OWN:EDGE)))bad(at+on+": value cards "+Math.round(f[1])+" %, empty band "+Math.round(f[2])+" %");   // 전체 조망 is cards, 야간 dark round its figures
+                        List<Word> ws=plain;float[][] rd=port?Pages.rounds(s,v):null;
+                        if(room!=null){if(hide||!DRAWN.contains(q))continue;boolean whole=room[2]>0;rd=whole?null:Pages.rounds(s,v);draw(s,port,480,room[0],room[1],!whole,m,t);ws=new ArrayList<Word>(words);}   // its own arrangement: drawn for this phone
+                        else pic=flat;
+                        if(!scene&&!LINED.contains(s+"_"+v)&&piped(ps,w,h)>0)bad(at+": bands across the gap beside the pieces");
+                        if(room==null&&(tall||scene))continue;
+                        for(Word x:ws){if(x.b>480+(room==null?0:room[1]))continue;float[] g=shown(x,ps,rd);String k=g[0]<.05f?cards?null:"left out":g[0]<.97f?"cut":g[1]<.97f&&g[1]>.05f?"a bit of it in another piece":null;   // cards of the design show what its pieces leave out
                             if(k!=null)bad(at+": \""+x.s+"\" at "+Math.round(x.l)+","+Math.round(x.t)+" "+k);
                             if(q[0]/q[2]>=360&&g[0]>=.97f&&g[2]*x.size/q[2]<least){least=g[2]*x.size/q[2];tiny="\""+x.s+"\""+on;}}}
-                    if(waits)waited.add((port?"":"-")+s);if(table)System.out.printf(Locale.US,"%s: smallest word %.1f dp %s%n",at,least,tiny);if(least<MIN_DP)bad(at+": "+tiny+" "+least+" dp");}
+                    if(table)System.out.printf(Locale.US,"%s: smallest word %.1f dp %s%n",at,least,tiny);if(least<MIN_DP)bad(at+": "+tiny+" "+least+" dp");}
             }PitRenderer.look(s,was);}
         int own=0;float[] was=CarEngine.stats.numbers();CarEngine.stats.maxG=CarEngine.stats.maxBoost=1.88f;CarEngine.stats.maxRpm=6888;
         for(String lang:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lang,lang);
@@ -117,10 +120,10 @@ public final class SecondDisplayFillTest {
                 final int w=(int)(port?q[0]:q[1]),h=(int)((port?q[1]:q[0])-(hide?0:Pages.barDp(q[0]/q[2])*q[2]));final Telemetry fm=m;final long ft=t;own++;
                 String f=own(w,h,q[2],c->PhonePage.draw(c,k,w,h,fm.snapshot(ft),fm,VehicleProfile.PETROL_DCT,ft));if(!f.isEmpty())bad(PhonePage.NAMES[k]+" "+lang+" on "+w+" x "+h+":"+f);}}
         CarEngine.stats.take(was);com.veloster.i18n.UiText.configure("ko","ko");
-        ClusterKit.phone=phone;for(int s:WAITING)if(!waited.contains(""+s))bad("WAITING "+s+": it fills now, take it off the list");
+        ClusterKit.phone=phone;CircuitCluster.phone=false;
         StringBuilder out=new StringBuilder();for(Map.Entry<String,Integer> e:bad.entrySet())out.append(e.getKey()).append(e.getValue()>1?" ("+e.getValue()+" phones)":"").append('\n');
         check(bad.isEmpty(),bad.size()+" faults\n"+out);
-        System.out.println("PASS SecondDisplayFillTest: "+looks+" looks both ways up on "+2*SHAPES.length+" phones, "+n+" placements; "+WAITING.size()+" still filled with cards; "+own+" of the phone's own pages");
+        System.out.println("PASS SecondDisplayFillTest: "+looks+" looks both ways up on "+2*SHAPES.length+" phones, "+n+" placements; "+own+" of the phone's own pages");
     }
     /** A page of the phone's own (PhonePage, ReportPage) drawn w x h px, d px a dp: what is wrong with its words, "" for nothing. One outside the page, on
      *  another, under MIN_DP, or a number smaller than the unit after it (a card too small for its layout: 텔레메트리's speed on a tablet, 12-25). */

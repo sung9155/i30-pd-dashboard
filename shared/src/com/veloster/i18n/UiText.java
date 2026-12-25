@@ -1100,6 +1100,7 @@ public final class UiText {
         EN.put("마젠타","Magenta");
         EN.put("마지막","Last");
         EN.put("마지막 교환 시점을 넣으면","and enter its last change:");
+        EN.put("마지막 교환을 기록하면","Log the last change:");
         EN.put("마지막 런","Last run");
         EN.put("마지막 받은 값","Last received values");
         EN.put("마지막 보충","Last top-up");

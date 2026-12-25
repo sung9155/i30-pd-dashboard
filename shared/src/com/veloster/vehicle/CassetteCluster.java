@@ -104,8 +104,8 @@ final class CassetteCluster extends ClusterKit {
         if(scale==null)db[0]=db[1]=Float.NaN;
         motion.levels(db[0],db[1]);
         int[] ks=keys();
-        if(panel==null||panelKeys!=ks.length){panel=recycle(panel);panel=faceplate(ks);panelKeys=ks.length;}
-        blit(c,panel,0,0,800,428,0,52,800,480);
+        if(stale(panel,800,428)||panelKeys!=ks.length){panel=recycle(panel);panel=faceplate(ks);panelKeys=ks.length;}
+        put(c,panel,0,52,800,428);
         cartridge(c,Math.max(entryLift,lift));
         int pressed=motion.playing?1:has&&music.playState==0&&(!known||music.progress()<1)?4:-1;
         for(int j=0;j<ks.length;j++)key(c,ks[j],kx(ks.length,j),ks[j]==pressed||ks[j]==tapKey&&now<tapUntil);
@@ -122,8 +122,9 @@ final class CassetteCluster extends ClusterKit {
             vu(c,416,rmsFace,RMS,motion.rms.value(),"VU","RMS",decibel(db[0]),DeckMotion.Scale.RMS.hot(db[0]));
             vu(c,602,peakFace,PEAK,motion.peak.value(),"PEAK","HOLD",decibel(db[1]),DeckMotion.Scale.PEAK.hot(db[1]));
         }
-        analyzer(c,scale);
+        if(phone){engine(c);c.save();c.translate(0,ey);}else analyzer(c,scale);
         counter(c,has,known);
+        if(phone)c.restore();
     }
     private static String decibel(float x){return Float.isNaN(x)?"— dB":Float.isInfinite(x)?"−∞ dB":Fmt.f("%.1f dB",x);}
 
@@ -134,6 +135,10 @@ final class CassetteCluster extends ClusterKit {
             round(c,56,89,491,271,18,FACE);
             fill(c,60,89,487,110,0xffd9542b);
             round(c,126,162,421,236,36,0xff221d1a);
+            if(phone){path.reset();path.moveTo(122,349);path.lineTo(140,288);path.lineTo(408,288);path.lineTo(426,349);path.close();poly(c,0xff5e4837);   // no photo there: the raised foot with its holes, the four screws
+            line(c,140,288,408,288,2,0xff74594a);
+            for(int i=0;i<2;i++){dot(c,186+176*i,322,8,0xff17100b);round(c,232+70*i,316,246+70*i,330,2,0xff17100b);
+                for(int j=0;j<2;j++){dot(c,46+456*i,79+252*j,5,0xff2e2119);line(c,43+456*i,76+252*j,49+456*i,82+252*j,1.5f,0xff6b5240);}}}
         }
         label(c,mounted);
         reels(c,mounted!=null&&mounted.hasProgress(),mounted==music||motion.reversing()?motion.rightPack:mountedPack);
@@ -149,8 +154,8 @@ final class CassetteCluster extends ClusterKit {
     /** The j-th of n keys shown, centred on the five's row. */
     private static float kx(int n,int j){return KEY_X+(5-n)*KEY_STEP/2f+j*KEY_STEP;}
     private Bitmap faceplate(int[] ks){
-        Bitmap plate=opaqueBitmap(800,428);
-        Canvas c=new Canvas(plate);
+        Bitmap plate=sheet(800,428,true);
+        Canvas c=on(plate);
         c.translate(0,-52);
         p.setShader(new LinearGradient(0,52,0,480,new int[]{0xff525454,0xff323436,0xff222326,0xff38393b,0xff202123},
                 new float[]{0,.17f,.59f,.77f,1},Shader.TileMode.CLAMP));
@@ -169,6 +174,7 @@ final class CassetteCluster extends ClusterKit {
         round(c,21,347,398,454,5,0xff050506);
         round(c,414,70,784,202,5,0xff6b6b69);
         round(c,414,69,784,200,5,0xff090908);
+        if(phone)return plate;   // engine()
         if(display!=null)blit(c,display,0,0,244,158,414,208,784,461);
         else round(c,414,208,784,461,6,0xff06100c);
         bold(c,"SPECTRUM ANALYZER",440,241,13,0xfface5d4,Paint.Align.LEFT);
@@ -509,6 +515,27 @@ final class CassetteCluster extends ClusterKit {
             for(int i=0;i<scale.length;i++)
                 mono(c,scale[i],444+50*i,345,12,0xff91c5b4,i==0?Paint.Align.LEFT:Paint.Align.CENTER);
         }
+    }
+    /** 폰: no music signal comes there, so the counter's screen shows the engine as the needles do: its rpm, a bar a second over the last
+     *  32, the last one now. Upright the bars take the height that is left (ey). */
+    private final float[] past=new float[AmpSpectrum.BANDS];private Telemetry.Series heard;private long pastAt;
+    private void engine(Canvas c){
+        int n=past.length,rows=16+(int)(ey/5);float foot=328+ey,rpm=v(0),top=prof.maxRpm;
+        if(ey>0)fill(c,400,480,800,480+ey,0xff202123);
+        round(c,414,208,784,461+ey,6,0xff06100c);line(c,440,352+ey,758,352+ey,1,0xff285043);
+        bold(c,"ENGINE RPM",440,241,13,0xfface5d4,Paint.Align.LEFT);bold(c,fmt("%.0f",RpmText.step(rpm)),758,241,15,VF,Paint.Align.RIGHT);
+        mono(c,"-32 s",440,345+ey,12,0xff91c5b4,Paint.Align.LEFT);mono(c,"-16 s",600,345+ey,12,0xff91c5b4,Paint.Align.CENTER);mono(c,"0",758,345+ey,12,0xff91c5b4,Paint.Align.RIGHT);
+        if(model!=null&&(now-pastAt>=250||now<pastAt)){pastAt=now;java.util.Arrays.fill(past,0);
+            if(heard==null)heard=new Telemetry.Series((int)(n*1000/Telemetry.HISTORY_STEP_MS)+2);
+            for(int i=0,k=model.history(0,now,n*1000,heard);i<k;i++){int at=n-1-(int)(now/1000-heard.times[i]/1000);if(at>=0&&heard.valid[i])past[at]=heard.values[i];}}
+        if(!Float.isNaN(rpm))past[n-1]=rpm;
+        int amber=(int)(rows*(prof.redline-1000)/top),red=(int)(rows*prof.redline/top);
+        for(int i=0;i<n;i++){float x=440+10*i;int lit=Math.min(rows,Math.round(rows*past[i]/top));
+            fill(c,x,foot-5*rows+1,x+8,foot,0xff102d26);
+            if(lit>0)fill(c,x,foot+1-5*Math.min(amber,lit),x+8,foot,VF);
+            if(lit>amber)fill(c,x,foot+1-5*Math.min(red,lit),x+8,foot-5*amber,AMBER);
+            if(lit>red)fill(c,x,foot+1-5*lit,x+8,foot-5*red,0xffff5343);}
+        for(int i=1;i<rows;i++)fill(c,439,foot-i*5,759,foot+1-i*5,0xff05110f);
     }
     /** The faces of a meter: RMS and peak dB (DeckMotion.Scale), pedal %, boost bar (from -0.2, as every boost scale here). */
     private static final int RMS=0,PEDAL=1,BOOST=2,PEAK=3;

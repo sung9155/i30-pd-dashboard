@@ -46,6 +46,17 @@ final class BoostCluster extends ClusterKit {
     /** Both looks share the split (the phone's pieces, Pages): the main panel left of SPLIT, the values right of it. */
     static final float SPLIT=552;
     private Bitmap still;private long stillKey;private long bannerUntil;
+    /** The gauge's panel ends at gr (큰 반원's middle, HX; the lamps' right end, LR); a phone's shape (ClusterKit.ex, ey) has the values
+     *  larger, vn side by side in vl, vt, vr, vb, beside the gauge or under it (0: the car's column or strip). */
+    private float gr,HX,LR,vl,vt,vr,vb;private int vn;
+    private void shape(int look){
+        boolean wide=look==3||look==4;gr=792;vn=0;vl=8;vr=792+ex;vb=420+ey;
+        if(look>=0&&ey>0){vn=2;gr=vr=wide?592:SPLIT-4;vt=wide?ST:428;}
+        else if(look==4&&ex!=0){vn=4;gr=vr;vt=ST;}
+        else if(look==3&&ex!=0){vn=1;gr=592;vl=600;vt=8;vb=ST-8;}
+        else if(look>=0&&ex!=0){vn=2;vl=SPLIT+4;vt=8;}
+        HX=(8+gr)/2;LR=gr-16;
+    }
 
     /** The middle third swaps the gauge and the graph (the phone sends it as this control); the sides step the gauge. */
     @Override boolean control(float x,float y){return x>=W/3&&x<=2*W/3;}
@@ -80,13 +91,14 @@ final class BoostCluster extends ClusterKit {
 
     @Override protected void draw(Canvas c){
         themeLook();
-        int look=graph()?-1:gauge(),acc=accent();
+        int look=graph()?-1:gauge(),acc=accent();shape(look);
         c.save();c.translate(0,52);
         long k=Theme.current().hashCode();k=key(k,acc);k=key(k,com.veloster.i18n.UiText.language().hashCode());k=key(k,look);k=key(k,top());
-        if(overlay){fill(c,0,0,W,H,BG);still(c,look,acc);}   // 폰 세로: drawn, not the 800 px bitmap scaled up (sharp at the phone's size)
-        else{if(still==null||still.isRecycled()||k!=stillKey){if(still==null||still.isRecycled())still=opaqueBitmap((int)W,(int)H);
-                Canvas b=new Canvas(still);fill(b,0,0,W,H,BG);still(b,look,acc);stillKey=k;}
-            c.drawBitmap(still,0,0,null);}
+        if(phone)k=key(key(key(k,ex),ey),overlay?1:0);
+        float w=W+Math.max(0,ex),h=H+ey;boolean gone=stale(still,w,h);
+        if(gone||k!=stillKey){if(gone){still=recycle(still);still=sheet(w,h,true);}
+            Canvas b=on(still);fill(b,0,0,w,h,BG);still(b,look,acc);stillKey=k;}
+        put(c,still,0,0,w,h);
         switch(look){case -1:graphLive(c,acc);break;case 1:ringLive(c,acc);break;case 3:semiLive(c,acc);break;case 4:ledLive(c,acc);break;case 5:digiLive(c,acc);break;default:dialLive(c,acc);}
         c.restore();
         int g=gauge(),o=order(g);lookDots(c,o,SLOTS.length,474);
@@ -106,7 +118,7 @@ final class BoostCluster extends ClusterKit {
     static final float DX=278,DY=226,DR=176,A0=135,SWEEP=270;
     private float ang(float bar){return A0+SWEEP*frac(bar);}
     private void dialStill(Canvas c,int acc){
-        panel(c,8,8,SPLIT-4,420);panel(c,SPLIT+4,8,792,420);
+        panel(c,8,8,SPLIT-4,420);
         label(c,t("부스트"),24,34,acc);text(c,"bar",SPLIT-20,34,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18);p.setColor(col(TRACK));r.set(DX-DR,DY-DR,DX+DR,DY+DR);c.drawArc(r,A0,SWEEP,false,p);
         p.setStyle(Paint.Style.FILL);
@@ -131,11 +143,14 @@ final class BoostCluster extends ClusterKit {
     /** The right column of both looks: RPM (and its bar), gear, throttle, intake. */
     private static final float SX=SPLIT+20,SR=776;
     private void side(Canvas c,int acc){
+        if(vn>0){cells(c,acc,true);return;}
+        panel(c,SPLIT+4,8,792,420);
         String[] l={"RPM",t("기어"),t("스로틀"),t("흡기 온도")};
         for(int i=0;i<4;i++){float y=8+103*i;if(i>0)line(c,SX-2,y,SR+2,y,1,EDGE);label(c,l[i],SX,y+28,acc);}
         fill(c,SX,100,SR,105,TRACK);
     }
     private void sideLive(Canvas c,int acc){
+        if(vn>0){cells(c,acc,false);return;}
         float rpm=v(0);
         value(c,fmt("%.0f",rpm),null,SX,90,40);
         if(!Float.isNaN(rpm))fill(c,SX,100,SX+(SR-SX)*clamp(rpm/prof.redline,0,1),105,acc);
@@ -144,30 +159,46 @@ final class BoostCluster extends ClusterKit {
         value(c,fmt("%.0f",v(Telemetry.INTAKE)),"°C",SX,397,40);
     }
 
+    /** The four values on a phone's shape: vn side by side, the numbers as large as their cells take. */
+    private void cells(Canvas c,int acc,boolean still){
+        float w=(vr-vl)/vn,h=(vb-vt)*vn/4,s=Math.min(h*.4f,w*.27f),l=clamp(s*.26f,13,18),rpm=v(0);
+        if(still)panel(c,vl,vt,vr,vb);
+        for(int i=0;i<4;i++){float x=vl+w*(i%vn)+16,y=vt+h*(i/vn),m=y+l+8+(h-l-8)/2+s*.36f;
+            if(still){
+                if(i%vn>0)line(c,x-16,y+(i<vn?10:0),x-16,y+h-(i>=4-vn?10:0),1,EDGE);
+                if(i>=vn)line(c,x-(i%vn>0?16:2),y,x+w-(i%vn<vn-1?16:30),y,1,EDGE);
+                bold(c,i==0?"RPM":t(i==1?"기어":i==2?"스로틀":"흡기 온도"),x,y+l+12,l,acc,Paint.Align.LEFT);
+                if(i==0)fill(c,x,m+s*.2f,x+w-32,m+s*.2f+s*.1f,TRACK);}
+            else if(i==0){value(c,fmt("%.0f",rpm),null,x,m,s);if(!Float.isNaN(rpm))fill(c,x,m+s*.2f,x+(w-32)*clamp(rpm/prof.redline,0,1),m+s*.3f,acc);}
+            else if(i==1)text(c,gear(),x,m+s*.1f,s*1.25f,FG,Paint.Align.LEFT,num());
+            else value(c,fmt("%.0f",v(i==2?Telemetry.THROTTLE_POS:Telemetry.INTAKE)),i==2?"%":"°C",x,m,s);}
+    }
+
     // ---- graph 부스트·RPM ----
-    static final float GL=60,GR=528,GT=56,GB=372;
-    private float gx(float rpm){return GL+(GR-GL)*clamp((rpm-RPM_LO)/(RPM_HI-RPM_LO),0,1);}
-    private float gy(float bar){return GB-(GB-GT)*frac(bar);}
+    static final float GL=60,GR=528,GT=56,GB=372;   // on a phone's shape its right and lower edges are ex, ey further
+    private float gx(float rpm){return GL+(GR+ex-GL)*clamp((rpm-RPM_LO)/(RPM_HI-RPM_LO),0,1);}
+    private float gy(float bar){return GB+ey-(GB+ey-GT)*frac(bar);}
     /** The trail: where the dot was each frame (glided), the last TRAIL_MS. Display only, so it lives here. */
     private static final int TRAIL=160;static final long TRAIL_MS=3000;
     private final float[] tr=new float[TRAIL],tb=new float[TRAIL];private final long[] tt=new long[TRAIL];private int tHead,tN;
     private void graphStill(Canvas c,int acc){
-        panel(c,8,8,SPLIT-4,420);panel(c,SPLIT+4,8,792,420);
-        label(c,t("부스트 · RPM"),24,34,acc);text(c,"bar",SPLIT-20,34,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
-        line(c,GL,GB,GR,GB,1,EDGE);   // the -0.2 floor, unlabelled
+        float gr=GR+ex,gb=GB+ey,sx=SX+ex,sr=SR+ex;
+        panel(c,8,8,SPLIT-4+ex,420+ey);panel(c,SPLIT+4+ex,8,792+ex,420);
+        label(c,t("부스트 · RPM"),24,34,acc);text(c,"bar",SPLIT-20+ex,34,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
+        line(c,GL,gb,gr,gb,1,EDGE);   // the -0.2 floor, unlabelled
         for(int i=0;i<=Math.round(top()*2);i++){float b=i/2f,y=gy(b);
-            line(c,GL,y,GR,y,i==0?1.5f:1,i==0?mix(acc,BG,.6f):EDGE);
+            line(c,GL,y,gr,y,i==0?1.5f:1,i==0?mix(acc,BG,.6f):EDGE);
             text(c,i==0?"0":Telemetry.format("%.1f",b),GL-8,y+5,13,i==0?acc:MUT,Paint.Align.RIGHT,num());}
-        for(int r0=(int)RPM_LO;r0<=RPM_HI;r0+=1000){float x=gx(r0);line(c,x,GT,x,GB,1,EDGE);
-            text(c,String.valueOf(r0/1000),x,GB+20,13,MUT,Paint.Align.CENTER,num());}
-        text(c,"×1000 rpm",GR,GB+38,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
-        line(c,GL+4,GB+34,GL+24,GB+34,3,YEL);text(c,t("이번 주행 최고"),GL+30,GB+39,12,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        for(int r0=(int)RPM_LO;r0<=RPM_HI;r0+=1000){float x=gx(r0);line(c,x,GT,x,gb,1,EDGE);
+            text(c,String.valueOf(r0/1000),x,gb+20,13,MUT,Paint.Align.CENTER,num());}
+        text(c,"×1000 rpm",gr,gb+38,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
+        line(c,GL+4,gb+34,GL+24,gb+34,3,YEL);text(c,t("이번 주행 최고"),GL+30,gb+39,12,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         float lx=GL+40+width(t("이번 주행 최고"),12,Typeface.DEFAULT_BOLD);
-        line(c,lx,GB+34,lx+20,GB+34,3,acc);text(c,t("최근 3초"),lx+26,GB+39,12,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        label(c,t("부스트"),SX,34,acc);text(c,"bar",SR,34,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
-        line(c,SX-2,150,SR+2,150,1,EDGE);label(c,t("최고"),SX,174,acc);
-        line(c,SX-2,236,SR+2,236,1,EDGE);label(c,"RPM",SX,260,acc);label(c,t("기어"),SX+120,260,acc);
-        line(c,SX-2,330,SR+2,330,1,EDGE);label(c,t("스로틀"),SX,354,acc);label(c,t("흡기"),SX+110,354,acc);
+        line(c,lx,gb+34,lx+20,gb+34,3,acc);text(c,t("최근 3초"),lx+26,gb+39,12,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        label(c,t("부스트"),sx,34,acc);text(c,"bar",sr,34,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
+        line(c,sx-2,150,sr+2,150,1,EDGE);label(c,t("최고"),sx,174,acc);
+        line(c,sx-2,236,sr+2,236,1,EDGE);label(c,"RPM",sx,260,acc);label(c,t("기어"),sx+120,260,acc);
+        line(c,sx-2,330,sr+2,330,1,EDGE);label(c,t("스로틀"),sx,354,acc);label(c,t("흡기"),sx+110,354,acc);
     }
     private void graphLive(Canvas c,int acc){
         if(st!=null){float[] m=st.boostByRpm;float lx=Float.NaN,ly=0;   // this drive's highest boost per rpm bin
@@ -181,12 +212,13 @@ final class BoostCluster extends ClusterKit {
             float x=gx(tr[i]),y=gy(tb[i]),f=1-age/(float)TRAIL_MS;
             if(!Float.isNaN(lx))line(c,lx,ly,x,y,2+3*f,mix(acc,CELL,.15f+.85f*f));lx=x;ly=y;}
         if(!Float.isNaN(rpm)&&!Float.isNaN(bg)){float x=gx(rpm),y=gy(bg);dot(c,x,y,10,mix(acc,CELL,.35f));dot(c,x,y,6,FG);}
-        text(c,fmt("%+.2f",boostNum()),SR,120,60,FG,Paint.Align.RIGHT,num());
+        float sx=SX+ex,sr=SR+ex;
+        text(c,fmt("%+.2f",boostNum()),sr,120,60,FG,Paint.Align.RIGHT,num());
         float pk=peak(),pr=peakRpm();
-        text(c,fmt("%+.2f",pk),SR,214,34,YEL,Paint.Align.RIGHT,num());
-        if(!Float.isNaN(pr))text(c,peakRpmText(pr),SX,214,15,MUT,Paint.Align.LEFT,num());
-        text(c,fmt("%.0f",rpm),SX,306,32,FG,Paint.Align.LEFT,num());text(c,gear(),SR,306,40,FG,Paint.Align.RIGHT,num());
-        value(c,fmt("%.0f",v(Telemetry.THROTTLE_POS)),"%",SX,396,30);value(c,fmt("%.0f",v(Telemetry.INTAKE)),"°C",SX+110,396,30);
+        text(c,fmt("%+.2f",pk),sr,214,34,YEL,Paint.Align.RIGHT,num());
+        if(!Float.isNaN(pr))text(c,peakRpmText(pr),sx,214,15,MUT,Paint.Align.LEFT,num());
+        text(c,fmt("%.0f",rpm),sx,306,32,FG,Paint.Align.LEFT,num());text(c,gear(),sr,306,40,FG,Paint.Align.RIGHT,num());
+        value(c,fmt("%.0f",v(Telemetry.THROTTLE_POS)),"%",sx,396,30);value(c,fmt("%.0f",v(Telemetry.INTAKE)),"°C",sx+110,396,30);
     }
 
     // ==== G1, G3-G5 (owner 12-15: gauges to try; G2 dropped) ====
@@ -201,11 +233,13 @@ final class BoostCluster extends ClusterKit {
     /** 큰 반원 · LED 막대: the values as one strip along the bottom (RPM with its bar, gear, throttle, intake). */
     static final float ST=336;
     private void stripStill(Canvas c,int acc){
+        if(vn>0){cells(c,acc,true);return;}
         panel(c,8,ST,792,420);String[] l={"RPM",t("기어"),t("스로틀"),t("흡기 온도")};
         for(int i=0;i<4;i++){float x=8+196*i;if(i>0)line(c,x,ST+10,x,410,1,EDGE);label(c,l[i],x+16,ST+24,acc);}
         fill(c,24,ST+68,188,ST+72,TRACK);
     }
     private void stripLive(Canvas c,int acc){
+        if(vn>0){cells(c,acc,false);return;}
         float rpm=v(0);
         value(c,fmt("%.0f",rpm),null,24,ST+60,32);if(!Float.isNaN(rpm))fill(c,24,ST+68,24+164*clamp(rpm/prof.redline,0,1),ST+72,acc);
         text(c,gear(),220,ST+66,40,FG,Paint.Align.LEFT,num());
@@ -218,7 +252,7 @@ final class BoostCluster extends ClusterKit {
     private float rAng(float bar){return RA+RSW*frac(bar);}
     private int cells(){return Math.round((top()-LO)*20);}
     private void ringStill(Canvas c,int acc){
-        panel(c,8,8,SPLIT-4,420);panel(c,SPLIT+4,8,792,420);
+        panel(c,8,8,SPLIT-4,420);
         label(c,t("부스트"),24,34,acc);
         int n=cells();float step=RSW/n;
         for(int i=0;i<n;i++)arc(c,RX,RY,RR,RA+step*i+.7f,step-1.4f,RW,TRACK);
@@ -239,10 +273,10 @@ final class BoostCluster extends ClusterKit {
     }
 
     // ---- 3 큰 반원: a wide half circle across the screen, the number under it; values along the bottom ----
-    static final float HX=400,HY=300,HR=250,HW=30;
+    static final float HY=300,HR=250,HW=30;
     private float hAng(float bar){return 180+180*frac(bar);}
     private void semiStill(Canvas c,int acc){
-        panel(c,8,8,792,ST-8);label(c,t("부스트"),24,34,acc);text(c,"bar",776,34,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
+        panel(c,8,8,gr,ST-8);label(c,t("부스트"),24,34,acc);text(c,"bar",gr-16,34,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
         arc(c,HX,HY,HR,180,180,HW,TRACK);
         for(int i=Math.round(LO*10);i<=Math.round(top()*10);i++){float b=i/10f,a=hAng(b)+90;boolean maj=i%5==0;
             line(c,px(HX,HR+HW/2+4,a),py(HY,HR+HW/2+4,a),px(HX,HR+HW/2+(maj?18:10),a),py(HY,HR+HW/2+(maj?18:10),a),maj?3:1.5f,i==0?acc:maj?FG:MUT);
@@ -260,7 +294,7 @@ final class BoostCluster extends ClusterKit {
     }
 
     // ---- 4 LED 막대: one lamp per 0.1 bar, rising left to right; the top one held at this drive's peak ----
-    static final float LL=24,LR=776,LB=270,LH0=34,LH1=150;
+    static final float LL=24,LB=270,LH0=34,LH1=150;
     private int lamps(){return Math.round((top()-LO)*10);}
     private float lampX(int i,int n){return LL+(LR-LL)*i/n;}
     private int lampCol(float b,int acc){return b<0?mix(acc,BG,.45f):b<1.5f?acc:danger();}
@@ -269,7 +303,7 @@ final class BoostCluster extends ClusterKit {
         if(part>=1)round(c,l,LB-h,rr,LB,3,color);else round(c,l,LB-h,rr,LB,3,mix(color,TRACK,part));
     }
     private void ledStill(Canvas c,int acc){
-        panel(c,8,8,792,ST-8);label(c,t("부스트"),24,34,acc);
+        panel(c,8,8,gr,ST-8);label(c,t("부스트"),24,34,acc);
         int n=lamps();for(int i=0;i<n;i++)lamp(c,i,n,TRACK,1);
         for(int i=0;i<=Math.round(top()*2);i++){float b=i/2f,x=lampX(Math.round((b-LO)*10),n);
             line(c,x,LB+6,x,LB+14,2,i==0?acc:MUT);text(c,i==0?"0":Telemetry.format("%.1f",b),x,LB+34,16,i==0?acc:MUT,x>=LR?Paint.Align.RIGHT:Paint.Align.CENTER,num());}
@@ -281,9 +315,9 @@ final class BoostCluster extends ClusterKit {
         if(!Float.isNaN(pk)){int i=Math.min(n-1,(int)(frac(pk)*n));float l=lampX(i,n)+3,rr=lampX(i+1,n)-3,h=LH0+(LH1-LH0)*i/(n-1);
             outline(c,l-2,LB-h-2,rr+2,LB+2,4,3,FG);}
         value(c,fmt("%+.2f",boostNum()),"bar",24,140,96);
-        text(c,t("최고"),LR,52,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-        text(c,fmt("%+.2f",pk),LR,96,40,YEL,Paint.Align.RIGHT,num());
-        float pr=peakRpm();if(!Float.isNaN(pr)){text(c,"rpm",LR,118,15,MUT,Paint.Align.RIGHT,num());text(c,peakRpmText(pr),LR-width("rpm",15,num())-5,118,15,MUT,Paint.Align.RIGHT,num());}
+        text(c,t("최고"),LR,48,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+        text(c,fmt("%+.2f",pk),LR,92,40,YEL,Paint.Align.RIGHT,num());
+        float pr=peakRpm();if(!Float.isNaN(pr)){text(c,"rpm",LR,114,15,MUT,Paint.Align.RIGHT,num());text(c,peakRpmText(pr),LR-width("rpm",15,num())-5,114,15,MUT,Paint.Align.RIGHT,num());}   // clear of the last lamp (its top: 120)
         stripLive(c,acc);
     }
 
@@ -291,7 +325,7 @@ final class BoostCluster extends ClusterKit {
     static final float GX=278,GY=246,GRAD=180,GA=150,GSW=240,SEGH=96;
     private float gAng(float bar){return GA+GSW*frac(bar);}
     private void digiStill(Canvas c,int acc){
-        panel(c,8,8,SPLIT-4,420);panel(c,SPLIT+4,8,792,420);
+        panel(c,8,8,SPLIT-4,420);
         label(c,t("부스트"),24,34,acc);
         arc(c,GX,GY,GRAD,GA,GSW,6,TRACK);
         for(int i=0;i<=Math.round(top()*2);i++){float b=i/2f,a=gAng(b)+90;

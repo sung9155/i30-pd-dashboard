@@ -23,7 +23,7 @@ import android.graphics.Typeface;
  * window), so whichever screen shows, the curve grows. No glow, no dash effects.
  */
 final class PowerCluster extends ClusterKit {
-    private static final float W=800,H=428;
+    private float W=800,H=428;   // the body; on a phone's shape wider or taller, its plots with it (ClusterKit.ex, ey)
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
         RED=0xffff3b30,GRN=0xff3ddc84,YEL=0xffffd23f,CYAN=0xff5fe3e0,GRID=0xff1a242b,PSC=0xffffa83a;
     private static final int[] INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};   // per gear, the 람다 / 타코 screens'
@@ -52,6 +52,8 @@ final class PowerCluster extends ClusterKit {
         if(view==4){int b=dynoButton(x,y-52);if(b>=0){dynoPress(b);return true;}}   // the 휠 다이노 buttons before the halves' tab stepping
         int i=PowerCurve.tabAt(view,x,y);if(i<0||i==view)return false;view=i;return true;}
     static boolean onBody(float y){return PowerCurve.onBody(y);}
+    /** The tab strip and 휠 다이노's buttons; elsewhere the halves step the tabs (a phone: its own halves). */
+    @Override boolean control(float x,float y){return y>=52+PowerCurve.STRIP_Y&&y<=52+PowerCurve.STRIP_B||view==4&&dynoButton(x,y-52)>=0;}
     @Override void taps(Taps t){
         if(view==4)t.probe("power.dyno",new Taps.Hit(){public int at(float x,float y){return dynoButton(x,y-52);}},new String[]{"previous run","next run","pin run"},"",Taps.TAP);
         String[] n=new String[TABS.length];for(int i=0;i<n.length;i++)n[i]=tr(TABS[i]);
@@ -69,6 +71,7 @@ final class PowerCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         c.save();c.translate(0,52);
         int acc=accent();
+        W=800+ex;H=428+ey;PR=520+ex;WR=phone?PR-6:PR;TR=772+ex;BR=770+ex;RR=496+ex;PB=TB=RB=WB=372+ey;BH=60+ey*.4f;
         fill(c,0,0,W,H,BG);
         if(view==0)dyno(c,acc);else if(view==1)traction(c,acc);else if(view==2)band(c,acc);else if(view==3)runs(c,acc);else wheel(c,acc);
         tabs(c,acc);
@@ -77,21 +80,27 @@ final class PowerCluster extends ClusterKit {
     private Bitmap strip;private String stripKey="";
     private void tabs(Canvas c,int acc){
         String key=view+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+Look.key();
-        if(strip==null||strip.isRecycled()||!key.equals(stripKey)){
-            if(strip==null||strip.isRecycled())strip=bitmap((int)W,40);
-            Canvas m=new Canvas(strip);fill(m,0,0,W,40,BG);
+        if(stale(strip,800,40)||!key.equals(stripKey)){
+            if(stale(strip,800,40)){strip=recycle(strip);strip=sheet(800,40,false);}
+            Canvas m=on(strip);fill(m,0,0,800,40,BG);
             for(int i=0;i<TABS.length;i++){float x=16+i*TAB_W;boolean on=i==view;
                 round(m,x,6,x+TAB_W-8,34,6,on?mix(acc,BG,.62f):CELL);outline(m,x,6,x+TAB_W-8,34,6,1,on?acc:EDGE);
                 bold(m,t(TABS[i]),x+(TAB_W-8)/2,26,15,on?FG:MUT,Paint.Align.CENTER);}
             stripKey=key;}
-        c.drawBitmap(strip,0,0,null);
+        put(c,strip,0,0,800,40);
         if(pc.recording())dot(c,16+3*TAB_W+16,20,5,blink(now,600)?RED:mix(RED,BG,.6f));   // the recording dot blinks over the cached strip
         if(pulling())dot(c,16+4*TAB_W+16,20,5,blink(now,600)?RED:mix(RED,BG,.6f));
     }
     /** The view's picture when it is still good (same key), or when the key changed less than 500 ms ago (a growing curve); null = build it. */
-    private Bitmap cached(int i,String key,long now){Bitmap b=plots[i];if(b==null)return null;if(key.equals(plotKeys[i])||now-plotAts[i]<500)return b;return null;}
+    private Bitmap cached(int i,String key,long now){Bitmap b=plots[i];if(stale(b,W,H))return null;if(key.equals(plotKeys[i])||now-plotAts[i]<500)return b;return null;}
     /** The view's picture is redrawn in place (the fill covers all of it): no new 1.4 MB bitmap every half second of a pull. */
-    private Bitmap target(int i){Bitmap b=plots[i];return b!=null&&!b.isRecycled()?b:bitmap((int)W,(int)H);}
+    private Bitmap target(int i){Bitmap b=plots[i];return stale(b,W,H)?sheet(W,H,false):b;}
+    /** View i's picture: made again by its key. */
+    private void plot(Canvas c,int i,String key,int acc){
+        Bitmap b=cached(i,key,now);if(b==null){b=target(i);build(on(b),i,acc);store(i,b,key,now);}
+        put(c,b,0,0,W,H);
+    }
+    private void build(Canvas c,int i,int acc){fill(c,0,0,W,H,BG);if(i==0)buildDyno(c,acc);else if(i==1)buildTraction(c,acc,tqCurve(false));else if(i==2)buildBand(c,acc);else if(i==3)buildRun(c,acc,pc.cur!=null?pc.cur:pc.last);else buildWheel(c,acc);}
     private void store(int i,Bitmap b,String key,long now){if(plots[i]!=b)recycle(plots[i]);plots[i]=b;plotKeys[i]=key;plotAts[i]=now;}
     @Override void trim(){super.trim();strip=recycle(strip);stripKey="";band.trim();recycle(plots);for(int i=0;i<plotKeys.length;i++)plotKeys[i]="";}
 
@@ -103,7 +112,7 @@ final class PowerCluster extends ClusterKit {
         label(c,t("토크"),x,142,acc);
         text(c,tqText(nm),x+110,194,56,FG,Paint.Align.RIGHT,num());text(c,tqUnit(),x+116,194,16,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         String g=gear();if(manualGate(g))g=g.substring(1);
-        label(c,t("단 / Gear label"),x,224,acc);   // a label like 출력 · 토크 ("Gear"); t("단") is the unit after a number ("gear")label(c,"km/h",x+96,224,acc);
+        label(c,t("단 / Gear label"),x,224,acc);label(c,"km/h",x+96,224,acc);   // a label like 출력 · 토크 ("Gear"); t("단") is the unit after a number ("gear")
         text(c,g,x+4,274,50,FG,Paint.Align.LEFT,num());text(c,fmt("%.0f",v(7)),x+164,274,50,FG,Paint.Align.RIGHT,num());
         String pp=Telemetry.peak(Telemetry.POWER).text(true,true),tp=Telemetry.peak(Telemetry.TORQUE).text(true,true);
         label(c,t("이번 주행"),x,306,acc);
@@ -112,7 +121,7 @@ final class PowerCluster extends ClusterKit {
     private void label(Canvas c,String s,float x,float y,int acc){bold(c,s,x,y,13,acc,Paint.Align.LEFT);}
 
     // ---- 1. 다이노 ----
-    private static final float PL=62,PR=520,PT=66,PB=372;   // PT: the axis units above the top row clear the tab strip (0..40)
+    private static final float PL=62,PT=66;private float PR=520,PB=372;   // PT: the axis units above the top row clear the tab strip (0..40)
     private float xRpm(float rpm){return PL+(rpm-1000)/(rpmMaxS-1000)*(PR-PL);}
     private float rpmMaxS=7000;
     private float yTq(float nm,float top){return PB-clamp(tqDisp(nm)/top,0,1.02f)*(PB-PT);}
@@ -123,17 +132,15 @@ final class PowerCluster extends ClusterKit {
     private void dyno(Canvas c,int acc){
         rpmMaxS=rpmMax();
         String key=pc.version+"/"+Telemetry.torqueUnit+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline;
-        Bitmap plot=cached(0,key,now);if(plot==null){plot=buildDyno(acc);store(0,plot,key,now);}
-        c.drawBitmap(plot,0,0,null);
+        plot(c,0,key,acc);
         float rpm=v(0),nm=raw(Telemetry.TORQUE),ps=v(Telemetry.POWER);
         if(!Float.isNaN(rpm)&&rpm>=1000&&rpm<=rpmMaxS){float x=xRpm(rpm);line(c,x,PT,x,PB,1.5f,mix(FG,BG,.6f));
             if(!Float.isNaN(nm)){dot(c,x,yTq(nm,tqTop()),8,acc);ring(c,x,yTq(nm,tqTop()),8,2,BG);}
             if(!Float.isNaN(ps)){dot(c,x,yPs(ps,PS_TOP),8,PSC);ring(c,x,yPs(ps,PS_TOP),8,2,BG);}}
-        bigNumbers(c,590,acc);
+        bigNumbers(c,590+ex,acc);
         String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,PL+10,PT+37,13,MUT,Paint.Align.LEFT,Typeface.DEFAULT);   // under 100 %: how far the curve is, under the legend (top right is where the PS peak label sits)
     }
-    private Bitmap buildDyno(int acc){
-        Bitmap b=target(0);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
+    private void buildDyno(Canvas c,int acc){
         round(c,PL-46,PT-20,PR+42,PB+40,8,CELL);
         float tt=tqTop();
         for(int k=0;k<=5;k++){float y=PB-(PB-PT)*k/5f;line(c,PL,y,PR,y,1,GRID);
@@ -149,7 +156,6 @@ final class PowerCluster extends ClusterKit {
         if(!Float.isNaN(pt[1])){marker(c,xRpm(pt[1]),yTq(pt[0],tt),tqText(pt[0]),acc);}
         // legend
         line(c,PL+10,PT+12,PL+34,PT+12,3,FG);text(c,t("이 차가 낸 값")+" · "+pc.bins()+" "+t("구간")+(pc.bins()<8?"  "+t("— 풀가속하면 채워짐"):""),PL+40,PT+17,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
-        return b;
     }
     private void marker(Canvas c,float x,float y,String s,int col){dot(c,x,y,5,col);text(c,s,x,y-10,13,col,Paint.Align.CENTER,num());}
     private void curve(Canvas c,float[] a,boolean torque,int col,float tt){
@@ -174,8 +180,7 @@ final class PowerCluster extends ClusterKit {
     private void traction(Canvas c,int acc){
         float[] tq=tqCurve(false);int top=prof.topGear;
                 String key=pc.version+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+k(1)+"/"+k(2)+"/"+k(3)+"/"+k(4)+"/"+k(5)+"/"+k(6)+"/"+k(7)+"/"+Telemetry.torqueUnit;
-        Bitmap plot=cached(1,key,now);if(plot==null){plot=buildTraction(acc,tq);store(1,plot,key,now);}
-        c.drawBitmap(plot,0,0,null);
+        plot(c,1,key,acc);
         float kmh=v(7),rpm=v(0),nm=raw(Telemetry.TORQUE);
         float vmax=tractionVmax(),fmax=tractionFmax(tq);
         if(!Float.isNaN(kmh)&&kmh>=5&&!Float.isNaN(rpm)&&!Float.isNaN(nm)&&kmh<=vmax){
@@ -187,13 +192,12 @@ final class PowerCluster extends ClusterKit {
             text(c,s2,tx,ty,16,col,Paint.Align.LEFT,num());}
         String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,TR-8,TT+17,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
-    private static final float TL=64,TR=772,TT=56,TB=372;
+    private static final float TL=64,TT=56;private float TR=772,TB=372;
     private float tractionVmax(){float kt=0;for(int g=prof.topGear;g>=1&&kt==0;g--)kt=k(g);if(kt==0)return 240;return nice(prof.redline/kt,new float[]{120,160,200,220,240,260,280,300});}
     private float tractionFmax(float[] tq){float f=0;for(int g=1;g<=prof.topGear;g++){float kk=k(g);if(kk==0)continue;for(int i=0;i<PowerCurve.N;i++)f=Math.max(f,force(tq[i],kk));}return f==0?10:nice(f*1.05f,new float[]{4,6,8,10,12,14,16,18,20,24});}
     /** The kN between two grid lines: whole, dividing the axis evenly, at most 7 steps (fifths of 16 read 3 6 10 13 16). */
     static int kNStep(int top){int s=1;while(top%s!=0||top/s>7)s++;return s;}
-    private Bitmap buildTraction(int acc,float[] tq){
-        Bitmap b=target(1);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
+    private void buildTraction(Canvas c,int acc,float[] tq){
         round(c,TL-48,TT-18,TR+16,TB+36,8,CELL);
         float vmax=tractionVmax(),fmax=tractionFmax(tq);
         for(int i=0,st=kNStep((int)fmax);i<=fmax;i+=st){float y=TB-(TB-TT)*i/fmax;line(c,TL,y,TR,y,1,GRID);text(c,String.valueOf(i),TL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);}
@@ -216,8 +220,9 @@ final class PowerCluster extends ClusterKit {
                 float fa2=forceAtV(tq,ka,v2+1),fb2=forceAtV(tq,kb,v2+1);if(Float.isNaN(fa2)||Float.isNaN(fb2))continue;
                 if(fa>=fb&&fa2<fb2){shiftMark(c,g,v2,fa,vmax,fmax,true);found=true;break;}}
             if(!found){float vr=prof.redline/ka;float fr=forceAtV(tq,ka,vr-1);if(!Float.isNaN(fr)&&vr<vmax)shiftMark(c,g,vr,fr,vmax,fmax,false);}}   // the next gear never pulls harder: shift at the redline
-        text(c,t("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)"),TL+16+width(t("구동력 kN"),13,Typeface.DEFAULT),TT-2,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
-        return b;
+        String note=t("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)");
+        if(ey>0)text(c,note,TL-40,TB+52,Math.min(13,13*(TR-TL+50)/width(note,13,Typeface.DEFAULT)),FG,Paint.Align.LEFT,Typeface.DEFAULT);   // a phone upright: under the plot
+        else text(c,note,TL+16+width(t("구동력 kN"),13,Typeface.DEFAULT),TT-2,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     private void shiftMark(Canvas c,int g,float v2,float f,float vmax,float fmax,boolean cross){
         float x=TL+v2/vmax*(TR-TL),y=TB-clamp(f/fmax,0,1)*(TB-TT),base=TB-6-(g%2)*16,end=base-13;   // the dashes end over the speed they lead to
@@ -231,35 +236,36 @@ final class PowerCluster extends ClusterKit {
     }
 
     // ---- 3. 파워밴드 ----
-    private static final float BL=30,BR=770,BY=100,BH=60;
+    private static final float BL=30,BY=100;private float BR=770,BH=60;
     private float bx(float rpm){return BL+(rpm-1000)/(rpmMaxS-1000)*(BR-BL);}
     private void band(Canvas c,int acc){
         rpmMaxS=rpmMax();
         String key=pc.version+"/"+pc.confVersion+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+Telemetry.torqueUnit+"/"+RpmText.step;
-        Bitmap plot=cached(2,key,now);if(plot==null){plot=buildBand(acc);store(2,plot,key,now);}
-        c.drawBitmap(plot,0,0,null);
+        plot(c,2,key,acc);
         float rpm=v(0),ps=v(Telemetry.POWER),nm=raw(Telemetry.TORQUE);
         if(!Float.isNaN(rpm)&&rpm>=1000&&rpm<=rpmMaxS){float x=bx(rpm);
             path.reset();path.moveTo(x,BY+BH+4);path.lineTo(x-8,BY+BH+18);path.lineTo(x+8,BY+BH+18);path.close();poly(c,FG);
             line(c,x,BY-6,x,BY+BH,3,FG);
             text(c,Telemetry.format("%,d",RpmText.step(rpm)),clamp(x,60,W-60),BY+BH+38,20,FG,Paint.Align.CENTER,num());}
         float[] tq=tqCurve(false),psc=psCurve(false);float tpk=PowerCurve.peak(tq)[0],ppk=PowerCurve.peak(psc)[0];
-        card(c,16,254,t("출력"),Float.isNaN(ps)?"—":Telemetry.format("%.0f",ps),"PS",ppk>0&&!Float.isNaN(ps)?ps/ppk:Float.NaN,PSC);
-        card(c,408,254,t("토크"),tqText(nm),tqUnit(),tpk>0&&!Float.isNaN(nm)?nm/tpk:Float.NaN,acc);
+        card(c,16,194+BH,t("출력"),Float.isNaN(ps)?"—":Telemetry.format("%.0f",ps),"PS",ppk>0&&!Float.isNaN(ps)?ps/ppk:Float.NaN,PSC);
+        card(c,408+ex/2,194+BH,t("토크"),tqText(nm),tqUnit(),tpk>0&&!Float.isNaN(nm)?nm/tpk:Float.NaN,acc);
     }
     private void card(Canvas c,float x,float y,String label,String val,String unit,float frac,int col){
-        round(c,x,y,x+376,y+150,8,CELL);outline(c,x,y,x+376,y+150,8,1,EDGE);
+        float w=376+ex/2,more=ey*.6f;boolean slim=w<340;round(c,x,y,x+w,y+150+more,8,CELL);outline(c,x,y,x+w,y+150+more,8,1,EDGE);
         bold(c,label,x+16,y+28,14,col,Paint.Align.LEFT);
-        text(c,val,x+16,y+96,72,FG,Paint.Align.LEFT,num());text(c,unit,x+22+width(val,72,num()),y+96,18,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
+        float vy=y+96+more*.6f,z=slim?92:72;text(c,val,x+16,vy,z,FG,Paint.Align.LEFT,num());text(c,unit,x+22+width(val,z,num()),vy,18,MUT,Paint.Align.LEFT,Typeface.DEFAULT);y+=more;
         String pct=Float.isNaN(frac)?"—":Math.round(frac*100)+"%";
-        text(c,pct,x+360,y+96,44,frac>=.95f?GRN:FG,Paint.Align.RIGHT,num());text(c,t("피크 대비"),x+360,y+28,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
-        fill(c,x+16,y+116,x+360,y+130,TRACK);if(!Float.isNaN(frac))fill(c,x+16,y+116,x+16+344*clamp(frac,0,1),y+130,frac>=.95f?GRN:col);
+        if(slim){text(c,pct,x+w-16,y-more+30,24,frac>=.95f?GRN:FG,Paint.Align.RIGHT,num());text(c,t("피크 대비"),x+w-22-width(pct,24,num()),y-more+28,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
+        else{text(c,pct,x+w-16,y+96,44,frac>=.95f?GRN:FG,Paint.Align.RIGHT,num());text(c,t("피크 대비"),x+w-16,y+28,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
+        fill(c,x+16,y+116,x+w-16,y+130,TRACK);if(!Float.isNaN(frac))fill(c,x+16,y+116,x+16+(w-32)*clamp(frac,0,1),y+130,frac>=.95f?GRN:col);
     }
-    private Bitmap buildBand(int acc){
-        Bitmap b=target(2);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
+    private void buildBand(Canvas c,int acc){
         float[] tq=tqCurve(false),psc=psCurve(false);float[] tp=PowerCurve.peak(tq),pp=PowerCurve.peak(psc);
         String ln=PowerBand.learning(prof.redline);bold(c,t("파워 밴드")+(ln==null?"":"  ·  "+ln),16,62,15,acc,Paint.Align.LEFT);   // the % only under 100 %
-        text(c,t("색이 진할수록 토크가 큼 · 파란 띠 = 최대 토크의 95 %↑ · 주황 띠 = 최대 출력의 95 %↑"),784,62,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
+        String note=t("색이 진할수록 토크가 큼 · 파란 띠 = 최대 토크의 95 %↑ · 주황 띠 = 최대 출력의 95 %↑");
+        if(ey>0)text(c,note,16,H-6,Math.min(13,13*(W-32)/width(note,13,Typeface.DEFAULT)),MUT,Paint.Align.LEFT,Typeface.DEFAULT);
+        else text(c,note,W-16,62,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
         fill(c,BL-4,BY-4,BR+4,BY+BH+4,CELL);
         bandBars(c,BL,BY,BR,BH,tq,tp[0],acc);
         for(int r=1000;r<=rpmMaxS;r+=1000){float x=bx(r);line(c,x,BY+BH,x,BY+BH+(r%2000==0?6:3),1,MUT);if(r%2000==0||r<=2000)text(c,String.valueOf(r/1000),x,BY+BH+(r%2000==0?20:18),13,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
@@ -268,39 +274,38 @@ final class PowerCluster extends ClusterKit {
         if(!Float.isNaN(bp[0])){fill(c,bx(bp[0]),BY+BH+50,bx(bp[1]),BY+BH+56,PSC);bold(c,Telemetry.format("%.0f",pp[0])+" PS @"+Math.round(RpmText.step(pp[1])),(bx(bp[0])+bx(bp[1]))/2,BY+BH+72,14,PSC,Paint.Align.CENTER);}
         // redline
         fill(c,bx(prof.redline),BY,BR,BY+3,RED);
-        return b;
     }
     private void bandBars(Canvas c,float l,float y,float r2,float h,float[] tq,float peak,int acc){PowerBand.bars(c,p,l,y,r2,h,tq,peak,acc,rpmMaxS);}
     /** The one-line band (the same as the race page's and the floating window's). */
     void miniBand(Canvas c,float x,float y,float w,float h){band.draw(c,x,y,w,h,v(0),prof.redline,now);}
 
     // ---- 4. 풀가속 ----
-    private static final float RL=62,RR=496,RT=84,RB=372;   // the card ends at RR+46, clear of the right column at 548 (520 hid the PS numbers, 12-16)
+    private static final float RL=62,RT=84;private float RR=496,RB=372;   // the card ends at RR+46, clear of the right column at 548 (520 hid the PS numbers, 12-16)
     private void runs(Canvas c,int acc){
         rpmMaxS=rpmMax();
         PowerCurve.Run a=pc.cur!=null?pc.cur:pc.last;
         String key=pc.version+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+Telemetry.torqueUnit+"/"+System.identityHashCode(a)+"/"+(a==null?0:a.n/12)+"/"+System.identityHashCode(pc.best);
-        Bitmap plot=cached(3,key,now);if(plot==null){plot=buildRun(acc,a);store(3,plot,key,now);}
-        c.drawBitmap(plot,0,0,null);
+        plot(c,3,key,acc);
         // status pill
         boolean rec=pc.recording();
         round(c,RL,50,RL+210,76,6,rec?mix(RED,BG,.6f):CELL);
         if(rec){dot(c,RL+16,63,6,blink(now,600)?RED:mix(RED,BG,.5f));bold(c,t("기록 중")+"  "+Telemetry.format("%.1f",a==null?0:a.seconds())+" s",RL+30,69,15,FG,Paint.Align.LEFT);}
         else bold(c,t("대기 · 가속 페달 80 %↑로 자동 시작"),RL+10,69,13,MUT,Paint.Align.LEFT);
         // right column
-        float x=548;PowerCurve.Run b=pc.best;
+        float x=548+ex;PowerCurve.Run b=pc.best;
         runLine(c,x,60,rec?t("지금 런"):t("마지막 런"),a,acc,true);
         if(b!=null&&b!=a)runLine(c,x,200,t("최고 런"),b,acc,false);
         else if(b==null)text(c,t("풀가속 → 곡선·기록 쌓임"),x,230,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         PowerCurve.Run r=a!=null?a:b;
         if(r!=null){
             if(b!=null&&b!=r&&b.peakPs>0){float rel=r.peakPs/b.peakPs;
-                bold(c,t("최고 런 대비 출력"),x,350,13,acc,Paint.Align.LEFT);
-                text(c,Math.round(rel*100)+"%",x+240,372,40,rel>=1?GRN:FG,Paint.Align.RIGHT,num());}
+                String pct=Math.round(rel*100)+"%",name=t("최고 런 대비 출력");
+                if(ey>0){text(c,pct,RR,72,24,rel>=1?GRN:FG,Paint.Align.RIGHT,num());bold(c,name,RR-8-width(pct,24,num()),70,13,acc,Paint.Align.RIGHT);}
+                else{bold(c,name,x,350,13,acc,Paint.Align.LEFT);text(c,pct,x+240,372,40,rel>=1?GRN:FG,Paint.Align.RIGHT,num());}}
         }
     }
     private void runLine(Canvas c,float x,float y,String title,PowerCurve.Run r,int acc,boolean big){
-        round(c,x,y,x+240,y+(big?132:128),8,CELL);outline(c,x,y,x+240,y+(big?132:128),8,1,EDGE);
+        float h=big||ey>0?132:128;round(c,x,y,x+240,y+h,8,CELL);outline(c,x,y,x+240,y+h,8,1,EDGE);   // a phone upright: the two side by side
         bold(c,title,x+12,y+22,13,acc,Paint.Align.LEFT);
         if(r==null){text(c,"—",x+12,y+70,36,MUT,Paint.Align.LEFT,num());return;}
         text(c,Telemetry.format("%.0f",r.peakPs),x+12,y+70,44,FG,Paint.Align.LEFT,num());text(c,"PS @"+Math.round(RpmText.step(r.peakPsRpm)),x+14+width(Telemetry.format("%.0f",r.peakPs),44,num()),y+70,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
@@ -309,8 +314,7 @@ final class PowerCluster extends ClusterKit {
         float ts=Math.min(15,15*204/(width("0-100  00.00 s",15,num())+width("60-120  00.00 s",15,num())));   // both fit the card with 10 s runs (they met), one size whatever the times
         text(c,"0-100  "+t1+" s",x+12,y+118,ts,Float.isNaN(r.t0100)?MUT:FG,Paint.Align.LEFT,num());text(c,"60-120  "+t2+" s",x+228,y+118,ts,Float.isNaN(r.t60120)?MUT:FG,Paint.Align.RIGHT,num());
     }
-    private Bitmap buildRun(int acc,PowerCurve.Run a){
-        Bitmap b=target(3);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
+    private void buildRun(Canvas c,int acc,PowerCurve.Run a){
         round(c,RL-46,RT-14,RR+46,RB+34,8,CELL);
         float tt=tqTop();
         for(int k=0;k<=4;k++){float y=RB-(RB-RT)*k/4f;line(c,RL,y,RR,y,1,GRID);text(c,Telemetry.format("%.0f",tt*k/4f),RL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,Telemetry.format("%.0f",PS_TOP*k/4f),RR+8,y+5,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);}
@@ -320,7 +324,6 @@ final class PowerCluster extends ClusterKit {
         if(a!=null)runCurves(c,a,false,acc,tt);
         text(c,"x1000 rpm",(RL+RR)/2,RB+36,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
         text(c,tqUnit(),RL-8,RT-18,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,"PS",RR+8,RT-18,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);
-        return b;
     }
     private void runCurves(Canvas c,PowerCurve.Run r,boolean dim,int acc,float tt){
         for(int pass=0;pass<2;pass++){boolean tq=pass==0;int col=tq?acc:PSC;if(dim)col=mix(col,BG,.55f);
@@ -334,9 +337,9 @@ final class PowerCluster extends ClusterKit {
     // ---- 5. 휠 다이노 (VirtualDyno): wheel power from a full-throttle pull, the 기준 (a kept result or the phone's dyno sheet) under it ----
     /** The result on show: its wall ms, 0 = the latest. ◀ ▶ step through the kept ones. */
     static volatile long dynoSel;
-    private static final float WL=62,WR=520,WT=66,WB=372,BX=548,BW=236,BY0=330,BH2=40;
+    private static final float WL=62,WT=66,BX=548,BW=236,BY0=330,BH2=40;private float WR=520,WB=372;
     /** The buttons under the right column (body coordinates): 0 ◀, 1 ▶, 2 기준. */
-    static int dynoButton(float x,float y){if(y<BY0||y>BY0+BH2||x<BX||x>BX+BW)return -1;return x<BX+56?0:x<BX+112?1:2;}
+    static int dynoButton(float x,float y){x-=ex;if(y<BY0||y>BY0+BH2||x<BX||x>BX+BW)return -1;return x<BX+56?0:x<BX+112?1:2;}
     private void dynoPress(int b){
         VirtualDyno.Saved sv=VirtualDyno.saved();
         synchronized(sv){int n=sv.list.size();if(n==0)return;int i=index(sv);
@@ -353,14 +356,14 @@ final class PowerCluster extends ClusterKit {
         synchronized(sv){n=sv.list.size();i=index(sv);r=n==0?null:sv.list.get(i);pin=sv.pinned();}
         int m=VirtualDyno.massKg,k=VirtualDyno.kPct;float[] sheet=VirtualDyno.sheet;
         String key=sv.version+"/"+i+"/"+m+"/"+k+"/"+System.identityHashCode(sheet)+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+Telemetry.torqueUnit;
-        Bitmap plot=cached(4,key,now);if(plot==null){plot=buildWheel(acc,r,pin,sheet,m,k,i,n);store(4,plot,key,now);}
-        c.drawBitmap(plot,0,0,null);
+        plot(c,4,key,acc);
         String st=pulling()?t("기록 중"):now-VirtualDyno.lastWhyAt<60000&&VirtualDyno.lastWhy.length()>0?t(VirtualDyno.lastWhy):null;
         if(st!=null){round(c,WL,WT-14,WL+250,WT+12,6,pulling()?mix(RED,BG,.6f):CELL);bold(c,st,WL+10,WT+5,14,FG,Paint.Align.LEFT);}
     }
-    private Bitmap buildWheel(int acc,VirtualDyno.Result r,VirtualDyno.Result pin,float[] sheet,int m,int k,int i,int n){
-        Bitmap b=target(4);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
-        round(c,WL-46,WT-20,WR+42,WB+40,8,CELL);float tt=tqTop();
+    private void buildWheel(Canvas c,int acc){
+        VirtualDyno.Saved sv=VirtualDyno.saved();VirtualDyno.Result r,pin;int i,n,m=VirtualDyno.massKg,k=VirtualDyno.kPct;float[] sheet=VirtualDyno.sheet;
+        synchronized(sv){n=sv.list.size();i=index(sv);r=n==0?null:sv.list.get(i);pin=sv.pinned();}
+        round(c,WL-46,WT-20,phone?BX-2+ex:WR+42,WB+40,8,CELL);float tt=tqTop();   // a phone: its own card beside the column (upright the two are apart)
         for(int q=0;q<=5;q++){float y=WB-(WB-WT)*q/5f;line(c,WL,y,WR,y,1,GRID);
             text(c,Telemetry.format("%.0f",tt*q/5f),WL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,Telemetry.format("%.0f",PS_TOP*q/5f),WR+3,y+5,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);}   // +3: "192" ends before the column (x 548), the phone's 세로 cut
         for(int rr=1000;rr<=rpmMaxS;rr+=1000){float x=xw(rr);line(c,x,WT,x,WB,1,GRID);text(c,String.valueOf(rr/1000),x,WB+20,14,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
@@ -376,7 +379,7 @@ final class PowerCluster extends ClusterKit {
         line(c,WL+80,WB-46,WL+104,WB-46,1.5f,mix(FG,BG,.5f));text(c,t("ECU 계산"),WL+110,WB-41,13,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         if(base!=null){line(c,WL+200,WB-46,WL+224,WB-46,2,mix(PSC,BG,.55f));text(c,t(pin!=null&&pin!=r?"기준 결과":"기준 다이노"),WL+230,WB-41,13,MUT,Paint.Align.LEFT,Typeface.DEFAULT);}
         // right column: this result, the 기준, the settings, the buttons
-        float x=BX;
+        float x=BX+ex;
         round(c,x,WT-20,x+BW,WT+132,8,CELL);outline(c,x,WT-20,x+BW,WT+132,8,1,EDGE);
         if(r==null){bold(c,t("휠 다이노"),x+12,WT+2,13,acc,Paint.Align.LEFT);
             text(c,t("3단 풀가속"),x+12,WT+40,18,FG,Paint.Align.LEFT,Typeface.DEFAULT);text(c,t("페달 90 %↑ · 2초 · 1,500 rpm↑"),x+12,WT+66,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
@@ -400,7 +403,6 @@ final class PowerCluster extends ClusterKit {
         String[] lab={"◀","▶",r!=null&&pin==r?t("기준 해제"):t("기준으로")};
         for(int q=0;q<3;q++){float l=q==0?x:q==1?x+56:x+112,rr=q==0?x+50:q==1?x+106:x+BW;boolean dim=r==null;
             round(c,l,BY0,rr,BY0+BH2,6,dim?CELL:mix(acc,BG,.7f));outline(c,l,BY0,rr,BY0+BH2,6,1,dim?EDGE:acc);bold(c,lab[q],(l+rr)/2,BY0+26,15,dim?MUT:FG,Paint.Align.CENTER);}
-        return b;
     }
     private static String date(long wall){java.util.Calendar cal=java.util.Calendar.getInstance();cal.setTimeInMillis(wall);
         return String.format(java.util.Locale.US,"%02d-%02d",cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.DAY_OF_MONTH));}

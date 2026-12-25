@@ -30,6 +30,8 @@ final class TachoCluster extends ClusterKit {
     int shiftTarget=6000;   // set by PitRenderer from 설정 → RPM
     /** The phone's 세로 배치 (PitRenderer.tachoBare): the dial without its four arc cells, which show as cards under it (look 0). */
     static boolean bare;
+    /** Then looks 3 and 4 have no ground in the recording, not the page's either: Board lays one under all the pieces (ground). */
+    static boolean clear(){return bare&&style>2;}
     /** The looks (Korean source strings, translations/en.json). */
     static final String[] NAMES={"기본","미니멀 링","레이스 바","N 퍼포먼스","글래스"};
     static final int COUNT=NAMES.length;
@@ -139,8 +141,10 @@ final class TachoCluster extends ClusterKit {
         String key=style+"/"+prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+mt+"/"+bare+"/"+noted+"/"+Look.key();
         // The face follows the shade too, but a shade that keeps changing (the curve learning on a pull) redraws it at most
         // every 500 ms; the old 1.4 MB picture is freed before the new one is made.
-        if(face==null||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){face=recycle(face);face=buildFace(acc);faceKey=key;faceShade=shade;faceAt=now;}
-        c.drawBitmap(face,0,0,null);
+        spread=style==0&&(ex!=0||ey!=0);
+        if(spread){fill(c,0,0,W+ex,H+ey,BG);c.save();c.translate(ex/2,0);face0(c,acc);c.restore();}   // a phone's shape: drawn, sharp at its px
+        else{if(stale(face,W,H)||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){face=recycle(face);face=buildFace(acc);faceKey=key;faceShade=shade;faceAt=now;}
+        put(c,face,0,0,W,H);}
         switch(style){case 1:drawRing(c);break;case 2:drawBar(c);break;case 3:drawN(c);break;case 4:drawGlass(c);break;default:draw0(c,acc);}
         if(noted){ovDot=style;ovDots=COUNT;if(now<bannerUntil)ovBand="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";}   // 폰 세로: over the board
         else if(now<bannerUntil){
@@ -154,7 +158,38 @@ final class TachoCluster extends ClusterKit {
     private void pages(Canvas c){for(int i=0;i<COUNT;i++)dot(c,400+(i-2)*12,423,2.4f,i==style?0xff8a949a:0xff23282b);}
 
     // ==== look 0: 기본 ====
+    /** On a phone's shape (ClusterKit.ex, ey; Shapes) the dial keeps the middle and the values round it are whole cells, larger: three rows at
+     *  each side lying down, under it upright. 0-7 INFO_L's, 8 the clutches (6MT: the downshift list), 9 the pedals. */
+    private boolean spread;
+    private void cells(Canvas c,int acc){
+        if(ey>0){boolean tall=ey>330;int n=tall?2:4,rows=tall?5:3;float l=196,q=(408+ex)/2,w=2*q/n,h=ey/rows,y=H;
+            box(c,8,l,y,q,h,acc);box(c,9,l+q,y,q,h,acc);
+            int[] o=tall?new int[]{0,1,2,3,4,5,6,7}:new int[]{0,2,1,3,4,5,6,7};
+            for(int i=0;i<8;i++)box(c,o[i],l+w*(i%n),y+h*(1+i/n),w,h,acc);return;}
+        float w=(W+ex)/2-208,h=(H-8)/3,x=W+ex-w-4;
+        box(c,8,4,4,w,h,acc);box(c,0,4,4+h,w/2,h,acc);box(c,2,4+w/2,4+h,w/2,h,acc);box(c,4,4,4+2*h,w/2,h,acc);box(c,6,4+w/2,4+2*h,w/2,h,acc);
+        box(c,9,x,4,w,h,acc);box(c,1,x,4+h,w/2,h,acc);box(c,3,x+w/2,4+h,w/2,h,acc);box(c,5,x,4+2*h,w/2,h,acc);box(c,7,x+w/2,4+2*h,w/2,h,acc);
+    }
+    /** Value j in a cell w x h at x, y. */
+    private void box(Canvas c,int j,float x,float y,float w,float h,int acc){
+        float l=x+4,r=x+w-4,t=y+4,b=y+h-4,s=Math.min((h-8)*.42f,j<8?(w-30)*.27f:44),n=clamp(s*.42f,13,18);
+        round(c,l,t,r,b,8,CELL);outline(c,l,t,r,b,8,1,EDGE);
+        bold(c,t(j<8?INFO_L[j]:j==9?"페달":mt?"다운":"클러치"),l+11,t+n+7,n,acc,Paint.Align.LEFT);
+        float m=(t+n+10+b)/2+s*.36f;
+        if(j<8){String v=info(j);float f=j==0?(v(Telemetry.BOOST)+.6f)/2.1f:j==1?(v(2)-40)/80:j==2?(v(Telemetry.INTAKE)+20)/80:j==3?v(Telemetry.ENGINE_LOAD)/100:j==5?v(Telemetry.FUEL_LEVEL)/100:Float.NaN;
+            if(!Float.isNaN(f)){m-=3;fill(c,l+11,b-12,r-11,b-7,TRACK);fill(c,l+11,b-12,l+11+(r-l-22)*clamp(f,0,1),b-7,acc);}
+            text(c,v,l+11,m,s,FG,Paint.Align.LEFT,num());text(c,INFO_U[j],l+15+width(v,s,num()),m,Math.max(11,s*.36f),MUT,Paint.Align.LEFT,Typeface.DEFAULT);return;}
+        if(j==9){int[] lc=mt?LC0_MT:LC0_DCT;lc[mt?2:1]=acc;String[] a=mt?new String[]{"C","B","A"}:new String[]{"B","A"};float g=(b-t-n-16)/np;
+            for(int i=0;i<np;i++){float y0=t+n+12+g*i,q=Math.min(24,g*.62f),y1=y0+(g-q)/2;text(c,a[i],l+11,y1+q/2+6,17,MUT,Paint.Align.LEFT,num());fill(c,l+34,y1,r-11,y1+q,TRACK);fill(c,l+34,y1,l+34+(r-l-45)*clamp(lv[i],0,1),y1+q,lc[i]);}return;}
+        if(mt){if(this.n==0)text(c,"—",l+11,m,s,MUT,Paint.Align.LEFT,num());float u=(r-l-16)/3;
+            for(int i=0;i<this.n;i++){int k=tok[i]?GRN:INK[tg[i]];dot(c,l+22+u*i,m-s*.3f,11,k);bold(c,String.valueOf(tg[i]),l+22+u*i,m-s*.3f+6,16,BG,Paint.Align.CENTER);text(c,target(tr[i]),l+38+u*i,m-s*.3f+8,Math.min(22,(u-28)*.42f),tok[i]?GRN:FG,Paint.Align.LEFT,num());}return;}
+        for(int i=0;i<2;i++){float tc=v(i==0?Telemetry.CLUTCH_ODD:Telemetry.CLUTCH_EVEN),q=l+11+(r-l)/2*i;String v=fmt("%.0f",tc);
+            text(c,v,q,m,s,clutchInk(tc,FG),Paint.Align.LEFT,num());text(c,"°C",q+width(v,s,num())+4,m,Math.max(11,s*.36f),MUT,Paint.Align.LEFT,Typeface.DEFAULT);
+            float a=i==0?l+17+width(t("클러치"),n,Typeface.DEFAULT_BOLD):q;   // the odd one after the title, the even one over its own number
+            fitText(c,t(i==0?"홀수단":"짝수단"),a,t+n+6,n*.75f,(i==0?l+5+(r-l)/2:r-11)-a,MUT,Paint.Align.LEFT,Typeface.DEFAULT);}
+    }
     private void draw0(Canvas c,int acc){
+        if(spread){c.save();c.translate(ex/2,0);}
         {int ck=ColdRpm.shown;if(ck>0&&ck<prof.redline){   // 냉간 한계: the ring amber from the limit to the redline, a mark at the limit
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);p.setColor(0xb3ffb020);r.set(CX-(R-8),CY-(R-8),CX+R-8,CY+R-8);
             c.drawArc(r,ang(ck),ang(prof.redline)-ang(ck),false,p);p.setStyle(Paint.Style.FILL);
@@ -181,6 +216,7 @@ final class TachoCluster extends ClusterKit {
         firm=true;text(c,gs,CX,CY+22,84,gearInk(FG),Paint.Align.CENTER,num());firm=false;   // B: the gear (and its blip green) stays bold
         text(c,rpmText(),CX,CY+58,26,!Float.isNaN(rpm)&&rpm>=prof.redline?RED:ColdRpm.over(rpm)?ColdRpm.AMBER:FG,Paint.Align.CENTER,num());
         text(c,fmt("%.0f",kmh),CX,CY+166,54,FG,Paint.Align.CENTER,num());
+        if(spread){c.restore();cells(c,acc);return;}
         // sector cells: the arc graph on the inner edge, the number on the outer
         float boost=v(Telemetry.BOOST),cool=v(2),iat=v(Telemetry.INTAKE),load=v(Telemetry.ENGINE_LOAD);
         if(!bare){        sector(c,184,220,fmt("%+.2f",boost),"bar",(boost+.6f)/2.1f,false,acc);     // boost + intake flank 9 o'clock,
@@ -223,24 +259,24 @@ final class TachoCluster extends ClusterKit {
     }
 
     // ---- the still parts, drawn once ----
-    @Override void trim(){super.trim();face=recycle(face);faceKey="";faceShade=null;}
+    @Override void trim(){super.trim();face=recycle(face);under=recycle(under);faceKey="";faceShade=null;}
     private Bitmap buildFace(int acc){
         // 16 bits where every face fills W x H first (from upstream 5dae7c40); N and glass build their glow from many faint
         // layers that 5-6-5 rounds away (the preview went flat), so those two stay 32-bit
-        Bitmap b=style==3||style==4?bitmap((int)W,(int)H):opaqueBitmap((int)W,(int)H);Canvas c=new Canvas(b);
+        Bitmap b=sheet(W,H,style!=3&&style!=4);Canvas c=on(b);
         switch(style){case 1:faceRing(c);break;case 2:faceBar(c);break;case 3:faceN(c);break;case 4:faceGlass(c);break;default:face0(c,acc);}
         if(!noted)pages(c);   // 폰 세로: the board's dots
         return b;
     }
     private void face0(Canvas c,int acc){
-        fill(c,0,0,W,H,BG);
+        if(!spread){fill(c,0,0,W,H,BG);
         boolean mt=prof.trans==VehicleProfile.Trans.MT;
         cell(c,TL,false,true);cell(c,TL,true,true);cell(c,MID,false,false);cell(c,MID,true,false);cell(c,BL,false,true);cell(c,BL,true,true);
         label(c,false,40,t("외기온"),acc);label(c,true,40,t("연료"),acc);label(c,false,322,t("배터리"),acc);label(c,true,322,t("주행 가능"),acc);
         bold(c,t(mt?"다운":"클러치"),26,148,13,acc,Paint.Align.LEFT);bold(c,t("페달"),W-98,148,13,acc,Paint.Align.LEFT);
         int bars=mt?3:2;float bw=mt?20:30,x0=W-112+8,gap=(82-bars*bw)/(bars-1);String[] names=mt?new String[]{"C","B","A"}:new String[]{"B","A"};
         for(int i=0;i<bars;i++){float x=x0+i*(bw+gap);fill(c,x,158,x+bw,250,TRACK);text(c,names[i],x+bw/2,272,14,MUT,Paint.Align.CENTER,num());}
-        if(!bare){sectorCell(c,184,220,t("부스트"),acc);sectorCell(c,320,356,t("냉각수"),acc);sectorCell(c,140,176,t("흡기"),acc);sectorCell(c,4,40,t("부하"),acc);}
+        if(!bare){sectorCell(c,184,220,t("부스트"),acc);sectorCell(c,320,356,t("냉각수"),acc);sectorCell(c,140,176,t("흡기"),acc);sectorCell(c,4,40,t("부하"),acc);}}
         dot(c,CX,CY,R+18,0xff0b1014);ring(c,CX,CY,R+18,1.5f,0xff1c252b);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);p.setColor(0xd9ff3b30);r.set(CX-(R-8),CY-(R-8),CX+R-8,CY+R-8);
         c.drawArc(r,ang(prof.redline),ang(prof.maxRpm)-ang(prof.redline),false,p);
@@ -359,6 +395,21 @@ final class TachoCluster extends ClusterKit {
     private void glow(Canvas c,float x,float y,float rad,int rgb,int steps,int alpha){
         for(int i=0;i<steps;i++){float rr=rad*(1-i/(float)steps);dot(c,x,y,rr,(rgb&0xffffff)|alpha<<24);}
     }
+    /** The glowing ground of looks 3 and 4, w x h, the dial's middle at x, y; k: a car px on it. */
+    private void glowGround(Canvas c,float w,float h,float x,float y,float k){
+        if(style==3){fill(c,0,0,w,h,th(0xff03080f,N_G0));y-=(NY-170)*k;glow(c,x,y,560*k,th(0xff0a2036,N_G0),28,0x12);glow(c,x,y,260*k,th(0xff0e2a44,N_G0),20,0x10);return;}
+        fill(c,0,0,w,h,th(G_BG,th(G_C0,G_C0)));glow(c,150*w/W,70*h/H,330*k,th(0xff4b2a8a,G_C0),26,0x0d);glow(c,720*w/W,300*h/H,360*k,th(0xff0b6c8f,G_C0),26,0x0d);glow(c,x,y,190*k,th(0xff1a1440,G_C0),14,0x0a);
+    }
+    private Bitmap under;private String underKey="";private int underAt;private final Paint soft=new Paint(Paint.FILTER_BITMAP_FLAG);
+    /** A phone page of pieces (bare): the ground of looks 3 and 4 lies under all of them once, w x h px, where every piece brought its own
+     *  part of it with an edge all round; baked small, it is only a glow. ps: Board's pieces, the dial's among them. False: a look without one. */
+    boolean ground(Canvas c,float w,float h,java.util.List<float[]> ps){
+        if(style<3)return false;float x=w/2,y=h/2,X=style==3?NX:GX,Y=52+(style==3?NY:GY);
+        for(float[] o:ps)if(o[8]>0&&X>o[0]&&X<o[0]+o[2]&&Y>o[1]&&Y<o[1]+o[3]){x=o[4]+(X-o[0])*o[6]/o[2];y=o[5]+(Y-o[1])*o[7]/o[3];}
+        float s=200/Math.max(w,h);int bw=Math.max(1,Math.round(w*s)),bh=Math.max(1,Math.round(h*s)),at=(bw*211+bh)*211*211+Math.round(x*s)*211+Math.round(y*s);
+        if(under==null||at!=underAt||!underKey.equals(faceKey)){under=recycle(under);under=bitmap(bw,bh);Canvas u=new Canvas(under);u.scale(bw/w,bh/h);glowGround(u,w,h,x,y,(float)Math.sqrt(w*h/(W*H)));underAt=at;underKey=faceKey;}
+        r.set(0,0,w,h);c.drawBitmap(under,null,r,soft);return true;
+    }
     private void italic(boolean on){p.setTextSkewX(on?-.22f:0);}
 
     // ==== look 1: 미니멀 링 ====
@@ -390,7 +441,7 @@ final class TachoCluster extends ClusterKit {
         text(c,rpmText()+" rpm",RX,RY+68,20,!Float.isNaN(rpm)&&rpm>=prof.redline?M_RED:M_GRY,Paint.Align.CENTER,light());
         text(c,fmt("%.0f",kmh)+" km/h",RX,RY+94,16,M_DIM,Paint.Align.CENTER,Typeface.DEFAULT);
         // the targets: the gear's dot, the rpm large
-        if(n==0)text(c,"—",448,92,36,M_DIM,Paint.Align.LEFT,light());
+        if(ns==0)text(c,"—",448,92,36,M_DIM,Paint.Align.LEFT,light());
         for(int i=0;i<ns&&i<3;i++){float x=448+i*112;int col=slotInk(i);
             dot(c,x+9,46,9,col);bold(c,String.valueOf(tg[i]),x+9,51,13,0xff000000,Paint.Align.CENTER);
             text(c,slotText(i),x,94,34,i<n&&tok[i]?GRN:i>=n?upInk:M_W,Paint.Align.LEFT,light());}
@@ -438,7 +489,7 @@ final class TachoCluster extends ClusterKit {
         text(c,rpmText(),30,354,30,!Float.isNaN(rpm)&&rpm>=prof.redline?B_RED:0xffffffff,Paint.Align.LEFT,num());
         text(c,fmt("%.0f",kmh),296,354,30,0xffffffff,Paint.Align.RIGHT,num());   // 354, not 356: the comma of "6,500" sat on the RPM word below (12-16)
         // targets
-        if(n==0)text(c,"—",336,198,26,B_GRY,Paint.Align.LEFT,num());
+        if(ns==0)text(c,"—",336,198,26,B_GRY,Paint.Align.LEFT,num());
         for(int i=0;i<ns&&i<3;i++){float y=166+i*44;int col=slotInk(i);fill(c,316,y,321,y+40,col);
             text(c,tg[i]+t("단"),332,y+29,22,col,Paint.Align.LEFT,num());firm=true;text(c,slotText(i),546,y+31,28,i<n&&tok[i]?GRN:i>=n?upInk:0xffffffff,Paint.Align.RIGHT,num());firm=false;}   // B: the target stays bold
         // pedals, across
@@ -460,7 +511,7 @@ final class TachoCluster extends ClusterKit {
         italic(true);text(c,String.valueOf(gear),x,y+sz*.55f,sz*1.5f,0xff000000,Paint.Align.CENTER,num());italic(false);
     }
     private void faceN(Canvas c){
-        ox=NX;oy=NY;fill(c,0,0,W,H,th(0xff03080f,N_G0));glow(c,400,170,560,th(0xff0a2036,N_G0),28,0x12);glow(c,400,170,260,th(0xff0e2a44,N_G0),20,0x10);
+        ox=NX;oy=NY;if(!clear())glowGround(c,W,H,NX,NY,1);
         for(int i=0;i<12;i++){float d=A0+SW*(i+.5f)/12;dot(c,qx(d,NR+34),qy(d,NR+34),4,th(0xff12283d,N_G0));}
         arcAt(c,NR,A0,SW,14,th(N_TRK,th(N_G0,N_G0)),false);
         scale(c,NR+10,NR+14,NR+20,th(0xff1a3550,N_G0),th(N_TICK,th(N_G0,N_G0)),1,2,N_RED);
@@ -495,7 +546,7 @@ final class TachoCluster extends ClusterKit {
         italic(false);
         if(mt)bold(c,"CLUTCH",NX,NY+96,14,clutch?N_OR:th(0xff16293b,N_G0),Paint.Align.CENTER);
         // targets
-        if(n==0)text(c,"—",30,84,28,th(N_NUM,th(N_G0,N_G0)),Paint.Align.LEFT,num());
+        if(ns==0)text(c,"—",30,84,28,th(N_NUM,th(N_G0,N_G0)),Paint.Align.LEFT,num());
         for(int i=0;i<ns&&i<3;i++){float y=34+i*70;int col=slotInk(i);
             cutCard(18,y,178,62);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(col);c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
             flag(c,40,y+18,tg[i],col,9);text(c,t("목표"),56,y+23,13,col,Paint.Align.LEFT,num());
@@ -512,7 +563,7 @@ final class TachoCluster extends ClusterKit {
     /** A frosted card: a lighter tint of what is behind it, its edge, a highlight along the top. */
     private void glass(Canvas c,float l,float t,float rr,float b){round(c,l,t,rr,b,16,0x14ffffff);outline(c,l,t,rr,b,16,1,0x2bffffff);fill(c,l+16,t+1,rr-16,t+2,0x33ffffff);}
     private void faceGlass(Canvas c){
-        ox=GX;oy=GY;fill(c,0,0,W,H,th(G_BG,th(G_C0,G_C0)));glow(c,150,70,330,th(0xff4b2a8a,G_C0),26,0x0d);glow(c,720,300,360,th(0xff0b6c8f,G_C0),26,0x0d);glow(c,GX,GY,190,th(0xff1a1440,G_C0),14,0x0a);
+        ox=GX;oy=GY;if(!clear())glowGround(c,W,H,GX,GY,1);
         dot(c,GX,GY,GR+22,0x0affffff);ring(c,GX,GY,GR+22,1,0x22ffffff);
         for(int i=0;i<12;i++){float d=A0+SW*(i+.5f)/12;dot(c,qx(d,GR+36),qy(d,GR+36),3.5f,0x1effffff);}
         arcAt(c,GR,A0,SW,18,0x14ffffff,true);
@@ -545,7 +596,7 @@ final class TachoCluster extends ClusterKit {
             bold(c,"C",GX,GY-67,12,clutch?G_OR:0x44ffffff,Paint.Align.CENTER);}
         text(c,gs,GX,GY+30,100,gearInk(0xffffffff),Paint.Align.CENTER,light());
         text(c,rpmText()+" rpm · "+fmt("%.0f",kmh)+" km/h",GX,GY+64,17,!Float.isNaN(rpm)&&rpm>=prof.redline?G_PINK:G_TXT,Paint.Align.CENTER,light());
-        if(n==0)text(c,"—",440,86,30,G_LBL,Paint.Align.LEFT,light());
+        if(ns==0)text(c,"—",440,86,30,G_LBL,Paint.Align.LEFT,light());
         for(int i=0;i<ns&&i<3;i++){float x=440+i*114;int col=slotInk(i);
             dot(c,x+12,72,12,col);bold(c,String.valueOf(tg[i]),x+12,77,13,0xff000000,Paint.Align.CENTER);
             text(c,slotText(i),x+30,82,26,i<n&&tok[i]?GRN:i>=n?upInk:0xffffffff,Paint.Align.LEFT,light());}

@@ -63,10 +63,12 @@ final class RetroCluster extends ClusterKit {
 
     private void drawGlass(Canvas c){
         int k=style*100000+Math.round(prof.redline/10)*10+Math.round(prof.maxRpm/1000);if(style==1&&overlay)k=-k;if(style==8)k=k*31+Math.round(boostTop()*2);   // VFD: its boost figures are in the plate
-        if(glass==null||glass.isRecycled()||glassKey!=k){
+        final float tall=428+(style==4?ey:0);   // a phone's 레인보우: taller lamps, down past the car's page
+        if(stale(glass,800,tall)||glassKey!=k){
             glass=recycle(glass);
             glass=RetroFascia.plate(ASSETS,style);
-            Canvas g=new Canvas(glass);
+            if(phone){Bitmap plate=glass;glass=sheet(800,tall,true);glass.eraseColor(RetroFascia.PLAIN);put(on(glass),plate,0,0,800,428);recycle(plate);}
+            Canvas g=on(glass);
             g.translate(0,-52);
             RetroFascia.align(g,style);
             switch(style){
@@ -75,7 +77,7 @@ final class RetroCluster extends ClusterKit {
             }
             glassKey=k;
         }
-        blit(c,glass,0,0,800,428,0,52,800,480);
+        put(c,glass,0,52,800,tall);
         turnL=on(Telemetry.TURN_LEFT);turnR=on(Telemetry.TURN_RIGHT);   // the bits blink with the real lamps
         c.save();
         RetroFascia.align(c,style);
@@ -103,7 +105,7 @@ final class RetroCluster extends ClusterKit {
         Canvas face=tube.begin(c);
         face.save();
         RetroFascia.unalign(face,style);
-        blit(face,glass,0,0,800,428,0,52,800,480);
+        put(face,glass,0,52,800,428+(style==4?ey:0));
         face.restore();
         return face;
     }
@@ -273,8 +275,10 @@ final class RetroCluster extends ClusterKit {
     /** A legend lamp behind smoked glass, unlit (glass layer): the legend barely showing through a hairline frame. */
     private void lampGlass(Canvas c,float l,float t,float rr,float b,String label,int col){
         round(c,l,t,rr,b,5,mix(col,0xff000000,0.05f));outline(c,l,t,rr,b,5,1,mix(col,0xff000000,0.17f));
-        bold(c,label,(l+rr)/2,(t+b)/2+5,13,mix(col,0xff000000,0.37f),Paint.Align.CENTER);
+        float z=legend(b-t);bold(c,label,(l+rr)/2,(t+b)/2+z*5/13,z,mix(col,0xff000000,0.37f),Paint.Align.CENTER);
     }
+    /** A legend's size: 13, larger only on a lamp taller than the car's (50). */
+    private static float legend(float h){return 13*Math.max(1,Math.min(1.8f,h/50));}
     /** Lit: the glass tinted with the lamp colour, a bright hairline frame, a soft halo and the legend glowing. */
     private void lamp(Canvas c,float l,float t,float rr,float b,String label,boolean on,int col){
         if(!on)return;
@@ -282,8 +286,8 @@ final class RetroCluster extends ClusterKit {
         p.setStyle(Paint.Style.FILL);p.setColor((col&0xffffff)|0x24000000);r.set(l-5,t-5,rr+5,b+5);c.drawRoundRect(r,9,9,p);
         round(c,l,t,rr,b,5,mix(col,0xff000000,0.24f));fill(c,l+7,t+2,rr-7,t+3,mix(col,0xff000000,0.5f));
         outline(c,l,t,rr,b,5,1.2f,col);
-        glowing=g;bold(c,label,(l+rr)/2,(t+b)/2+5,13,col,Paint.Align.CENTER);glowing=false;
-        bold(c,label,(l+rr)/2,(t+b)/2+5,13,mix(0xffffffff,col,0.55f),Paint.Align.CENTER);glowing=g;
+        float z=legend(b-t),y=(t+b)/2+z*5/13;glowing=g;bold(c,label,(l+rr)/2,y,z,col,Paint.Align.CENTER);glowing=false;
+        bold(c,label,(l+rr)/2,y,z,mix(0xffffffff,col,0.55f),Paint.Align.CENTER);glowing=g;
     }
     /** 5 x 7 dot-matrix text: every cell (all) or the lit dots of str, left at x. */
     private void dm(Canvas c,String str,float x,float y,float pitch,float size,int col,boolean all){
@@ -366,6 +370,8 @@ final class RetroCluster extends ClusterKit {
     /** 폰 세로 (overlay): the dials are placed apart (Pages.rounds), so the corner ones clear the screen's edge (on a phone lying down too) and the gear, which
      *  sits over both large dials' rims on the car, is under the tach's numbers. */
     private static float cgX(int g){return CG_X[g]+(!overlay&&!phone?0:g<2?12:-12);}
+    /** There the lower two also clear the large dials' rims, which cut into them. */
+    private static float cgY(int g){return CG_Y[g]+(overlay&&g%2>0?12:0);}
     /** Corner segment i of 14 is a warning one (low / high volts, hot water / oil, the top of the boost range). */
     private static boolean cgWarn(int g,int i){return g==0?i<2||i>=13:i>=11;}
     private float cgValue(int g){return g==0?v(Telemetry.BAT_VOLTAGE):g==1?v(2):g==2?v(1):v(Telemetry.BOOST);}
@@ -374,8 +380,8 @@ final class RetroCluster extends ClusterKit {
     private void arcs0(Canvas c){
         fascia.window(c,148,66,652,105,10,0xff030806);
         for(int i=0;i<4;i++){
-            fascia.bezel(c,cgX(i),CG_Y[i],73,false);
-            dot(c,cgX(i),CG_Y[i],66,0xff03130f);
+            fascia.bezel(c,cgX(i),cgY(i),73,false);
+            dot(c,cgX(i),cgY(i),66,0xff03130f);
         }
         for(int x=252;x<=548;x+=296){
             fascia.bezel(c,x,A_CY,147,false);
@@ -388,7 +394,7 @@ final class RetroCluster extends ClusterKit {
         }
         if(!overlay){fascia.window(c,365,318,435,428,9,0xff130e06);outline(c,368,321,432,425,7,1,0xff805324);}
         for(int i=0;i<4;i++){
-            DialArt.arc(c,cgX(i),CG_Y[i],59,i<2?123:-57,114,2,0xff195343);
+            DialArt.arc(c,cgX(i),cgY(i),59,i<2?123:-57,114,2,0xff195343);
         }
         float max=rpmMax();
         for(int i=0;i<48;i++)radial(c,A_SX,A_CY,84,106,arcDeg(i,48),5.5f,A_CG);
@@ -400,12 +406,12 @@ final class RetroCluster extends ClusterKit {
         seg7(c,ghost(3),A_TX+19,A_CY+20,16,A_CG,0,false);mono(c,PU,A_TX,A_CY+50,12,A_L,Paint.Align.CENTER);
         if(overlay)seg7(c,"8",A_TX+16,A_CY+68,52,A_OG,0,false);else{seg7(c,"8",417,A_CY+50,56,A_OG,0,false);mono(c,"GEAR",400,A_CY+134,12,A_L,Paint.Align.CENTER);}
         for(int g=0;g<4;g++){
-            for(int i=0;i<14;i++)radial(c,cgX(g),CG_Y[g],36,54,cgDeg(g,i),4.4f,cgWarn(g,i)?A_RG:A_CG);
+            for(int i=0;i<14;i++)radial(c,cgX(g),cgY(g),36,54,cgDeg(g,i),4.4f,cgWarn(g,i)?A_RG:A_CG);
             float tx=g<2?cgX(g)+6:cgX(g)-6;Paint.Align al=g<2?Paint.Align.LEFT:Paint.Align.RIGHT;
-            mono(c,CG_NAME[g],tx,CG_Y[g]-8,13,A_L,al);
-            mono(c,CG_LO[g],px(cgX(g),60,cgDeg(g,0)),py(CG_Y[g],60,cgDeg(g,0))+4,12,A_L,Paint.Align.CENTER);
-            mono(c,CG_HI[g],px(cgX(g),60,cgDeg(g,13)),py(CG_Y[g],60,cgDeg(g,13))+4,12,A_L,Paint.Align.CENTER);
-            seg7(c,g==0||g==3?"88.8":ghost(3),g<2?tx+50:tx,CG_Y[g]+2,18,A_CG,0,false);
+            mono(c,CG_NAME[g],tx,cgY(g)-8,13,A_L,al);
+            mono(c,CG_LO[g],px(cgX(g),60,cgDeg(g,0)),py(cgY(g),60,cgDeg(g,0))+4,12,A_L,Paint.Align.CENTER);
+            mono(c,CG_HI[g],px(cgX(g),60,cgDeg(g,13)),py(cgY(g),60,cgDeg(g,13))+4,12,A_L,Paint.Align.CENTER);
+            seg7(c,g==0||g==3?"88.8":ghost(3),g<2?tx+50:tx,cgY(g)+2,18,A_CG,0,false);
         }
         turns(c,160,640,86,13,A_CG,true);
         for(int i=0;i<WARN.length;i++)bold(c,WARN[i],232+i*84,92,13,i==1?0xff56221d:0xff5f4529,Paint.Align.CENTER);
@@ -425,10 +431,10 @@ final class RetroCluster extends ClusterKit {
         if(overlay)gearSeg(c,A_TX+16,A_CY+68,52,A_O);else gearSeg(c,417,A_CY+50,56,A_O);
         for(int g=0;g<4;g++){
             float x=cgValue(g);int k=lit(x,cgLow(g),cgHigh(g),14);
-            glowStart(cgX(g),CG_Y[g],36,54);for(int i=0;i<k;i++)glowSeg(c,cgDeg(g,i),4.4f,cgWarn(g,i)?A_R:A_C);glowEnd(c);
-            for(int i=0;i<k;i++)ringLit(c,cgX(g),CG_Y[g],36,54,cgDeg(g,i),4.4f,cgWarn(g,i)?A_R:A_C);
+            glowStart(cgX(g),cgY(g),36,54);for(int i=0;i<k;i++)glowSeg(c,cgDeg(g,i),4.4f,cgWarn(g,i)?A_R:A_C);glowEnd(c);
+            for(int i=0;i<k;i++)ringLit(c,cgX(g),cgY(g),36,54,cgDeg(g,i),4.4f,cgWarn(g,i)?A_R:A_C);
             float tx=g<2?cgX(g)+6:cgX(g)-6;
-            seg7(c,g==0||g==3?(Float.isNaN(x)?"--.-":right(oneDec(clamp(x,-9.9f,99.9f)),4)):num(x,3),g<2?tx+50:tx,CG_Y[g]+2,18,A_C,0,false);
+            seg7(c,g==0||g==3?(Float.isNaN(x)?"--.-":right(oneDec(clamp(x,-9.9f,99.9f)),4)):num(x,3),g<2?tx+50:tx,cgY(g)+2,18,A_C,0,false);
         }
         turns(c,160,640,86,13,A_C,false);
         boolean[] w=warn();for(int i=0;i<w.length;i++)if(w[i])bold(c,WARN[i],232+i*84,92,13,i==1?A_R:A_O,Paint.Align.CENTER);
@@ -563,6 +569,8 @@ final class RetroCluster extends ClusterKit {
     private static final String[] W_COLS={"B","W","O","V"};
     private static final int[] W_COL_COL={W_G,W_R,W_Y,W_BL};
     private static int dim(int col){return mix(col,0xff000000,0.17f);}
+    /** How much taller each lamp is on a phone (Shapes). */
+    private static float lampRoom(){return Math.min(40,ey/6);}
     private int rainbow(float r){return r>prof.redline?W_R:r>prof.redline-1500?W_Y:W_G;}
     private void hill(Canvas c,float cx,int k,int col){
         float w=28+k*8.5f,h=20+k*12.5f,base=398;
@@ -592,7 +600,7 @@ final class RetroCluster extends ClusterKit {
         outline(c,170,152,256,216,6,2,dim(W_BL));seg7(c,ghost(3),246,166,28,dim(W_BL),0,false);mono(c,"°C",178,208,11,W_L,Paint.Align.LEFT);
         for(int k=0;k<12;k++){hill(c,275,k,0xff125855);hill(c,525,k,0xff492950);}
         mono(c,"SPEED",275,412,11,W_L,Paint.Align.CENTER);mono(c,"THROTTLE",525,412,11,W_L,Paint.Align.CENTER);
-        for(int i=0;i<6;i++){float t=70+i*58;lampGlass(c,24,t,136,t+50,W_TILES[i],W_TILE_COL[i]);}
+        for(int i=0;i<6;i++){float t=70+i*(58+lampRoom());lampGlass(c,24,t,136,t+50+lampRoom(),W_TILES[i],W_TILE_COL[i]);}
         for(int j=0;j<4;j++){mono(c,W_COLS[j],682+j*27,88,13,W_L,Paint.Align.CENTER);for(int i=0;i<18;i++)fill(c,672+j*27,380-i*16-12,692+j*27,380-i*16,dim(W_COL_COL[j]));}
         turns(c,170,630,446,12,W_GG,true);
         mono(c,PW,350,452,12,W_L,Paint.Align.RIGHT);seg7(c,ghost(3),420,438,18,W_GG,0,false);mono(c,PU,426,452,12,W_L,Paint.Align.LEFT);
@@ -617,7 +625,7 @@ final class RetroCluster extends ClusterKit {
         closeScreen(target);
         c=target;
         boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),shift(),braking()};
-        for(int i=0;i<6;i++){float t=70+i*58;lamp(c,24,t,136,t+50,W_TILES[i],w[i],W_TILE_COL[i]);}
+        for(int i=0;i<6;i++){float t=70+i*(58+lampRoom());lamp(c,24,t,136,t+50+lampRoom(),W_TILES[i],w[i],W_TILE_COL[i]);}
         int[] n={lit(v(Telemetry.BOOST),BoostCluster.LO,boostTop(),18),lit(v(2),40,130,18),lit(v(1),40,150,18),lit(v(Telemetry.BAT_VOLTAGE),10,16,18)};
         for(int j=0;j<4;j++)for(int i=0;i<n[j];i++)fill(c,672+j*27,380-i*16-12,692+j*27,380-i*16,W_COL_COL[j]);
         seg7(c,power(),420,438,18,W_G,0,false);
@@ -763,13 +771,17 @@ final class RetroCluster extends ClusterKit {
     // =============================================================================================================
     // 7 트윈 서클: two round gauges with yellow-green segment rings and digital centres, level columns between them.
     private static final int C_Y=0xffd9ff3e,C_YG=0xff1d230a,C_G=0xff47ff86,C_GG=0xff0c2617,C_L=0xffa3bf51,C_R=0xffff4433,C_RG=0xff2c0b08,C_BEZEL=0xff3d1416,C_IN=0xff050605,C_B=0xff4aa3ff;
-    private static final float C_LX=205,C_RX=595,C_CY=282;
+    private static final float C_CY=282;
+    /** The dials' centres; on a phone 12 px further out, clear of the columns between them: there each shows its whole rim (Pages.rounds). */
+    private static float cLeft(){return phone?193:205;}
+    private static float cRight(){return phone?607:595;}
     private static final int C_N=60;
     private static float cDeg(int i){return -135+(i+0.5f)*270f/C_N;}
     private void circles0(Canvas c){
+        final float lx=cLeft(),rx=cRight();
         fascia.window(c,8,62,792,94,10,0xff100c09);
         fascia.window(c,331,426,469,456,8,0xff0b0c08);
-        for(float x:new float[]{C_LX,C_RX}){
+        for(float x:new float[]{lx,rx}){
             fascia.bezel(c,x,C_CY,174,true);
             dot(c,x,C_CY,167,C_BEZEL);
             DialArt.lens(c,x,C_CY,164);
@@ -782,15 +794,15 @@ final class RetroCluster extends ClusterKit {
         }
         fascia.window(c,371,114,429,416,8,0xff10160e);
         float max=rpmMax();
-        for(int i=0;i<C_N;i++){radial(c,C_LX,C_CY,120,142,cDeg(i),6,C_YG);radial(c,C_RX,C_CY,120,142,cDeg(i),6,zone((i+1)*max/C_N,C_YG,C_YG,C_RG));}
-        for(int k=0;k<=240;k+=20){float d=-135+k/240f*270;mono(c,String.valueOf(k),px(C_LX,102,d),py(C_CY,102,d)+5,k%40==0?14:11,C_G,Paint.Align.CENTER);}
-        for(int k=0;k*1000<=max;k++){float d=-135+k*1000/max*270;mono(c,String.valueOf(k),px(C_RX,102,d),py(C_CY,102,d)+5,14,k*1000>prof.redline?C_R:C_G,Paint.Align.CENTER);}
-        seg7(c,ghost(3),C_LX+46,C_CY-22,50,C_GG,0,false);mono(c,"km/h",C_LX,C_CY+52,13,C_L,Paint.Align.CENTER);
-        mono(c,"-",C_LX-56,C_CY+92,12,C_L,Paint.Align.RIGHT);mono(c,"+",C_LX+56,C_CY+92,12,C_L,Paint.Align.LEFT);
-        for(int i=0;i<10;i++)fill(c,C_LX-50+i*10,C_CY+80,C_LX-42+i*10,C_CY+94,i>=8?C_RG:C_YG);
-        mono(c,"BOOST",C_LX,C_CY+135,12,C_L,Paint.Align.CENTER);
-        seg7(c,ghost(4),C_RX+52,C_CY-46,32,C_GG,0,false);mono(c,"RPM",C_RX,C_CY+2,12,C_L,Paint.Align.CENTER);
-        seg7(c,"8",C_RX+12,C_CY+16,50,C_YG,0,false);mono(c,"GEAR",C_RX,C_CY+86,11,C_L,Paint.Align.CENTER);
+        for(int i=0;i<C_N;i++){radial(c,lx,C_CY,120,142,cDeg(i),6,C_YG);radial(c,rx,C_CY,120,142,cDeg(i),6,zone((i+1)*max/C_N,C_YG,C_YG,C_RG));}
+        for(int k=0;k<=240;k+=20){float d=-135+k/240f*270;mono(c,String.valueOf(k),px(lx,102,d),py(C_CY,102,d)+5,k%40==0?14:11,C_G,Paint.Align.CENTER);}
+        for(int k=0;k*1000<=max;k++){float d=-135+k*1000/max*270;mono(c,String.valueOf(k),px(rx,102,d),py(C_CY,102,d)+5,14,k*1000>prof.redline?C_R:C_G,Paint.Align.CENTER);}
+        seg7(c,ghost(3),lx+46,C_CY-22,50,C_GG,0,false);mono(c,"km/h",lx,C_CY+52,13,C_L,Paint.Align.CENTER);
+        mono(c,"-",lx-56,C_CY+92,12,C_L,Paint.Align.RIGHT);mono(c,"+",lx+56,C_CY+92,12,C_L,Paint.Align.LEFT);
+        for(int i=0;i<10;i++)fill(c,lx-50+i*10,C_CY+80,lx-42+i*10,C_CY+94,i>=8?C_RG:C_YG);
+        mono(c,"BOOST",lx,C_CY+135,12,C_L,Paint.Align.CENTER);
+        seg7(c,ghost(4),rx+52,C_CY-46,32,C_GG,0,false);mono(c,"RPM",rx,C_CY+2,12,C_L,Paint.Align.CENTER);
+        seg7(c,"8",rx+12,C_CY+16,50,C_YG,0,false);mono(c,"GEAR",rx,C_CY+86,11,C_L,Paint.Align.CENTER);
         mono(c,"TEMP",383,130,11,C_L,Paint.Align.CENTER);mono(c,"OIL",417,130,11,C_L,Paint.Align.CENTER);
         for(int i=0;i<16;i++){fill(c,374,404-i*16-11,392,404-i*16,i>=13?C_RG:C_GG);fill(c,408,404-i*16-11,426,404-i*16,i>=13?C_RG:C_GG);}
         turns(c,24,776,78,12,C_GG,true);
@@ -798,20 +810,20 @@ final class RetroCluster extends ClusterKit {
         mono(c,PW,372,446,12,C_L,Paint.Align.RIGHT);seg7(c,ghost(3),420,433,16,C_GG,0,false);mono(c,PU,426,446,12,C_L,Paint.Align.LEFT);
     }
     private void circles(Canvas c){
-        float v=v(7),rpm=v(0),max=rpmMax();
-        if(!Float.isNaN(v))radial(c,C_LX,C_CY,115,157,-135+270*clamp(v/240,0,1),3,0xfffaf7df);
-        if(!Float.isNaN(rpm))radial(c,C_RX,C_CY,115,157,-135+270*clamp(rpm/max,0,1),3,0xffff8234);
+        final float lx=cLeft(),rx=cRight();float v=v(7),rpm=v(0),max=rpmMax();
+        if(!Float.isNaN(v))radial(c,lx,C_CY,115,157,-135+270*clamp(v/240,0,1),3,0xfffaf7df);
+        if(!Float.isNaN(rpm))radial(c,rx,C_CY,115,157,-135+270*clamp(rpm/max,0,1),3,0xffff8234);
         int n=lit(v,0,240,C_N);
-        glowStart(C_LX,C_CY,120,142);for(int i=0;i<n;i++)glowSeg(c,cDeg(i),6,C_Y);glowEnd(c);
-        for(int i=0;i<n;i++)ringLit(c,C_LX,C_CY,120,142,cDeg(i),6,C_Y);
+        glowStart(lx,C_CY,120,142);for(int i=0;i<n;i++)glowSeg(c,cDeg(i),6,C_Y);glowEnd(c);
+        for(int i=0;i<n;i++)ringLit(c,lx,C_CY,120,142,cDeg(i),6,C_Y);
         int nr=0;while(nr<C_N&&!Float.isNaN(rpm)&&rpm>=(nr+1)*max/C_N-max/(2*C_N))nr++;
-        glowStart(C_RX,C_CY,120,142);for(int i=0;i<nr;i++)glowSeg(c,cDeg(i),6,(i+1)*max/C_N>prof.redline?C_R:C_Y);glowEnd(c);
-        for(int i=0;i<nr;i++)ringLit(c,C_RX,C_CY,120,142,cDeg(i),6,(i+1)*max/C_N>prof.redline?C_R:C_Y);
-        {int i=coldSeg(C_N);if(i>=0)ringLit(c,C_RX,C_CY,120,142,cDeg(i),6,COLD);}   // 냉간 한계
-        seg7(c,num(v,3),C_LX+46,C_CY-22,50,C_G,0,false);
-        n=lit(v(Telemetry.BOOST),BoostCluster.LO,boostTop(),10);for(int i=0;i<n;i++)fill(c,C_LX-50+i*10,C_CY+80,C_LX-42+i*10,C_CY+94,i>=8?C_R:C_Y);
-        seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),C_RX+52,C_CY-46,32,C_G,0,false);
-        gearSeg(c,C_RX+12,C_CY+16,50,C_Y);
+        glowStart(rx,C_CY,120,142);for(int i=0;i<nr;i++)glowSeg(c,cDeg(i),6,(i+1)*max/C_N>prof.redline?C_R:C_Y);glowEnd(c);
+        for(int i=0;i<nr;i++)ringLit(c,rx,C_CY,120,142,cDeg(i),6,(i+1)*max/C_N>prof.redline?C_R:C_Y);
+        {int i=coldSeg(C_N);if(i>=0)ringLit(c,rx,C_CY,120,142,cDeg(i),6,COLD);}   // 냉간 한계
+        seg7(c,num(v,3),lx+46,C_CY-22,50,C_G,0,false);
+        n=lit(v(Telemetry.BOOST),BoostCluster.LO,boostTop(),10);for(int i=0;i<n;i++)fill(c,lx-50+i*10,C_CY+80,lx-42+i*10,C_CY+94,i>=8?C_R:C_Y);
+        seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),rx+52,C_CY-46,32,C_G,0,false);
+        gearSeg(c,rx+12,C_CY+16,50,C_Y);
         int nt=lit(v(2),40,130,16),no=lit(v(1),40,150,16);
         for(int i=0;i<16;i++){if(i<nt)fill(c,374,404-i*16-11,392,404-i*16,i>=13?C_R:C_G);if(i<no)fill(c,408,404-i*16-11,426,404-i*16,i>=13?C_R:C_G);}
         turns(c,24,776,78,12,C_G,false);

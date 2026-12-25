@@ -20,8 +20,8 @@ public final class PerformanceRenderer extends PlateKit {
     private boolean mt(){return prof.trans==VehicleProfile.Trans.MT;}
 
     @Override protected void ground(Canvas c){
-        rect(c,0,52,800,port?2000:480,bg);
-        if(port)portGround(c);else{topGround(c);plate(c,12,339,372,468);plate(c,LAP_L,LAP_T,LAP_R,LAP_B);}
+        rect(c,0,52,800+w(),port?2000:480,bg);
+        if(port)portGround(c);else{topGround(c);plate(c,12,339,372+.45f*w(),468);plate(c,LAP_L+.45f*w(),LAP_T,LAP_R+w(),LAP_B);}
         lower(c,true);lapGround(c);c.restore();
     }
     @Override protected void live(Canvas c){
@@ -30,63 +30,76 @@ public final class PerformanceRenderer extends PlateKit {
     }
     /** The temperatures, then the canvas left at the lap card's place (the caller restores it): 폰 세로 has both at 776 wide, one under the other. */
     private void lower(Canvas c,boolean still){
-        c.save();if(port){c.translate(12-12*ZT,PT-349*ZT);c.scale(ZT,ZT);}if(still)tempsGround(c);else tempsLive(c);c.restore();
-        c.save();if(port){c.translate(12-LAP_L*ZL,PL-LAP_T*ZL);c.scale(ZL,ZL);}
+        float m=more(),y=.75f*m;c.save();if(port){c.translate(12-12*ZT,PT+y+.05f*m-349*ZT);c.scale(ZT,ZT);}if(still)tempsGround(c);else tempsLive(c);c.restore();
+        c.save();if(port){c.translate(12-LAP_L*ZL,PL+y+.175f*m-LAP_T*ZL);c.scale(ZL,ZL);}else c.translate(.45f*w(),0);
     }
+    /** 폰 가로: the car px the cards are wider together (0 in the car). */
+    private static float w(){return port?0:ex;}
     private void tempsGround(Canvas c){
         float y=port?375:365;   // 폰 세로: a lower card, the names 10 nearer their numbers
-        if(mt()){name(c,"클러치 페달",252,y,14,acc,LEFT);rr(c,252,442,350,448,3,trk);}
-        for(int i=0;i<temps();i++){float x=28+step()*i;name(c,TN[i],x,y,14,acc,LEFT);tempGround(c,i,x,x+step()-14);}
+        float u=w();if(mt()){name(c,"클러치 페달",252+.3f*u,y,14+.01f*u,acc,LEFT);rr(c,252+.3f*u,442,350+.45f*u,448,3,trk);}
+        for(int i=0;i<temps();i++){float x=28+step()*i;name(c,TN[i],x,y,14+.01f*u,acc,LEFT);tempGround(c,i,x,x+step()-14);}
     }
     private void lapGround(Canvas c){
-        name(c,"랩 타이머",394,365,14,acc,LEFT);rect(c,611,353,612,455,line);for(int i=0;i<3;i++)name(c,LN[i],627,378+35*i,14,mut,LEFT);
+        float u=w();name(c,"랩 타이머",394,365,14+.01f*u,acc,LEFT);rect(c,611+.3f*u,353,612+.3f*u,455,line);for(int i=0;i<3;i++)name(c,LN[i],627+.3f*u,378+35*i,14+.01f*u,mut,LEFT);
     }
     private void tempsLive(Canvas c){
-        if(mt()){float k=v(Telemetry.CLUTCH);val(c,Float.isNaN(k)?"—":t(k>0?"밟음":"뗌"),252,424,37,Float.isNaN(k)?mut:k>0?acc:fg,LEFT);if(k>0)rr(c,252,442,350,448,3,acc);}
-        for(int i=0;i<temps();i++){float x=28+step()*i,q=v(TS[i]);String n=fmt("%.0f",q);val(c,n,x,424,40,warn(TS[i],q,fg),LEFT);if(!Float.isNaN(q))deg(c,n,x,424,40);tempLive(c,i,q,x,x+step()-14);}
+        float u=w(),z=40+.03f*u;if(mt()){float k=v(Telemetry.CLUTCH);val(c,Float.isNaN(k)?"—":t(k>0?"밟음":"뗌"),252+.3f*u,424,37+.03f*u,Float.isNaN(k)?mut:k>0?acc:fg,LEFT);if(k>0)rr(c,252+.3f*u,442,350+.45f*u,448,3,acc);}
+        for(int i=0;i<temps();i++){float x=28+step()*i,q=v(TS[i]);String n=fmt("%.0f",q);val(c,n,x,424,z,warn(TS[i],q,fg),LEFT);if(!Float.isNaN(q))deg(c,n,x,424,z);tempLive(c,i,q,x,x+step()-14);}
     }
 
     // ---- the car's upper card ----
     private void topGround(Canvas c){
-        plate(c,12,64,788,331);rpmGround(c,28,112,772,154,6,20);
-        text(c,"km/h",352,312,18,mut,LEFT,REG);
-        gearGround(c,412,177,510,312);for(int g=1;g<=prof.topGear;g++)dot(c,526,stepY(g),3,mix(mut,face,.45f));
-        text(c,NumText.str((char)('0'+prof.topGear)),526,188,14,mut,MID,scale());text(c,"1",526,311,14,mut,MID,scale());
-        for(int i=0;i<2;i++){float y=177+75*i;name(c,PN[i],546,y+11,14,acc,LEFT);text(c,PU[i],633,y+44,13,mut,LEFT,REG);rr(c,546,y+52,652,y+60,4,trk);}
-        gGround(c,718,227,50);text(c,"G",768,312,14,mut,RIGHT,REG);
+        lay();plate(c,12,64,788+w(),331);rpmGround(c,28,112,772+w(),154,6,20+.02f*w());
+        text(c,"km/h",sx+8,312,18,mut,LEFT,REG);
+        gearGround(c,gl,177,gr,312);for(int g=1;g<=prof.topGear;g++)dot(c,gr+16,stepY(g),3,mix(mut,face,.45f));
+        text(c,NumText.str((char)('0'+prof.topGear)),gr+16,188,14,mut,MID,scale());text(c,"1",gr+16,311,14,mut,MID,scale());
+        for(int i=0;i<2;i++){float y=177+75*i;name(c,PN[i],pl,y+11,14+.01f*w(),acc,LEFT);text(c,PU[i],pr-19,y+44,13,mut,LEFT,REG);rr(c,pl,y+52,pr,y+60,4,trk);}
+        gGround(c,gx,gy,gz);text(c,"G",nx+16,312,14,mut,RIGHT,REG);
+    }
+    /** The upper card's places: the speed's right end, the gear's box, the pedals' bars, the G circle and its number's right end; a wide phone (150 px more
+     *  than the car) has the number beside a larger circle. */
+    private float sx,gl,gr,pl,pr,gx,gy,gz,nx,gn;
+    private void lay(){
+        float u=w();sx=344+.1f*u;gl=412+.12f*u;gr=510+.25f*u;pl=gr+36;pr=652+.42f*u;gx=718+.55f*u;gy=227;gz=50;nx=752+.62f*u;gn=34;
+        if(u>=150){gz=62;gy=243;nx=752+u;gn=34+.04f*u;gx=(pr+nx-2.1f*gn)/2;}
     }
     private void topLive(Canvas c){
         val(c,fmt("%.0f",v(0)),113,101,38,on(v(0)),RIGHT);text(c,"rpm",119,101,14,mut,LEFT,REG);
-        String n=PowerBand.barsNote(prof.redline);if(n!=null)text(c,n,772,101,13,mut,RIGHT,REG);   // RPM 바에 토크 농담: how far it has learned
-        rpmLive(c,28,112,772,154,6,20);
-        val(c,fmt("%.0f",v(7)),344,312,190,on(v(7)),RIGHT);
-        text(c,Telemetry.shiftHint(v(Telemetry.SHIFT_HINT)),384,210,26,acc,MID,BOLD);   // the cluster's shift recommendation (EMS_H12)
-        gearLive(c,412,177,510,312,126);float g=v(8);if(g>=1&&g<=prof.topGear)dot(c,526,stepY((int)g),5,acc);
-        for(int i=0;i<2;i++){float y=177+75*i,q=v(PS[i]);val(c,fmt(PF[i],q),628,y+44,36,on(q),RIGHT);cut(c,546,546+106*clamp(q/100,0,1),546,y+52,652,y+60,4,acc);}
-        gLive(c,718,227,50);val(c,g(),752,312,34,fg,RIGHT);
+        lay();String n=PowerBand.barsNote(prof.redline);if(n!=null)text(c,n,772+w(),101,13,mut,RIGHT,REG);   // RPM 바에 토크 농담: how far it has learned
+        rpmLive(c,28,112,772+w(),154,6,20+.02f*w());
+        val(c,fmt("%.0f",v(7)),sx,312,190,on(v(7)),RIGHT);
+        text(c,Telemetry.shiftHint(v(Telemetry.SHIFT_HINT)),(sx+gl)/2+6,210,26,acc,MID,BOLD);   // the cluster's shift recommendation (EMS_H12)
+        gearLive(c,gl,177,gr,312,126);float g=v(8);if(g>=1&&g<=prof.topGear)dot(c,gr+16,stepY((int)g),5,acc);
+        for(int i=0;i<2;i++){float y=177+75*i,q=v(PS[i]);val(c,fmt(PF[i],q),pr-24,y+44,36+.03f*w(),on(q),RIGHT);cut(c,pl,pl+(pr-pl)*clamp(q/100,0,1),pl,y+52,pr,y+60,4,acc);}
+        gLive(c,gx,gy,gz);val(c,g(),nx,312,gn,fg,RIGHT);
     }
     private float stepY(int g){return 291-91*(g-1)/(prof.topGear-1f);}
 
     // ---- 폰 세로, 800 wide from under the header down: the two cards at PY, the temperatures at PT, the lap timer at PL (ZT, ZL times the car's) ----
     private static final float PY=46,PT=858,PL=1126,ZT=776/360f,ZL=776/(LAP_R-LAP_L);
+    /** The body's height past a 16:9 phone's (H): .35 of it to the speed and the gear, .4 to the pedals and G, the rest to the two cards under them. */
+    private static float more(){return port?Math.max(0,H-1325):0;}
     private void portGround(Canvas c){
+        float m=more(),a=.35f*m,b=.4f*m,n=.22f*b,k=Math.min(1,m/350);
         c.save();c.translate(0,PY);
-        plate(c,12,12,788,488);rpmGround(c,36,102,764,174,10,38);text(c,"km/h",596,474,30,mut,RIGHT,REG);
-        gearGround(c,622,212,764,436);firm(c,"1",624,474,28,mut,LEFT);firm(c,NumText.str((char)('0'+prof.topGear)),762,474,28,mut,RIGHT);
-        for(int g=1;g<=prof.topGear;g++)dot(c,stepX(g),464,4,mix(mut,face,.45f));
-        plate(c,12,500,788,800);
-        for(int i=0;i<2;i++){float y=527+134*i;firm(c,t(PN[i]),36,y+20,28,acc,LEFT);text(c,PU[i],372,y+84,28,mut,LEFT,REG);rr(c,36,y+98,424,y+112,7,trk);}
-        gGround(c,626,618,98);text(c,"G",704,780,28,mut,LEFT,REG);
-        c.restore();plate(c,12,PT,788,PT+119*ZT);plate(c,12,PL,788,PL+129*ZL);
+        plate(c,12,12,788,488+a);rpmGround(c,36,102,764,174+a/4,10,38+8*k);text(c,"km/h",596,474+a,30,mut,RIGHT,REG);
+        gearGround(c,622,212+a/4,764,436+a);firm(c,"1",624,474+a,28,mut,LEFT);firm(c,NumText.str((char)('0'+prof.topGear)),762,474+a,28,mut,RIGHT);
+        for(int g=1;g<=prof.topGear;g++)dot(c,stepX(g),464+a,4,mix(mut,face,.45f));
+        plate(c,12,500+a,788,800+a+b);
+        for(int i=0;i<2;i++){float y=527+a+(134+b/2)*i;firm(c,t(PN[i]),36,y+20,28,acc,LEFT);text(c,PU[i],372,y+84+n,28,mut,LEFT,REG);rr(c,36,y+98+1.3f*n,424,y+112+1.3f*n+6*k,7,trk);}
+        gGround(c,626-6*k,618+a+.42f*b,98+50*k);text(c,"G",704,780+a+b,28,mut,LEFT,REG);
+        c.restore();float y=PT+a+b;plate(c,12,y,788,y+119*ZT+.1f*m);y=PL+a+b+.1f*m;plate(c,12,y,788,y+129*ZL+.15f*m);
     }
     private void portLive(Canvas c){
+        float m=more(),a=.35f*m,b=.4f*m,n=.22f*b,k=Math.min(1,m/350);
         c.save();c.translate(0,PY);
-        val(c,fmt("%.0f",v(0)),198,82,74,on(v(0)),RIGHT);text(c,"rpm",208,82,28,mut,LEFT,REG);rpmLive(c,36,102,764,174,10,38);
-        val(c,fmt("%.0f",v(7)),596,436,316,on(v(7)),RIGHT);text(c,Telemetry.shiftHint(v(Telemetry.SHIFT_HINT)),693,206,32,acc,MID,BOLD);
-        gearLive(c,622,212,764,436,190);float g=v(8);if(g>=1&&g<=prof.topGear)dot(c,stepX((int)g),464,7.5f,acc);
-        for(int i=0;i<2;i++){float y=527+134*i,q=v(PS[i]);val(c,fmt(PF[i],q),362,y+84,78,on(q),RIGHT);cut(c,36,36+388*clamp(q/100,0,1),36,y+98,424,y+112,7,acc);}
-        gLive(c,626,618,98);val(c,g(),694,780,64,fg,RIGHT);
-        if(shiftNow()&&(now/100)%2==0)outline(c,8,8,792,492,Look.R_CARD+4,4,zone);   // the page edge's shift blink (PitRenderer.drawBody), round this card
+        val(c,fmt("%.0f",v(0)),198,82,74,on(v(0)),RIGHT);text(c,"rpm",208,82,28,mut,LEFT,REG);rpmLive(c,36,102,764,174+a/4,10,38+8*k);
+        val(c,fmt("%.0f",v(7)),596,436+.75f*a,316+34*k,on(v(7)),RIGHT);text(c,Telemetry.shiftHint(v(Telemetry.SHIFT_HINT)),693,206+a/4,32,acc,MID,BOLD);
+        gearLive(c,622,212+a/4,764,436+a,190+30*k);float g=v(8);if(g>=1&&g<=prof.topGear)dot(c,stepX((int)g),464+a,7.5f,acc);
+        for(int i=0;i<2;i++){float y=527+a+(134+b/2)*i,q=v(PS[i]);val(c,fmt(PF[i],q),362,y+84+n,78+30*k,on(q),RIGHT);cut(c,36,36+388*clamp(q/100,0,1),36,y+98+1.3f*n,424,y+112+1.3f*n+6*k,7,acc);}
+        gLive(c,626-6*k,618+a+.42f*b,98+50*k);val(c,g(),694,780+a+b,64+12*k,fg,RIGHT);
+        if(shiftNow()&&(now/100)%2==0)outline(c,8,8,792,492+a,Look.R_CARD+4,4,zone);   // the page edge's shift blink (PitRenderer.drawBody), round this card
         c.restore();
     }
     private float stepX(int g){return 651+84*(g-1)/(prof.topGear-1f);}
@@ -96,7 +109,7 @@ public final class PerformanceRenderer extends PlateKit {
     private static final int[] PS={Telemetry.THROTTLE_POS,10},TS={Telemetry.INTAKE,2,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN};
     private static final float[] TLO={-20,40,40,40},THI={100,130,200,200};
     private int temps(){return mt()?2:4;}
-    private float step(){return mt()?112:84;}
+    private float step(){return mt()?112+.15f*w():84+.1125f*w();}
     private float at(float rpm,float l,float rr){return l+(rr-l)*clamp(rpm/prof.maxRpm,0,1);}
     // The RPM bar. Still: the track over the whole scale, the redline and the figures. Live: 토크 농담 and the cold limit laid on that track, then the lit part.
     private void rpmGround(Canvas c,float l,float t,float rr,float b,float rad,float num){
@@ -175,10 +188,10 @@ public final class PerformanceRenderer extends PlateKit {
     /** The current lap large, with its number and what a tap / hold does; the last, the best and the difference to it. */
     private void lapLive(Canvas c){
         int q=lap.state();boolean stop=q==LapTimer.STOPPED;long d=lap.delta();boolean none=d==Long.MIN_VALUE;
-        if(q!=LapTimer.IDLE)text(c,Fmt.f(t("%d랩"),lap.laps+1),597,365,16,acc,RIGHT,BOLD);
-        val(c,LapTimer.format(lap.current(now)),394,421,49,q==LapTimer.IDLE?mut:stop?AMB:fg,LEFT);
+        float u=w(),x=774+.55f*u,z=23+.015f*u;if(q!=LapTimer.IDLE)text(c,Fmt.f(t("%d랩"),lap.laps+1),597+.3f*u,365,16,acc,RIGHT,BOLD);
+        val(c,LapTimer.format(lap.current(now)),394,421+.04f*u,49+.06f*u,q==LapTimer.IDLE?mut:stop?AMB:fg,LEFT);
         if(lap!=idle)text(c,t(q==LapTimer.RUNNING?"탭: 다음 랩 · 길게: 정지":stop?"탭: 계속 · 길게: 초기화":"탭: 시작"),395,450,13,stop?AMB:mut,LEFT,REG);
-        val(c,LapTimer.format(lap.last),774,378,23,fg,RIGHT);val(c,LapTimer.format(lap.best),774,413,23,lap.best<0?fg:YEL,RIGHT);
-        val(c,none?"—":LapTimer.formatDelta(d),774,448,23,none?fg:d<0?GRN:zone,RIGHT);
+        val(c,LapTimer.format(lap.last),x,378,z,fg,RIGHT);val(c,LapTimer.format(lap.best),x,413,z,lap.best<0?fg:YEL,RIGHT);
+        val(c,none?"—":LapTimer.formatDelta(d),x,448,z,none?fg:d<0?GRN:zone,RIGHT);
     }
 }

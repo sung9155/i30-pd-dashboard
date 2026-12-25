@@ -136,8 +136,8 @@ final class EcoCluster extends ClusterKit {
         round(c,L_L,TOP,L_R,BOT,10,PANEL);
         if(coins)tailpipe(c,cut,lph);else bottles(c,cut,lph);
         outline(c,L_L,TOP,L_R,BOT,10,1,LINE);
-        if(!hintDone&&t-shownSince<8000){round(c,36,266,218,294,14,0xe0070a0b);outline(c,36,266,218,294,14,1,acc);
-            bold(c,t(coins?"누르면 페트병 보기":"누르면 배기구 보기"),127,286,15,FG,Paint.Align.CENTER);}
+        if(!hintDone&&t-shownSince<8000){float y=coins?-22:0;round(c,36,266+y,218,294+y,14,0xe0070a0b);outline(c,36,266+y,218,294+y,14,1,acc);   // the tailpipe has its won a minute along the foot
+            bold(c,t(coins?"누르면 페트병 보기":"누르면 배기구 보기"),127,286+y,15,FG,Paint.Align.CENTER);}
         centre(c,acc,kmh,lph,known,cut,idle);
         fare(c,acc,lph,cut);
         graph(c);

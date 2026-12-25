@@ -40,7 +40,7 @@ public final class WindingRenderTest {
         CircuitCluster.style=1;android.graphics.Canvas.textHook=(s,b)->words.append(s).append('|');k.frame(c,m.snapshot(now),m,null,null,now,null);android.graphics.Canvas.textHook=null;
         for(String s:new String[]{"와인딩","랩 기록","최고 구간 합"})check(words.indexOf(s)<0,"on the phone: "+s);
         check(words.indexOf("초기화")>=0&&words.indexOf("BEST")>=0,"the rest: "+words);
-        CircuitCluster.style=0;k.tap(430,80);k.tap(430,80);check(CircuitCluster.style==0&&!k.tap(520,460),"neither takes a tap");   // the name's list opened and closedCircuitCluster.phone=false;CircuitCluster.style=0;
+        CircuitCluster.style=0;k.tap(430,80);k.tap(430,80);check(CircuitCluster.style==0&&!k.tap(520,460),"neither takes a tap");CircuitCluster.phone=false;CircuitCluster.style=0;   // the name's list opened and closed
         k.trim();k.frame(c,m.snapshot(now),m,null,null,now,null);
         System.out.println("WindingRenderTest PASS");
     }

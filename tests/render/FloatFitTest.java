@@ -47,6 +47,12 @@ public final class FloatFitTest {
                 BufferedImage img=new BufferedImage(Math.max(1,(int)W),Math.max(1,(int)H),BufferedImage.TYPE_INT_ARGB);
                 FloatPanel.drawStill(new Canvas(img.createGraphics()),sh,n,size,qq,VehicleProfile.PETROL_DCT,1000);n0++;}}}
         finally{Canvas.textHook=null;FloatPanel.scale=100;EcoCluster.l100=false;java.util.Arrays.fill(FloatPanel.cells,-1);}
+        // 레트로 is amber (12-25: its colours were lost behind a comment, and it was VFD's green): its own ink, none of VFD's
+        final java.util.Set<Integer> ink=new java.util.HashSet<Integer>();Canvas.textHook=(t,b)->ink.add((int)b[4]);
+        try{for(int sh:FloatPanel.FORMS)if(sh!=FloatPanel.MUSIC){ink.clear();FloatPanel.dn=DayNight.DAY;FloatPanel.skinDay=FloatPanel.skinNight=FloatSkin.RETRO;FloatPanel.shape=sh;int c=FloatPanel.counts(sh)[0];FloatPanel.count=c;FloatPanel.size=1;
+            FloatPanel.drawStill(new Canvas(new BufferedImage(FloatPanel.width(sh,c,1),FloatPanel.height(sh,c,1),BufferedImage.TYPE_INT_ARGB).createGraphics()),sh,c,1,q,VehicleProfile.PETROL_DCT,1000);
+            check(!ink.contains(0x5ef2d2)&&(ink.isEmpty()||ink.contains(0xffb347)||ink.contains(0xe8913a)),"레트로, shape "+sh+": "+ink);}}
+        finally{Canvas.textHook=null;}
         // 가사 (12-09) with a track: lyrics with long lines (Korean, English) at a long line and a short one, none, every skin x size x 배율
         String lrc="[00:01.00] 우리는 창문을 내리고 바람을 맞으며 아무 말 없이 끝없는 길을 따라 달려가 새벽이 올 때까지 멈추지 않고\n[00:05.00] One more mile\n"
             +"[00:09.00] And I would drive this road with you until the morning comes and the whole wide world is waking up again\n[00:13.00] 노래를 불러\n[00:17.00] Stay";

@@ -177,10 +177,12 @@ final class TachoCluster extends ClusterKit {
         bold(c,t(j<8?INFO_L[j]:j==9?"페달":mt?"다운":"클러치"),l+11,t+n+7,n,acc,Paint.Align.LEFT);
         float m=(t+n+10+b)/2+s*.36f;
         if(j<8){String v=info(j);float f=j==0?(v(Telemetry.BOOST)+.6f)/2.1f:j==1?(v(2)-40)/80:j==2?(v(Telemetry.INTAKE)+20)/80:j==3?v(Telemetry.ENGINE_LOAD)/100:j==5?v(Telemetry.FUEL_LEVEL)/100:Float.NaN;
-            if(!Float.isNaN(f)){m-=3;fill(c,l+11,b-12,r-11,b-7,TRACK);fill(c,l+11,b-12,l+11+(r-l-22)*clamp(f,0,1),b-7,acc);}
+            if(!Float.isNaN(f)&&m-3<=b-14){m-=3;   // a low cell (an upright 16:10 tablet) has no room for the bar: the value alone
+                fill(c,l+11,b-12,r-11,b-7,TRACK);fill(c,l+11,b-12,l+11+(r-l-22)*clamp(f,0,1),b-7,acc);}
             text(c,v,l+11,m,s,FG,Paint.Align.LEFT,num());text(c,INFO_U[j],l+15+width(v,s,num()),m,Math.max(11,s*.36f),MUT,Paint.Align.LEFT,Typeface.DEFAULT);return;}
-        if(j==9){int[] lc=mt?LC0_MT:LC0_DCT;lc[mt?2:1]=acc;String[] a=mt?new String[]{"C","B","A"}:new String[]{"B","A"};float g=(b-t-n-16)/np;
-            for(int i=0;i<np;i++){float y0=t+n+12+g*i,q=Math.min(24,g*.62f),y1=y0+(g-q)/2;text(c,a[i],l+11,y1+q/2+6,17,MUT,Paint.Align.LEFT,num());fill(c,l+34,y1,r-11,y1+q,TRACK);fill(c,l+34,y1,l+34+(r-l-45)*clamp(lv[i],0,1),y1+q,lc[i]);}return;}
+        if(j==9){int[] lc=mt?LC0_MT:LC0_DCT;lc[mt?2:1]=acc;String[] a=mt?new String[]{"C","B","A"}:new String[]{"B","A"};float x0=l+11,y9=t+n+12,g=(b-t-n-16)/np;
+            if(g<15){x0+=width(t("페달"),n,Typeface.DEFAULT_BOLD)+14;y9=t+5;g=(b-t-10)/np;}   // a low cell: beside the title, not under it
+            for(int i=0;i<np;i++){float y0=y9+g*i,q=Math.min(24,g*.62f),y1=y0+(g-q)/2,z=Math.min(17,g*.95f);text(c,a[i],x0,y1+q/2+z*.35f,z,MUT,Paint.Align.LEFT,num());fill(c,x0+23,y1,r-11,y1+q,TRACK);fill(c,x0+23,y1,x0+23+(r-11-x0-23)*clamp(lv[i],0,1),y1+q,lc[i]);}return;}
         if(mt){if(this.n==0)text(c,"—",l+11,m,s,MUT,Paint.Align.LEFT,num());float u=(r-l-16)/3;
             for(int i=0;i<this.n;i++){int k=tok[i]?GRN:INK[tg[i]];dot(c,l+22+u*i,m-s*.3f,11,k);bold(c,String.valueOf(tg[i]),l+22+u*i,m-s*.3f+6,16,BG,Paint.Align.CENTER);text(c,target(tr[i]),l+38+u*i,m-s*.3f+8,Math.min(22,(u-28)*.42f),tok[i]?GRN:FG,Paint.Align.LEFT,num());}return;}
         for(int i=0;i<2;i++){float tc=v(i==0?Telemetry.CLUTCH_ODD:Telemetry.CLUTCH_EVEN),q=l+11+(r-l)/2*i;String v=fmt("%.0f",tc);

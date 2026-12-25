@@ -220,10 +220,12 @@ public final class FloatPanel {
     /** A bar is still on its way: the window keeps drawing every frame until it lands. */
     public static boolean gliding(long now){
         if(!glideOn)return false;for(int i=0;i<GLIDES;i++)if(gAt[i]!=0&&!Float.isNaN(gTo[i])&&now-gAt[i]<GLIDE_MS)return true;return false;}
+    /** Samples in a cell's line graph (the host tests). */
+    static int samples(int k){return histN[k];}
     /** Adds the cell's value to its line graph once every HIST_MS (called on every draw; the peaks: Peaks.feed). */
     static void record(int k,int sig,float v,long now){
         if(special(sig))return;   // the cell's reading is recorded by tick meanwhile
-        if(histSig[k]!=sig||now<histAt[k]||histN[k]>0&&now-histAt[k]>HIST_GAP_MS){histSig[k]=sig;histN[k]=0;histHead[k]=0;histAt[k]=0;}   // a new signal, or the clock went back: start over
+        if(histSig[k]!=sig||histN[k]>0&&Math.abs(now-histAt[k])>HIST_GAP_MS){histSig[k]=sig;histN[k]=0;histHead[k]=0;histAt[k]=0;}   // a new signal, a gap, or the clock far back (a few ms: track's state after tick's own clock): start over
         if(histN[k]>0&&now-histAt[k]<HIST_MS)return;
         histAt[k]=now;hist[k][histHead[k]]=v;histHead[k]=(histHead[k]+1)%HIST;if(histN[k]<HIST)histN[k]++;
     }

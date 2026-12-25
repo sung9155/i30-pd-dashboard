@@ -48,6 +48,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private float paintGloss = 1f;
 
     private CarModel model;
+    /** The car the mesh is of; drawn: the one uploaded (GL thread). */
+    private CarKind kind = CarKind.I30, car = CarKind.I30;
     private Bitmap lampBase, lampGlow;
     private int[] vbo, ibo;
     private int texBase, texGlow, texPlate;
@@ -70,13 +72,13 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private static final float[] HALO_GAIN = {0, 0.75f, 0.25f, 0.45f, 0.8f, 0.9f, 0.9f, 0.5f, 0};
 
     // ---- state from the UI thread -----------------------------------------------------------------------------
-    void setModel(CarModel m, Bitmap base, Bitmap glowMap) {
+    void setModel(CarKind k, CarModel m, Bitmap base, Bitmap glowMap) {
         synchronized (lock) {
-            model = m; lampBase = base; lampGlow = glowMap; uploaded = false;
+            kind = k; model = m; lampBase = base; lampGlow = glowMap; uploaded = false;
             float wx = 0, zf = -9, zr = 9;   // the tyres' contact patches (높음's floor shadow): track, front and rear axle
             for (CarModel.Chunk c : m.chunks) if (c.motion == CarModel.WHEEL) { wx = Math.max(wx, Math.abs(c.px) - 0.02f); zf = Math.max(zf, c.pz); zr = Math.min(zr, c.pz); }
             wheelAt[0] = wx; wheelAt[1] = zf; wheelAt[2] = zr;
-            for (CarModel.Chunk c : m.chunks) if (c.motion == CarModel.HINGE) { hingeAt[c.corner][0] = c.px; hingeAt[c.corner][1] = c.py; hingeAt[c.corner][2] = c.pz; }
+            for (CarModel.Chunk c : m.chunks) if (c.motion == CarModel.HINGE && c.corner < CarModel.HINGES) { hingeAt[c.corner][0] = c.px; hingeAt[c.corner][1] = c.py; hingeAt[c.corner][2] = c.pz; }
         }
     }
     void setState(CarState s) {
@@ -131,13 +133,15 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     // reflection, 0 flat colours), built when first asked for ------------------------------------------------------------
     private Program[] bodyV, lampV, glassV, floorV;
     private void select(int sh) {
+        String lampVs = car.barPosition ? LAMP_VS : LAMP_VS.replace(BAR_POSITION, " vP=0.0;\n");
+        if (lampV[sh] == null) lampV[sh] = sh == 3 ? new Program(cubeVS(lampVs), hq(cubeFS(LAMP_FS)))
+            : new Program(lampVs, sh == 0 ? FLAT_LAMP_FS : sh == 1 ? noRefl(LAMP_FS) : LAMP_FS);
         if (bodyV[sh] == null) {
             if (sh == 3) {
-                bodyV[3] = new Program(cubeVS(BODY_VS), hq(cubeFS(BODY_FS))); lampV[3] = new Program(cubeVS(LAMP_VS), hq(cubeFS(LAMP_FS)));
+                bodyV[3] = new Program(cubeVS(BODY_VS), hq(cubeFS(BODY_FS)));
                 glassV[3] = new Program(cubeVS(BODY_VS), hq(cubeFS(GLASS_FS))); floorV[3] = new Program(FLOOR_VS, hq(cubeFS(FLOOR_FS)));
             } else {
                 bodyV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_BODY_FS : sh == 1 ? noRefl(BODY_FS) : BODY_FS);
-                lampV[sh] = new Program(LAMP_VS, sh == 0 ? FLAT_LAMP_FS : sh == 1 ? noRefl(LAMP_FS) : LAMP_FS);
                 glassV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_GLASS_FS : sh == 1 ? noRefl(GLASS_FS) : GLASS_FS);
                 floorV[sh] = new Program(FLOOR_VS, sh == 2 ? FLOOR_FS : noRefl(FLOOR_FS));
             }
@@ -190,6 +194,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private int slowN;
     private double slowSum;
     private final com.veloster.neondrive.FrameStat stat = new com.veloster.neondrive.FrameStat("car3d");
+    /** CarKind.plateLamp: the rear plate's glow under its lamps, of the position lamps'. */
+    private static final float PLATE_LIT = 0.12f;
+    private final float[] plateGlow = new float[CarState.GROUPS];
     private final float[] glowNow = new float[CarState.GROUPS], paintNow = new float[3];   // this frame's copies (GL thread only), kept: no arrays per frame
     @Override public void onDrawFrame(GL10 unused) { drawFrame(); }
     /** The backdrop drawn with the car (CarFrameGate), or -1 while the model or the backdrop is not up yet. */
@@ -198,20 +205,28 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         int sh = Math.max(0, Math.min(3, CarProbe.shade));
         if (body != bodyV[sh]) select(sh);
         float yaw, pitch, dist, wd, roll, pGloss, bl, road; int sc; boolean pOn; float[] g = glowNow, pc = paintNow;
-        CarModel m; int cam;
+        CarModel m; CarKind k; int cam;
         Bitmap base = null, lamps = null, plate = null, skyImage = null, envImage = null; ByteBuffer[] faces = null; int facesN = 0;
         synchronized (lock) {
             yaw = camera.yaw; pitch = camera.pitch; dist = camera.dist; wd = wheelDeg; roll = rollDeg; bl = blur; road = distance; sc = scene;
             bodyMatrix(bodyPitch, bodyRoll); hingeMatrices(); pOn = paintOn; pGloss = paintGloss;
             System.arraycopy(glow, 0, g, 0, g.length); System.arraycopy(paint, 0, pc, 0, 3);
             cam = shot; if (cam >= 0) System.arraycopy(tracking, 0, pose, 0, 7);
-            m = model;
+            m = model; k = kind;
             if (m != null && !uploaded) { base = lampBase; lamps = lampGlow; uploaded = true; }
             if (plateBmp != null && !plateUploaded) { plate = plateBmp; plateUploaded = true; }
             if (skyBmp != null && !skyUploaded) { skyImage = skyBmp; envImage = envBmp; faces = reflection; facesN = reflectionSize; skyUploaded = true; }
         }
         // The uploads outside the lock (from upstream af19dfe3): the UI thread's setCamera never waits on the driver.
-        if (base != null) upload(m, base, lamps);
+        if (base != null) {
+            if (k != car) {   // another car (the phone, when the car it is linked to is not the one before)
+                car = k;
+                for (Program p : lampV) if (p != null) GLES20.glDeleteProgram(p.id);
+                lampV = new Program[4]; select(sh);
+            }
+            freeMesh();
+            upload(m, base, lamps);
+        }
         if (plate != null) { if (texPlate != 0) GLES20.glDeleteTextures(1, new int[] {texPlate}, 0); texPlate = texture(plate); }
         if (skyImage != null) {
             if (texSky != 0) GLES20.glDeleteTextures(3, new int[] {texSky, texEnv, texEnvCube}, 0);
@@ -287,6 +302,10 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texPlate);
             GLES20.glActiveTexture(GLES20.GL_TEXTURE1); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texPlate);
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+            if (car.plateLamp) {   // the lamp shader adds the glow picture (here the plate itself) times this: a lit plate, not a white one
+                System.arraycopy(g, 0, plateGlow, 0, g.length); plateGlow[CarState.POSITION] *= PLATE_LIT;
+                GLES20.glUniform1fv(lamp.u("uGlow"), CarState.GROUPS, plateGlow, 0);
+            }
             for (int i = 0; i < m.chunks.length; i++) if (m.chunks[i].program == CarModel.PLATE) drawChunk(lamp, m, i, wd, roll);
         }
         // The backdrop and floor after the opaque car, depth-tested without writing: the pixels the car covers are never
@@ -341,9 +360,13 @@ final class CarRenderer implements GLSurfaceView.Renderer {
      *  the context's end. A kept context uploads the mesh again on the next frame. */
     void releaseMesh() {
         if (vbo == null) return;
+        freeMesh();
+        synchronized (lock) { uploaded = false; }
+    }
+    private void freeMesh() {
+        if (vbo == null) return;
         GLES20.glDeleteBuffers(vbo.length, vbo, 0); GLES20.glDeleteBuffers(ibo.length, ibo, 0); vbo = ibo = null;
         GLES20.glDeleteTextures(2, new int[] {texBase, texGlow}, 0); texBase = texGlow = 0;
-        synchronized (lock) { uploaded = false; }
     }
 
     private void upload(CarModel m, Bitmap base, Bitmap glowMap) {
@@ -440,7 +463,11 @@ final class CarRenderer implements GLSurfaceView.Renderer {
 
     private void drawChunk(Program p, CarModel m, int i, float wheel, float roll) {
         CarModel.Chunk c = m.chunks[i];
-        if (c.motion == CarModel.HINGE) System.arraycopy(hingeM, c.corner * 16, modelM, 0, 16);
+        if (c.motion == CarModel.HINGE && c.corner == CarModel.ENGINE) {   // on the body, behind a shut bonnet: not drawn
+            if (hinge[CarModel.BONNET] <= 0.01f) return;
+            System.arraycopy(bodyM, 0, modelM, 0, 16);
+        }
+        else if (c.motion == CarModel.HINGE) System.arraycopy(hingeM, c.corner * 16, modelM, 0, 16);
         else if (c.motion == CarModel.FIXED) System.arraycopy(bodyM, 0, modelM, 0, 16);
         else Matrix.setIdentityM(modelM, 0);
         if (c.motion == CarModel.WHEEL || c.motion == CarModel.CALLIPER) {
@@ -530,7 +557,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glDepthMask(false);
         rim.use();
-        GLES20.glUniform1f(rim.u("uR"), RIM_RADIUS);
+        GLES20.glUniform1f(rim.u("uR"), car.rimRadius);
         GLES20.glUniform1f(rim.u("uAlpha"), amount);
         for (CarModel.Chunk c : m.chunks) {
             if (c.motion != CarModel.WHEEL) continue;
@@ -542,7 +569,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             if (front) Matrix.rotateM(modelM, 0, wheel, 0, 1, 0);
             Matrix.multiplyMM(mvp, 0, vp, 0, modelM, 0);
             GLES20.glUniformMatrix4fv(rim.u("uMVP"), 1, false, mvp, 0);
-            GLES20.glUniform1f(rim.u("uX"), side * RIM_FACE_X);
+            GLES20.glUniform1f(rim.u("uX"), side * car.rimFaceX);
             float ax = side * (float) Math.cos(a), az = -side * (float) Math.sin(a);   // the axle in world space
             GLES20.glUniform1f(rim.u("uShade"), 0.55f + 0.7f * Math.max(0f, ax * LIGHT[0] + az * LIGHT[2]));
             quadDraw(rim);
@@ -560,8 +587,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         for (CarModel.Spot s : m.spots) {
             float stretch = pass == 1 ? 2.6f : 1f;
             GLES20.glUniform3f(halo.u("uUp"), view[1] * stretch, view[5] * stretch, view[9] * stretch);
-            float k = s.group < g.length ? g[s.group] * HALO_GAIN[s.group] : 0;
-            boolean posBar = (s.group == CarState.TURN_L || s.group == CarState.TURN_R) && s.hinge < 0 && s.z > 0;
+            float k = s.group < g.length ? g[s.group] * HALO_GAIN[s.group] * s.gain : 0;
+            boolean posBar = car.barPosition && (s.group == CarState.TURN_L || s.group == CarState.TURN_R) && s.hinge < 0 && s.z > 0;
             float kp = posBar ? g[CarState.POSITION] * HALO_GAIN[s.group] * 0.6f * (1f - g[s.group]) : 0;   // between the blinks
             if (k + kp < 0.02f) continue;
             float nx = s.nx, ny = s.ny, nz = s.nz;
@@ -665,6 +692,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         " vec3 refl=shade(vec3(0.0),1.0,n,v);\n" +
         " float a=clamp(vC.a+fres*0.35,0.0,1.0);\n" +
         " gl_FragColor=vec4(vC.rgb*vC.a+refl*0.6,a); }\n";
+    /** The front bumper's turn bar as the position lamp (CarKind.barPosition; the others' LAMP_VS leaves it out). */
+    private static final String BAR_POSITION = " vP=uGlow[2]*step(4.5,aGroup)*step(aGroup,6.5)*step(0.0,aPos.z);\n";
     private static final String LAMP_VS =
         "invariant gl_Position; uniform mat4 uMVP; uniform mat4 uModel; uniform float uGlow[9];\n" +
         "attribute vec3 aPos; attribute vec3 aNrm; attribute float aGroup; attribute vec4 aCol; attribute vec2 aUV;\n" +
@@ -673,7 +702,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         " vK=uGlow[int(aGroup+0.5)]*step(0.5,aGroup);\n" +
         // The front bumper's turn bar is the position lamp too (the owner's i30 PD, 12-10): with the tail lamps on it shows
         // the position lamp (group 2's glow) between the blinks and amber while the turn signal is lit.
-        " vP=uGlow[2]*step(4.5,aGroup)*step(aGroup,6.5)*step(0.0,aPos.z);\n" +
+        BAR_POSITION +
         " gl_Position=uMVP*vec4(aPos,1.0); }\n";
     private static final String LAMP_FS =
         "precision mediump float;\n" + LIGHTING +
@@ -735,8 +764,6 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         "precision mediump float;\n" +
         "uniform sampler2D uSky; varying vec2 vUV;\n" +
         "void main(){ gl_FragColor=vec4(texture2D(uSky,vUV).rgb,1.0); }\n";
-    /** The model's 19-inch rim with its lip (0.261 m); the disc sits just outside the rim's outer face (0.120 m from the hub). */
-    private static final float RIM_RADIUS = 0.263f, RIM_FACE_X = 0.122f;
     private static final String RIM_VS =
         "uniform mat4 uMVP; uniform float uX; uniform float uR; attribute vec2 aCorner; varying vec2 vUV;\n" +
         "void main(){ vUV=aCorner; gl_Position=uMVP*vec4(uX,aCorner.y*uR,aCorner.x*uR,1.0); }\n";

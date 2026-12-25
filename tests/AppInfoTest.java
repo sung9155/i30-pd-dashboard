@@ -12,7 +12,7 @@ public final class AppInfoTest {
     static boolean korean(String s){for(char c:s.toCharArray())if(c>=0xac00&&c<=0xd7a3)return true;return false;}
 
     public static void main(String[] a)throws Exception{
-        String lic=new String(Files.readAllBytes(new File("LICENSE").toPath()),StandardCharsets.UTF_8).replace("\r\n","\n").trim();
+        String lic=new String(Files.readAllBytes(new File("LICENSE").toPath()),StandardCharsets.UTF_8).replace("\r\n","\n").split("\n---\n")[0].trim();   // below the line: what MIT does not cover (the 3D car models)
         check(AppInfo.MIT.equals(lic),"AppInfo.MIT is LICENSE as written");
         String car=all(AppInfo.lines(false,true,"i30 계기판 v1")),phone=all(AppInfo.lines(true,true,"i30 보조화면 0.28"));
         for(String s:new String[]{car,phone}){

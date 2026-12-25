@@ -41,6 +41,8 @@ public final class AppInfo {
             "amogusstrikesback2 · CC BY 4.0 · converted for the 3D, pixel and Eco cars · unofficial model","sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f"},
         {PHONE,"3D 모델 \"hyundai i30 n\"","3D model \"hyundai i30 n\"","amogusstrikesback2 · CC BY 4.0 · 내 차 3D · 도트 · 네온 드라이브 차 그림으로 변환 · 비공식 모델",
             "amogusstrikesback2 · CC BY 4.0 · converted for the 3D, pixel and Neon Drive cars · unofficial model","sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f"},
+        {BOTH,"3D 모델 \"2022 Hyundai Veloster N\"","3D model \"2022 Hyundai Veloster N\"","Ddiaz Design · CC BY-NC-SA 4.0 (비영리) · 벨로스터의 내 차 3D · 원작이 변환 · 면 줄임 · 비공식 모델",
+            "Ddiaz Design · CC BY-NC-SA 4.0 (non-commercial) · My Car 3D on a Veloster · converted by the original, faces reduced · unofficial model","sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a"},
         {BOTH,"서킷 · 와인딩 지도","Circuit and road maps","© OpenStreetMap 기여자 · ODbL 1.0","© OpenStreetMap contributors · ODbL 1.0","openstreetmap.org/copyright"},
         {BOTH,"택시 사업구역 경계","Taxi zone borders","통계청 SGIS 행정구역 (공공누리 제1유형) · vuski/admdongkor 가공 · CC BY 4.0",
             "Statistics Korea SGIS boundaries (KOGL Type 1) · processed by vuski/admdongkor · CC BY 4.0","github.com/vuski/admdongkor"},

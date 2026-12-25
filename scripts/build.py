@@ -168,6 +168,7 @@ def main():
         for name in ("i30n.bin", "LICENSE.txt", "lamp_base.png", "lamp_glow.png", "bg_studio.jpg", "bg_sunset.jpg", "bg_garage.jpg", "bg_night.jpg",
                      "bg_day_road.jpg", "bg_day_circuit.jpg", "bg_day_overcast.jpg"):   # 내 차 (PhoneCar)
             shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
+        shutil.copytree(ROOT / "apps/dashboard/assets/car3d/js", phone_assets / "js")   # 벨로스터 (CarKind)
         shutil.copyfile(ROOT / "apps/dashboard/res/drawable-nodpi/ic_launcher.png", out / "assets" / "car_icon.png")   # 업데이트's car card (UpdateCard)
         (out / "assets" / "eco").mkdir()
         for name in ("eco_car_rear.png", "eco_car_paint.png"):   # 에코's car in the coin view (Board.ecoLoad)

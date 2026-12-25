@@ -20,3 +20,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+The MIT License above does not cover the 3D car models. They keep their own licences, for the files in their folders only:
+- apps/dashboard/assets/car3d/ (i30n.bin, lamp_base.png, lamp_glow.png): CC BY 4.0, see LICENSE.txt there.
+- apps/dashboard/assets/car3d/js/: CC BY-NC-SA 4.0 (non-commercial), see LICENSE.txt there.
+Other third-party material: NOTICE.md.

@@ -116,7 +116,7 @@ def main():
     # 네온 드라이브 and 내 차 (ported from upstream): the signals, the model, the i30 sprite; the mesh reader and lamp state.
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont", "ModeLook")]
-    sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarScene", "CarPlate", "CarMenu", "CarHud", "CarCamera", "CarFrameGate")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarKind", "CarScene", "CarPlate", "CarMenu", "CarHud", "CarCamera", "CarFrameGate")]
     # in shared/ since the phone's 주차 game (removed 2026-12-09) read the same mesh and lamp state; the dashboard compiles all of shared/
     sources += [ROOT / "shared/src/com/veloster" / n for n in ("car3d/CarModel.java", "car3d/CarState.java", "neondrive/DriveSignals.java")]
     sources += sorted((ROOT / "i30pd_port/app/preview/android/graphics").glob("*.java"))   # CarPlate draws with the preview's Java2D stand-ins

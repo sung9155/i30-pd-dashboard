@@ -13,6 +13,7 @@ public final class CarScene {
     /**
      * The car mesh (scripts/car3d_model.py's format): the Sketchfab "hyundai i30 n" by amogusstrikesback2 (CC BY 4.0,
      * assets/car3d/LICENSE.txt). CarState's tyre radius, rack ratio and wheelbase are the owner's i30 PD's.
+     * Another car's mesh: CarKind.
      */
     public static final String MODEL = "car3d/i30n.bin";
     /** The 360-degree panorama of each backdrop (scripts/car3d_backdrops.py), drawn behind the car and reflected by it. */

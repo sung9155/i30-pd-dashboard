@@ -1,5 +1,6 @@
 import com.veloster.car3d.CarCamera;
 import com.veloster.car3d.CarFrameGate;
+import com.veloster.car3d.CarKind;
 import com.veloster.car3d.CarModel;
 import com.veloster.car3d.CarScene;
 import com.veloster.car3d.CarState;
@@ -22,6 +23,56 @@ public class Car3DTest {
             n++; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); bo = Math.max(bo, y);
         }
         return new int[] {n, l, r, t, bo};
+    }
+
+    /** 벨로스터 (owner 12-25): its own mesh for js / jsn only, read alone; every other car keeps the i30's files and numbers. */
+    static void veloster() throws Exception {
+        for (String p : new String[] {"pd_kr", "ad_kr", "adpe_kr", "os_kr", "", null, "js", "JS_KR"}) check(CarKind.of(p) == CarKind.I30, "the i30 mesh for " + p);
+        check(CarKind.of("js_kr") == CarKind.JS && CarKind.of("jsn_kr") == CarKind.JS, "the Veloster mesh for js / jsn");
+        CarKind i = CarKind.I30, j = CarKind.JS;
+        check(i.model.equals(CarScene.MODEL) && i.lampBase.equals("car3d/lamp_base.png") && i.lampGlow.equals("car3d/lamp_glow.png") && i.credit.length == 1 && i.plate.equals("i30 PD")
+            && i.rimRadius == .263f && i.rimFaceX == .122f && i.tyreRadius == CarState.TYRE_RADIUS_M && i.barPosition && !i.plateLamp && i.rearDoor.equals("뒷문"), "the i30 as it was");
+        java.nio.file.Path assets = Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets");
+        for (CarKind k : new CarKind[] {i, j}) for (String f : new String[] {k.model, k.lampBase, k.lampGlow}) check(Files.size(assets.resolve(f)) > 0, "shipped: " + f);
+        String licence = new String(Files.readAllBytes(assets.resolve("car3d/js/LICENSE.txt")), "UTF-8"), credit = java.util.Arrays.toString(j.credit);
+        for (String s : new String[] {"2022 Hyundai Veloster N", "Ddiaz Design", "CC BY-NC-SA 4.0", "d85ea2322d814899ad5905210f2c0e5a"}) check(licence.contains(s) && credit.contains(s), "credited on screen and in its folder: " + s);
+        CarModel m = CarModel.parse(Files.readAllBytes(assets.resolve(j.model)));
+        check(m.triangles > 40000 && m.triangles < 55000, "about the i30's size: " + m.triangles);
+        int[] hinged = new int[CarModel.HINGES + 1], wheels = new int[4], callipers = new int[4], groups = new int[CarState.GROUPS]; float[] hx = new float[CarModel.HINGES + 1], hz = new float[CarModel.HINGES + 1];
+        float minY = 9, maxY = -9, minZ = 9, maxZ = -9, pf = 0, pr = 0, tyre = 0;
+        for (CarModel.Chunk c : m.chunks) {
+            if (c.motion == CarModel.WHEEL) wheels[c.corner]++;
+            if (c.motion == CarModel.CALLIPER) callipers[c.corner]++;
+            if (c.motion == CarModel.WHEEL) check((c.corner == CarModel.FL || c.corner == CarModel.RL) == (c.px > 0) && (c.corner <= CarModel.FR) == (c.pz > 0) && Math.abs(c.py - j.tyreRadius) < .003f, "wheel hub " + c.corner);
+            if (c.motion == CarModel.HINGE) { hinged[c.corner]++; hx[c.corner] = c.px; hz[c.corner] = c.pz; }
+            ByteBuffer v = c.vertexData.duplicate().order(ByteOrder.nativeOrder());
+            for (int n = 0; n < c.vertices; n++) {
+                float vy = v.getFloat(n * CarModel.STRIDE + 4), vz = v.getFloat(n * CarModel.STRIDE + 8), y = vy + c.py, z = vz + c.pz;
+                if (c.corner != CarModel.ENGINE || c.motion != CarModel.HINGE) { minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+                minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+                if (c.motion == CarModel.WHEEL) tyre = Math.max(tyre, (float) Math.hypot(vy, vz));
+                if (c.program == CarModel.PLATE) { pf = Math.max(pf, z); pr = Math.min(pr, z); }
+                int g = v.getShort(n * CarModel.STRIDE + 18) & 0xffff; check(g < CarState.GROUPS, "lamp group in range"); groups[g]++;
+            }
+        }
+        check(hinged[CarModel.DOOR_FL] > 0 && hinged[CarModel.DOOR_FR] > 0 && hinged[CarModel.DOOR_RR] > 0 && hinged[CarModel.DOOR_RL] == 0, "one door on the driver's side, two on the other");
+        for (int h : new int[] {CarModel.BONNET, CarModel.HATCH, CarModel.MIRROR_L, CarModel.MIRROR_R, CarModel.ENGINE}) check(hinged[h] > 0, "hinged part " + h);
+        check(hx[CarModel.DOOR_FL] > .7f && hx[CarModel.DOOR_FR] < -.7f && hx[CarModel.DOOR_RR] < -.7f && hz[CarModel.DOOR_RR] < hz[CarModel.DOOR_FR] - .7f && hx[CarModel.MIRROR_L] > .6f && hx[CarModel.MIRROR_R] < -.6f && hz[CarModel.HATCH] < -1, "each part hinged on its own side");
+        for (int n = 0; n < 4; n++) check(wheels[n] > 0 && callipers[n] > 0, "wheel and calliper " + n);
+        check(Math.abs(tyre - j.tyreRadius) < .003f, "the drawn tyre: " + tyre);
+        check(Math.abs(minY) < .02f && maxY > 1.35f && maxY < 1.5f && maxZ - minZ > 4.15f && maxZ - minZ < 4.35f && pf > 1.9f && pr < -1.9f, "a Veloster's size, standing on the road: " + minY + " " + maxY + " " + (maxZ - minZ) + " " + pf + " " + pr);
+        for (int g : new int[] {CarState.HEAD, CarState.POSITION, CarState.TAIL, CarState.STOP, CarState.TURN_L, CarState.TURN_R, CarState.REVERSE, 8}) check(groups[g] > 0, "lamp group " + g);
+        int plateSpots = 0;
+        for (CarModel.Spot s : m.spots) {
+            check(s.gain > 0 && s.gain <= 1 && s.hinge < CarState.OPENINGS && s.hinge != CarModel.DOOR_RL, "spot");
+            if (s.group == CarState.TURN_L) check(s.x > 0, "left turn lamps on +X");
+            if (s.group == CarState.TURN_R) check(s.x < 0, "right turn lamps on -X");
+            if (s.group == CarState.HEAD) check(s.z > 1.2f, "headlamps in front");
+            if (s.group == CarState.TAIL || s.group == CarState.STOP || s.group == CarState.REVERSE) check(s.z < -1.2f, "tail, stop and reversing lamps behind");
+            if (s.group == CarState.POSITION && s.z < 0) { plateSpots++; check(s.gain < 1, "dimmer plate lamps"); }
+        }
+        check(plateSpots == 2, "two plate lamps: " + plateSpots);
+        for (CarModel.Spot s : CarModel.parse(Files.readAllBytes(assets.resolve(i.model))).spots) check(s.gain == 1, "the i30's spots as they were");
     }
 
     /** The HUD's layout (CarHud, 2026-12-09: the phone app shows 내 차 too): the car's 800 x 480 keeps the places it had;
@@ -339,6 +390,7 @@ public class Car3DTest {
         DriveSignals.Snapshot wild = new DriveSignals.Snapshot(); wild.live = true; wild.steerDeg = Float.POSITIVE_INFINITY;
         inf.update(wild, 0, 0, 0, 1000);
         check(inf.wheelDeg == 0f, "an infinite steering angle is no angle");
+        veloster();
         System.out.println("PASS: 3D car mesh (" + m.triangles + " triangles, " + m.chunks.length + " chunks), lamp groups, wheels, hinged parts, lamp, steering and opening logic");
     }
 }

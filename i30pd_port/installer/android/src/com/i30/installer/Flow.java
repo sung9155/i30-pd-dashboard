@@ -50,7 +50,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-22";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-25.1";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -77,8 +77,11 @@ final class Flow {
     static final String[] PROPS = {"ro.product.name", "ro.product.device", "ro.build.product", "ro.build.version.incremental",
             "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom",
             "ro.daudio.telematics.features", "ro.product.vcrm.model"};   // other cars (owner 12-22): the stock CAN parser's inputs (CarModel)
-    /** Cars the apps go on: the PD, and the AD (CarModel 시험: the same image and hscan table). Others: 진단 기록 · 주행 기록 only. */
-    static final String[] CARS = {"pd_kr", "ad_kr"};
+    /** Cars the apps go on: the PD, the AD and the Veloster JS (CarModel 시험; the JS test builds only, jsOnStable). Others, the Veloster N (jsn_kr) too: 진단 기록 · 주행 기록 only. */
+    static final String[] CARS = {"pd_kr", "ad_kr", "js_kr"};
+    static final String JS_TEST_ONLY = "벨로스터 JS는 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요.";
+    /** The stable apps have no signal table for the JS yet. */
+    static boolean jsOnStable(String product, Mode mode, String base) { return mode == Mode.INSTALL && product.equals("js_kr") && !base.endsWith("/download/test"); }
     /** Why this head unit is refused for the mode, or null. Any D-Audio Plus car (device daudioplus*) for the two read-only modes. */
     static String refuse(String product, String device, Mode mode) {
         for (String c : CARS) if (c.equals(product)) return null;
@@ -149,6 +152,7 @@ final class Flow {
         Adb adb = connect(car, dir, ui, mode);
         try {
             String build = prop(adb, "ro.build.version.incremental");
+            if (jsOnStable(prop(adb, "ro.product.name"), mode, base)) throw new Stop(JS_TEST_ONLY);
             if (mode == Mode.DIAG) return diag(adb, dir, ui);
             if (mode == Mode.RECORD) return record(adb, dir, car, ui);
             if (mode == Mode.LAUNCH_DASH || mode == Mode.LAUNCH_HUB) { launch(adb, mode == Mode.LAUNCH_DASH ? 0 : 1, ui); return null; }
@@ -229,7 +233,7 @@ final class Flow {
             String device = prop(adb, "ro.product.device");
             String no = refuse(product, device, mode);
             if (no != null) throw new Stop(no);
-            if (!product.equals("pd_kr")) ui.say("다른 차종: " + product + (product.equals("ad_kr") ? " (시험)" : " (기록만)"));
+            if (!product.equals("pd_kr")) ui.say("다른 차종: " + product + (refuse(product, "", Mode.INSTALL) == null ? " (시험)" : " (기록만)"));
             String board = device.contains("daudiopluslow") ? "D-Audio Plus LOW (블루링크 없음)"
                     : device.contains("daudioplus") ? "D-Audio Plus (블루링크)" : "확인 안 됨 (" + device + ")";
             ui.say("차 연결됨: " + board + " / 빌드 " + prop(adb, "ro.build.version.incremental"));

@@ -337,7 +337,7 @@ public final class TabsPreview {
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_error_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.navi.step="";rec.navi.error=false;rec.navi.detail="";
         rec.btOutName="Mi A1";rec.btOutState="연결됨";rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_phone",rec,model,now,false,false);   // 진단 → 폰 연결, a phone chosen
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_phone_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.btOutName=null;rec.btOutState="";
-        CarModel.use("ad_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_ad",rec,model,now,false,false);CarModel.use("pd_kr");   // the status row: 아반떼 AD · 시험
+        CarModel.use("ad_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_ad",rec,model,now,false,false);CarModel.use("js_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_js",rec,model,now,false,false);CarModel.use("pd_kr");   // the status row: 아반떼 AD · 시험, 벨로스터 JS · 시험
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         SettingsLayout.diesel=true;DpfChime.on=true;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_dpf",rec,model,now,false,false);   // a diesel: DPF 재생 알림
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_fx_dpf_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");DpfChime.on=false;SettingsLayout.diesel=false;

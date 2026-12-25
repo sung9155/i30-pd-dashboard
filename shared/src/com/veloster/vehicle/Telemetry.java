@@ -54,8 +54,8 @@ public final class Telemetry {
      *  values, an older car does not send them. false: as before 12-23 (ENGINE_UI_RULES 5-2). */
     public static final int BAT_CURRENT=90,BAT_TEMP=91,BAT_REF=92;
     public static final boolean BAT_SENSOR=true;
-    /** Only the car the slot was checked on: another model's 0x00 may be anything. */
-    static boolean batSensor(){return BAT_SENSOR&&CarModel.current().mode==CarModel.FULL;}
+    /** Only the cars CarModel.battery names: another model's 0x00 may be anything. */
+    static boolean batSensor(){return BAT_SENSOR&&CarModel.current().battery();}
     private static volatile boolean batRef;
     /** Slot i's name on a screen. LABELS stays the outlet's key (25: "배터리 SOC", what older phones know). */
     public static String name(int i){return i!=BAT_SOC?LABELS[i]:batRef?"충전율 참고":"배터리 충전율";}

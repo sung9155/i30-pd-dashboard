@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225j] 2026-12-25
+벨로스터 JS 1.6 터보에도 설치(시험, 테스트 버전만) | Installs on the Veloster JS 1.6 turbo (trial, test only)
+JS는 실차 확인 전이라 틀린 값이 나올 수 있음 | JS: never run in a real car, values may be wrong
+JS에서는 유온 · 고장코드 등 OBD 값 없음 | JS: no OBD values such as oil temperature, no codes
+i30 · 아반떼는 전과 같음 | i30 and Avante as before
+
 [car test-1225i] 2026-12-25
 최고값: 주행 중 앱이 다시 시작돼도 이어 가기 | Peaks go on when the app restarts during a drive
 출력 · 토크 최고값 포함, 지우기는 저장된 것도 지움 | Power and torque too; clearing clears the kept ones

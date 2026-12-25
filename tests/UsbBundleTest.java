@@ -32,6 +32,14 @@ public class UsbBundleTest {
         check(b.apps.get(0).version == 6 && b.apps.get(0).bytes == 20000000 && b.apps.get(0).file.equals("dashboard.apk") && b.apps.get(0).name.equals("v1.20.3") && b.apps.get(1).name.equals("1.19"), "app fields");
         b.checkDevice("pd_kr", 17);
         try { b.checkDevice("jsn_kr", 17); check(false, "another head unit (the Veloster N) refused"); } catch (java.io.IOException expected) { }
+        try { b.checkDevice("js_kr", 17); check(false, "a release on the JS refused"); } catch (java.io.IOException e) { check(UsbBundle.TEST_ONLY.equals(e.getMessage()), "the JS: says test builds only"); }
+        try { b.checkDevice("ad_kr", 17); check(false, "the AD as before"); } catch (java.io.IOException expected) { }
+        byte[] tm = new String(m, StandardCharsets.US_ASCII).replace("v1.20.3", "test-1225a").getBytes(StandardCharsets.US_ASCII);
+        UsbBundle tb = UsbBundle.verify(tm, sign(kp.getPrivate(), tm), kp.getPublic());
+        tb.checkDevice("pd_kr", 17); tb.checkDevice("js_kr", 17);   // a test bundle: the PD and the JS
+        for (String p : new String[] {"jsn_kr", "ad_kr", "adpe_kr"}) try { tb.checkDevice(p, 17); check(false, p + ": refused as before"); } catch (java.io.IOException expected) { }
+        try { tb.checkDevice("js_kr", 19); check(false, "the JS, another API refused"); } catch (java.io.IOException expected) { }
+        check(UsbBundle.benchRefuse("test-1225a", "js_kr") != null, "no bench mode on a JS");
         try { b.checkDevice("pd_kr", 19); check(false, "another API refused"); } catch (java.io.IOException expected) { }
         // 시험 창구 (btup bench): test builds on a bench unit only
         check(UsbBundle.benchRefuse("test-1219-52cf0279", "trek2") == null, "bench: a test build on a bench unit");

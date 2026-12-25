@@ -59,8 +59,11 @@ public class FlowTest {
         check(Flow.describe(test, true, 1)[1].equals("■ 대시보드: A (새로)\n   첫 문장입니다."), "heads limit");
         // other cars (owner 12-22): apps on the PD and the AD only; 진단 기록 · 주행 기록 on any D-Audio Plus car; the CAN line only
         check(Flow.refuse("pd_kr", "daudioplus_kr", Flow.Mode.INSTALL) == null && Flow.refuse("ad_kr", "daudioplus_ad_kr", Flow.Mode.UNINSTALL) == null, "refuse: PD, AD");
-        check(Flow.refuse("js_kr", "daudioplus_js_kr", Flow.Mode.INSTALL).startsWith("설치 안 하는 차종: js_kr")
-                && Flow.refuse("js_kr", "daudioplus_js_kr", Flow.Mode.DIAG) == null && Flow.refuse("js_kr", "daudioplus_js_kr", Flow.Mode.RECORD) == null, "refuse: JS records only");
+        for (Flow.Mode m : Flow.Mode.values()) check(Flow.refuse("js_kr", "daudioplus_js_kr", m) == null, "the JS (시험): " + m);
+        check(Flow.jsOnStable("js_kr", Flow.Mode.INSTALL, Flow.base(false)) && !Flow.jsOnStable("js_kr", Flow.Mode.INSTALL, Flow.base(true)) && !Flow.jsOnStable("js_kr", Flow.Mode.UNINSTALL, Flow.base(false))
+                && !Flow.jsOnStable("pd_kr", Flow.Mode.INSTALL, Flow.base(false)) && !Flow.jsOnStable("ad_kr", Flow.Mode.INSTALL, Flow.base(false)), "the JS: test builds only");
+        for (String p : new String[]{"jsn_kr", "adpe_kr"}) check(Flow.refuse(p, "daudioplus_" + p, Flow.Mode.INSTALL).startsWith("설치 안 하는 차종: " + p)
+                && Flow.refuse(p, "daudioplus_" + p, Flow.Mode.DIAG) == null && Flow.refuse(p, "daudioplus_" + p, Flow.Mode.RECORD) == null, "refuse: " + p + " records only");
         check(Flow.refuse("sdk_phone", "generic", Flow.Mode.DIAG) != null && Flow.refuse("pd_kr2", "daudioplus_kr", Flow.Mode.LAUNCH_DASH) != null, "refuse: not a car, launch elsewhere");
         check(Flow.canLines("a 010-1\r\n12-22 I/CAN( 1): [CAN]==========> support Can2BJSMessage\r\nb").equals("12-22 I/CAN( 1): [CAN]==========> support Can2BJSMessage\n")
                 && Flow.canLines("x").startsWith("없음"), "canLines");

@@ -26,12 +26,25 @@ public final class CarModelTest {
             CarModel pd = CarModel.of("pd_kr"), ad = CarModel.of("ad_kr"), js = CarModel.of("js_kr"), none = CarModel.of(null);
             check(pd.mode == CarModel.FULL && pd.decodes() && pd.turbo && pd.trans == null, "pd_kr: full, detected gearbox, turbo");
             check(ad.mode == CarModel.TRIAL && ad.decodes() && !ad.turbo && ad.trans == VehicleProfile.Trans.AT, "ad_kr: 시험, 6AT, no turbo");
-            check(js.mode == CarModel.RECORD && !js.decodes() && none.mode == CarModel.RECORD && !none.decodes(), "others: 기록만");
+            check(js.mode == CarModel.TRIAL && js.decodes() && js.turbo && js.trans == null, "js_kr: 시험, 1.6 T, detected gearbox");
+            check(none.mode == CarModel.RECORD && !none.decodes(), "others: 기록만");
             check(CarModel.current() == pd, "host default: the PD");
-            check("ad_kr trial".equals(ad.tag()) && "js_kr record".equals(js.tag()), "log tags");
+            check("ad_kr trial".equals(ad.tag()) && "js_kr trial".equals(js.tag()), "log tags");
             check("i30 PD".equals(pd.logo) && "AD".equals(ad.logo) && "JS".equals(js.logo) && "".equals(CarModel.of("jsn_kr").logo), "logo: the code only, AD / JS (owner 12-22)");
             check("".equals(none.logo) && "".equals(CarModel.of("nc18_kr").logo) && "nc18_kr".equals(CarModel.of("nc18_kr").name), "logo: an unknown car leaves it empty, 진단 shows the product");
             check("AD".equals(CarModel.of("adpe_kr").logo) && "아반떼 AD 후기형".equals(CarModel.of("adpe_kr").name) && CarModel.of("adpe_kr").mode == CarModel.RECORD, "AD PE: AD, still 기록만");
+
+            // the Veloster N is another product with the upstream app: never the JS
+            CarModel jsn = CarModel.of("jsn_kr"); check(jsn.mode == CarModel.RECORD && !jsn.decodes() && !jsn.asks() && "벨로스터 N".equals(jsn.name), "jsn_kr: 기록만");
+            // slots: the PD's and the AD's as they are; the JS has CLU15 at 0x21 and EMS20 one later
+            for (int f = 0; f < 256; f++) { check(pd.slot(f) == f && ad.slot(f) == f, "PD / AD slot " + f); check(js.slot(f) == (f == 0x21 ? -1 : f == 0x22 ? 0x21 : f), "JS slot " + f); }
+            // requests and root: the PD, the AD as before; not the JS
+            check(pd.asks() && ad.asks() && !js.asks() && !none.asks(), "asks"); check(pd.battery() && !ad.battery() && js.battery() && !jsn.battery(), "battery");
+            CarModel.bench = "js_kr"; CarModel.use("trek2"); check(CarModel.current() == js, "bench: shown as a JS"); CarModel.bench = null; CarModel.use("pd_kr"); check(CarModel.current() == pd, "bench off");
+            CarModel.use("js_kr"); { Telemetry j = boosted(); check(j.sample(Telemetry.BOOST, 1003).valid && j.sample(0, 1003).value == 1500, "the JS shows boost and rpm");
+                check(Tiles.defaults(Tiles.CLASSIC, j.profile())[2] == Telemetry.BOOST, "the JS keeps the boost tile"); }
+
+            CarModel.use("pd_kr");
 
             // the PD: exactly as before (the four shared profiles, boost shown)
             Telemetry t = boosted();

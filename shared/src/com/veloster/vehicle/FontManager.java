@@ -278,6 +278,7 @@ public final class FontManager {
 
     /** Runs a script through amossu and returns stdout and stderr together. */
     public static String root(String... args)throws IOException,InterruptedException{
+        if(!CarModel.of(android.os.Build.PRODUCT).asks())throw new IOException(UiText.t("시험 차종 · 지원 안 함"));   // every root command goes through here (:navipatch too)
         String[] cmd=new String[args.length+1];cmd[0]=AMOSSU;System.arraycopy(args,0,cmd,1,args.length);
         Process p=new ProcessBuilder(cmd).redirectErrorStream(true).start();
         try{p.getOutputStream().close();String out=new String(readAll(p.getInputStream()),"UTF-8");int code=p.waitFor();

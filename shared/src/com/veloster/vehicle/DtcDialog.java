@@ -17,6 +17,7 @@ public final class DtcDialog {
     private DtcDialog() {}
 
     public static void show(final Activity a){
+        if(!CarModel.current().asks()){VehicleDash.say(UiText.t("시험 차종 · 지원 안 함"));return;}
         final LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*a.getResources().getDisplayMetrics().density);list.setPadding(pad,pad/2,pad,pad);
         ScrollView scroll=new ScrollView(a);scroll.addView(list);

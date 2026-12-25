@@ -3471,5 +3471,17 @@
   "기준 파일 없음": "No base file",
   "기준 파일 너무 큼": "Base file too large",
   "기준 파일 읽기 실패": "Could not read the base file",
-  "설치 확인 실패 · 다른 파일": "Install check failed · another file"
+  "설치 확인 실패 · 다른 파일": "Install check failed · another file",
+  "처음 쓰는 법": "First steps",
+  "화면 고르기": "Pick a screen",
+  "폰 앱 · 업데이트": "Phone app · Updates",
+  "옆으로 밀어 다음 화면": "Swipe for the next one",
+  "점 아홉 개 = 전체 목록": "Nine dots = all screens",
+  "내비 · 카플레이 위에 차 값": "Car values over navi, CarPlay",
+  "짧게 눌러 계기판으로": "Tap to come back here",
+  "안드로이드 폰 전용": "Android phones only",
+  "업데이트: 폰 앱이나 USB": "Updates: phone app or USB",
+  "플로팅 켜기": "Turn on",
+  "켜짐": "On",
+  "다시 보기: 설정 → 언어 · 단위": "Again: Settings → Language & units"
 }

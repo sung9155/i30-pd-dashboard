@@ -35,11 +35,11 @@ python scripts/answer.py ABCD-2345 --file 답.txt --en answer.txt --publish   # 
 - 번호 형식이 틀리거나, 메일 주소, 전화번호, 기기 주소(MAC), IP 주소, 기기 번호, 차대 번호, 차량 번호처럼 보이는 글이 있으면 멈춥니다. 사람 이름이나 지명은 걸러 내지 못하니 읽어 보고 올립니다.
 - `--publish`는 GitHub API로 `main`에 커밋 하나를 만들고 Pages를 실행합니다. 1~2분 뒤 보입니다. 이미 답이 있으면 멈추고, 바꾸려면 `--replace`를 붙입니다.
 
-## 정식으로 내보낼 때 (아직 안 함)
+## 정식으로 내보낼 때 (v1.38.0에서 함)
 
 owner 결정(2026-12-25): 안내 페이지의 답 찾기 칸은 신고 번호가 나오는 앱이 정식으로 나갈 때 **함께** 공개합니다. 그 전에는 아래 파일을 `main`으로 옮기지 않습니다(`main`의 `docs/`는 곧 공개된 페이지입니다).
 
-- 함께 나가야 하는 것: 보조화면 앱 2.59 이상, 휴대폰 설치 앱과 PC 설치기(Windows · macOS · Linux) 2026-12-25.6 이상
+- 함께 나가야 하는 것: 보조화면 앱 2.59 이상(정식은 2.39.3), 휴대폰 설치 앱과 PC 설치기(Windows · macOS · Linux) 2026-12-25.6 이상
 - 안내 페이지 원고(한국어와 영어가 한 파일): `scripts/install_page/src/faq.html` · `faq.js` · `text.css`에서 답 찾기 칸 부분
 - 만들어지는 페이지: 원고를 옮긴 뒤 `main`에서 `python scripts/install_page/build.py`를 돌립니다. `docs/install/faq.html`(한국어) · `faq.en.html`(영어) · `details.html` · `details.en.html` · `sw.js`가 바뀝니다. `beta`에서 만든 파일을 그대로 복사하지 않습니다.
 - 답 폴더 `docs/install/answers/`는 첫 답을 올릴 때 `scripts/answer.py`가 만듭니다. 답은 정식 전에도 올릴 수 있고, test · phone-test 사용자의 앱에는 보입니다.

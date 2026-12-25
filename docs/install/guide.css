@@ -1,0 +1,97 @@
+/* 설치 안내 조작 부분(진행 표시 · 기기 고르기 · 3D 그림). 글과 단계는 이 파일 없이도 그대로 읽힌다. */
+.stage{margin:0;border-radius:14px;overflow:hidden;border:1px solid #273449;background:#141d2b;color:#e6edf8}
+.stage .view{position:relative;aspect-ratio:16/10;overflow:hidden;background:radial-gradient(110% 90% at 50% 25%,#7f8ea4 0,#4a586d 55%,#2a3546 100%)}
+.stage.wide .view{aspect-ratio:2/1}
+.stage .view>img,.stage .view>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stage .view>canvas{cursor:grab;touch-action:pan-y pinch-zoom;opacity:0;transition:opacity .3s}
+.stage .view>canvas:active{cursor:grabbing}
+.stage .view>canvas:focus-visible{outline:3px solid #8fc0ff;outline-offset:-3px}
+.stage.on .view>canvas{opacity:1}.stage.on .view>img{visibility:hidden}
+.lab{position:absolute;left:0;top:0;padding:2px 10px;border-radius:99px;background:#0b1220d9;color:#fff;font-size:14px;font-weight:600;line-height:1.6;white-space:nowrap;pointer-events:none}
+.lab.ok3{background:#137a46}.lab.no3{background:#b9322a}
+.tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.tools button{width:44px;padding:0;background:#0b1220d9;border-color:#ffffff33;color:#fff;font-size:20px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0}
+.ctl button{background:#1c2839;border-color:#3a4a64;color:#e6edf8}
+.ctl button[aria-pressed=true]{background:#2f7cf6;border-color:#2f7cf6;color:#fff}
+.stage figcaption{padding:10px 14px 12px;color:#bcc8dc;min-height:46px}
+.stage .load{position:absolute;left:50%;bottom:14px;transform:translateX(-50%)}
+.envbox{margin:clamp(28px,4vw,44px) 0 0;padding:0;border:0}
+.envbox legend{font-weight:700;font-size:18px;padding:0;margin-bottom:10px}
+.envbox .row{display:flex;flex-wrap:wrap;gap:8px}
+.envbox button{background:#14213a;border-color:#27406c;color:#eef4ff}
+.envbox button[aria-pressed=true]{background:#2f7cf6;border-color:#2f7cf6}
+.envbox label,.usbc{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.envbox input,.usbc input{width:20px;height:20px;accent-color:#2f7cf6}
+[data-env].off{display:none}
+.nextrow{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.nextrow .tick{margin-top:10px}.go2{font-weight:600;margin-top:10px;min-height:44px;display:inline-flex;align-items:center}
+.stuck{font-size:15px;color:var(--mute);margin:14px 0 0}
+.stuck a{display:inline-block;padding:4px 0}
+#help tr:target,details:target{background:color-mix(in srgb,#ffb020 18%,transparent);scroll-margin-top:16px}
+#help tr[id]{scroll-margin-top:24px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:14px;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#0b1220f2;color:#e6edf8;border-top:1px solid #27406c;font-size:15px;transform:translateY(110%);visibility:hidden;transition:transform .2s,visibility .2s}
+.bar.show{transform:none;visibility:visible}
+.bar progress{flex:0 1 200px;height:8px;accent-color:#35c27a}
+.bar b{white-space:nowrap}.bar a{color:#9cc3ff;min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+body.hasbar{padding-bottom:64px}
+.tap{cursor:pointer}.tap:focus-visible{outline:3px solid #8fc0ff;outline-offset:2px}
+.trybox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 4px 2px;font-size:15px;color:#dbe6f7}
+.code button[aria-pressed=true]{background:var(--gbg);border-color:var(--green);color:var(--green)}
+@media(max-width:600px){.stage.wide .view{aspect-ratio:1/1}.stage .view{aspect-ratio:5/4}.lab{font-size:13px;padding:1px 8px}.bar progress{flex-basis:70px}.bar{gap:10px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.bar,.stage .view>canvas{transition:none}}
+
+/* 처음 쓰는 법: 스크립트가 없으면 그림이 순서대로 다 보이고, 있으면(first.js) 한 장씩 눌러서 넘긴다 */
+.topic{padding:22px 0 26px;border-top:1px solid var(--line);scroll-margin-top:12px}
+.topic h3{font-size:22px;margin:0 0 8px}
+.topic ul.note{padding-left:20px;margin:10px 0 0}.topic ul.note li{margin-bottom:6px}
+.try{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:14px}
+.try figure{margin:0}
+.try figcaption{color:var(--ink);font-size:15px;padding:8px 2px 0}
+.pic{position:relative;aspect-ratio:5/3;border-radius:10px;overflow:hidden;background:#000;border:1px solid var(--line);container-type:inline-size}
+.pic>img{display:block;width:100%;height:100%}
+.pic .win{position:absolute;width:31%;height:auto;left:68%;top:13%}
+.hot{position:absolute;border:3px dashed #ffb020;border-radius:8px;background:#ffb02022;padding:0;min-height:0}
+.dlg .pick{position:relative}.js .hot::before,.js .pick::before{content:"";position:absolute;inset:min(0px,(100% - 50px)/2)}   /* 좁은 화면에서도 누를 곳은 44px */
+.dlg{position:absolute;inset:0;display:grid;place-items:center;background:#000a}
+.dlg>div{width:78%;background:#17181b;border-radius:14px;padding:3cqw;color:#eef4ff}
+.dlg b{display:block;font-size:clamp(8px,3.4cqw,20px);line-height:1.3;margin-bottom:1.5cqw}
+.dlg .rows{display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw}
+.dlg .rows>*{font-family:inherit;font-weight:400;font-size:clamp(7px,3cqw,18px);line-height:1.2;text-align:left;color:#eef4ff;background:#26282d;border:0;border-radius:8px;padding:1.7cqw 2cqw;min-height:0}
+.dlg .rows>.pick{outline:3px dashed #ffb020;outline-offset:-3px}
+.act{display:inline-block;font-weight:600;font-size:15px;margin-top:8px}
+.trybar{display:none}
+.js .try{display:block}.js .try figure{display:none}.js .try figure.now{display:block}
+.js .try figcaption{min-height:3.4em}
+.js .topic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px clamp(24px,4vw,48px);align-items:start}
+.js .topic .try{margin:0}.js .topic.off{display:none}
+.js .trybar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 10px;font-size:15px;min-height:44px}.trybar button:disabled{opacity:.45;cursor:default}
+.js .try .hot:focus-visible,.js .dlg .pick:focus-visible{outline:4px solid #8fc0ff;outline-offset:2px}
+.js .try .win{cursor:grab;touch-action:none;border:0;padding:0;background:none;min-height:0;border-radius:10px;outline:3px dashed #ffb020;outline-offset:2px}
+.js .try .win img{display:block;width:100%}.js .try .win:focus-visible{outline:4px solid #8fc0ff}
+.hot.holding{background:#ffb02066;transition:background .6s}
+.miss .hot,.miss .pick,.miss .win{animation:miss .5s 2}
+@keyframes miss{50%{box-shadow:0 0 0 8px #ffb02088}}
+#first .tabs button.ok3{border-color:var(--green)}#first .tabs button.ok3::after{content:" ✓"}
+@media(max-width:860px){.js .topic{grid-template-columns:minmax(0,1fr)}.js .topic .try{order:-1}}
+@media(prefers-reduced-motion:reduce){.miss .hot,.miss .pick,.miss .win{animation:none}.hot.holding{transition:none}}
+
+/* 움직이는 앱 화면(video.js) */
+.film{margin:0}
+.film video{display:block;width:100%;height:auto;aspect-ratio:5/3;border-radius:8px;background:#000;cursor:pointer}
+.films{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.films[hidden]{display:none}
+.films button{min-height:44px;padding:0 12px;background:transparent;border-color:#3d5a8c;color:#dbe7fb;white-space:nowrap}
+.films button:hover{border-color:#8fb8ff}
+.films button:focus-visible{outline-color:#8fb8ff}
+.films button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.films .go{width:44px;padding:0;margin-left:auto;display:grid;place-items:center}
+.films .go svg{width:18px;height:18px;fill:currentColor}
+.films .go .p2,.film.on .go .p1{display:none}
+.film.on .go .p2{display:inline}
+.film.mid{max-width:800px;margin:0 auto 26px}
+@media(max-width:600px){.films{gap:5px}.films button{padding:0 8px;font-size:13.5px}.films .go{width:44px;padding:0}}
+
+
+/* 내 차에도 되나요: 상태 */
+.st{display:inline-block;font-weight:600;font-size:14px;padding:1px 10px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.st.y{color:light-dark(#15764a,#5fd79a)}.st.p{color:light-dark(#1d5fd0,#7fb0ff)}.st.t{color:light-dark(#8a5a00,#ffc04d)}.st.n{color:light-dark(#b3261e,#ff8a80)}.st.q{color:var(--mute)}

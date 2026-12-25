@@ -5,8 +5,8 @@ import {mine, guess, set, tick, forget, read, write} from "./save.js";
 import {$, $$, H, wide, way, stages, look, cover, tour, start, pick, onpart, part} from "./page.js";
 const S = stages[1], still = $("#scr2 img.still"), homeSrc = still.src, homeAlt = still.alt, box = {unit: $("#unit"), frame: $("#frame"), three: $("#three")}, coach = $("#coach"), move = $("#move"), prev = $("#prev"), cant = $("#cant"), done = $("#done"), auto = $("#auto"), route = $("#route"), mycase = $("#mycase");
 // ---- who needs what
-// aa: an A–A cable, ac: an A–C cable with adapters. lf: the LF Sonata takes only the test release, usual: every other car. small: the phone or laptop takes USB-C only, so its end needs an adapter
-const env = () => mine.env || guess, pc = () => env() !== "phone", ac = () => mine.cable === "ac", small = () => !pc() || mine.usbc === true, WHO = {pc, ac, aa: () => !ac(), usba: () => !small(), lf: () => mine.car === "lf", usual: () => mine.car !== "lf", usbc: () => pc() && small(), adapter: () => ac() || small()}, is = list => list.split(" ").some(k => WHO[k] ? WHO[k]() : k === env());
+// aa: an A–A cable, ac: an A–C cable with adapters. small: the phone or laptop takes USB-C only, so its end needs an adapter
+const env = () => mine.env || guess, pc = () => env() !== "phone", ac = () => mine.cable === "ac", small = () => !pc() || mine.usbc === true, WHO = {pc, ac, aa: () => !ac(), usba: () => !small(), usbc: () => pc() && small(), adapter: () => ac() || small()}, is = list => list.split(" ").some(k => WHO[k] ? WHO[k]() : k === env());
 const cards = $$("#case .act, .step .act"), asks = c => c.classList.contains("ask"), fin = $("#fin"), step = c => c.closest(".step");
 const fits = c => { for (let e = c; e && e.id !== "install"; e = e.parentElement) if (e.dataset.if && !is(e.dataset.if)) return false; return true; };
 const list = () => cards.filter(fits), todo = () => list().find(c => !mine.acts[c.id]) || fin;
@@ -17,7 +17,7 @@ if (mine.acts["q-bring"] && !mine.cable) tick("q-cable");   // on the way since 
 let cur, unit, solids = {}, showing = 0, show; const calm = matchMedia("(prefers-reduced-motion:reduce)");
 // ---- one card
 const label = $("#where");
-const NAMES = {car: {dct: t("i30 1.6 터보 DCT", "i30 1.6 turbo DCT"), mt: t("i30 1.6 터보 수동", "i30 1.6 turbo manual"), 14: t("i30 1.4 터보", "i30 1.4 turbo"), diesel: t("i30 디젤", "i30 diesel"), ad: t("아반떼 AD", "Avante AD"), js: t("벨로스터 JS", "Veloster JS"), lf: t("LF 쏘나타 뉴 라이즈", "LF Sonata New Rise")}, env: {win: t("윈도우 노트북", "Windows laptop"), phone: t("안드로이드 폰", "Android phone"), mac: t("맥", "Mac"), linux: t("리눅스", "Linux")}};
+const NAMES = {car: {dct: t("i30 1.6 터보 DCT", "i30 1.6 turbo DCT"), mt: t("i30 1.6 터보 수동", "i30 1.6 turbo manual"), 14: t("i30 1.4 터보", "i30 1.4 turbo"), diesel: t("i30 디젤", "i30 diesel"), ad: t("아반떼 AD", "Avante AD"), adpe: t("아반떼 AD 후기형", "Avante AD facelift"), js: t("벨로스터 JS", "Veloster JS"), lf: t("쏘나타 LF 뉴 라이즈", "Sonata LF New Rise"), ig: t("그랜저 IG", "Grandeur IG")}, env: {win: t("윈도우 노트북", "Windows laptop"), phone: t("안드로이드 폰", "Android phone"), mac: t("맥", "Mac"), linux: t("리눅스", "Linux")}};
 function paint() {
   const all = list(), here = all.filter(c => step(c) === step(cur) && asks(c) === asks(cur)), s = step(cur), i = all.indexOf(cur);
   for (const c of cards) c.classList.toggle("on", c === cur);
@@ -57,7 +57,7 @@ ALT.phone_ac = ALT.phone; ALT.laptop_c = ALT.laptop_ac = t("노트북 옆 USB-C 
 const kitPic = n => (window.I30_KIT || {})[`pic/${n}.webp`] || new URL(`./pic/${n}.webp`, import.meta.url).href;
 function picture(n, desk) { const i = $("img", box.three), whole = n.startsWith("chain"); i.src = kitPic(n + (EN && whole ? ".en" : "")); i.alt = ALT[n]; box.three.classList.toggle("desk", !!desk); box.three.classList.toggle("whole", whole); only("three"); }
 async function see(card) {
-  const mark = ++showing, [kind, what] = (card.dataset.see || "home").split(":"), solo = kind === "window" && ["win", "mac"].includes(env()) ? WHO.lf() ? "press_test" : "window" : kind === "run" && ["win", "mac"].includes(env()) ? WHO.lf() ? "press_test" : "press" : null, solid = SOLID[kind === "window" ? "dev" : kind === "run" ? "all" : kind]?.();
+  const mark = ++showing, [kind, what] = (card.dataset.see || "home").split(":"), solo = kind === "window" && ["win", "mac"].includes(env()) ? "window" : kind === "run" && ["win", "mac"].includes(env()) ? "press" : null, solid = SOLID[kind === "window" ? "dev" : kind === "run" ? "all" : kind]?.();
   const joined = kind === "ad" && ac(); coach.hidden = kind !== "unit"; if (joined) assemble(null, -1); box.three.classList.toggle("ac", ac()); if (kind !== "live") { if (tour.slot === S.scr) tour.into(null); still.src = homeSrc; still.alt = homeAlt; } look(S, "screen");
   for (const k in solids) solids[k].then(g => g && (g.el.hidden = true, g.stage.labels.forEach(l => l.el.style.display = "none"))); box.three.classList.remove("live");
   if (solo) return picture(solo, true);
@@ -119,7 +119,7 @@ const doing = () => document.body.classList.toggle("doing", part === "install" &
 onpart(id => { if (id === "install") see(cur); else if (id === "first") { showing++; if (tour.slot === S.scr) tour.into(null); only("frame"); look(S, "screen"); screen(false); } else if (tour.slot === S.scr) tour.into(null); doing(); });
 new IntersectionObserver((es, o) => { if (es.at(-1).isIntersecting) { o.disconnect(); import("./car.js").then(m => m.warm()); } }, {rootMargin: "400px"}).observe($("#install"));   // the car may have no network: get everything of the way at once
 { const y = $$("#a-pass .codes div")[new Date().getFullYear() - 2026]; if (y) y.className = "is"; }
-$("#send").onclick = async () => { const url = location.href.split(/[?#]/)[0] + (WHO.lf() ? "?car=lf" : "") + "#dl", out = $("#sent"); try { if (navigator.share && matchMedia("(pointer:coarse)").matches) await navigator.share({title: document.title, url}); else { await navigator.clipboard.writeText(url); out.textContent = t("주소를 복사했습니다.", "Address copied."); } } catch (e) { if (e.name !== "AbortError") out.textContent = url; } };
+$("#send").onclick = async () => { const url = location.href.split(/[?#]/)[0] + "#dl", out = $("#sent"); try { if (navigator.share && matchMedia("(pointer:coarse)").matches) await navigator.share({title: document.title, url}); else { await navigator.clipboard.writeText(url); out.textContent = t("주소를 복사했습니다.", "Address copied."); } } catch (e) { if (e.name !== "AbortError") out.textContent = url; } };
 suit(); if (Object.keys(mine.acts).some(k => k[1] === "-" && k[0] === "a")) for (const a of $$('.spot.lit, .go0 .lit')) a.textContent = t("이어서 설치", "Continue");
 document.documentElement.className = "js";   // also after the page gave up waiting for this file (build.py STEPS)
 go(todo(), true); if (location.hash) land(location.hash, true);

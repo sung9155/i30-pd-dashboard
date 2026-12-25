@@ -22,7 +22,7 @@ public class UsbBundleTest {
     }
 
     /** A test build's name does not say which cars it knows: on a 시험 car its dashboard needs assets/cars/<product> inside. */
-    static void testBuildHasTheCar(UsbBundle test, UsbBundle release) throws Exception {
+    static void buildHasTheCar(UsbBundle test, UsbBundle release) throws Exception {
         for (String in : new String[] {"", "ad_kr", "js_kr", "lffl_kr", "adpe_kr"}) {
             java.io.File f = java.io.File.createTempFile("dash", ".apk");
             java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(f));
@@ -33,6 +33,11 @@ public class UsbBundleTest {
                 check(car.equals("pd_kr") || car.equals(in) ? no == null : UsbBundle.NO_TABLE.equals(no), "a test build with [" + in + "] on " + car + ": " + no);
                 test.checkCar(f, test.apps.get(1));   // My Apps: no table in it
             }
+            // the AD facelift: a release is judged by the same file, so one before its table is refused and the first with it goes on
+            release.checkDevice("adpe_kr", 17); String no = null;
+            try { release.checkCar(f, release.apps.get(0)); } catch (java.io.IOException e) { no = e.getMessage(); }
+            check(in.equals("adpe_kr") ? no == null : UsbBundle.NO_TABLE.equals(no), "a release with [" + in + "] on the AD facelift: " + no);
+            release.checkDevice("pd_kr", 17); release.checkCar(f, release.apps.get(0));   // the PD: nothing asked
             f.delete();
         }
         for (String car : new String[] {"ad_kr", "js_kr", "lffl_kr", "adpe_kr"}) check(new java.io.File("apps/dashboard/assets/cars/" + car).isFile(), "this build carries " + car);
@@ -60,13 +65,12 @@ public class UsbBundleTest {
             String no = null; try { rb.checkDevice("ad_kr", 17); } catch (java.io.IOException old) { no = old.getMessage(); }
             check(v.equals("v1.35.7") ? UsbBundle.AD_OLD.equals(no) : no == null, "the AD takes " + v + ": " + no);
             try { rb.checkDevice("lffl_kr", 17); check(false, "the LF: no release"); } catch (java.io.IOException e) { check(UsbBundle.LF_TEST_ONLY.equals(e.getMessage()), "the LF: test builds only"); }
-            try { rb.checkDevice("adpe_kr", 17); check(false, "the AD facelift: no release"); } catch (java.io.IOException e) { check(UsbBundle.ADPE_TEST_ONLY.equals(e.getMessage()), "the AD facelift: test builds only"); }
         }
         try { b.checkDevice("ad_kr", 17); check(false, "a release before the AD's table refused"); } catch (java.io.IOException e) { check(UsbBundle.AD_OLD.equals(e.getMessage()), "the AD: says from which version"); }
         byte[] tm = new String(m, StandardCharsets.US_ASCII).replace("v1.20.3", "test-1225a").getBytes(StandardCharsets.US_ASCII);
         UsbBundle tb = UsbBundle.verify(tm, sign(kp.getPrivate(), tm), kp.getPublic());
         tb.checkDevice("pd_kr", 17); tb.checkDevice("js_kr", 17); tb.checkDevice("lffl_kr", 17); tb.checkDevice("ad_kr", 17); tb.checkDevice("adpe_kr", 17);   // a test bundle: the PD, the JS, the LF and both ADs
-        testBuildHasTheCar(tb, b);
+        buildHasTheCar(tb, b);
         for (String p : new String[] {"jsn_kr", "adpe_kr2", "adpehev_kr", "lfflhev_kr", "lfflphev_kr"}) try { tb.checkDevice(p, 17); check(false, p + ": refused as before"); } catch (java.io.IOException expected) { }
         for (String p : new String[] {"js_kr", "ad_kr", "adpe_kr"}) try { tb.checkDevice(p, 19); check(false, p + ", another API refused"); } catch (java.io.IOException expected) { }
         check(UsbBundle.benchRefuse("test-1225a", "js_kr") != null, "no bench mode on a JS"); check(UsbBundle.benchRefuse("test-1225a", "lffl_kr") != null, "nor on an LF"); check(UsbBundle.benchRefuse("test-1225a", "adpe_kr") != null, "nor on an AD facelift");

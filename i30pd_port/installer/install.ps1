@@ -829,11 +829,11 @@ $board = if($device -match 'daudiopluslow'){ 'D-Audio Plus LOW (블루링크 없
 Note "내비: $board / 빌드 $build / USB $($pv['sys.usb.state'])" DarkGray
 if($pv['ro.product.name'] -ne 'pd_kr'){ Note "다른 차종: $($pv['ro.product.name']) $(if($pv['ro.product.name'] -in 'ad_kr','js_kr','lffl_kr','adpe_kr'){ '(시험 · 실차에서 확인 전)' } else { '(기록만)' })" Yellow }
 # v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-# 쏘나타 뉴 라이즈(lffl_kr)와 아반떼 AD 후기형(adpe_kr)은 테스트 버전에만 표가 있다.
+# 쏘나타 뉴 라이즈(lffl_kr)는 테스트 버전에만 표가 있다. 아반떼 AD 후기형(adpe_kr)은 test-1225p부터, 정식은 표가 든 것부터.
 if($pv['ro.product.name'] -in 'js_kr','lffl_kr','adpe_kr' -and -not $NoApps -and
    -not [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes(($Apps | Where-Object { $_.pkg -eq 'com.veloster.dashboard' }).path)).Contains("assets/cars/$($pv['ro.product.name'])")){
   if($pv['ro.product.name'] -eq 'lffl_kr'){ Die '쏘나타 뉴 라이즈는 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요. 아무것도 설치하지 않았습니다.' 1 }
-  if($pv['ro.product.name'] -eq 'adpe_kr'){ Die '아반떼 AD 후기형은 테스트 버전만 설치됩니다. [테스트]를 골라 다시 설치하세요. 아무것도 설치하지 않았습니다.' 1 }
+  if($pv['ro.product.name'] -eq 'adpe_kr'){ Die '이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1 }
   Die '이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1 }
 $cur = Versions
 Note "차에 설치된 버전: $cur" DarkGray

@@ -3,7 +3,7 @@ package com.veloster.vehicle;
 /**
  * 파워트레인 screen's numbers (owner 2026-12-11): the rpm each gear would turn at this speed and what that is for the engine,
  * and the gear a 7DCT has waiting on its other shaft. rpm per km/h of a gear: learned while driving (this car's tyres)
- * first, else the petrol tables (6MT: Telemetry's; 7DCT: the overall ratios our TCU reports in 22 01A4), else none (a
+ * first, else the i30 PD's petrol tables (6MT: Telemetry's; 7DCT: the overall ratios our TCU reports in 22 01A4), else none (a
  * diesel before the gear has been driven). No Android: host-tested.
  */
 public final class GearRpm {
@@ -15,11 +15,52 @@ public final class GearRpm {
     /** What gear g's rpm is: under LOW_RPM, fine, in the power band, past the cold limit, at or past the redline. */
     public static final int LOW=0,OK=1,POWER=2,COLD=3,OVER=4;
 
+    /** Other cars (owner 12-25): the gearboxes whose ratios two sources agree on (docs/GEAR_RATIOS_ko.md), 1st up. A car's engine
+     *  and tyres are not on hscan, so its box is told from the gears it has driven: two or more whose rpm per km/h are one
+     *  multiple of a table's. DCT and MT: gearbox x final drive; AT: the gearbox alone, its final drive differs by market. */
+    private static final float[][] BOXES={DCT_OVERALL,
+        {16.871f,9.953f,6.484f,4.595f,3.530f,2.806f,2.288f},                 // DCT D7UF1: LF 1.6 T-GDi, 4.294 / 3.174
+        {14.777f,8.764f,5.780f,4.360f,3.475f,2.828f},                        // MT M6CF3: 1.6 T-GDi, 4.467
+        {4.400f,2.726f,1.834f,1.392f,1.000f,0.774f},                         // AT A6GF1: AD
+        {4.212f,2.637f,1.800f,1.386f,1.000f,0.772f},                         // AT A6MF: LF
+        {4.808f,2.901f,1.864f,1.424f,1.219f,1.000f,0.799f,0.648f},           // AT A8LF1: LF 2.0 T-GDi
+        // one source only: never shown, but a car that fits these as well is not told apart yet
+        {15.425f,8.342f,5.846f,4.421f,3.580f,3.102f},                        // MT M6CF1: 1.6 GDi, 4.267
+        {15.140f,8.217f,5.419f,4.289f,3.602f,3.166f},                        // MT: 2.0 MPi, 4.188
+        {4.639f,2.826f,1.841f,1.386f,1.000f,0.772f}};                        // AT A6MF2
+    private static final VehicleProfile.Trans[] BOX={VehicleProfile.Trans.DCT,VehicleProfile.Trans.DCT,VehicleProfile.Trans.MT,VehicleProfile.Trans.AT,VehicleProfile.Trans.AT,VehicleProfile.Trans.AT,
+        VehicleProfile.Trans.MT,VehicleProfile.Trans.MT,VehicleProfile.Trans.AT};
+    private static final int KNOWN=6;
+    /** Learned gears fit one table within this (max / min): our 7DCT's own spread is 1.4 %. */
+    static final float FIT=1.025f;
+    /** Gear g on the tables the learned gears fit: rpm per km/h, or the table's own ratio (overall). NaN: under two gears
+     *  learned, no table fits, or those that fit differ on this gear. */
+    private static float fit(VehicleProfile p,GearRatios learned,int g,boolean overall){
+        if(learned==null)return Float.NaN;
+        float lo=Float.MAX_VALUE,hi=0,out=Float.NaN;
+        for(int b=0;b<BOXES.length;b++){float[] r=BOXES[b];if(BOX[b]!=p.trans||r.length!=p.topGear)continue;
+            float min=Float.MAX_VALUE,max=0,sum=0;int n=0;
+            for(int i=1;i<=r.length;i++){float l=learned.perKmh(i);if(Float.isNaN(l))continue;float k=l/r[i-1];min=Math.min(min,k);max=Math.max(max,k);sum+=k;n++;}
+            if(n<2||max>min*FIT)continue;
+            float x=overall?r[g-1]:sum/n*r[g-1];lo=Math.min(lo,x);hi=Math.max(hi,x);if(b<KNOWN&&Float.isNaN(out))out=x;}
+        return hi<=lo*FIT?out:Float.NaN;
+    }
+    /** The gear's overall ratio for the screen, NaN unknown. k: its rpm per km/h. Off the PD the tyres are not known, so it is the
+     *  table's; an automatic's final drive is not known at all. */
+    public static float overall(VehicleProfile p,GearRatios learned,int g,float k){
+        if(Float.isNaN(k)||g<1||g>p.topGear)return Float.NaN;
+        if(CarModel.current().pdGears(p.trans))return k/K;
+        return p.fuel!=VehicleProfile.Fuel.PETROL||p.trans==VehicleProfile.Trans.AT?Float.NaN:fit(p,learned,g,true);
+    }
+
     /** rpm per km/h of gear g (1..topGear), NaN when not known. */
     public static float perKmh(VehicleProfile p,GearRatios learned,int g){
         if(g<1||g>p.topGear)return Float.NaN;
+        boolean pd=CarModel.current().pdGears(p.trans);
+        if(!pd&&p.trans==VehicleProfile.Trans.IVT)return Float.NaN;   // no fixed ratios
         float l=learned==null?Float.NaN:learned.perKmh(g);if(!Float.isNaN(l))return l;
-        if(p.fuel!=VehicleProfile.Fuel.PETROL||!CarModel.current().pdParts())return Float.NaN;
+        if(p.fuel!=VehicleProfile.Fuel.PETROL)return Float.NaN;
+        if(!pd)return fit(p,learned,g,false);
         return p.trans==VehicleProfile.Trans.MT?Telemetry.mtPerKmh(g):p.trans==VehicleProfile.Trans.DCT&&g<=DCT_OVERALL.length?K*DCT_OVERALL[g-1]:Float.NaN;   // AT / IVT: learned only
     }
     /** Fills pk[1..topGear] (pk[0] unused) and returns it. */

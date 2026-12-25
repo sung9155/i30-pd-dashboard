@@ -8,9 +8,21 @@ package com.veloster.vehicle;
  * at start. No Android: host-tested.
  */
 public final class GearRatios {
+    /** pit_vehicle_ui, encode()'s text; other cars than the i30 PD send it to the phone too (CarOutlet.config). */
+    public static final String KEY="gear_ratios";
     public static final long HOLD_MS=1500;public static final float MIN_KMH=20,MIN_RPM=1000;
     private final float[] perKmh=new float[9];
     private int gear=-1;private long since;private int changes;
+    /** A torque converter slips by its load: a gear counts only while rpm per km/h has kept within this (max / min) for HOLD_MS. */
+    static final float STEADY=1.03f;
+    private float lo,hi;
+
+    /** An automatic (AT): only locked, or as good as. */
+    public void updateAt(long now,float gearValue,float rpm,float kmh){
+        float x=kmh>=MIN_KMH&&rpm>=MIN_RPM?rpm/kmh:Float.NaN;int g=Float.isNaN(gearValue)?-1:(int)gearValue;
+        if(g!=gear||Float.isNaN(x)||x>lo*STEADY||x*STEADY<hi){gear=g;since=now;lo=hi=x;return;}
+        lo=Math.min(lo,x);hi=Math.max(hi,x);update(now,gearValue,rpm,kmh,false);
+    }
 
     /** Every frame; clutch: a 6MT clutch pedal in (a DCT passes false). */
     public void update(long now,float gearValue,float rpm,float kmh,boolean clutch){

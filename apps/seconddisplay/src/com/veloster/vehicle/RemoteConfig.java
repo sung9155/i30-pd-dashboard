@@ -16,6 +16,7 @@ public final class RemoteConfig {
     public final Map<String,Object> car=new TreeMap<String,Object>();
     public boolean modeColor,clock12,speedCal;public int shiftTarget,speedCalSamples;public float speedCalRatio=Float.NaN;
     public final OverviewLayout overview=new OverviewLayout();
+    private String ratios;
 
     /** A cfg line's values: all (full) or only what changed (null: back to its default). */
     public void merge(Map<String,Object> v,boolean full){
@@ -29,6 +30,7 @@ public final class RemoteConfig {
     public void apply(boolean look,String ownTheme,boolean units){
         Map<String,Object> l=look?car:Collections.<String,Object>emptyMap(),u=units?car:Collections.<String,Object>emptyMap();
         CarModel.use(s(car,"car_product","pd_kr"));   // the car's model (its logo, boost or load): an older car sends none, the PD
+        {Object g=car.get(GearRatios.KEY);if(g instanceof String&&!g.equals(ratios)){ratios=(String)g;CarEngine.stats.ratios.restore(ratios,ratios.substring(0,Math.max(0,ratios.indexOf(':'))));}}   // 배운 기어비, not from an i30 PD
         Theme.select(look&&car.get("theme") instanceof String?(String)car.get("theme"):ownTheme);
         CarPaint.select(s(l,"car_paint","blue"));Weather.selectSky(s(l,"sky_8bit","auto"));modeColor=b(l,"mode_color");
         Theme.modeThemeOn=b(l,"mode_theme");Theme.ecoTheme=s(l,"mode_theme_eco",Theme.ECO_DEFAULT);Theme.sportTheme=s(l,"mode_theme_sport",Theme.SPORT_DEFAULT);   // 모드 테마: the car's, only while following its look

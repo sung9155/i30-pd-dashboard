@@ -1589,7 +1589,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on==(cfgWatch!=null))return;
         if(!on){ui.unregisterOnSharedPreferenceChangeListener(cfgWatch);lang.unregisterOnSharedPreferenceChangeListener(cfgWatch);cfgWatch=null;return;}
         cfgWatch=new android.content.SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences p,String k){
-            if(p==lang||CarOutlet.synced(k))CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));}};
+            if(p==lang||CarOutlet.synced(k)||GearRatios.KEY.equals(k)&&CarModel.current()!=CarModel.PD)CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));}};
         ui.registerOnSharedPreferenceChangeListener(cfgWatch);lang.registerOnSharedPreferenceChangeListener(cfgWatch);
         CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));
     }
@@ -1779,7 +1779,7 @@ public final class VehicleDash extends View implements Runnable {
     /** pit_vehicle_ui's changes so far (syncStamp, main thread): editsOut builds the records line again on a new one. */
     private static int prefsGen;private static String editsKey;
     /** 배운 기어비: pit_vehicle_ui (so 설정 백업 keeps it), tagged with the gearbox it was learned on. */
-    static final String RATIOS_KEY="gear_ratios";private static long ratiosSavedAt=Long.MIN_VALUE/2;private static int ratiosSavedN=-1;
+    static final String RATIOS_KEY=GearRatios.KEY;private static long ratiosSavedAt=Long.MIN_VALUE/2;private static int ratiosSavedN=-1;
     static String ratiosTag(VehicleProfile p){return p.fuel.name()+"_"+p.trans.name();}
     /** 넘긴 하위 페이지 (owner 12-13): every screen's look and tab in pit_vehicle_ui (settings backup, the phone's SYNC). */
     private void lookSave(){SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();

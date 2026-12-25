@@ -84,11 +84,14 @@ public final class DriveStats {
     public final ShiftCoach coach=new ShiftCoach();public final GearRatios ratios=new GearRatios();
     /** A petrol 7DCT (set by PitRenderer from the profile): shifts are measured from the gear value, the CLUTCH bit there means P/N. */
     public boolean dct;
+    /** A torque converter (CarEngine, from the profile): its gear ratios are learned locked only. */
+    public boolean at;
     public void update(Telemetry.Sample[] s,long now){
         update(now,f(s,7,now)*Telemetry.speedScale,at(s,7,now),f(s,0,now),f(s,Telemetry.BOOST,now),f(s,11,now),f(s,12,now),at(s,12,now),f(s,2,now),f(s,9,now));
         if(ColdRpm.on)warmUp=ColdRpm.warming(s);   // one warm-up judgement: the cold limit's (oil first, to 80 °C); coolant under 70 only with it off
         Telemetry.Sample cl=s[Telemetry.CLUTCH];float gear=s[8].valid?s[8].value:Float.NaN;boolean in=cl.valid&&cl.value>0;
-        if(dct)coach.updateAuto(now,f(s,0,now),f(s,7,now),gear,f(s,12,now),ratios);else coach.update(now,f(s,0,now),f(s,7,now),gear,in,f(s,10,now),f(s,9,now),f(s,12,now),ratios);ratios.update(now,gear,f(s,0,now),f(s,7,now),in);
+        if(dct)coach.updateAuto(now,f(s,0,now),f(s,7,now),gear,f(s,12,now),ratios);else coach.update(now,f(s,0,now),f(s,7,now),gear,in,f(s,10,now),f(s,9,now),f(s,12,now),ratios);
+        if(at)ratios.updateAt(now,gear,f(s,0,now),f(s,7,now));else ratios.update(now,gear,f(s,0,now),f(s,7,now),in);
         for(int k=0;k<2;k++){Telemetry.Sample x=s[Telemetry.CLUTCH_ODD+k];if(!x.valid||x.age(now)>5000)continue;
             if(k==0)maxClutchOdd=max(maxClutchOdd,x.value);else maxClutchEven=max(maxClutchEven,x.value);}
     }

@@ -92,6 +92,9 @@ public final class CarModel {
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes) and a new navigation patch. Not on the
      *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
     public boolean asks() { return this == PD; }
+    /** The i30 PD's own gear tables hold as they are (GearRpm, 225/40 R18): the PD, and a manual JS (sold in Korea with the 1.6 T-GDi
+     *  only, the same M6CF3 and tyre). Any other car: its table is told from the gears it has driven. */
+    public boolean pdGears(VehicleProfile.Trans t) { return this == PD || this == JS && t == VehicleProfile.Trans.MT; }
     /** Root commands may run at all. The AD too: a navigation patch put on before v1.36.2 is still taken off there (원래대로). */
     public boolean roots() { return this == PD || this == AD; }
 

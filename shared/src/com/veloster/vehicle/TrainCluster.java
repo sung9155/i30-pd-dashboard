@@ -196,9 +196,9 @@ final class TrainCluster extends ClusterKit {
     private void tint(int c,float a){p.setStyle(Paint.Style.FILL);p.setColor(col(c)&0xffffff|Math.round(255*a)<<24);}
     /** The gear's overall ratio and, with a 변속 알림 target, the speed it shifts at. */
     private void ratioLine(Canvas c,int cur){
-        float k=cur>=1&&cur<=prof.topGear?pk[cur]:Float.NaN;
+        float k=cur>=1&&cur<=prof.topGear?pk[cur]:Float.NaN,o=GearRpm.overall(prof,st==null?null:st.ratios,cur,k);
         text(c,t("기어비"),BX0+14,PT+124,12,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        text(c,Float.isNaN(k)?"—":fmt("%.2f",k/GearRpm.K),BX0+14+width(t("기어비"),12,Typeface.DEFAULT_BOLD)+6,PT+124,15,FG,Paint.Align.LEFT,num());
+        text(c,Float.isNaN(o)?"—":fmt("%.2f",o),BX0+14+width(t("기어비"),12,Typeface.DEFAULT_BOLD)+6,PT+124,15,FG,Paint.Align.LEFT,num());
         if(shiftTarget>0&&!Float.isNaN(k)&&cur<prof.topGear){String sp=fmt("%.0f",shiftTarget/k);
             text(c,"km/h",BX1-12,PT+124,11,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
             float x=BX1-12-width("km/h",11,Typeface.DEFAULT)-3;text(c,sp,x,PT+124,15,FG,Paint.Align.RIGHT,num());

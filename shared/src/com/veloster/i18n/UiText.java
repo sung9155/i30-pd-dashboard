@@ -1901,7 +1901,6 @@ public final class UiText {
         EN.put("쏘나타 HEV","Sonata HEV");
         EN.put("쏘나타 PHEV","Sonata PHEV");
         EN.put("쏘나타 뉴 라이즈","Sonata New Rise");
-        EN.put("쏘나타 뉴 라이즈는 테스트 버전만","Sonata New Rise: test builds only");
         EN.put("쓸 수 없는 USB 업데이트","Unusable USB update");
         EN.put("아날로그","Analog");
         EN.put("아래 띠","Bottom strip");

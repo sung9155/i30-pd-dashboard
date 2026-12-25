@@ -113,11 +113,11 @@ public final class UsbBundle {
     }
 
     /** The bundle is for this head unit. The PD's bundle goes on CarModel's 시험 cars too (owner 12-25): releases from
-     *  AD_FIRST on an AD, from JS_FIRST on a Veloster JS, none on an LF; on an AD facelift and a Grandeur IG
+     *  AD_FIRST on an AD, from JS_FIRST on a Veloster JS, on an LF, an AD facelift and a Grandeur IG
      *  any dashboard with its table in it: older ones have no signal table for it. */
     public void checkDevice(String liveProduct, int liveSdk) throws IOException {
         needs = null;
-        if (("ad_kr".equals(liveProduct) || "js_kr".equals(liveProduct) || "lffl_kr".equals(liveProduct)) && release(release) < 0 || "adpe_kr".equals(liveProduct) || "ig_kr".equals(liveProduct)) needs = "assets/cars/" + liveProduct;   // a test build's name does not say it: checkApk looks
+        if (("ad_kr".equals(liveProduct) || "js_kr".equals(liveProduct)) && release(release) < 0 || "lffl_kr".equals(liveProduct) || "adpe_kr".equals(liveProduct) || "ig_kr".equals(liveProduct)) needs = "assets/cars/" + liveProduct;   // a test build's name does not say it: checkApk looks
         if ("ad_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) {   // 아반떼 AD (owner 12-25): its table is in from AD_FIRST on
             if (release(release) >= 0 && release(release) < release(AD_FIRST)) throw new IOException(AD_OLD);
             return;
@@ -126,11 +126,7 @@ public final class UsbBundle {
             if (release(release) >= 0 && release(release) < release(JS_FIRST)) throw new IOException(JS_OLD);
             return;
         }
-        if ("lffl_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) {   // 쏘나타 뉴 라이즈 (owner 12-25): test builds only
-            if (release(release) >= 0) throw new IOException(LF_TEST_ONLY);
-            return;
-        }
-        if ("adpe_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) return;   // 아반떼 AD 후기형 (owner 12-25): no version number, checkCar looks for its table in every build
+        if (("lffl_kr".equals(liveProduct) || "adpe_kr".equals(liveProduct)) && "pd_kr".equals(product) && sdk == liveSdk) return;   // 쏘나타 뉴 라이즈, 아반떼 AD 후기형 (owner 12-25): no version number, checkCar looks for its table in every build
         if ("ig_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) return;   // 그랜저 IG (owner 12-25): the same
         require(product.equals(liveProduct) && sdk == liveSdk, "made for " + product + " / API " + sdk);
     }
@@ -139,7 +135,7 @@ public final class UsbBundle {
     /** The dashboard must have this file in it (a 시험 car and a build whose name does not say it), or null. */
     private String needs;
     /** Shown as it is, here and on the phone. */
-    public static final String AD_OLD = "아반떼 AD는 v1.35.8부터", NO_TABLE = "이 차를 모르는 옛 버전", JS_OLD = "벨로스터 JS는 v1.36.2부터", LF_TEST_ONLY = "쏘나타 뉴 라이즈는 테스트 버전만";
+    public static final String AD_OLD = "아반떼 AD는 v1.35.8부터", NO_TABLE = "이 차를 모르는 옛 버전", JS_OLD = "벨로스터 JS는 v1.36.2부터";
 
     /** Why the 시험 창구 (BtInstall.bench: skip checkDevice on a bench unit) may not go on, or null: a release build (vX.Y.Z)
      *  or the head unit itself never. */

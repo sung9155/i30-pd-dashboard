@@ -13,6 +13,18 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225u] 2026-12-25
+정식 v1.38.0 내용 포함, 계기판 기능은 1225t와 같음 | All of v1.38.0; the dashboard is as in 1225t
+쏘나타 뉴 라이즈: 정식 v1.38.0부터 정식도 설치됨 | Sonata New Rise: stable installs too, from v1.38.0
+정식과 테스트를 오가면 홈 바로가기를 다시 만들 것 | Stable to test or back: make the home shortcut again
+
+[car v1.38.0] 2026-12-25
+쏘나타 뉴 라이즈 · 그랜저 IG · 아반떼 AD 후기형 시험 | Trial: Sonata New Rise, Grandeur IG, Avante AD facelift
+세 차는 실차 확인 전: 틀릴 수 있으니 운전에는 순정 계기판 | Not checked in these cars: drive by the stock cluster
+i30이 아닌 차: 엔진 · 변속기를 알아내 그 차 값으로, 모르면 — | Other cars: own engine and gearbox values, — if not known
+새 앱 아이콘 | New app icon
+아반떼 AD: 다음부터 USB 메모리 · 폰에서 보내기로도 업데이트 | Avante AD: USB stick or phone updates from the next one on
+
 [car test-1225t] 2026-12-25
 엔진 사운드 → 트랙: 레이스카 6기통 | Engine sound, Track: Race I6
 레이스카 6기통만: 변속 크랙 · 기어 울음 · 기어 체결음 조절 | Race I6 only: shift crack, gear whine and gear clunk
@@ -1199,7 +1211,7 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 [phone 2.55] 2026-12-25
 i30이 아닌 차: 차가 알아낸 엔진 · 변속기를 그대로 따름 | Other cars: uses the powertrain the car recognised
 기어비 · 부스트 · 탱크 · 무게 · 레드라인이 차와 같음 | Gear ratios, boost, tank, weight, redline match the car
-업데이트 화면의 차 앱 아이콘이 연결된 차에 맞음 | Update page: the icon of the connected car
+업데이트 화면에 새 차 앱 아이콘 | Update page: the new car app icon
 문제 신고에 차종 · 엔진 · 변속기 | Problem reports: car, engine, gearbox
 
 [phone 2.53] 2026-12-25
@@ -1266,6 +1278,13 @@ Android 6 ~ 8.1: 끊기던 계기판 화면 대부분 1초 30장 | Android 6 - 8
 
 [phone 2.40] 2026-12-24
 정식 2.39 내용 포함, 시험 중인 엔진음도 그대로 | All of 2.39; the engine sounds on trial stay
+
+[phone 2.39.3] 2026-12-25
+문제 신고: 신고 번호(복사 가능)와 보낸 신고 목록 | Reports get a number to copy and a list
+답이 오면 설정에 답변 도착 표시(알림 · 소리 없음) | Settings shows Answered, no notification or sound
+쏘나타 뉴 라이즈 · 그랜저 IG · 아반떼 AD 후기형(시험) | Sonata New Rise, Grandeur IG, Avante AD facelift (trial)
+i30이 아닌 차: 차가 알아낸 엔진 · 변속기를 그대로 따름 | Other cars: uses the powertrain the car recognised
+업데이트 화면에 새 차 앱 아이콘 | Update page: the new car app icon
 
 [phone 2.39.2] 2026-12-25
 벨로스터 JS: 내 차 3D가 벨로스터 모습 | Veloster JS: My Car 3D shows a Veloster

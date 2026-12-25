@@ -2363,7 +2363,7 @@ public final class PitRenderer {
         centered(c,"E M S  G E A R",x,t+28*k,15*k,BG,true);
         String gear=value("현재 기어");paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(z);float gw=paint.measureText(gear),most=r-l-22*k,sz=gw>most?z*most/gw:z;   // "M7" ran past the 212-wide box
         centered(c,gear,x,t+201*k+(b-t-247*k)/2+(z-184*k)*0.14f-(z-sz)*0.36f,sz,BG,true);
-        centered(c,"i 3 0  P D",x,b-17*k,11*k,BG,true);
+        {String lg=CarModel.current().logo;centered(c,"i30 PD".equals(lg)?"i 3 0  P D":lg.replaceAll("(?<=.)(?=.)"," "),x,b-17*k,11*k,BG,true);}   // the car's name, as on the other face (drawCluster)
     }
     private void drawCluster0(Canvas c){
         if(ClusterKit.phone)box(c,0,52,800,480+ClusterKit.ey,BG);   // one plain ground under a phone's pieces: the page's gradient showed where they meet

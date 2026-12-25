@@ -102,6 +102,8 @@ public final class UsbUpdateActivity extends Activity {
     /** What to do about a bundle or an install that was refused, from the installer's reason (UsbBundle.require). */
     private static String advice(String error) {
         if (error == null) return "";
+        if (error.contains(com.veloster.carplayhub.usb.UsbBundle.AD_OLD)) return t("아반떼 AD는 v1.35.8부터");
+        if (error.contains(com.veloster.carplayhub.usb.UsbBundle.NO_TABLE)) return t("이 차를 모르는 옛 테스트 버전");
         if (error.contains(com.veloster.carplayhub.usb.UsbBundle.JS_OLD)) return t("벨로스터 JS는 v1.36.2부터");
         if (error.contains(com.veloster.carplayhub.usb.UsbBundle.LF_TEST_ONLY)) return t("쏘나타 뉴 라이즈는 테스트 버전만");
         if (error.contains("made for")) return t("이 헤드유닛용 아님 · i30 PD용 파일 필요");

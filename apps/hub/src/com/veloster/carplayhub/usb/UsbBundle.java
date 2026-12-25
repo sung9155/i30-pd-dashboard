@@ -112,9 +112,15 @@ public final class UsbBundle {
         return Integer.parseInt(s);
     }
 
-    /** The bundle is for this head unit. The PD's bundle goes on a Veloster JS too (CarModel 시험, owner 12-25), a
-     *  release from JS_FIRST on: older ones have no signal table for it. */
+    /** The bundle is for this head unit. The PD's bundle goes on CarModel's 시험 cars too (owner 12-25): releases from
+     *  AD_FIRST on an AD, from JS_FIRST on a Veloster JS, none on an LF: older ones have no signal table for it. */
     public void checkDevice(String liveProduct, int liveSdk) throws IOException {
+        needs = null;
+        if (("ad_kr".equals(liveProduct) || "js_kr".equals(liveProduct) || "lffl_kr".equals(liveProduct)) && release(release) < 0) needs = "assets/cars/" + liveProduct;   // a test build's name does not say it: checkApk looks
+        if ("ad_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) {   // 아반떼 AD (owner 12-25): its table is in from AD_FIRST on
+            if (release(release) >= 0 && release(release) < release(AD_FIRST)) throw new IOException(AD_OLD);
+            return;
+        }
         if ("js_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) {
             if (release(release) >= 0 && release(release) < release(JS_FIRST)) throw new IOException(JS_OLD);
             return;
@@ -126,9 +132,11 @@ public final class UsbBundle {
         require(product.equals(liveProduct) && sdk == liveSdk, "made for " + product + " / API " + sdk);
     }
 
-    public static final String JS_FIRST = "v1.36.2";
+    public static final String AD_FIRST = "v1.35.8", JS_FIRST = "v1.36.2";
+    /** The dashboard must have this file in it (a 시험 car and a test build), or null. */
+    private String needs;
     /** Shown as it is, here and on the phone. */
-    public static final String JS_OLD = "벨로스터 JS는 v1.36.2부터", LF_TEST_ONLY = "쏘나타 뉴 라이즈는 테스트 버전만";
+    public static final String AD_OLD = "아반떼 AD는 v1.35.8부터", NO_TABLE = "이 차를 모르는 옛 테스트 버전", JS_OLD = "벨로스터 JS는 v1.36.2부터", LF_TEST_ONLY = "쏘나타 뉴 라이즈는 테스트 버전만";
 
     /** Why the 시험 창구 (BtInstall.bench: skip checkDevice on a bench unit) may not go on, or null: a release build (vX.Y.Z)
      *  or the head unit itself never. */
@@ -162,6 +170,14 @@ public final class UsbBundle {
     public void checkApk(File file, App app) throws IOException, GeneralSecurityException {
         require(file.length() == app.bytes && sha256(file).equals(app.sha256), "APK changed");
         require(apkSigner(file).equals(signer), "APK signer");
+        checkCar(file, app);
+    }
+
+    /** After checkDevice: a test build of the dashboard has this 시험 car's table (the installers look for the same file). */
+    public void checkCar(File file, App app) throws IOException {
+        if (needs == null || !DASHBOARD.equals(app.packageName)) return;
+        JarFile z = new JarFile(file, false);
+        try { if (z.getEntry(needs) == null) throw new IOException(NO_TABLE); } finally { z.close(); }
     }
 
     /** The SHA-256 of an APK's one signing certificate: every entry outside META-INF signed by it (V1 JAR signatures, the

@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225o] 2026-12-25
+아반떼 AD: USB 메모리 · 폰에서 보내기로 업데이트 | Avante AD: updates by USB stick or from the phone
+아반떼 AD: 이 버전은 설치기로 한 번 설치 | Avante AD: this one goes in with the installer once
+아반떼 AD를 모르는 옛 버전은 설치 안 함 | Avante AD: old builds without it are refused
+
 [car test-1225n] 2026-12-25
 앱 아이콘에 차 이름: i30 · AD · JS · LF | App icon with the car name: i30, AD, JS, LF
 i30이 아닌 차: 엔진 · 변속기를 주행 중 스스로 알아냄 | Other cars: engine and gearbox recognised while driving

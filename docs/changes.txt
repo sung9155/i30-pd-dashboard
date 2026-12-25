@@ -97,7 +97,7 @@ DCT 클러치 잔량 % | DCT clutch life %
 답이 오면 설정에 답변 도착 표시(알림 · 소리 없음) | Settings shows Answered, no notification or sound
 쏘나타 뉴 라이즈 · 그랜저 IG · 아반떼 AD 후기형(시험) | Sonata New Rise, Grandeur IG, Avante AD facelift (trial)
 i30이 아닌 차: 차가 알아낸 엔진 · 변속기를 그대로 따름 | Other cars: uses the powertrain the car recognised
-업데이트 화면의 차 앱 아이콘이 연결된 차에 맞음 | Update page: the icon of the connected car
+업데이트 화면에 새 차 앱 아이콘 | Update page: the new car app icon
 
 [phone 2.39.2] 2026-12-25
 벨로스터 JS: 내 차 3D가 벨로스터 모습 | Veloster JS: My Car 3D shows a Veloster

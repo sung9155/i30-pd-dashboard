@@ -1,7 +1,68 @@
-# 차종별 기어비
+# 차종별 구성 · 기어비
 
 조사 2026-12-25. **확인** = 서로 다른 출처 둘 이상이 같은 값. 하나뿐이거나 다르면 **미확인**이고 앱에 넣지 않는다.
-코드: `GearRpm`(표 · 맞추기), `GearRatios`(주행 중 배우기), `CarModel.pdGears`.
+코드: `CarSpec`(구성 표), `CarSense`(자동 인식 · 직접 고름), `GearRpm`(기어비 표 · 맞추기), `GearRatios`(주행 중 배우기), `CarModel.pdGears`.
+
+## 국내에 팔린 구성 (`CarSpec`)
+
+설정 → 차 · 번호판 → **엔진 · 변속기**의 목록이다. 기어비 `—`는 두 출처가 맞는 값이 없다는 뜻이고, 그 구성에서는 배운 단만 보인다.
+
+| 차 | 구성 | id | 기어비 | 자동 인식 |
+|---|---|---|---|---|
+| i30 PD (2016.9~2020) | 1.4 터보 · 7단 DCT | `14t_dct` | 배운 값 → PD 표 | 배기량 |
+| | 1.6 터보 · 7단 DCT | `16t_dct` | D7GF1 | 됨 |
+| | 1.6 터보 · 6단 수동 (N 라인) | `16t_mt` | M6CF3 | 됨 |
+| | 1.6 디젤 · 7단 DCT | `16d_dct` | — | 됨 |
+| 아반떼 AD (2015.9~2018.9) | 1.6 가솔린 · 6단 자동 | `16g_at` | A6GF1 | LPi와 안 갈림 |
+| | 1.6 가솔린 · 6단 수동 | `16g_mt` | — | 가속을 깊게 밟은 뒤 |
+| | 2.0 가솔린 · 6단 자동 | `20g_at` | A6GF1 | 됨 |
+| | 1.6 터보 · 7단 DCT (스포츠) | `16t_dct` | D7GF1 | 됨 |
+| | 1.6 터보 · 6단 수동 (스포츠) | `16t_mt` | M6CF3 | 부스트가 난 뒤 |
+| | 1.6 디젤 · 7단 DCT | `16d_dct` | — | 됨 |
+| | 1.6 디젤 · 6단 수동 | `16d_mt` | — | 됨 |
+| | 1.6 LPi · 6단 자동 | `16l_at` | — | 가솔린과 안 갈림 |
+| 벨로스터 JS (2018.2~2020) | 1.4 터보 · 7단 DCT | `14t_dct` | — | 배기량 |
+| | 1.6 터보 · 7단 DCT | `16t_dct` | D7GF1 | 됨 |
+| | 1.6 터보 · 6단 수동 | `16t_mt` | M6CF3 | 바로 (수동은 이것뿐) |
+| LF 뉴 라이즈 (2017.3~2019) | 2.0 가솔린 · 6단 자동 | `20g_at` | — | LPi와 안 갈림 |
+| | 1.6 터보 · 7단 DCT | `16t_dct` | D7UF1 | 됨 |
+| | 2.0 터보 · 8단 자동 | `20t_at` | A8LF1 | 부스트 · 7단 이상 · 기어비 |
+| | 1.7 디젤 · 7단 DCT | `17d_dct` | — | 됨 |
+| | 2.0 LPi · 6단 자동 | `20l_at` | — | 가솔린과 안 갈림 |
+| | 2.0 LPi · 6단 수동 | `20l_mt` | — | 됨 (수동은 이것뿐) |
+
+구성 출처(차마다 둘 이상): i30 PD K1 K2 K3 · 아반떼 AD K4 K5 K6 · 벨로스터 JS K7 K8 K9 · LF 뉴 라이즈 K10 K11.
+
+"됨"은 i30 PD 기록에서 본 신호 뜻이 다른 차에도 같다고 본 것이다. **i30 PD 말고는 실차 기록이 없어 모두 실차 확인 남음.**
+
+### 열지 않은 차 (의견)
+
+- 아반떼 AD 후기형 `adpe_kr`: 1.6 스마트스트림 · 무단, 1.6 · 6단 수동, 1.6 디젤 · 7단 DCT, 1.6 LPi · 6단 자동까지 찾음(K12). 스포츠는 확인 못 함. 신호 표가 달라(VCRM2) 주행 기록이 먼저 있어야 한다.
+- LF 하이브리드 · PHEV: 구성을 조사하지 않음. 신호 표가 따로 있고 엔진이 꺼진 채 달려 지금 인식 규칙이 맞지 않는다.
+
+## 자동 인식 (`CarSense`)
+
+차종은 `ro.product.name`, 나머지는 원래 오는 hscan 신호로 좁힌다. 새로 묻는 진단 요청은 없고, 운전자에게 묻거나 알리는 창도 없다. 위에서부터 차례로 보고, 남는 구성이 하나도 없게 되는 증거는 믿지 않는다.
+
+| 증거 | 신호 | 조건 |
+|---|---|---|
+| 연료 | EMS16 점화 시기 (디젤은 0에 멈춤) | 5번 이상 |
+| 수동 아님 | LVR12 검사 바이트가 움직임 | 한 번 |
+| 수동 | 레버가 멈춰 있음 · 계기판 권장 단 · 레버 없이 2000 rpm 초과 | 약 5초 |
+| DCT | EMS12 CONF_TCU 11 (10 · 15는 DCT 아님, 순정 파서 구분) | 같은 값 20번 |
+| 배기량 | EMS12 ENG_VOL (0.1 L) | 같은 값 20번 |
+| 단수 | TCU12 7단 · 8단 | 1초 유지 |
+| 터보 | EMS19 부스트 0.2 bar 이상 | 1초 |
+| 터보 없음 | 부하 70 % 이상, 2000~5000 rpm에서 부스트 0.1 bar 아래 | 1.5초 |
+| 기어비 | 배운 두 단 이상이 그 변속기 표와 5 % 넘게 어긋남 | — |
+
+- 3초 같은 결과면 `spec_seen`에 저장하고, 다음 시동에는 처음부터 쓴다. 저장된 결과와 반대인 증거가 30초 이어질 때만 다시 판단하므로 화면이 왔다 갔다 하지 않는다.
+- 남은 구성이 여럿이면 모두에게 같은 값만 쓴다. 다른 것(부스트, 기어비, 탱크 등)은 `—`이고, 변속기 종류는 정해질 때까지 그 차의 흔한 것으로 본다(AD · LF 자동).
+- 직접 고르면(`spec_pick`) 늘 그것을 쓴다. 전의 변속기 설정(`trans_pick`)은 이어진다: 그 변속기를 쓰는 구성이 하나면 그 구성, 여럿이면 그 가운데서 자동, 그 차에 없던 변속기면 자동.
+- 폰은 차가 보낸 결과(`car_spec`)만 쓴다. 폰에서는 고르지 않는다.
+- i30 PD는 이름만 보이고 화면 값은 전과 같은 판정(`Telemetry.profile`)을 쓴다. 1.4 터보는 기어비 표가 확인되지 않았지만 전처럼 1.6 터보 표가 나오고, 달린 단은 배운 값이 이긴다.
+- **끝까지 안 갈리는 것**: AD 1.6 가솔린과 LPi 자동, LF 2.0 가솔린과 LPi 자동. 단수 · RPM · 부하는 같게 나오고, 연료에 따라 다른 값만 `—`이거나 직접 골라야 한다. 엔진 종류 번호(ENG_CHR)의 LPi 값은 추측(1 · 5)이라 쓰지 않고 오류 신고 줄에만 적는다.
+- 디젤은 i30 PD 1.6 디젤에서 맞춘 부스트 · DPF 식을 다른 차에 쓰지 않는다(`—`). 표가 확인되지 않은 수동은 단수도 `—`.
 
 ## 확인된 변속기
 
@@ -49,7 +110,7 @@
 | 플로팅 올림 · 내림 · 레브 매칭 | `FloatPanel` | 같음 |
 | 출력 화면 견인력 | `PowerCluster` | 같음 |
 | 수동 변속 기록 REV | `ShiftCoach` | 6MT에서 i30 값 |
-| 수동 단수 추정 | `Telemetry.mtGear` | 표가 다른 6MT(AD 1.6 GDi)는 6단이 비고 다른 단은 근처 값 |
+| 수동 단수 추정 | `Telemetry.mtGear` | 표가 다른 6MT(AD 1.6 GDi)는 6단이 비고 다른 단은 근처 값 → 이제 `—` |
 | 폰 화면 | 같은 shared 코드 | 같음 |
 | 자동 · DCT · 무단의 단수, 엔진음, 클러치 미끄러짐, 휠 다이노, 변속 알림 | — | 기어비를 쓰지 않음(신호 값) |
 
@@ -58,13 +119,13 @@
 ## 정하는 방법
 
 1. **i30 PD**: 전과 같다. 배운 단은 배운 값, 나머지는 PD 표.
-2. **벨로스터 JS 수동**: 국내에 1.6T만 있어 바로 같은 6MT 표.
-3. **그 밖**: 차종이나 엔진을 묻지 않는다. 1.5초 넘게 그 단으로 달리면 RPM ÷ 속도를 배우고, **두 단 이상**이 한 변속기 표의 같은 배수일 때(2.5 % 안) 나머지 단을 그 표와 배수로 채운다. 배수에는 타이어와 최종 감속비가 함께 들어 있다. 맞는 표가 없거나, 둘 이상 맞는데 그 단의 값이 서로 다르면 `—`. 미확인 표는 걸러 내는 데만 쓴다.
+2. **1.6 터보 수동** (벨로스터 JS, 아반떼 AD 스포츠로 정해진 뒤): i30 N 라인과 같은 6MT · 타이어라 바로 같은 표.
+3. **그 밖**: 1.5초 넘게 그 단으로 달리면 RPM ÷ 속도를 배운다. 구성이 정해져 변속기 표를 알면 **한 단**, 아직 모르면 **두 단 이상**이 한 표의 같은 배수일 때(2.5 % 안) 나머지 단을 그 표와 배수로 채운다. 배수에는 타이어와 최종 감속비가 함께 들어 있다. 순정 타이어 값이 표에 있으면(`CarSpec.tyreR`) DCT · 수동은 달리기 전부터 나온다. 맞는 표가 없거나, 둘 이상 맞는데 그 단의 값이 서로 다르면 `—`. 미확인 표는 걸러 내는 데만 쓴다.
 4. 자동(토크 컨버터)은 1.5초 동안 비율이 3 % 안으로 고를 때만 배운다. 무단은 늘 `—`. 디젤은 배운 단만.
 5. 배운 값은 저장되어 다음 시동에 이어지고, i30 PD가 아닌 차는 폰에도 보낸다(`gear_ratios`).
 
 수동은 클러치를 밟은 동안 배우지 않는다. 변속 직후 1.5초도 배우지 않는다. 타이어를 바꾸면 달리는 동안 새 값으로 옮겨 간다.
-수동은 단수 자체를 표로 정하므로 표에 없는 6MT는 스스로 배울 수 없다. LF 수동은 단수도 `—`.
+수동은 단수 자체를 표로 정하므로 표에 없는 6MT(AD 1.6 가솔린 · 디젤, LF LPi)는 스스로 배울 수 없고 단수도 `—`.
 
 ## 출처
 
@@ -85,3 +146,12 @@
 - L6 https://transmissionaudit.com/units/hyundai-kia-transmissions/a6mf2/
 - L7 https://www.truecar.com/hyundai/sonata/2018/se-2-4l/specs/ (검색 결과로 봄)
 - L8 https://hyundai-vitebsk.by/showroom/cars/sonata/highlights/
+- K1 https://auto.danawa.com/auto/?Work=model&Model=3398&Lineup=41883&Tab=spec · https://auto.danawa.com/auto/?Lineup=43779&Model=3398&Tab=price&Work=model
+- K2 https://www.motorgraph.com/news/articleView.html?idxno=10312 · K3 https://www.autoview.co.kr/content/article.asp?num_code=65903 (N 라인 수동)
+- K4 https://auto.danawa.com/auto/?Work=model&Model=3259&Lineup=41541&Tab=spec · https://auto.danawa.com/auto/?Lineup=41368&Model=3259&Tab=price&Work=model · https://auto.danawa.com/auto/?Lineup=42242&Model=3259&Tab=price&Work=model
+- K5 http://wikicar.co.kr/avante_cn7/5690 · http://wikicar.co.kr/avante_cn7/5696 · http://wikicar.co.kr/avante_cn7/25587
+- K6 https://edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03493206619376200 (스포츠) · https://www.motorgraph.com/news/articleView.html?idxno=9367
+- K7 https://auto.danawa.com/auto/?Work=model&Model=3547&Lineup=43143&Tab=item · https://auto.danawa.com/auto/?Lineup=43144&Model=3547&Tab=item&Work=model
+- K8 https://ko.wikipedia.org/wiki/현대_벨로스터 · K9 https://www.carwiki.co.kr/model/10054_2018/벨로스터_JS
+- K10 https://auto.danawa.com/auto/?Lineup=42975&Model=3458&Tab=price&Work=model · K11 http://wikicar.co.kr/lf_sonata/18519
+- K12 https://auto.danawa.com/auto/?Lineup=43678&Model=3600&Tab=spec&Work=model · https://zdnet.co.kr/view/?no=20180906153434

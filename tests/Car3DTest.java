@@ -87,7 +87,9 @@ public class Car3DTest {
         for (int i = 0; i < 6; i++) check(h.openX(i) == 12 + i * (ow + 8) && h.openY(i) == 366, "the car's opening button " + i);
         int[][] shapes = {{1920, 984}, {2400, 1004}, {1080, 1776}, {720, 1184}, {1600, 2440}, {2560, 1480}, {1024, 700}, {800, 1200}};
         for (int[] v : shapes) {
-            h.layout(v[0], v[1]);
+            h.more = 2; h.layout(v[0], v[1]);   // the Veloster's three credit lines
+            check(h.narrow() ? 10 + h.ry >= 74 + 2 * com.veloster.car3d.CarHud.LINE : h.ry == 0, v[0] + "x" + v[1] + ": upright, the top buttons under a longer credit");
+            h.more = 0; h.layout(v[0], v[1]);
             String at = v[0] + "x" + v[1];
             check(Math.abs(h.w * h.s - v[0]) < 0.01f && Math.abs(h.h * h.s - v[1]) < 0.01f && h.h >= 479.99f && h.w >= 479.99f, at + ": one scale covers the screen");
             check(h.narrow() == (v[0] < v[1]) && (h.narrow() ? Math.abs(h.w - 480) < 0.01f : h.w >= 799.99f), at + ": 480 across upright, 800 or more on its side");

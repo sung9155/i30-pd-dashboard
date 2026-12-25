@@ -427,7 +427,7 @@ final class CarView extends FrameLayout implements Runnable {
         Hud(Context c) { super(c); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); }
 
         @Override protected void onDraw(Canvas c) {
-            lay.layout(getWidth(), getHeight());
+            lay.more = kind.credit.length - 1; lay.layout(getWidth(), getHeight());
             boolean ready = frameGate.ready();
             if (!ready) c.drawColor(0xff090a0e);   // the GL clear colour: no half-loaded car or empty sky shows
             c.save(); c.scale(lay.s, lay.s);
@@ -447,12 +447,12 @@ final class CarView extends FrameLayout implements Runnable {
             p.setStyle(Paint.Style.FILL);
             }
             text(c, UiText.t("내 차"), 72, 32, 22, WHITE, Paint.Align.LEFT);
-            String sub = status(); String[] credit = kind.credit; float low = 15 * (credit.length - 1);
+            String sub = status(); String[] credit = kind.credit; float low = CarHud.LINE * lay.more;
             // a soft dark backing under the two small lines: they barely read over the sunset backdrop (12-06 car)
             p.setTextSize(13); float bw = p.measureText(sub); p.setTextSize(12); for (String s : credit) bw = Math.max(bw, p.measureText(UiText.t(s)));
             p.setColor(0x73000000); r.set(66, 40, 72 + bw + 6, 74 + low); c.drawRoundRect(r, 6, 6, p);
             text(c, sub, 72, 52, 13, state.live ? BLUE : SUB, Paint.Align.LEFT);   // SUB, not MUTED: grey on the bright softbox behind barely read
-            for (int i = 0; i < credit.length; i++) text(c, UiText.t(credit[i]), 72, 69 + 15 * i, 12, MUTED, Paint.Align.LEFT);   // the licence's credit (assets/car3d/LICENSE.txt, js/LICENSE.txt)
+            for (int i = 0; i < credit.length; i++) text(c, UiText.t(credit[i]), 72, 69 + CarHud.LINE * i, 12, MUTED, Paint.Align.LEFT);   // the licence's credit (assets/car3d/LICENSE.txt, js/LICENSE.txt)
             if (!back) c.restore();
             // backdrop
             c.save(); c.translate(lay.rx, lay.ry);   // the top-right buttons
@@ -590,7 +590,7 @@ final class CarView extends FrameLayout implements Runnable {
             p.clearShadowLayer();
         }
 
-        @Override public boolean onTouchEvent(MotionEvent e) { lay.layout(getWidth(), getHeight()); return touch(e, lay.s, lay.s); }
+        @Override public boolean onTouchEvent(MotionEvent e) { lay.more = kind.credit.length - 1; lay.layout(getWidth(), getHeight()); return touch(e, lay.s, lay.s); }
     }
 
     // ---- touch -------------------------------------------------------------------------------------------------------

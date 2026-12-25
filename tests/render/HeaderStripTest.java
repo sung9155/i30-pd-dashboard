@@ -8,10 +8,7 @@ import java.awt.image.BufferedImage;
  *  draws, pixel for pixel, and is repainted (headVersion) only when the strip changes: not on a pass where nothing did. */
 public final class HeaderStripTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    public static void main(String[] a)throws InterruptedException{
-        // the strip's clock reads the PC's wall time: a minute turning mid-test repaints it ("no repaint" failed on a loaded PC
-        // 12-09). Start with 20 s of the minute left at least (the first draw loads fonts: seconds on a busy PC).
-        long left=60000-System.currentTimeMillis()%60000;if(left<20000)Thread.sleep(left+100);
+    public static void main(String[] a){
         Telemetry m=new Telemetry();long t=3_000_000;
         PitRenderer p=new PitRenderer();p.setSymmetric(true);p.setPage(ClusterPicker.CAR3D-ClusterPicker.F1);
         BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
@@ -25,6 +22,9 @@ public final class HeaderStripTest {
         check(diff==0,"the strip as the page draws it: "+diff+" px differ");
         for(int i=0;i<5;i++)p.headerStrip(800,480,false,t+200+i);
         check(p.headVersion()==v0,"five quiet passes: still no repaint");
+        sim.Clock.at+=60000;p.headerStrip(800,480,false,t+250);
+        check(p.headVersion()==v0+1,"a minute turned: its clock painted again");
+        sim.Clock.at-=60000;p.headerStrip(800,480,false,t+260);v0=p.headVersion();
         p.trim();p.headerStrip(800,480,false,t+300);
         check(p.headVersion()==v0+1,"after trim: painted again once");
         Theme.select("lambo");p.headerStrip(800,480,false,t+400);Theme.select("n");

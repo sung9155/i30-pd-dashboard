@@ -26,7 +26,7 @@ public final class StillLayerTest {
         for(int pg:page){still=new PitRenderer();whole=new PitRenderer();if(pg>=0){still.setSymmetric(true);whole.setSymmetric(true);still.setPage(pg);whole.setPage(pg);}else if(pg==-2){still.setGaugeLayout(new GaugeLayout());whole.setGaugeLayout(new GaugeLayout());}
             for(String th:new String[]{"n","lambo","bmw","n"})for(int s=0;s<2;s++){
                 Theme.select(th);t+=1000;busy(m,t,s==1);
-                BufferedImage x,y;long sec;do{sec=System.currentTimeMillis()/1000;PitRenderer.stillOn=true;x=draw(still,m,t);PitRenderer.stillOn=false;y=draw(whole,m,t);PitRenderer.stillOn=true;}while(sec!=System.currentTimeMillis()/1000);   // both in one second: 엔진 shows a clock with seconds
+                PitRenderer.stillOn=true;BufferedImage x=draw(still,m,t);PitRenderer.stillOn=false;BufferedImage y=draw(whole,m,t);PitRenderer.stillOn=true;
                 String dump=System.getProperty("still.dump");if(dump!=null)try{javax.imageio.ImageIO.write(x,"png",new java.io.File(dump,pg+"_"+th+s+"_still.png"));javax.imageio.ImageIO.write(y,"png",new java.io.File(dump,pg+"_"+th+s+"_whole.png"));}catch(java.io.IOException e){throw new RuntimeException(e);}
                 frames++;int n=0,top=0;
                 for(int j=0;j<480;j++)for(int i=0;i<800;i++){int p=x.getRGB(i,j),q=y.getRGB(i,j);if(p==q)continue;n++;if(j<52)top++;

@@ -63,8 +63,7 @@ public final class SpeedDrawTest {
         for(int scr:only){PitRenderer r=new PitRenderer();if(scr==ClusterPicker.GAUGES)r.setGaugeLayout(new GaugeLayout());else if(scr>ClusterPicker.F1){r.setSymmetric(true);r.setPage(ClusterPicker.page(scr));}
             if(scr==4)perf=r;boolean f1=scr==ClusterPicker.F1;
             for(int pass=0;pass<2;pass++){t+=1000;hold(m,t);shot(r,f1,m,t);}   // its needles at rest
-            for(int ms:new int[]{33,99,165}){BufferedImage x0,y0;long sec;
-                do{t+=1000;hold(m,t);sec=System.currentTimeMillis()/1000;x0=shot(r,f1,m,t);y0=shot(r,f1,m,t+ms);}while(System.currentTimeMillis()/1000!=sec);   // a clock on it turned in between (엔진's seconds, the header's minute): both again
+            for(int ms:new int[]{33,99,165}){t+=1000;hold(m,t);BufferedImage x0=shot(r,f1,m,t),y0=shot(r,f1,m,t+ms);
                 int nd=diff(x0,y0);check(nd==0,"screen "+scr+" moved by itself: "+nd+" px "+ms+" ms after the same state");}}
         LapTimer lap=new LapTimer();lap.tap(t);perf.setLap(lap);
         check(diff(shot(perf,false,m,t+33),shot(perf,false,m,t+66))>0,"퍼포먼스's running lap stands still: this check sees nothing");

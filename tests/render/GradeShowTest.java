@@ -16,8 +16,7 @@ public final class GradeShowTest {
     static final int TOL=10;static final StringBuilder bad=new StringBuilder();static int bads;
     /** The mark's pixels were plain face before it (each like its neighbours); how many there are. */
     static int mark(int w,int h,Draw d,String what)throws Exception{
-        BufferedImage off,on;long min;do{min=System.currentTimeMillis()/60000;   // drawn again if the header's clock turned a minute between the two (failed so on 12-23)
-            GradeMark.on=false;off=img(w,h,d);GradeMark.on=true;on=img(w,h,d);}while(min!=System.currentTimeMillis()/60000);
+        GradeMark.on=false;BufferedImage off=img(w,h,d);GradeMark.on=true;BufferedImage on=img(w,h,d);
         int n=0;for(int y=1;y<h-1;y++)for(int x=1;x<w-1;x++)if(off.getRGB(x,y)!=on.getRGB(x,y)){n++;
             for(int q:new int[]{off.getRGB(x-1,y),off.getRGB(x+1,y),off.getRGB(x,y-1),off.getRGB(x,y+1)})for(int sh=0;sh<24;sh+=8)
                 if(Math.abs(((off.getRGB(x,y)>>sh)&255)-((q>>sh)&255))>TOL){if(bad.length()<3000)bad.append(what).append(": the mark over something at "+x+","+y+"\n");if(bads++<12)save(on,"bad"+bads);return n;}}

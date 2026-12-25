@@ -14,18 +14,18 @@ public class SynthSetTest {
         check(SettingsLayout.SOUND_ENGINES.length==18&&SettingsLayout.SOUND_MYCAR==18&&SettingsLayout.SOUND_CALM==19&&SettingsLayout.SOUND_LOOPS==17&&SettingsLayout.SOUND_ENGINES[11].startsWith("녹음"),"0..19 as they were");
         SynthSet.vals=SynthSet.read(null);List<Integer> old=rows();for(int r=0;r<=SettingsLayout.SOUND_REV;r++)check(old.contains(r)||r==SettingsLayout.SOUND_KIND||r==SettingsLayout.SOUND_ENGINE||r==SettingsLayout.SOUND_ADV,"every old row: "+r);
         // the originals' lists, defaults (synth_a.c is checked against the pages by tests/native) and ranges
-        check(SynthSet.A_ENGINES.length==8&&SynthSet.B_ENGINES.length==9,"17 engines");
+        check(SynthSet.A_ENGINES.length==8&&SynthSet.B_ENGINES.length==10&&SynthSet.B_ENGINES[8].equals("1.3 로터리")&&SynthSet.B_ENGINES[SynthSet.RACE].equals("레이스카 6기통"),"18 engines, the new one last");
         String c=new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth_a.c").toPath()),"UTF-8");
         java.util.regex.Matcher m=java.util.regex.Pattern.compile(",DEF\\(([^)]*)\\)").matcher(c);int e=0;
         while(m.find()){String[] d=m.group(1).split(",");Map<String,Object> none=new HashMap<String,Object>();none.put("engine_sound_kind",1);none.put("engine_sound_a",e);int[] v=SynthSet.read(none);SoundSettings.Row[] s=SynthSet.SL_A[e];
             for(int k=0;k<9;k++)check(Math.round(Double.parseDouble(d[k])*(k==0?10:100))==v[s[k].at],"engine "+e+" default "+k);e++;}
         check(e==8,"8 rows of defaults");
         c=new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth_b.c").toPath()),"UTF-8");
-        m=java.util.regex.Pattern.compile(" POPS\\[B_ENGINES\\]=\\{([^}]*)\\}").matcher(c);check(m.find(),"synth_b.c POPS");String[] pb=m.group(1).split(",");check(pb.length==9,"9 engines");
-        for(int i=0;i<9;i++){SoundSettings.Row q=SynthSet.POP_B[i],o=SynthSet.SL_A[0][4];int[] t=with("engine_sound_kind",2,"engine_sound_b",i);
+        m=java.util.regex.Pattern.compile(" POPS\\[B_ENGINES\\]=\\{([^}]*)\\}").matcher(c);check(m.find(),"synth_b.c POPS");String[] pb=m.group(1).split(",");check(pb.length==10,"10 engines");pb[SynthSet.RACE]="0";   // the race car: none until asked for, C's value only the strength of one
+        for(int i=0;i<10;i++){SoundSettings.Row q=SynthSet.POP_B[i],o=SynthSet.SL_A[0][4];int[] t=with("engine_sound_kind",2,"engine_sound_b",i);
             check(SynthSet.params(t)[15]==Double.parseDouble(pb[i])&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,0))[15]==0&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,200))[15]==2,"nothing saved: the page's own rate, "+q.key);
             check(q.name.equals(o.name)&&q.min==o.min&&q.max==o.max&&q.step==o.step&&java.util.Arrays.asList(SynthSet.main(t)).contains(q)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q),"as 로드's: "+q.key);
-            check(SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,SynthSet.POP_B[(i+1)%9].key,7))[15]==Double.parseDouble(pb[i]),"each engine its own");}
+            check(SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,SynthSet.POP_B[(i+1)%10].key,7))[15]==Double.parseDouble(pb[i]),"each engine its own");}
         Set<String> keys=new HashSet<String>();for(SoundSettings.Row r:SynthSet.ROWS){check(keys.add(r.key)&&r.key.startsWith("engine_sound_")&&SoundSettings.row(r.key)==r&&r.def>=r.min&&r.def<=r.max&&(r.max-r.min)%r.step==0&&(r.def-r.min)%r.step==0,r.key);
             check(CarOutlet.synced(r.key),"the phone may set "+r.key);}
         for(SoundSettings.Row r:SoundSettings.ENGINE)check(!keys.contains(r.key),"no old key taken: "+r.key);
@@ -45,6 +45,12 @@ public class SynthSetTest {
         for(int mode=0;mode<3;mode++){SynthSet.vals=with("engine_sound_kind",2,"engine_sound_b_mode",mode);int n=0;String three="";
             for(int r:rows()){SoundSettings.Row s=SettingsLayout.synth(SettingsLayout.SOUND,r);if(s==null)continue;check(s==SynthSet.BASS||s.key.startsWith("engine_sound_b_"),"B's only");if(s.kind==SoundSettings.RANGE)n++;if(s.key.endsWith("_loops")||s.key.endsWith("_grain")||s.key.endsWith("_rough"))three+=s.key.substring(15);}
             check(n==8&&three.equals(mode==0?"loops":mode==1?"grain":"rough"),"B mode "+mode+": "+n+" "+three);}
+        // the race car (owner 12-25): his values, its own three sliders for it alone, every place before it as it was
+        {int[] r=with("engine_sound_kind",2,"engine_sound_b",9);double[] p=SynthSet.params(r);check(p[1]==9&&p[2]==0&&p[15]==0&&p[16]==0&&p[17]==.65&&p[18]==0&&p[4]==1&&p[8]==1&&p[9]==.35&&p[10]==1&&p[11]==2&&p[14]==1,"the owner's values: "+java.util.Arrays.toString(p));
+         check(SynthSet.POP_B[8].at==SynthSet.ROWS.length-6&&SynthSet.FIT_B[9].at==SynthSet.ROWS.length-5,"added at the end");
+         check(p.length==19&&java.util.regex.Pattern.compile("P_CRACK,P_WHINE,P_CLACK,P_N=P_A\\+15").matcher(new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth.h").toPath()),"UTF-8")).find(),"synth.h's order");
+         for(int i=0;i<10;i++)for(SoundSettings.Row q:SynthSet.RACE_B){int[] t=with("engine_sound_kind",2,"engine_sound_b",i);List<SoundSettings.Row> all=new ArrayList<SoundSettings.Row>(java.util.Arrays.asList(SynthSet.main(t)));all.addAll(java.util.Arrays.asList(SynthSet.fine(t)));
+             check(all.contains(q)==(i==9)&&all.size()==(i==9?16:13)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q)==(i==9),"engine "+i+": "+q.key);}}
         // the texts as on the pages
         int[] b=with("engine_sound_kind",2);
         check(SynthSet.text(SoundSettings.row("engine_sound_b_pipe"),100,b).equals("1.70 m")&&SynthSet.text(SoundSettings.row("engine_sound_a_v8f_pipe"),18,b).equals("1.8 m")&&SynthSet.text(SoundSettings.row("engine_sound_b_muffler"),0,b).equals("직관")&&SynthSet.text(SoundSettings.row("engine_sound_b_muffler"),35,b).equals("39 %")&&SynthSet.text(SoundSettings.row("engine_sound_b_rough"),0,b).equals("없음"),"the pages' values");

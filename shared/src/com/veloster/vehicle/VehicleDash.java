@@ -327,7 +327,7 @@ public final class VehicleDash extends View implements Runnable {
         final int kind=SettingsLayout.soundKind();
         String who=kind==SynthSet.A?UiText.t(SynthSet.engine(kind).names[SynthSet.vals[SynthSet.ENGINE_A.at]]):UiText.t(SettingsLayout.TRIAL_SOUNDS?SynthSet.KINDS[kind]:"엔진 사운드");
         new Win(activity).setTitle(who+" · "+UiText.t("기본값으로"))
-            .setMessage(UiText.t(kind==SynthSet.A?"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진의 회전수 · 팝 빈도":SettingsLayout.TRIAL_SOUNDS?"기존 엔진이 모두 같이 쓰는 조절 값":"모든 엔진이 같이 쓰는 조절 값"))
+            .setMessage(UiText.t(kind==SynthSet.A?"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진만의 조절 값":SettingsLayout.TRIAL_SOUNDS?"기존 엔진이 모두 같이 쓰는 조절 값":"모든 엔진이 같이 쓰는 조절 값"))
             .setPositiveButton(UiText.t("기본값으로"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 if(SettingsLayout.soundKind()!=kind)return;   // changed meanwhile (the phone)
                 SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();

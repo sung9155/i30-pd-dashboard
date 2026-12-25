@@ -45,7 +45,7 @@ static float SL[NF],SR_[NF];static int fails,report;
 #define CHECK(c,...) do{if(!(c)){fails++;printf("FAIL ");printf(__VA_ARGS__);printf("\n");}}while(0)
 static void defaults(int kind,int e,double *p){
     memset(p,0,P_N*sizeof*p);p[P_ENGINE]=e;p[P_FIT]=1;if(!kind){a_default(e,p+P_A);return;}
-    for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;p[P_POPS]=b_pops(e);
+    for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;p[P_POPS]=b_pops(e);p[P_WHINE]=.65;
 }
 /* 0 idle, 2 pull in 2nd, 5 upshift, 5..6.5 pull to the limiter, 7.5 overrun, 9 downshift with a blip, 10 cruise, 11 off */
 static Car drive(double t){
@@ -70,8 +70,8 @@ static double rms(double a,double b){double s=0;int i=a*44100,j=b*44100,n=j-i;fo
 static double corner(double a,double b){double m=0;for(int i=a*44100+3;i<b*44100;i++)m=fmax(m,fabs(SL[i]-3*SL[i-1]+3*SL[i-2]-SL[i-3]));return m;}
 static double quiet(double a,double b){double m=9;for(double t=a;t+.05<=b;t+=.05)m=fmin(m,rms(t,t+.05));return m;}
 static int rig_check(void){
-    static const char *AN[]={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},*BN[]={"exhaust","intake","mech","turbo+gear","pipe","muffler","rough","mode","loops","grain","space","pops"};
-    static const double ALO[]={.4,0,0,0,0,0,0,0,0},AHI[]={5,1,1.5,2,2,1.5,1.5,2,2},BLO[]={0,0,0,0,.6,0,0,0,2,1,0,0},BHI[]={1.6,1.6,1.6,1.6,1.7,.9,3,2,12,12,2,2};
+    static const char *AN[]={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},*BN[]={"exhaust","intake","mech","turbo+gear","pipe","muffler","rough","mode","loops","grain","space","pops","crack","whine","clack"};
+    static const double ALO[]={.4,0,0,0,0,0,0,0,0},AHI[]={5,1,1.5,2,2,1.5,1.5,2,2},BLO[]={0,0,0,0,.6,0,0,0,2,1,0,0,0,0,0},BHI[]={1.6,1.6,1.6,1.6,1.7,.9,3,2,12,12,2,2,1,1,1};
     static float KL[NF],KR[NF];Out o={1,1,1,0,1,1,1};double p[P_N],q[P_N];
     for(int kind=0;kind<2;kind++)for(int e=0;e<(kind?B_ENGINES:A_ENGINES);e++){
         char n[8];sprintf(n,"%c%d",kind?'B':'A',e);defaults(kind,e,p);
@@ -86,8 +86,8 @@ static int rig_check(void){
             if(!report&&k>=0&&(k+e)%3)continue;
             run(kind,p,q,5.99,1,o,3);double c=corner(5.95,6.4)/fmax(corner(3,5.9),corner(7,10));if(c>worst){worst=c;which=k;}}
         printf("%s click %.2f (%s)\n",n,worst,which<0?"engine":kind?BN[which]:AN[which]);CHECK(worst<1.8,"%s click",n);
-        if(!report&&e!=(kind?1:4))continue;   /* all sliders one by one: one engine of each kind, all of them in the report */
-        for(int k=0;k<(kind?12:A_N);k++){
+        if(!report&&e!=(kind?1:4)&&!(kind&&b_spec(e).race))continue;   /* all sliders one by one: one engine of each kind and the race car, all of them in the report */
+        for(int k=0;k<(kind?b_spec(e).race?15:12:A_N);k++){
             memcpy(q,p,sizeof q);double *s=q+P_A+k;if(kind&&k==8)q[P_MODE]=M_LOOP;if(kind&&k==9)q[P_MODE]=M_GRAIN;
             *s=kind?BLO[k]:ALO[k];run(kind,q,0,0,1,o,-1);memcpy(KL,SL,sizeof SL);memcpy(KR,SR_,sizeof SL);double l=rms(2,11);*s=kind?BHI[k]:AHI[k];run(kind,q,0,0,1,o,-1);double h=rms(2,11),d=0,w=0;
             for(int i=0;i<NF;i++){double a=SL[i]-KL[i],b=SR_[i]-KR[i];d+=a*a+b*b;w+=SL[i]*SL[i]+KL[i]*KL[i];}d=10*log10(d/w);

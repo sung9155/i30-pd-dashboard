@@ -48,7 +48,9 @@ final class SoundSheet implements ApplyBar.Src {
     private Draft dr(){if(dr==null){dr=new Draft(all().toArray(new SoundSettings.Row[0]),floating);dr.load(a.prefs.getString(prefKey(),null));}return dr;}
     private void saveDraft(){view=null;a.prefs.edit().putString(prefKey(),dr().save()).apply();if(demoing()!=0)playing=new TreeMap<String,Object>(draft());}   // a demo goes on with it
     /** The car's values came (a cfg line): what it has now shows, a change it took goes. */
-    void carChanged(){view=null;if(dr!=null&&dr.prune(a.cfg.car))saveDraft();st.carCame(a.edits);}
+    void carChanged(){view=null;if(dr!=null&&dr.prune(a.cfg.car))saveDraft();
+        if(!phone&&!floating&&synths()&&synth(draft())[SynthSet.ENGINE_B.at]>=engines(SynthSet.B)&&dr().drop(SynthSet.ENGINE_B.key,SynthSet.KIND.key))saveDraft();   // picked for a newer car
+        st.carCame(a.edits);}
     /** The car's values for every row (플로팅: 모양 끔 shows 버튼 숨김 끔, the dashboard's keepWayBack). */
     Map<String,Object> car(){return dr().car(base());}
     Map<String,Object> draftMap(){if(view==null)view=dr().view(base());return view;}
@@ -59,6 +61,11 @@ final class SoundSheet implements ApplyBar.Src {
         for(SoundSettings.Row r:SoundSettings.ENGINE)l.add(r);for(SoundSettings.Row r:SoundSettings.FX)l.add(r);if(SettingsLayout.TRIAL_SOUNDS)for(SoundSettings.Row r:SynthSet.ROWS)l.add(r);return l;}
     /** The car has the two synthesizers (it always sends 소리 종류 then): an older car shows only the old sounds, as before. */
     boolean synths(){return SettingsLayout.TRIAL_SOUNDS&&a.cfg.car.containsKey(SynthSet.KIND.key);}
+    /** How many of kind's engines can be picked here: the phone's own all, the car's what it said it has (an older car refuses the
+     *  newer number but would take 소리 종류 sent with it, and play another engine). */
+    int engines(int kind){
+        if(kind==SynthSet.OLD)return SoundSettings.row("engine_sound_engine").names.length;int n=SynthSet.engine(kind).names.length;if(phone||kind==SynthSet.A)return n;
+        Object c=a.cfg.car.get(SynthSet.COUNT);return Math.min(n,c instanceof Number?((Number)c).intValue():9);}
     /** The car (a test build) plays a sound this phone app does not have: said, never changed from here. */
     boolean unknown(){return !phone&&!SettingsLayout.TRIAL_SOUNDS&&SoundSettings.beyond(a.cfg.car);}
     private int[] synth(Map<String,Object> d){return SynthSet.read(d);}

@@ -219,7 +219,7 @@ final class SettingsScreen extends FrameLayout {
     private View row(String s,final int i){
         if(acts.get(i) instanceof Card)return ((Card)acts.get(i)).view(look);
         View.OnClickListener tap=acts.get(i)==null?null:new OnClickListener(){public void onClick(View v){Runnable r=i<acts.size()?acts.get(i):null;if(r!=null)r.run();}};
-        look.fresh=group==SOUND&&s.startsWith("엔진음 — ")&&com.veloster.vehicle.NewMarks.row(com.veloster.vehicle.NewMarks.PHONE+SOUND,0);
+        look.fresh=group==SOUND&&s.startsWith("엔진음 — ")&&(com.veloster.vehicle.NewMarks.row(com.veloster.vehicle.NewMarks.PHONE+SOUND,0)|com.veloster.vehicle.NewMarks.row(com.veloster.vehicle.NewMarks.PHONE+SOUND,1));
         View v=look.row(s,tap,i==0);if(tap==null)v.setClickable(false);return v;
     }
     /** The open group's rows again: only those whose text changed are replaced; the scroll stays. */

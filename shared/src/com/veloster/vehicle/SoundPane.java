@@ -89,7 +89,7 @@ public final class SoundPane {
             for(int e=0;e<SettingsLayout.engines();e++){float x=col(3,e%3),y=CHIP_T+(e/3)*(h+G);int id=SettingsLayout.engineAt(e);
                 Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,-1,x,y,x+w(3),y+h,SettingsLayout.engineName(id)));q.kind=SynthSet.OLD;q.k=id;}}
         else for(int i=0;i<3;i++){int f=KINDS[i];Cell c=add(o,new Cell(CHIP,SettingsLayout.SOUND_KIND,ENGINE,-1,col(3,i),CHIP_T,col(3,i)+w(3),CHIP_T+CHIP_H,SynthSet.KINDS[f]));c.kind=f;c.k=i;
-            int n=c.count=f==SynthSet.OLD?SettingsLayout.engines():SynthSet.engine(f).names.length,cols=f==SynthSet.OLD?4:3;float h=f==SynthSet.OLD?44:74;
+            int n=c.count=f==SynthSet.OLD?SettingsLayout.engines():SynthSet.engine(f).names.length,cols=f==SynthSet.OLD?4:3;float h=f==SynthSet.OLD?44:n>9?57:74;
             for(int e=0;e<n;e++){float x=col(cols,e%cols),y=BODY+(e/cols)*(h+G);int id=f==SynthSet.OLD?SettingsLayout.engineAt(e):e;
                 Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,f,x,y,x+w(cols),y+h,f==SynthSet.OLD?SettingsLayout.engineName(id):SynthSet.engine(f).names[e]));
                 q.kind=f;q.k=id;if(f!=SynthSet.OLD)q.note=SynthSet.about(f,e);}}
@@ -106,11 +106,11 @@ public final class SoundPane {
                 for(int r=SettingsLayout.SOUND_MIX;r<=SettingsLayout.SOUND_BOV;r++)if(!SettingsLayout.soundUnused(r,old))oldSlide(o,r,0,i++,CHIP_T+60);
                 bass(o,1,0,y);i=1;for(int r=SettingsLayout.SOUND_POP_LEN;r<=SettingsLayout.SOUND_BUBBLE;r++)oldSlide(o,r,1,i++,y);
                 loud(o,1,i,y);y+=3*(ROW+G);
-            }else{int i=0;
-                for(SoundSettings.Row q:SynthSet.main(v))if(q.kind==SoundSettings.CHOICE)wide(o,q,q.names.length>3?76:84);else slide(o,q,0,i++,CHIP_T+60);
+            }else{int i=0;float h=SynthSet.main(v).length>7?54:ROW;   // the race car's two more: four rows
+                for(SoundSettings.Row q:SynthSet.main(v))if(q.kind==SoundSettings.CHOICE)wide(o,q,q.names.length>3?76:84);else slide(o,q,0,i++,CHIP_T+60,h);
                 int c=0;
                 for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.CHOICE){Cell x=card(o,q,c++,y,1);if(q==SynthSet.BASS)x.note="줄이면 덜 붕붕";}
-                y+=(c+1)/2*(CARD_H+G);i=0;for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.RANGE)slide(o,q,1,i++,y);
+                y+=(c+1)/2*(CARD_H+G);i=0;for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.RANGE)slide(o,q,1,i++,y,ROW);
                 y+=i/2*(ROW+G);
             }
             float x=kind==SynthSet.OLD?L:col(2,1);   // a synthesizer's: beside its last slider
@@ -130,9 +130,10 @@ public final class SoundPane {
     private static final float CARD_H=72;
     /** The k-th − / + setting of the old sounds (SoundSettings.SOUND_KEYS). */
     private static Cell range(Cell c,int k){c.min=SettingsLayout.SOUND_MIN[k];c.max=SettingsLayout.SOUND_MAX[k];c.step=SettingsLayout.SOUND_STEP[k];c.def=SettingsLayout.SOUND_DEFAULT[k];return c;}
-    private static Cell half(int type,int row,int sub,int i,float y,String name){float x=col(2,i%2),t=y+(i/2)*(ROW+G);return new Cell(type,row,TUNE,sub,x,t,x+w(2),t+ROW,name);}
+    private static Cell half(int type,int row,int sub,int i,float y,String name){return half(type,row,sub,i,y,ROW,name);}
+    private static Cell half(int type,int row,int sub,int i,float y,float h,String name){float x=col(2,i%2),t=y+(i/2)*(h+G);return new Cell(type,row,TUNE,sub,x,t,x+w(2),t+h,name);}
     private static void oldSlide(List<Cell> o,int row,int sub,int i,float y){int k=row-SettingsLayout.SOUND_VOLUME;range(add(o,half(SLIDE,row,sub,i,y,SoundSettings.SOUND_NAMES[k])),k);}
-    private static void slide(List<Cell> o,SoundSettings.Row s,int sub,int i,float y){Cell c=add(o,half(SLIDE,SettingsLayout.SOUND_SYN+s.at,sub,i,y,s.name));c.min=s.min;c.max=s.max;c.step=s.step;c.def=s.def;}
+    private static void slide(List<Cell> o,SoundSettings.Row s,int sub,int i,float y,float h){Cell c=add(o,half(SLIDE,SettingsLayout.SOUND_SYN+s.at,sub,i,y,h,s.name));c.min=s.min;c.max=s.max;c.step=s.step;c.def=s.def;}
     /** 저음: its steps in BASS_HZ. */
     private static void bass(List<Cell> o,int sub,int i,float y){Cell c=add(o,half(SLIDE,SettingsLayout.SOUND_BASS,sub,i,y,"저음"));c.max=SettingsLayout.BASS_HZ.length-1;c.step=1;c.def=SettingsLayout.bassIndex(SettingsLayout.BASS_DEFAULT);}
     private static void loud(List<Cell> o,int sub,int i,float y){add(o,half(SWITCH,SettingsLayout.SOUND_LOUD,sub,i,y,"음악 중 크게")).note="음악 스피커로 나올 때";}

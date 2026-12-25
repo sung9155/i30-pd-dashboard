@@ -689,6 +689,8 @@ public final class UiText {
         EN.put("기어 · 변속 안내","Gear · shift cue");
         EN.put("기어 선택 위치 제어 오류","Gear shift position control error");
         EN.put("기어 선택 위치 회로 이상","Gear shift position circuit");
+        EN.put("기어 울음","Gear whine");
+        EN.put("기어 체결음","Gear clunk");
         EN.put("기어비","Ratio");
         EN.put("기어비 불일치","Incorrect gear ratio");
         EN.put("기온 · 날씨 그림","Temperature · weather icon");
@@ -1105,6 +1107,7 @@ public final class UiText {
         EN.put("레이스 파워 밴드","Race power band");
         EN.put("레이스 화면 맨 아래 줄","Race screen, bottom line");
         EN.put("레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김","Bottom line of the race page shows the power band · hides battery / range line");
+        EN.put("레이스카 6기통","Race I6");
         EN.put("레이스카 V10","Race V10");
         EN.put("레이싱 링","Race ring");
         EN.put("레인보우","Rainbow");
@@ -3279,7 +3282,7 @@ public final class UiText {
         EN.put("투명도","Opacity");
         EN.put("튕기는 테이프","Bouncing tape");
         EN.put("트랙","Track");
-        EN.put("트랙 엔진 공용 조절 값 · 이 엔진의 회전수 · 팝 빈도","Shared Track sliders · this engine's RPM and pop rate");
+        EN.put("트랙 엔진 공용 조절 값 · 이 엔진만의 조절 값","Shared Track sliders · this engine's own");
         EN.put("트랙 엔진 모두","All Track engines");
         EN.put("트랙 옆","Trackside");
         EN.put("트랙·서킷 전용 · 속도 곡선 0~12초","Track use only · speed 0-12 s");

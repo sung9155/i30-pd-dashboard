@@ -176,7 +176,7 @@ final class SimCar {
     private static final com.veloster.vehicle.MediaLine simLine=new com.veloster.vehicle.MediaLine();private static int simTrack=-1;
     private static final java.util.Set<String> simArt=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     private static Map<String,Object> cfg(){synchronized(prefs){Map<String,Object> m=new TreeMap<String,Object>();
-        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language",lang);
+        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language",lang);if(prefs.containsKey(com.veloster.vehicle.SynthSet.KIND.key))m.put(com.veloster.vehicle.SynthSet.COUNT,com.veloster.vehicle.SynthSet.B_ENGINES.length);
         Object p=prefs.get("car_product");if(p!=null)m.put("car_product",p);return m;}}   // --es simlook car_product=js_kr: another car model; none, as an older car app
     /** A broken line, one of: cut short, not JSON, NaN / huge / negative values, a value list too short or too long. */
     private static String junk(String l,java.util.Random r){

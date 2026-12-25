@@ -39,7 +39,7 @@ public final class SoundPaneTest {
                 for(int t=0;t<SoundPane.TABS.length;t++)for(int c=0;c<3;c++){SoundPane.go(t);check(SoundPane.at()==t,"tab "+t);SoundPane.fam=c;place(all,"kind "+kind+" engine "+e+" tab "+t+"/"+c);}
                 check(tile(all,kind,e)!=null&&SoundPane.cells(v,kind==0?e:0)==all,"its tile; nothing made again for the next frame");
                 boolean reset=false;for(SoundPane.Cell c:all)reset|=c.type==SoundPane.RESET;check(reset!=(kind==0&&(e>=11&&e<17||e==19)),"기본값으로 but for a finished sound");}
-            int n=0;for(SoundPane.Cell c:SoundPane.cells(vals(),0))if(c.type==SoundPane.TILE)n++;check(n==8+9+19+car,"every engine: "+n);}
+            int n=0;for(SoundPane.Cell c:SoundPane.cells(vals(),0))if(c.type==SoundPane.TILE)n++;check(n==8+10+19+car,"every engine: "+n);}
         SettingsLayout.soundMyCar=false;
         // the presses, from the pane as it opens on 로드 · 미드십 V8
         SynthSet.vals=vals("engine_sound_kind",1);SoundPane.Cell[] all=SoundPane.cells(SynthSet.vals,0);

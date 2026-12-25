@@ -11,6 +11,10 @@ typedef struct{
     struct{int n;double hum,decay,rough,grit,cyl[CYL],modes[4][3];}k;
     double cabin[6];struct{double g,f,lag;int flutter;}tb;int rotary;
     double idle,red,tq,wheel,final,shift,curve[8][2],pop;double lv[4][8];
+    struct{double gear,fd,clack,lvl;        /* a race car (gear 0: none): the input gears' and the final drive's lines, the dogs' knock, the upshift's crack */
+        double bright,body,tail,hits,down;  /* the crack: its edge, low body, tail in s, charges that go off after the first, a downshift's share */
+        double air,tilt,lp,pit,wet,level;   /* wind and body noise; the exhaust's tilt in dB and lowest pass in Hz; the whine's pitch; its share of 공간; the whole against the other engines */
+        double on[12],off[12];}ra;          /* the half orders 0.5 to 6 as heard inside, pulling and coasting */
 }Eng;
 #define F2 {0,90,180,270,360,450,540,630}
 #define F4 {0,180,360,540}
@@ -20,43 +24,51 @@ static const Eng E[B_ENGINES]={
     {4,F4,{0},{.74,.92,.76,.94},1.8,.5,.8,.075,.05,0,1.3,0,0,1.9,0,4600,.5,.24,.30,.3,600,.05,62,.6,{1,{277,614,1357},{2.1,2.95,1.97},.72,.1},.8,0,1.75,150,.8,
         {4,0,.86,.73,.4,{1.12,.58,.90,1.40},{{105,.92,.16},{240,1.08,.29},{520,1.33,1.17},{1050,1.5,.92}}},{.62,.66,.89,.75,1,1700},{0},0,
         900,8800,215,.31,4.3,.10,{{0,.45},{.12,.55},{.35,.82},{.6,.92},{.75,1},{.9,.97},{1,.86},{1.1,.6}},.35,
-        {{11.8,11.4,10.7,10.2,8.9,6.1,2.9,-.6},{19.2,15.4,13.3,11.6,10,8.8,6.2,2.2},{-.9,-2.5,-3,-3.1,-2.1,.4,3.1,5.3},{-4.4,-2.1,-.8,-.2,.3,1.1,2.4,3.5}}},
+        {{11.8,11.4,10.7,10.2,8.9,6.1,2.9,-.6},{19.2,15.4,13.3,11.6,10,8.8,6.2,2.2},{-.9,-2.5,-3,-3.1,-2.1,.4,3.1,5.3},{-4.4,-2.1,-.8,-.2,.3,1.1,2.4,3.5}},{0}},
     {4,F4,{0},{.40,.44,1.14,1.20},1.2,.46,.95,.08,.18,.18,1.85,0,0,1.55,0,4200,.65,.24,.34,.09,2600,.28,70,.15,{.7,{150,330,780},{1.86,2.17,1.55},.4,.77},.9,0,2,125,.8,
         {4,.06,2.2,.83,.2,{1.17,.87,.56,1.40},{{90,1.35,.29},{205,1.6,.38},{440,1.97,1.1},{900,2.2,.82}}},{.62,.75,.81,.75,1,1700},{1,6200,.55,1},0,
         800,7400,400,.316,3.9,.13,{{0,.55},{.2,.62},{.4,.95},{.5,1},{.75,.98},{.9,.86},{1,.74},{1.1,.5}},.7,
-        {{13.3,9.9,8.2,6.3,3.7,1.9,1.3,.2},{21.2,15.3,12.4,9.2,5.4,3.5,3.1,2.6},{-5,-5,-4.3,-2.9,-.8,.9,1.4,2},{-5,-1.9,-.2,.8,1.8,2.2,2,1.9}}},
+        {{13.3,9.9,8.2,6.3,3.7,1.9,1.3,.2},{21.2,15.3,12.4,9.2,5.4,3.5,3.1,2.6},{-5,-5,-4.3,-2.9,-.8,.9,1.4,2},{-5,-1.9,-.2,.8,1.8,2.2,2,1.9}},{0}},
     {6,F6,ALT,{.48,.52,.46,.53,.50,.47},1.2,.34,.94,.055,.05,0,1.05,.05,.18,1.4,.4,8200,.65,.32,.30,.16,1400,.10,110,.4,{.8,{175,400,910},{3,4,2.6},.6,0},.8,0,.9,130,0,
         {0},{0},{.95,7000,.45,0},0,
         850,8000,560,.327,3.55,.12,{{0,.55},{.2,.65},{.4,.92},{.55,1},{.8,.98},{.92,.9},{1,.78},{1.1,.5}},.5,
-        {{13.5,10,9.7,10.1,10.3,11.5,12.5,12.1},{21.9,18.3,17.5,17.1,16.9,17.5,17.3,16.7},{0,.4,-.5,-1.5,-1.9,-2.2,-2.2,-1.5},{-3.3,-1.5,-.6,-.6,-1.1,-1.5,-1.3,-.5}}},
+        {{13.5,10,9.7,10.1,10.3,11.5,12.5,12.1},{21.9,18.3,17.5,17.1,16.9,17.5,17.3,16.7},{0,.4,-.5,-1.5,-1.9,-2.2,-2.2,-1.5},{-3.3,-1.5,-.6,-.6,-1.1,-1.5,-1.3,-.5}},{0}},
     {6,F6,ALT,{.47,.55,.51,.43,.58,.49},.6,.38,1.1,.075,.18,0,1.22,.2,.12,2.1,.42,5400,.6,.5,.18,.10,800,.06,58,.45,{1.15,{300,640,1480},{3.4,4.5,3},.55,0},1.1,0,.8,140,0,
         {0},{0},{0},0,
         900,9000,470,.345,3.97,.06,{{0,.45},{.12,.55},{.35,.8},{.55,.92},{.7,1},{.9,.95},{1,.86},{1.1,.6}},.6,
-        {{15.6,11.6,9.8,9.8,10.2,9.2,7.1,5.5},{23.5,18.4,15.8,15.3,14.2,10.7,8,8},{-.1,-.5,-1.1,-1.7,-1.6,-.2,1.6,2.9},{-2.2,-.8,.4,.3,.4,1.6,2.2,2.1}}},
+        {{15.6,11.6,9.8,9.8,10.2,9.2,7.1,5.5},{23.5,18.4,15.8,15.3,14.2,10.7,8,8},{-.1,-.5,-1.1,-1.7,-1.6,-.2,1.6,2.9},{-2.2,-.8,.4,.3,.4,1.6,2.2,2.1}},{0}},
     {8,F2,{0,1,1,0,1,0,0,1},{.82,.96,.88,1.02,.80,.94,.90,1.00},1.2,.4,.38,.075,.11,0,1.43,.15,.11,2.05,.14,7600,.45,.7,.24,.08,700,.07,125,.7,{.75,{110,240,565},{2.6,3,2.2},.6,0},.7,0,1.1,95,0,
         {0},{0},{0},0,
         720,6800,660,.345,3.55,.15,{{0,.6},{.12,.7},{.35,.9},{.6,1},{.75,.97},{.9,.88},{1,.76},{1.1,.5}},.8,
-        {{22.1,18.1,15.6,13.4,12.2,13.4,13.8,12.3},{31.2,27.7,26.8,25.4,22.9,21.5,20.9,20.8},{-1.9,-2.6,-2.7,-2.1,-1.5,-1.2,-.6,.7},{-3.7,-3.8,-3.1,-2.3,-1.4,-.4,.4,1.1}}},
+        {{22.1,18.1,15.6,13.4,12.2,13.4,13.8,12.3},{31.2,27.7,26.8,25.4,22.9,21.5,20.9,20.8},{-1.9,-2.6,-2.7,-2.1,-1.5,-1.2,-.6,.7},{-3.7,-3.8,-3.1,-2.3,-1.4,-.4,.4,1.1}},{0}},
     {8,F2,ALT,{.46,.49,.43,.47,.48,.45,.50,.46},.8,.22,.5,.06,.045,0,1.7,.2,.42,1.45,.06,10000,.6,.3,.14,.3,620,.16,100,.5,{1,{320,700,1650},{3.4,4.5,3},.5,0},.9,0,.7,150,0,
         {0},{0},{0},0,
         950,9000,540,.345,4.44,.05,{{0,.45},{.12,.55},{.35,.82},{.55,.93},{.68,1},{.88,.94},{1,.84},{1.1,.6}},.6,
-        {{11.2,8.6,8.3,8.1,7.5,7.7,8.4,8.1},{19.9,17,16,15,15.4,15.6,14.1,13.1},{0,-1,-2.1,-2.6,-2.5,-2.1,-1.7,-.9},{-2.4,-1.7,-.7,-.2,-1.3,-1.3,-.3,.1}}},
+        {{11.2,8.6,8.3,8.1,7.5,7.7,8.4,8.1},{19.9,17,16,15,15.4,15.6,14.1,13.1},{0,-1,-2.1,-2.6,-2.5,-2.1,-1.7,-.9},{-2.4,-1.7,-.7,-.2,-1.3,-1.3,-.3,.1}},{0}},
     {10,{0,72,144,216,288,360,432,504,576,648},ALT,{.29,.31,.28,.30,.28,.31,.30,.27,.31,.29},.33,.3,.54,.026,.12,0,.5,.3,.35,2.3,.05,8800,1.25,.22,0,.09,1300,.12,240,.7,{1.1,{520,1100,2400},{3.5,4.5,3},.5,0},.9,.55,.5,260,0,
         {0},{0},{0},0,
         4200,18500,355,.33,5.6,.03,{{0,.3},{.2,.42},{.45,.75},{.65,.92},{.82,1},{.95,.96},{1,.9},{1.1,.6}},.45,
-        {{8.9,9.6,10.5,10.3,10.2,11.3,10.7,7.5},{16.3,17.9,20.3,20.2,19,18.6,17.6,16.4},{-3,-3.6,-5,-5,-5,-5,-4,-1.6},{-3.3,-3.9,-5,-5,-4.7,-4,-3.5,-2.9}}},
+        {{8.9,9.6,10.5,10.3,10.2,11.3,10.7,7.5},{16.3,17.9,20.3,20.2,19,18.6,17.6,16.4},{-3,-3.6,-5,-5,-5,-5,-4,-1.6},{-3.3,-3.9,-5,-5,-4.7,-4,-3.5,-2.9}},{0}},
     {12,{0,60,120,180,240,300,360,420,480,540,600,660},ALT,{.58,.61,.77,.81,.59,.60,.79,.83,.56,.62,.78,.80},1.1,.4,.32,.055,.09,0,1.4,.22,.22,2.25,.22,5600,.55,.18,.14,.06,900,.12,150,.35,{1,{334,732,1724},{3.2,4.2,3},.45,0},.8,0,.7,150,0,
         {0},{0},{0},0,
         950,8800,720,.35,3.9,.06,{{0,.45},{.12,.55},{.35,.82},{.55,.93},{.75,1},{.92,.95},{1,.86},{1.1,.6}},.55,
-        {{17.1,15.1,13.6,13.2,12.4,9.4,7.1,7.4},{26.8,24.7,25.1,25.6,22.9,17.9,14.8,15},{1.5,-.2,-.9,-.9,.2,1.8,2.5,3.4},{.1,-.9,-1.1,-.9,1,3.2,3.9,4.5}}},
+        {{17.1,15.1,13.6,13.2,12.4,9.4,7.1,7.4},{26.8,24.7,25.1,25.6,22.9,17.9,14.8,15},{1.5,-.2,-.9,-.9,.2,1.8,2.5,3.4},{.1,-.9,-1.1,-.9,1,3.2,3.9,4.5}},{0}},
     {4,F4,ALT,{.55,.62,.55,.62},1,.24,.5,.10,.08,0,1.3,.08,.1,1.6,.45,7600,.95,.36,.12,.16,1500,.18,80,.55,{.95,{240,560,1300},{2.6,3.4,2.6},.8,0},.35,0,.7,140,0,
         {0},{0},{0},1,
         1050,9200,320,.31,4.3,.12,{{0,.3},{.15,.42},{.4,.8},{.6,.95},{.75,1},{.92,.95},{1,.85},{1.1,.6}},1,
-        {{11.5,9.3,8.4,8.1,8.1,8.4,8.8,9},{21.4,18.1,17.9,17.4,16.1,16.2,17,17.4},{1,.1,-.7,-1.2,-1.4,-1.1,-1,-.5},{-.5,.2,.2,.1,.4,.1,-.7,-1.1}}}};
-SpecB b_spec(int e){SpecB s={E[e].idle,E[e].red,E[e].shift,E[e].wheel,E[e].final,E[e].tb.g>0,E[e].tb.lag};return s;}
+        {{11.5,9.3,8.4,8.1,8.1,8.4,8.8,9},{21.4,18.1,17.9,17.4,16.1,16.2,17,17.4},{1,.1,-.7,-1.2,-1.4,-1.1,-1,-.5},{-.5,.2,.2,.1,.4,.1,-.7,-1.1}},{0}},
+    /* a race car, set by the owner (12-25): the half orders as heard inside, straight-cut gears over them, no crack until asked for */
+    {6,F6,ALT,{.47,.55,.51,.43,.58,.49},.6,.38,1.1,.0835124,.05422,0,1.22,.2,.12,2.1,.42,2954,.6,.5,.4363,.103619,1195,.0400807,58,.332802,{1.15,{300,640,1480},{3.4,4.5,3},.55,0},.5,0,.8,140,0,
+        {0},{0},{0},0,
+        900,8800,470,.345,3.97,.0377318,{{0,.45},{.12,.55},{.35,.8},{.55,.92},{.7,1},{.9,.95},{1,.86},{1.1,.6}},.3,
+        {{3.64,-.36,-2.16,-2.16,-1.76,-2.76,-4.86,-6.46},{11.54,6.44,3.84,3.34,2.24,-1.26,-3.96,-3.96},{0},{0}},
+        {.300924,.868324,1.2,1.6,.9,.2,.02,.5,.2,.4406,-1.976,6831.76,1.16473359,.25,.9,
+            {.0305748,.0611496,.112538,.000822186,.0833039,.1343,.0515346,.0454176,.0335616,.027313,.0195022,.03007},
+            {.024675,.114712,.0826539,.0477361,.0245998,.1213,.0252411,.0408955,.0278392,.0282339,.0053771,.02189}}}};
+SpecB b_spec(int e){int r=E[e].ra.gear>0;SpecB s={E[e].idle,E[e].red,E[e].shift,E[e].wheel,E[e].final,E[e].tb.g>0,E[e].tb.lag,r,r?E[e].ra.wet:1,r?E[e].ra.level:1};return s;}
 /* 팝 빈도 at the page's own rate (Eng.pop), as 로드 writes it: the engines both have at 로드's own default, whose rates are the same
  * (A: pops x k, here pop), the others at pop itself. The rate goes with it; pop still sets how strong one is. */
-static const double POPS[B_ENGINES]={.35,.5,.5,.6,.6,.7,.8,.5,1};
+static const double POPS[B_ENGINES]={.35,.5,.5,.6,.6,.7,.8,.5,1,.3};
 double b_pops(int e){return POPS[e];}
 double b_curve(int e,double x){
     const double (*c)[2]=E[e].curve;if(x<=c[0][0])return c[0][1];
@@ -295,6 +307,84 @@ static void extras(Extras *x,const Eng *e,const Frame *c){
     x->seed=sd;
 }
 
+/* ---- a race car's drivetrain and gear changes, on top of the engine ----
+ * Straight-cut gears: the input shaft's line is its teeth times the crank's turns, so it steps down at an upshift, and the final
+ * drive's follows the road speed. The teeth in 1st to 5th are a measured car's (6th on: made up), and so is the final drive's
+ * 5.0 Hz for each km/h. A gear change, in its order: the ignition is cut and the engine drops out, the dogs let go; what was not
+ * burnt goes off in the hot exhaust (the crack); the next dogs strike; the engine is back. How hard: the rpm and the pedal at the
+ * change, so that an easy drive's changes stay quiet. */
+static const double INPUT[9]={13,13,17,20,21,24,26,28,29};
+#define FINAL_HZ 5.0
+#define PIPE 1024
+#define MOST 7
+static const double DOG[4][3]={{310,.010,.55},{1420,.011,1},{2710,.008,.8},{4630,.005,.5}};   /* the case and the dogs: Hz, decay s, share */
+typedef struct{double air[4],i1,i2,rpm,v1,v2,teeth,drive,p[2],ex,z[8],foot,t,hard,duck;int busy,up,struck,n,k;struct{double at,amp;}hit[MOST];
+    double fast,slow,noise,tail,nl[3],dc,res[2],pip,cut1;int w,len,seed;float pipe[PIPE],y[BLOCK],cr[BLOCK];}Race;
+static double lev(double s,double at){return s>0?pow(10,(s-at)*1.8):0;}   /* a slider: 36 dB over its length, 1 at at, none at 0 */
+static void change(Race *x,const Eng *e,const Frame *c,int up){   /* a gear change starts: when and how hard each charge goes off */
+    double rn=fmin(1.05,c->rpm/e->red),h=clampd((rn-.34)/.50,0,1),f=clampd((x->foot-.15)/.65,0,1);int32_t s=x->seed;
+    x->busy=1;x->up=up;x->t=0;x->struck=0;x->k=0;x->hard=up?.01+.99*pow(h,1.2)*pow(f,1.1):.02+.45*pow(h,1.2);
+    double a=x->hard*(up?1:2*e->ra.down)*pow(10,(rnd01(&s)*4-2.6)/20),t=up?.020+.006*rnd01(&s):.050+.030*rnd01(&s),fire=30/fmax(1500,c->rpm);
+    int n=1+(int)(e->ra.hits*(.6+.8*rnd01(&s))+(up?0:1.6)+.5);x->n=n<MOST?n:MOST;
+    for(int i=0;i<x->n;i++){x->hit[i].at=t;x->hit[i].amp=i?a*(up?.42:.75)*pow(up?.72:.85,i-1)*(.5+.8*rnd01(&s)):a;t+=fire*(1+(int)(rnd01(&s)*(up?2:4)))*(.9+.2*rnd01(&s));}
+    x->len=(int)((.0052+.0008*rnd01(&s))*48000);x->seed=s;
+}
+static void race(Race *x,const Eng *e,const Frame *c,double sr,const ParamB *q){
+    double dt=BLOCK/sr,kv=1-exp(-dt/.08);
+    if(x->v2==0)x->v1=x->v2=c->v;
+    x->v1+=(c->v-x->v1)*kv;x->v2+=(x->v1-x->v2)*kv;      /* the speed comes in steps about 80 ms apart */
+    if(!x->busy||x->t>.12)x->foot=fmax(c->thr,x->foot*exp(-dt/.10));      /* the pedal before the cut closed it */
+    if(c->ev&(EV_UP|EV_DOWN)){change(x,e,c,(c->ev&EV_UP)!=0);x->ex+=.35*sqrt(x->hard);}
+    double T=c->gear>=1&&c->gear<=8?INPUT[c->gear]:x->teeth>0?x->teeth:INPUT[1];if(x->teeth==0)x->teeth=T;x->teeth+=(T-x->teeth)*(1-exp(-dt/.005));
+    double shut=e->shift*1.15;int open=x->busy&&x->t<shut&&x->up;
+    double to=open||c->cut?0:clampd(c->torque*1.15,-1,1);x->drive+=(to-x->drive)*(1-exp(-dt/(open?.006:.02)));
+    /* the lines: pulling, the final drive's first partial leads; coasting, its first three are alike */
+    double mv=clampd(x->v2/3,0,1)*pow(fmin(1,x->v2/30),.3),gw=lev(q->whine,.65)*mv*.17,G=e->ra.gear*gw,F=e->ra.fd*gw,o=sqrt(fmax(0,x->drive));
+    x->rpm+=(c->rpm-x->rpm)*(1-exp(-dt/.004));double i1=x->rpm/60*x->teeth*e->ra.pit/sr,i2=x->v2*3.6*FINAL_HZ*e->ra.pit/sr,i1a=x->i1>0?x->i1:i1,i2a=x->i2>0?x->i2:i2;x->i1=i1;x->i2=i2;
+    double fg[3]={.40+.60*o,.35-.10*o,.22-.14*o},gg[3]={.50+.50*o,.30+.02*o,.12-.03*o};
+    for(int i=0;i<3;i++){double h=i1*(i+1)*sr/5500;fg[i]*=clampd((.30-i2*(i+1))/.1,0,1);gg[i]*=clampd((.30-i1*(i+1))/.1,0,1)*1.3/(1+h*h);}
+    /* the 2nd and 3rd partials out of the 1st's sine and cosine: sin 3a = 2 sin 2a cos a - sin a */
+    double g2=gg[1]*cos(.7),h2=gg[1]*sin(.7),g3=gg[2]*cos(1.9),h3=gg[2]*sin(1.9),f2=fg[1]*cos(1.1),e2=fg[1]*sin(1.1),f3=fg[2]*cos(.4),e3=fg[2]*sin(.4);
+    double aK=1-exp(-6.2832*2000/sr),aH=1-exp(-6.2832*140/sr),aG=e->ra.air*(.35+.65*fmin(1,x->v2/60))*mv;
+    double kn[4][3];for(int i=0;i<4;i++){double d=exp(-1/(DOG[i][1]*sr)),w=2*PI*DOG[i][0]/sr;kn[i][0]=2*d*cos(w);kn[i][1]=-d*d;kn[i][2]=DOG[i][2]*sin(w);}
+    double kx=exp(-1/(.0007*sr)),sg=e->ra.clack*lev(q->clack,1)*.17;int32_t sd=x->seed;double *z=x->z;
+    /* the crack: a pressure front (up at once, gone in about 1 ms, then the suck back), wide noise with it, the body, the tail; all through the pipe */
+    double B=e->ra.bright,fF=exp(-1/(.00035*sr)),fS=exp(-1/(.0016*sr)),fN=exp(-1/((.0022+.0015*(1-B))*sr)),fT=exp(-1/(e->ra.tail*sr)),
+        kT=1-exp(-6.2832*(700+2600*B)/sr),kP=1-exp(-6.2832*(1800+5200*B)/sr),kO=1-exp(-6.2832*(5000+11000*B)/sr),kD=1-exp(-6.2832*115/sr),C=e->ra.lvl*lev(q->crack,1);
+    int len=(int)(x->len*sr/48000);double fb=.50+.10*(1-B),want=open?1-.86*fmin(1,.35+x->hard):1,kd=1-exp(-1/((want<x->duck?.0025:.006)*sr));
+    double rb=2*exp(-1/(.020*sr))*cos(2*PI*165/sr),rc=-exp(-2/(.020*sr)),tl=.30*clampd(e->ra.tail/.03,.4,2.8),fk=1.15-.65*B,nk=(.55+.75*B)*1.7;
+    for(int i=0;i<BLOCK;i++){
+        double u=i/(double)BLOCK;sd=xs(sd);double nz=sd*DN;
+        x->p[0]+=i1a+(i1-i1a)*u;x->p[1]+=i2a+(i2-i2a)*u;for(int j=0;j<2;j++)if(x->p[j]>=1)x->p[j]-=1;
+        double a=6.2831853*x->p[0],b=6.2831853*x->p[1],s1=sin_(a),c1=sin_(a+PI/2),s2=sin_(b),c2=sin_(b+PI/2),fl=1+.06*x->air[3];x->air[3]+=.0015*(nz*18-x->air[3]);
+        double y=G*fl*(open?.45:1)*(gg[0]*s1+(g2+2*g3*c1)*2*s1*c1-g3*s1+(h2+2*h3*c1)*(1-2*s1*s1)-h3*c1)+F*fl*(open?.55:1)*(fg[0]*s2+(f2+2*f3*c2)*2*s2*c2-f3*s2+(e2+2*e3*c2)*(1-2*s2*s2)-e3*c2);
+        x->air[0]+=aK*(nz-x->air[0]);x->air[1]+=aK*(x->air[0]-x->air[1]);x->air[2]+=aH*(x->air[1]-x->air[2]);y+=aG*(x->air[1]-x->air[2]);
+        if(x->busy){
+            x->t+=1/sr;
+            while(x->k<x->n&&x->t>=x->hit[x->k].at){double h=x->hit[x->k++].amp;x->fast+=h;x->slow+=h*.55;x->noise+=h;x->tail+=h*tl;}
+            if(!x->struck&&x->t>=shut){x->struck=1;x->ex+=sqrt(x->hard);}
+            if(x->t>.6)x->busy=0;
+        }
+        if(x->ex>1e-5||fabs(z[0])+fabs(z[2])+fabs(z[4])+fabs(z[6])>1e-6){
+            double in=x->ex*(.6+.4*nz);x->ex*=kx;
+            for(int j=0;j<4;j++){double h=kn[j][0]*z[2*j]+kn[j][1]*z[2*j+1]+in*kn[j][2];z[2*j+1]=z[2*j];z[2*j]=h;y+=h*sg;}
+        }
+        x->y[i]=(float)y;x->duck+=(want-x->duck)*kd;
+        double out=0;
+        if(x->tail>1e-6||fabs(x->pip)>1e-6){
+            sd=xs(sd);double n2=sd*DN,ne=nz-x->nl[0];x->nl[0]+=.35*(nz-x->nl[0]);
+            double in=(1.55*x->fast-x->slow)*fk+nk*x->noise*ne;
+            x->nl[1]+=kT*(n2-x->nl[1]);x->nl[2]+=.02*(x->nl[1]-x->nl[2]);in+=x->tail*(x->nl[1]-x->nl[2])*1.7;
+            double ru=rb*x->res[0]+rc*x->res[1]+x->fast*.020;x->res[1]=x->res[0];x->res[0]=ru;in+=ru*e->ra.body;
+            x->fast*=fF;x->slow*=fS;x->noise*=fN;x->tail*=fT;
+            double back=x->pipe[(x->w-len)&(PIPE-1)];x->pip+=kP*(back-x->pip);double pr=in-fb*x->pip;x->pipe[x->w]=(float)pr;
+            x->cut1+=kO*(pr-x->cut1);x->dc+=kD*(x->cut1-x->dc);out=(x->cut1-x->dc)*C;out=out/(1+.25*fabs(out));
+        }else{x->pipe[x->w]=0;x->fast=x->slow=x->noise=x->tail=0;}
+        x->w=(x->w+1)&(PIPE-1);x->cr[i]=(float)out;
+    }
+    x->seed=sd;
+}
+
 /* ---- recordBank ---- */
 static int16_t q16(double x){double v=floor(x*32767+.5);return (int16_t)(v<-32767?-32767:v>32767?32767:v);}
 static double wob(double *w,int32_t *s){return *w+=.05*((rnd01(s)-.5)*.010-*w);}
@@ -414,6 +504,22 @@ static void grain_render(GrainP *g,const Bank *b,double c0,double inc,double rpm
     g->on0=on1;g->of0=of1;
 }
 
+/* The engine as it is heard through a race car's body: the first 12 half orders, each with its own slow life. */
+typedef struct{double a[12],m[12],on;int32_t seed;}Body;
+static void body(Body *b,const Eng *e,double c0,double inc,double rn,double load,double sr,float *L,float *R){
+    static const double PH[12]={0,1.1,2.9,.4,5.1,1.7,3.6,.9,4.4,2.2,5.8,3.1};
+    double w=sqrt(clampd(load,0,1)),g=clampd(rn/.12,0,1)*(.45+.55*fmin(1,rn/.6)),a0[12],kA=1-exp(-(BLOCK/sr)/.02);b->on+=(w-b->on)*kA;
+    double r=e->rough/.03;for(int q=0;q<12;q++){b->m[q]+=.06*(rnd1(&b->seed)*1.5*r-b->m[q]);a0[q]=b->a[q];b->a[q]=(e->ra.off[q]+(e->ra.on[q]-e->ra.off[q])*b->on)*g*(1+clampd(b->m[q],-.6,.6));}
+    /* the turn is even over a block: each line from its last two values, no sine a sample */
+    double t0=6.2831853*(c0-floor(c0)),y1[12],y2[12],k[12],d[12];
+    for(int q=0;q<12;q++){double h=6.2831853*inc*(q+1),p=t0*(q+1)+PH[q];y1[q]=sin(p-h);y2[q]=sin(p-2*h);k[q]=2*cos(h);d[q]=(b->a[q]-a0[q])/BLOCK;}
+    for(int i=0;i<BLOCK;i++){
+        double l=0,o=0;
+        for(int q=0;q<12;q+=2){double y=k[q]*y1[q]-y2[q],z=k[q+1]*y1[q+1]-y2[q+1];y2[q]=y1[q];y1[q]=y;y2[q+1]=y1[q+1];y1[q+1]=z;l+=a0[q]*y;o+=a0[q+1]*z;a0[q]+=d[q];a0[q+1]+=d[q+1];}
+        L[i]=(float)(L[i]+l+o);R[i]=(float)(R[i]+.8*l+o);
+    }
+}
+
 /* ---- PassBy ---- */
 #define PN 65536
 typedef struct{double sr,x,d,mix,lp,fade,g;int w;float b[PN];}Pass;
@@ -435,7 +541,7 @@ static void pass(Pass *p,float *L,float *R,double v,int on){
 
 /* ---- EngineRig: the mix ---- */
 static const double VIEWS[4][6]={{1,.42,.30,.8,.45,18000},{.62,.72,1,.75,1,1500},{1.15,.10,.06,.25,.2,20000},{1.05,.38,.22,.5,.35,18000}};
-struct B{double sr;Core *c;Extras fx;Pass ps;LoopP lp;GrainP gr;Bank *bank;ParamB p;int id,swap,mode,from,hits;double duck,x,rpm0,master,lpHz,zl,zr,popK,popTo;float g[5];int32_t rnd;};   /* popK: 팝 빈도 against the page's, popTo: the chosen engine's */
+struct B{double sr;Core *c;Extras fx;Race ra;Body bd;Biquad low;double rv,ti[2],tg;Pass ps;LoopP lp;GrainP gr;Bank *bank;ParamB p;int id,swap,mode,from,hits;double duck,x,rpm0,master,lpHz,zl,zr,popK,popTo;float g[5];int32_t rnd;};   /* popK: 팝 빈도 against the page's, popTo: the chosen engine's */
 static int has(const B *b,int mode){return mode!=M_PHYS&&b->bank&&b->bank->what&(mode==M_LOOP?1:2);}
 static void fresh(B *b){memset(b->lp.g,0,sizeof b->lp.g);b->gr.live=0;}
 static void set_engine(B *b,int id){
@@ -444,8 +550,8 @@ static void set_engine(B *b,int id){
 B *b_new(double sr){
     B *b=calloc(1,sizeof*b);if(!b)return 0;
     if(!(b->c=core_new(sr,4))){free(b);return 0;}
-    b->sr=b->fx.sr=b->ps.sr=sr;b->fx.seed=99173;b->fx.bovT=9;b->ps.x=-30;b->gr.of0=1;b->gr.H=2;b->gr.size=4;b->lp.count=6;b->id=4;b->swap=-1;b->mode=b->from=M_PHYS;b->duck=b->x=1;b->lpHz=18000;b->rnd=0x1234567;
-    ParamB d={4,M_PHYS,6,4,V_CHASE,{1,1,1,1},1,.35,1,POPS[4]};b->p=d;b->popK=b->popTo=1;return b;
+    b->sr=b->fx.sr=b->ps.sr=sr;b->fx.seed=99173;b->ra.seed=0x5eed17;b->bd.seed=0x1b0d1e5;b->ra.duck=1;b->ra.len=260;bq_high(&b->low,sr,112,-3);b->fx.bovT=9;b->ps.x=-30;b->gr.of0=1;b->gr.H=2;b->gr.size=4;b->lp.count=6;b->id=4;b->swap=-1;b->mode=b->from=M_PHYS;b->duck=b->x=1;b->lpHz=18000;b->rnd=0x1234567;
+    ParamB d={4,M_PHYS,6,4,V_CHASE,{1,1,1,1},1,.35,1,POPS[4],0,.65,0};b->p=d;b->popK=b->popTo=1;return b;
 }
 void b_free(B *b){if(b){bank_free(b->bank);free(b->c);free(b);}}
 void b_seed(B *b,int32_t rnd){b->rnd=rnd;}
@@ -472,7 +578,7 @@ void b_render(B *b,Frame *f,double vol,float *outL,float *outR){
     const Eng *e=c->e;double amt=e->pop*b->popK,rA=b->rpm0,rB=f->rpm,rn=rB/e->red;b->rpm0=rB;
     if(f->ev&EV_BOV){b->fx.bov=f->bovB>0?f->bovB:.8;b->fx.bovT=0;}
     if(f->ev&(EV_UP|EV_DOWN))b->fx.clk=1;
-    if(f->ev&EV_UP&&rn>.55&&rnd01(&b->rnd)<(.35+.6*amt)*fmin(1,amt*4))bang(b,.35+.6*e->pop*rnd01(&b->rnd));
+    if(!e->ra.gear&&f->ev&EV_UP&&rn>.55&&rnd01(&b->rnd)<(.35+.6*amt)*fmin(1,amt*4))bang(b,.35+.6*e->pop*rnd01(&b->rnd));
     if(f->ev&EV_LIM&&rnd01(&b->rnd)<.55*amt)bang(b,.3+.5*rnd01(&b->rnd));
     if(f->on&&!f->fired&&f->cutFuel&&rn>.32&&f->fuel>.04&&rnd01(&b->rnd)<dt*26*amt*fmin(1,f->fuel*1.6)*rn){
         double r=rnd01(&b->rnd),p=.25+r*rnd01(&b->rnd);bang(b,p);f->fuel-=.05+.05*p;}
@@ -492,18 +598,26 @@ void b_render(B *b,Frame *f,double vol,float *outL,float *outR){
     }
     if(rB<170){double z0=fmin(1,rA/170),z1=rB/170;for(int q=0;q<4;q++)for(int i=0;i<BLOCK;i++)out[q][i]=(float)(out[q][i]*(z0+(z1-z0)*i/BLOCK));}
     extras(&b->fx,e,f);
+    int rc=e->ra.gear>0;double du0=b->ra.duck;
+    if(rc){
+        bq_run(&b->low,out[0],out[1],BLOCK);body(&b->bd,e,c0,inc,rn,f->on?ld:0,sr,out[0],out[1]);   /* nothing booming under 90 Hz */
+        double tg=b->tg+(e->ra.tilt-b->tg)*.1,l=pow(10,-tg/40),h=pow(10,tg/40),kt=1-exp(-6.2832*420/sr);b->tg=tg;
+        for(int q=0;q<2;q++)for(int i=0;i<BLOCK;i++){double v=out[q][i];b->ti[q]+=kt*(v-b->ti[q]);out[q][i]=(float)(v*h+b->ti[q]*(l-h));}
+        race(&b->ra,e,f,sr,&b->p);
+    }
     const double *V=b->p.view==V_CABIN&&e->cabin[0]>0?e->cabin:VIEWS[b->p.view];float g0[5];memcpy(g0,b->g,sizeof g0);
     for(int i=0;i<5;i++)b->g[i]=(float)(b->g[i]+(V[i]*b->p.user[i==4?2:i]-b->g[i])*.08);
-    b->lpHz+=(V[5]-b->lpHz)*.05;double kl=1-exp(-6.2832*fmin(b->lpHz,sr*.47)/sr),mT=vol*b->duck,m0=b->master;b->master+=(mT-m0)*.12;double m1=b->master,zl=b->zl,zr=b->zr;
+    double rv0=b->rv;b->rv+=(V[3]-b->rv)*.08;b->lpHz+=((rc?fmin(V[5],e->ra.lp):V[5])-b->lpHz)*.05;double kl=1-exp(-6.2832*fmin(b->lpHz,sr*.47)/sr),mT=vol*b->duck,m0=b->master;b->master+=(mT-m0)*.12;double m1=b->master,zl=b->zl,zr=b->zr;
     float L[BLOCK],R[BLOCK];
 #define MIX(i) (g0[i]+((double)b->g[i]-g0[i])*r)
     for(int i=0;i<BLOCK;i++){
-        double r=i/(double)BLOCK,a=MIX(0);zl+=kl*(out[0][i]-zl);zr+=kl*(out[1][i]-zr);
-        double n=out[2][i]*MIX(1)*.62,m=out[3][i]*MIX(2)*.75+b->fx.road[i]*MIX(4),t=b->fx.turbo[i]*MIX(3);
+        double r=i/(double)BLOCK,a=MIX(0);zl+=kl*(out[0][i]-zl);zr+=kl*(out[1][i]-zr);if(rc)a*=du0+(b->ra.duck-du0)*r;   /* the cut */
+        double n=out[2][i]*MIX(1)*.62,m=out[3][i]*MIX(2)*.75+b->fx.road[i]*MIX(4),t=b->fx.turbo[i]*MIX(3)+(rc?b->ra.y[i]*(rv0+(b->rv-rv0)*r):0);
         L[i]=(float)(zl*a+n+m+t);R[i]=(float)(zr*a+n+m+t);
     }
     b->zl=zl;b->zr=zr;
     pass(&b->ps,L,R,f->v,b->p.view==V_TRACK);
-    for(int i=0;i<BLOCK;i++){double m=(m0+(m1-m0)*i/BLOCK)*1.5,y=L[i]*m;outL[i]=(float)(y/(1+.42*fabs(y)));y=R[i]*m;outR[i]=(float)(y/(1+.42*fabs(y)));}
+    for(int i=0;i<BLOCK;i++){double m=(m0+(m1-m0)*i/BLOCK)*1.5,y=L[i]*m;outL[i]=(float)(y/(1+.42*fabs(y)));y=R[i]*m;outR[i]=(float)(y/(1+.42*fabs(y)));
+        if(rc){double q=b->ra.cr[i]*m*b->p.user[0];outL[i]=(float)(outL[i]+q);outR[i]=(float)(outR[i]+q*.94);}}   /* the crack over the engine, not pressed flat with it */
 }
 int b_hits(B *b){return b->hits;}

@@ -51,11 +51,11 @@ void a_load(A*,int e,const double *t);     /* the same engine: the tuning only *
 void a_render(A*,const Frame*,float *L,float *R,float *PL,float *PR);   /* PL, PR: the pops' own channel */
 
 /* ---- B ---- */
-#define B_ENGINES 9
+#define B_ENGINES 10
 #define LOOPS 12
 enum{M_LOOP,M_GRAIN,M_PHYS};
 enum{V_CHASE,V_CABIN,V_TAIL,V_TRACK};
-typedef struct{double idle,red,shift,wheel,final;int turbo;double lag;}SpecB;
+typedef struct{double idle,red,shift,wheel,final;int turbo;double lag;int race;double wet,level;}SpecB;   /* race: straight-cut gears; wet: its share of 공간; level: against the other engines */
 SpecB b_spec(int e);
 double b_curve(int e,double rn);
 typedef struct{int cycles,len;double rpm;int16_t *on[4],*off[4];}Loop;
@@ -68,7 +68,7 @@ typedef struct B B;
 B *b_new(double sr);
 void b_free(B*);
 void b_seed(B*,int32_t rnd);
-typedef struct{int engine,mode,loops,grain,view;double user[4],pipe,muff,rough,pops;}ParamB;   /* pops: 팝 빈도, b_pops() = the page's */
+typedef struct{int engine,mode,loops,grain,view;double user[4],pipe,muff,rough,pops,crack,whine,clack;}ParamB;   /* pops: 팝 빈도, b_pops() = the page's; the last three a race car's, 0..1 */
 double b_pops(int e);
 void b_param(B*,const ParamB*);
 int b_engine(B*);
@@ -106,7 +106,7 @@ int ir_make(int kind,double sr,int32_t seed,float **hl,float **hr);       /* its
 /* ---- rig: the car's values in, stereo out ---- */
 typedef struct Rig Rig;
 enum{P_KIND,P_ENGINE,P_FIT,P_VIEW,P_A,          /* A: the 9 sliders from P_A */
-     P_USER=P_A,P_PIPE=P_USER+4,P_MUFF,P_ROUGH,P_MODE,P_LOOPS,P_GRAIN,P_SPACE,P_POPS,P_N=P_A+12};
+     P_USER=P_A,P_PIPE=P_USER+4,P_MUFF,P_ROUGH,P_MODE,P_LOOPS,P_GRAIN,P_SPACE,P_POPS,P_CRACK,P_WHINE,P_CLACK,P_N=P_A+15};
 Rig *rig_open(int kind,double sr,int unit,int full);   /* kind 0: A, 1: B; unit: frames of one reverb block (1024, 2048); full: the reverb at the whole rate as the pages have it (the phone), not at half (the head unit) */
 #define rig_new(kind,sr,unit) rig_open(kind,sr,unit,0)
 void rig_free(Rig*);

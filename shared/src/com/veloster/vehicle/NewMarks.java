@@ -35,6 +35,8 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE,     "1225t",null},   // 트랙 → 레이스카 6기통
+        {ROW ,PHONE+4,1,                                            null,"2.58"},    // the same on the phone: 소리 → 엔진음
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_OPEN,         "1225q",null},   // 시동 때 계기판 열기
         {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1225n",null},   // 엔진 · 변속기: 구성 목록
         {VIEW,0,0,                                                  "1225d",null},   // 화면 목록: 묶음 | 내 순서
@@ -129,7 +131,7 @@ public final class NewMarks {
         if(screen(x))return ClusterPicker.has(x.a)&&(hidden&(1L<<x.a))==0;
         if(x.a>=PHONE||x.kind==VIEW)return true;
         if(!SettingsLayout.shown(x.a))return false;
-        if(x.kind==CAT)return true;
+        if(x.kind==CAT)return true;if(x.a==SettingsLayout.SOUND)return SettingsLayout.TRIAL_SOUNDS;   // 엔진 사운드 has cells, not rows (SoundPane); 트랙 only on trial
         for(int p=0,n=SettingsLayout.count(x.a);p<n;p++)if(SettingsLayout.row(x.a,p)==x.b)return true;
         return false;}
     /** Whether a mark is left at all. */

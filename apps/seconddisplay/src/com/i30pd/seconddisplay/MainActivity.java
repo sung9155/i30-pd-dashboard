@@ -567,7 +567,7 @@ public final class MainActivity extends Activity {
     private void keepLook(String k){Object v=edits.waiting(k);if(v!=null)cfg.car.put(k,v);}
     /** 넘긴 하위 페이지 (owner 12-13): a look picked here that the car has not taken yet (it applies edits at 정차) stays as
      *  picked over the car's older value, at start and as cfg lines come, until the car's answer. */
-    void applyCfg(){for(int sc:com.veloster.vehicle.PitRenderer.LOOK_SCREENS)keepLook(com.veloster.vehicle.PitRenderer.lookKey(sc));keepLook("eco_coins");keepLook("lambda_down_always");
+    void applyCfg(){for(int sc:com.veloster.vehicle.PitRenderer.LOOK_SCREENS)keepLook(com.veloster.vehicle.PitRenderer.lookKey(sc));keepLook("eco_coins");keepLook("lambda_down_always");keepLook("shift_target");
         cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));if(board!=null)board.pageChanged();}
 
     // ---- lines in ----
@@ -631,6 +631,7 @@ public final class MainActivity extends Activity {
                 if(!test){lastCar.maint(edits,remote.model.profile(),com.veloster.vehicle.MaintItems.today());saveLast();}}});break;}
             case Frame.ACK:{final Map<String,Object> v=frame.ack;
                 if(v!=null&&("art".equals(v.get("ack"))||"lyr".equals(v.get("ack")))){art.ack(v);break;}
+                if(v!=null&&"media".equals(v.get("ack"))){mediaAsked=0;break;}   // ◀◀ ▶/❚❚ ▶▶: the car took it
                 if(v!=null&&"dest".equals(v.get("ack"))){Dest.ack(MainActivity.this,v);break;}   // 내비 목적지: the car's answer
                 if(v!=null&&"psound".equals(v.get("ack"))){phoneSound.ack(Boolean.TRUE.equals(v.get("on")));break;}   // 폰 엔진음: the car's own rests
                 if(v!=null&&"pack".equals(v.get("ack"))){EnginePackOut.ack(MainActivity.this,v);break;}   // 녹음 엔진음 음원팩: the car's answer
@@ -874,6 +875,10 @@ public final class MainActivity extends Activity {
     // ---- dialogs ----
     /** Every dialog in the dashboard settings' look (Sheet). */
     Sheet dlg(String title){return new Sheet(this,title);}
+    /** 음악 · 8비트 · 아케이드's ◀◀ ▶/❚❚ ▶▶ (-1, 0, 1) to the car, which presses it and answers; an older dashboard answers nothing. */
+    void mediaKey(int k){final long at=mediaAsked=SystemClock.uptimeMillis();send(Frame.media(k));
+        board.postDelayed(new Runnable(){public void run(){if(mediaAsked==at){mediaAsked=0;toast("차 응답 없음");}}},3000);}
+    private volatile long mediaAsked;
     void toast(final String s){runOnUiThread(new Runnable(){public void run(){String t=com.veloster.vehicle.PhoneText.tr(s);
         if(board!=null&&board.replayBarOn()){board.replayBar.say(t,SystemClock.uptimeMillis());board.invalidate();return;}   // 재생 바 위에 (ReplayBar.say)
         com.veloster.vehicle.Win.toast(MainActivity.this,t,true);}});}   // B band (Win.toast)
@@ -1059,7 +1064,7 @@ public final class MainActivity extends Activity {
     void undoBar(){
         if(edits.last.isEmpty())return;board.removeCallbacks(undoGone);undoGone.run();
         LinearLayout b=bar(new Runnable(){public void run(){undoGone.run();undo();}});
-        ((TextView)b.getChildAt(0)).setText(com.veloster.vehicle.PhoneText.tr("차에 적용됨")+" · "+edits.lastName());((TextView)b.getChildAt(1)).setText(com.veloster.vehicle.PhoneText.tr("되돌리기"));
+        ((TextView)b.getChildAt(0)).setText(com.veloster.vehicle.PhoneText.tr("차에 적용됨 · "+edits.lastName()));((TextView)b.getChildAt(1)).setText(com.veloster.vehicle.PhoneText.tr("되돌리기"));
         undoView=b;board.postDelayed(undoGone,UNDO_MS);
         Log.i(TAG,"UNDO offered: "+edits.lastName());}
     /** A bar over the bottom of whatever is shown: a line (child 0) and a button (child 1), their text the caller's. */

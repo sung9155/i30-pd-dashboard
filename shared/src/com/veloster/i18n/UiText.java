@@ -2871,6 +2871,7 @@ public final class UiText {
         EN.put("차 평균 연비","Car avg economy");
         EN.put("차 화면","Car screen");
         EN.put("차 화면에서 설치 확인","Confirm on the car screen");
+        EN.put("차 화면에서 켜고 끔","On or off on the car's screen");
         EN.put("차 확인","Car check");
         EN.put("차 확인 중","Car checking");
         EN.put("차 효과음","Car's sound effects");

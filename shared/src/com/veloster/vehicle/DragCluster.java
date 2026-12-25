@@ -167,9 +167,8 @@ final class DragCluster extends ClusterKit {
     boolean noticeTap(float x,float y,float downX,float downY){
         if(!notice)return false;
         if(y>=TOP&&y<=BOTTOM&&downY>=TOP&&downY<=BOTTOM){
-            if(x>=CONFIRM&&x<=RIGHT&&downX>=CONFIRM&&downX<=RIGHT){
-                notice=false;armed=true;outcome=0;
-            }else if(x>=LEFT&&x<=CANCEL_END&&downX>=LEFT&&downX<=CANCEL_END)notice=false;
+            if(x>=CONFIRM&&x<=RIGHT&&downX>=CONFIRM&&downX<=RIGHT)arm(true);
+            else if(x>=LEFT&&x<=CANCEL_END&&downX>=LEFT&&downX<=CANCEL_END)notice=false;
         }
         return true;
     }
@@ -219,9 +218,9 @@ final class DragCluster extends ClusterKit {
     private float dist(){return st!=null&&launch!=0&&st.quarterStart==launch?st.quarterDist:0;}
     /** The phone's shape (ClusterKit.ex, ey): lying down, the right side wx wider; upright, the graph taller and the header as a
      *  column (800..1118, right of the car's screen) for the tree's side, its numbers larger. */
-    private float wx;private boolean up;
+    private float wx;private boolean up;private static final float COLUMN=531;
     private void column(Canvas c,String state,int ink,float speed,float elapsed,float dist){
-        c.save();c.translate(531,0);
+        c.save();c.translate(COLUMN,0);
         shaded(c,269,52,587,480,face);
         bold(c,"DRAG",288,85,21,TX,L);speaker(c);bold(c,state,288,122,17,ink,L);
         leds(c,288,137,18.6f,15,16);
@@ -426,7 +425,7 @@ final class DragCluster extends ClusterKit {
             if(pages()>1){t.add("drag.shift.prev","‹","",635,108,690,154,Taps.TAP);t.add("drag.shift.next","›","",729,108,784,154,Taps.TAP);}
             return;}
         if(notice){t.add("drag.confirm","confirm","",CONFIRM,TOP,RIGHT,BOTTOM,Taps.TAP);t.add("drag.cancel","cancel","",LEFT,TOP,CANCEL_END,BOTTOM,Taps.TAP);return;}
-        add(t,"drag.sound","sound (makes sound: no test)",soundEnabled?"on":"off",SOUND_BOX);
+        float at=up?COLUMN:0;t.add("drag.sound","sound (makes sound: no test)",soundEnabled?"on":"off",SOUND_BOX[0]+at,SOUND_BOX[1],SOUND_BOX[2]+at,SOUND_BOX[3],Taps.TAP);
         if(launchAt<0)t.add("drag.key",armed?"disarm":"arm","",KL,KT,KR,KB,Taps.TAP);
         if(canDetail())t.add("drag.detail","이번 기록 상세","",280,196,800,480,Taps.TAP);}
     @Override boolean tap(float x,float y){
@@ -441,13 +440,16 @@ final class DragCluster extends ClusterKit {
             soundEnabled=!soundEnabled;soundChanged=true;pending=0;return true;
         }
         if(x<KL||x>KR||y<KT||y>KB||launchAt>=0)return false;   // no key while a run is timed
-        if(armed){armed=false;treeAt=-1;outcome=0;pending=0;}else notice=true;
+        if(armed)arm(false);else notice=true;
         return true;
     }
+    /** Armed (the notice answered) or not any more. Not while a run is timed. */
+    void arm(boolean on){if(launchAt>=0||on&&armed)return;notice=false;armed=on;treeAt=-1;outcome=0;pending=0;}
+    boolean armed(){return armed;}
     // ---- 이번 기록 상세 (upstream 85e7f167's run details, this screen's runs only) ----
     private static final float[] D_CLOSE={675,61,782,99};private static final float D_TAB_L=150,D_TAB_W=86,D_TAB_STEP=92;
     private static final String[] TABS={"반응","0–60","0–100","201 m","통과 속도"},SPLITS={"0–60","0–100","60–100","201 m"};
-    private boolean canDetail(){return outcome==1&&!armed&&launchAt<0&&trace.size>0;}
+    private boolean canDetail(){return !phone&&outcome==1&&!armed&&launchAt<0&&trace.size>0;}
     private int pages(){return (trace.shiftCount+1)/2;}
     private static String num(int n){return n<0?"—":Integer.toString(n);}
     private void runDetails(Canvas c){

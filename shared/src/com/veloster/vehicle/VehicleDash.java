@@ -1659,7 +1659,7 @@ public final class VehicleDash extends View implements Runnable {
              CarEngine.dpf.rang(System.currentTimeMillis());dpfUntil=now+ShiftBeep.CHIME_MS[DpfChime.START_SOUND];soundLog("dpf "+(k==DpfChime.START?"start":"end"),st,d,shown);}}
         if(CarEngine.chimeDue&&now>=dpfUntil&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
-        if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);naviOut(now);}
+        if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);dragOut();naviOut(now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림
         {int was=WhyLog.SHARED.now();long len=WhyLog.SHARED.note(st.why,System.currentTimeMillis());   // '—' 이유 기록 (설정 → 진단 → 연결 상태)
@@ -1702,6 +1702,11 @@ public final class VehicleDash extends View implements Runnable {
         int s=ClusterRenderer.TAXI.status();
         if(CarOutlet.clients.get()==0){taxiStatus=-1;return;}   // nobody reads it: not built (the next client gets one at once)
         if(s!=taxiStatus||now-taxiAt>=1000||now<taxiAt){taxiStatus=s;taxiAt=now;CarOutlet.taxi(ClusterRenderer.TAXI.line());}
+    }
+    /** The phone's 드래그 key (its notice answered there): the same on the 드래그 screen here, with its start tones, when it shows; else only the phone's tree runs. */
+    private static void dragOut(){
+        VehicleDash d=current.get();boolean here=d!=null&&d.resumed&&d.getVisibility()==VISIBLE&&!d.picker&&!d.blocked&&d.screen==ClusterPicker.DRAG;
+        for(Boolean on;(on=CarOutlet.dragCmds.poll())!=null;)if(here)d.renderer.dragArm(on);
     }
     // ---- 세컨드 디스플레이 편집 (RemoteEdits, protocol 5): the phone's 정비 and settings edits, on this thread like a tap ----
     private static long editsLineAt=Long.MIN_VALUE/2;   // /2: now-it stays positive (MIN_VALUE wrapped, and the first line waited)
@@ -2684,8 +2689,6 @@ public final class VehicleDash extends View implements Runnable {
     static final float[] F1_MEDIA_SMALL={18,436,70,480},F1_MEDIA_BIG={518,72,758,312},F1_PREV={494,436,580,480},
         RACE_MEDIA={500,104,788,184},RACE_PREV={508,410,594,440},
         GAUGE_GRID={650,52,788,GaugeRenderer.GRID_B+2},GRAPH_1M={628,52,702,GaugeRenderer.GRID_B+2},GRAPH_5M={708,52,782,GaugeRenderer.GRID_B+2},RECORDS_RUNS=RecordsRenderer.TAP;
-    /** F1's shift target − (plus false) or + (true), beside the media keys when they show. */
-    static float[] f1Step(boolean media,boolean plus){float l=plus?(media?440:740):(media?210:548);return new float[]{l,436,l+42,480};}
     private static boolean on(float[] b,float x,float y){return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];}
     private static void add(Taps t,String id,String label,String state,float[] b,int acts){t.add(id,label,state,b[0],b[1],b[2],b[3],acts);}
     /** A music row's keys as drawn (MediaState.keys over the row's three: F1 PitRenderer.F1_KEY_*, the race panel
@@ -2710,7 +2713,7 @@ public final class VehicleDash extends View implements Runnable {
         if(graphs){add(t,"graph.1m","1 min","",GRAPH_1M,A);add(t,"graph.5m","5 min","",GRAPH_5M,A);t.probe("graph",new Taps.Hit(){public int at(float x,float y){return graphLayout.hit(x,y);}},null,"hold: edit",H);}
         if(cluster&&!gauges){if(renderer.mediaToggleShown())add(t,"f1.media","music",media?"on":"off",F1_MEDIA_SMALL,A);
             if(media){add(t,"f1.media.big","music off","",F1_MEDIA_BIG,A);mediaTaps(t,"f1",F1_PREV);}
-            add(t,"f1.shift.minus","shift rpm −100","",f1Step(media,false),A);add(t,"f1.shift.plus","shift rpm +100","",f1Step(media,true),A);}
+            add(t,"f1.shift.minus","shift rpm −100","",PitRenderer.f1Step(media,false),A);add(t,"f1.shift.plus","shift rpm +100","",PitRenderer.f1Step(media,true),A);}
         if(symmetric&&page==PitRenderer.PAGE_RACE){add(t,"race.media","music",media?"on":"off",RACE_MEDIA,A);
             if(media)mediaTaps(t,"race",RACE_PREV);}
         final int l=tileLayout();
@@ -3080,13 +3083,8 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(tap && !blocked && cluster && y>=436 && y<=480 && downY>=436 && downY<=480) {   // the F1 bottom keys, 40 tall since 12-14 (M8)
             int mk=media?mediaKeyAt(F1_PREV,x,y):2;if(mk!=2){requestMedia(mk);return true;}
-            // Step from the target on screen, inside the detected powertrain's range (petrol 3000-6700, diesel 2100-4700).
-            VehicleProfile prof=DATA.profile();
-            int next=ShiftGuide.target(shiftTarget,prof);boolean hit=false;
-            float[] mb=f1Step(media,false),pb=f1Step(media,true);
-            if(on(mb,x,y)&&on(mb,downX,downY)){next-=100;hit=true;}
-            if(on(pb,x,y)&&on(pb,downX,downY)){next+=100;hit=true;}
-            if(hit){shiftTarget=ShiftGuide.clamp(next,prof.shiftMin,prof.shiftTop());   // a tap beside the buttons saved the profile's value over 0 = "follow the powertrain"
+            int step=0;for(int d=-100;d<=100;d+=200){float[] b=PitRenderer.f1Step(media,d>0);if(on(b,x,y)&&on(b,downX,downY))step=d;}
+            if(step!=0){shiftTarget=ShiftGuide.step(shiftTarget,DATA.profile(),step);   // a tap beside the buttons saved the profile's value over 0 = "follow the powertrain"
                 activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("shift_target",shiftTarget).apply();}
             invalidate();return true;
         }

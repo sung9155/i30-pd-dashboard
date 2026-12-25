@@ -415,6 +415,11 @@ public final class PitRenderer {
     public static void treeArt(android.content.res.AssetManager a){DragCluster.PHONE=a;Dial3d.PHONE=a;}   // and 클래식 입체's (assets/dial3d)
     public void treeNow(){drag().readNow();}
     void pauseDrag(){DragCluster d=drag();if(d!=null)d.pause();}
+    /** 드래그's 측정 준비 · 취소, its notice already answered: on the phone's page (its own window asks), and on the car's screen when the phone's was pressed. */
+    public void dragArm(boolean on){drag().arm(on);}
+    public boolean dragArmed(){return drag().armed();}
+    /** 8비트 · 아케이드: a media key pressed on the phone (-1 ◀◀, 0 ▶/❚❚, 1 ▶▶, sent to the car), lit as on the car. */
+    public void pixelPress(int screen,int cmd){((PixelCluster)clusterRenderer.kit(screen-ClusterPicker.CLASSIC)).press(cmd);}
     private ClusterKit entryKit(int s){return s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.TRIPLE?more[10]:s==ClusterPicker.DRAG||s==ClusterPicker.CASSETTE?clusterRenderer.kit(s-ClusterPicker.CLASSIC):null;}
     public void setLap(LapTimer timer){lap=timer;}
     public void setOverviewLayout(OverviewLayout value){if(value!=null)overviewLayout=value;}
@@ -2059,6 +2064,8 @@ public final class PitRenderer {
     }
     /** F1 미디어's 이전 ▶/Ⅱ 다음 (x edges; VehicleDash.F1_PREV.. taps them). */
     static final float[] F1_KEY_L={494,588,694},F1_KEY_R={580,686,782};
+    /** F1's shift target − (plus false) or + (true) as drawn, beside the media keys when they show: what a tap takes, on the car and the phone. */
+    public static float[] f1Step(boolean media,boolean plus){float l=plus?(media?440:740):(media?210:548);return new float[]{l,436,l+42,480};}
     private void compactPedal(Canvas c,String label,String prefix,String unit,int x,int width,int color,float maximum){
         text(c,label,x,415,11,MUTED,true);
         fitted(c,value(prefix)+" "+unit,x+66,417,18,width-66,WHITE);

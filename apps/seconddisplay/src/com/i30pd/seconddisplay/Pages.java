@@ -612,6 +612,8 @@ public final class Pages {
     /** Lying down, drawn over the phone's whole area (Board.pixelDash): 쇼, its edge light round it, and the pictures (scene). */
     public static boolean lit(int screen,int sub,float w,float h){return w>=h&&(screen==7||screen==ClusterPicker.NAMP&&scene(screen,sub));}
     /** The screens with look dots (ClusterKit.lookDots), upright at the bottom of the phone (Board.lookOverlay). */
+    /** The car screens' places (ClusterKit.taps ids) the phone's page passes on (Board): taxiTap, ecoTap, lookTap's controls, powerTap, musicTap, keyTap. */
+    public static final java.util.regex.Pattern TAKES=java.util.regex.Pattern.compile("taxi\\.|eco\\.(panel|unit)|lambda\\.switch|power\\.(tab|dyno)\\.|apex\\.|namp\\.(switch|film)|music\\.|f1\\.shift|drag\\.(key|sound)");
     static boolean dots(int s){switch(s){case ClusterPicker.CLASSIC:case ClusterPicker.TAXI:case 17:case ClusterPicker.MANUAL:case ClusterPicker.TACHO:case ClusterPicker.ANALOG:case ClusterPicker.NEON:case ClusterPicker.RETRO8:case ClusterPicker.BOOST:return true;default:return false;}}
     /** A picture that goes on past the car's screen instead of ending at it (owner 12-24): 8비트, 아케이드, N앰프's 영상 재생기 and
      *  시네마; lying down it fills the area by itself, its readouts at the area's edges, no tiles (네온 드라이브: Board.neonDash). */

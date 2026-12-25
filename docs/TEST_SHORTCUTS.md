@@ -92,7 +92,7 @@ id 규칙: 차 — `tab.<화면 번호>`·`head.list`·`head.gear`·`head.home`�
 위에 뜬 것·화면 안쪽 칸 (12-19 추가, 차·폰 같은 목록):
 - 창(앱 대화상자·폰 톱니 메뉴): `dlg.<i>`(줄 순서, 글자로도 됨)·`dlg.close`(뒤로). 첫 줄에 `a window over it (dlg.N)`(폰 `a sheet over it`). 누르면 그 줄의 클릭을 그대로 부른다.
 - 차 설정 위 시트: 모양 `sheet.shape.<i>`, 색감 `sheet.look.<i>`, 막대 `sheet.bar.<i>`·`sheet.lyric.<i>`, 칸 고르기 `sheet.auto`·`sheet.group.<g>`·`sheet.value.<i>`·`sheet.graph.<g>`(값은 누르면 바로 적용하고 닫힘, 그래프는 적용만), 닫기 `sheet.close`.
-- 화면 안쪽 칸: 모습 반쪽 `look.prev`·`look.next`, 칸 길게 `tile.<i>`(hold), 화면별 `overview.<i>`(조망 편집 중에는 막대 `overview.items`·`overview.default`·`overview.done`, 카드 `overview.<i>`와 칩 `.hide`·`.size`·`.max`, 항목 목록 `overview.item.<k>`)·`gauge.<i>`·`graph.<i>`·`f1.…`·`race.…`·`taxi.<0|1>`·`eco.…`·`apex.tab.<i>`·`apex.view.<i>`·`boost.switch`·`lambda.switch`·`power.…`·`maint.…`·`circuit.list`·`circuit.mode`·`circuit.laps`·`circuit.reset`·`circuit.row.<i>`·`drag.…`·`music.…`·`cassette.key<i>`·`8bit.key<i>`. 폰 계기판 페이지도 폰이 받는 칸(taxi·eco·lambda·boost·power·music)과 `look.prev/next`. 상자는 터치 판정 함수를 격자로 찔러 얻는다(`Taps.probe`, `ui` 때만).
+- 화면 안쪽 칸: 모습 반쪽 `look.prev`·`look.next`, 칸 길게 `tile.<i>`(hold), 화면별 `overview.<i>`(조망 편집 중에는 막대 `overview.items`·`overview.default`·`overview.done`, 카드 `overview.<i>`와 칩 `.hide`·`.size`·`.max`, 항목 목록 `overview.item.<k>`)·`gauge.<i>`·`graph.<i>`·`f1.…`·`race.…`·`taxi.<0|1>`·`eco.…`·`apex.tab.<i>`·`apex.view.<i>`·`boost.switch`·`lambda.switch`·`power.…`·`maint.…`·`circuit.list`·`circuit.mode`·`circuit.laps`·`circuit.reset`·`circuit.row.<i>`·`drag.…`·`music.…`·`cassette.key<i>`·`8bit.key<i>`. 폰 계기판 페이지도 폰이 받는 칸(taxi·eco·lambda·boost·power·music·f1.shift·drag·8bit.key)과 `look.prev/next`. 상자는 터치 판정 함수를 격자로 찔러 얻는다(`Taps.probe`, `ui` 때만).
 - 소리 나는 칸은 글자에 `(sound: no test)`가 붙는다. 누르지 않는다.
 
 ```sh

@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225f] 2026-12-25
+폰 드래그 화면에서 누른 측정 준비 받기 (폰 2.49) | Drag: takes the arm key pressed on the phone (phone 2.49)
+
 [car test-1225e] 2026-12-25
 플로팅 창 레트로 색: 청록으로 나오던 것 → 호박색 | Floating window, Retro color: amber, no longer teal
 정비 → 상태: 조회한 뒤 코드 없음 · N개 표시 | Service, Status: no codes or how many, after a scan
@@ -1114,6 +1117,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.49] 2026-12-25
+드래그: 측정 준비를 폰에서 · 차 화면이 드래그면 차도 | Drag: arm a run on the phone, the car too if on Drag
+F1: 변속 목표 − · + 를 폰에서 | F1: shift target − and + on the phone
+8비트 · 아케이드: 곡 버튼 세 개를 폰에서, 세로에도 | 8-bit, Arcade: three track keys on the phone, upright too
+연결이 없거나 차가 답하지 않으면 안내 | A note when the car is away or does not answer
+폰의 변속등 · 변속 목표가 차 설정과 다르던 것 고침 | Fixed: shift lamps and target follow the car's setting
 
 [phone 2.48] 2026-12-25
 34개 화면 새 배치: 빈자리 없이 크게 (가로 · 세로) | 34 screens rearranged for the phone: larger, no gaps

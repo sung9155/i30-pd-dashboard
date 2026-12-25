@@ -34,7 +34,7 @@ public final class RemoteConfig {
         Theme.modeThemeOn=b(l,"mode_theme");Theme.ecoTheme=s(l,"mode_theme_eco",Theme.ECO_DEFAULT);Theme.sportTheme=s(l,"mode_theme_sport",Theme.SPORT_DEFAULT);   // 모드 테마: the car's, only while following its look
         PlatePixels.wide=s(l,PlatePixels.WIDE_KEY,"");PlatePixels.narrow=s(l,PlatePixels.NARROW_KEY,"");   // the owner's plates (blank: i30 PD)
         RpmText.set(i(u,"rpm_step",RpmText.DEFAULT));Telemetry.setGradeUnit(i(u,"grade_unit",0));clock12=b(u,"clock_12h");PitRenderer.headerLogo=b(u,"header_logo");PitRenderer.headerLogoN=b(u,"header_logo_n");
-        shiftTarget=i(u,"shift_target",0);FloatPanel.shiftTarget=shiftTarget;VehicleProfile.setRedline(i(u,"redline",0));
+        shiftTarget=i(car,"shift_target",0);FloatPanel.shiftTarget=RemoteState.shiftTarget=shiftTarget;VehicleProfile.setRedline(i(u,"redline",0));   // the target: the car's, whatever is followed, as the looks below (F1's − / + on the phone set it)
         // 넘긴 하위 페이지 (owner 12-13): the car's, whatever is followed (a look, not a unit; the phone's taps write car too: Board.lookSet)
         for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,i(car,PitRenderer.lookKey(sc),0));
         MusicCluster.lyricSize=LyricLayout.clean(i(u,"lyric_size",1));   // 음악 화면 가사 글씨 (owner 12-10)

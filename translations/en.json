@@ -3496,5 +3496,18 @@
   "기본 / Group": "Everyday",
   "엔진 값": "Engine",
   "측정·기록": "Timing",
-  "콘셉트": "Concept"
+  "콘셉트": "Concept",
+  "1단 아래 맞춤 소리 / Cell": "1 gear down",
+  "2단 아래 맞춤 소리 / Cell": "2 gears down",
+  "3단 아래 맞춤 소리 / Cell": "3 gears down",
+  "내 앱 버튼 숨김 / Cell": "Hide button",
+  "낮 · 밤": "Time",
+  "변속 화면 5개": "5 shift screens",
+  "삐빅 · 높게 / Cell": "High double beep",
+  "GR86 삐삐삐 / Cell": "GR86 3 beeps",
+  "빠른 상승 4음 / Cell": "Quick rising 4",
+  "카세트 찰칵 소리 / Cell": "Cassette click",
+  "DPF 재생 알림 / Cell": "DPF regen",
+  "드래그 출발음 / Cell": "Drag start",
+  "파워 밴드 띠 / Cell": "Power band"
 }

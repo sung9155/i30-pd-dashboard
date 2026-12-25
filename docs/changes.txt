@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1225d] 2026-12-25
+화면 목록: 묶음별 한 줄씩, 위 단추로 묶음 · 내 순서 | Screen list: a row per group, Groups or My order on top
+이미 쓰던 분은 내 순서 그대로 | Already in use: still your own order
+설정: 화면 옵션 · 알림음 · 내비 · 플로팅 한 장에 | Settings: options, alerts, navi, floating on one page each
+알림음 · 모양 · 색감은 ‹ › 로 바로 바꾸기 | Sounds, shape and look step in place with ‹ ›
+엔진 사운드 세부를 탭으로, 플로팅 칸 값은 누르면 적용 | Engine sound details as a tab, cell values apply at once
+
 [car test-1225c] 2026-12-25
 새 화면 카오디오: 데크 6종 (일부 원작) | New screen, Car Audio: 6 decks (part upstream)
 소리 막대 · 대칭 · 바늘 2개, 조명은 데크 색 · 테마 색 | Bars, mirror or 2 needles; lit in deck or theme colour

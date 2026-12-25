@@ -815,21 +815,18 @@ public final class PitRenderer {
      *  unscrolled). Filled by the next drawSettings while not null, every row, scrolled out or not. */
     public static final class Row{public int p,i,sw=-1,segSel;public SoundPane.Cell cell;public String name,value;public String[] seg;public boolean dim,sel,step,info;public float l,t,w,h;}
     public java.util.List<Row> rows;
+    private static String plain(String s){return s==null?null:s.replace(" / Cell","");}
     private void drawSettings(Canvas c){
         if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){drawScreenList(c);return;}
         if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){drawFloatPane(c);return;}
         if(settingsCat==SettingsLayout.FONT&&pickSlot<0){drawFontPane(c);return;}
         if(settingsCat==SettingsLayout.SOUND&&SettingsLayout.ENGINE_SOUND&&pickSlot<0){drawSoundPane(c);return;}
-        int cat=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&devOpen?SettingsLayout.DEV:settingsCat==SettingsLayout.DIAG&&linkOpen?SettingsLayout.LINK:settingsCat;float w=SettingsLayout.itemW(cat),h=SettingsLayout.itemH(cat);
+        int cat=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&devOpen?SettingsLayout.DEV:settingsCat==SettingsLayout.DIAG&&linkOpen?SettingsLayout.LINK:settingsCat;float h=SettingsLayout.itemH(cat);SettingsLayout.Grid grid=SettingsLayout.grid(cat);
         if(cat==SettingsLayout.SPICK)text(c,UiText.t(SPICK_TITLES[Math.min(SPICK_TITLES.length-1,SettingsLayout.spick)]),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         else if(pickSlot>=0)text(c,ClusterPicker.MODE_NAMES[pickSlot]+" "+UiText.t("모드 화면"),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
-        boolean paneScroll=SettingsLayout.rowScroll(cat);float paneSc=paneScroll?settingsScroll:0;   // the 사운드 pane scrolls: its rows overflow the pane
         if(cat==SettingsLayout.THEME){drawThemeBar(c);drawThemePreview(c);}
-        if(paneScroll){c.save();c.clipRect(SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,SettingsLayout.BOTTOM);}
         for(int p=0;p<SettingsLayout.count(cat);p++){   // p: the place, i: the row (엔진 사운드 maps them, SettingsLayout.row)
-            int i=SettingsLayout.row(cat,p);float l=SettingsLayout.left(cat,p),t=SettingsLayout.top(cat,p)-paneSc;
-            if(paneScroll&&rows==null&&(t+h<SettingsLayout.TOP||t-SettingsLayout.MODE_HEAD_H>SettingsLayout.BOTTOM))continue;   // scrolled out of view
-            if(cat==SettingsLayout.MODE){int hd=SettingsLayout.modeHead(p);if(hd>=0)text(c,UiText.t(SettingsLayout.MODE_HEADS[hd]),l+4,t-8,14,BLUE,true);}   // the group's name over its first row
+            int i=SettingsLayout.row(cat,p);float l=SettingsLayout.left(cat,p),t=SettingsLayout.top(cat,p),w=SettingsLayout.itemW(cat,p);
             String name,sub=null,value=null;boolean sel=false,dim=false,danger=false,info=false,noSw=false;int swatch=0,swatchBg=0xff000000,sw=-1,segSel=0;String[] seg=null;   // sw: a switch (0 끔, 1 켬); seg: short choices side by side   // danger: a wipe (red name); info: not a button (the 진단 status line)
             switch(cat){
                 case SettingsLayout.SCREENS:dim=(hidden&(1L<<i))!=0;name=ClusterPicker.NAMES[i];sub=dim?"미사용":"사용";break;
@@ -842,7 +839,7 @@ public final class PitRenderer {
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow)+"  ›";break;}   // ›: a tap opens the plate dialog
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
-                case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (SettingsLayout.MODE_ORDER, owner 12-14)
+                case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (their places: SettingsLayout.Grid)
                     if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
                     else if(i==SettingsLayout.MODE_LOGO){name="로고";sub="켜면 시계는 오른쪽으로";seg=SettingsLayout.LOGOS;segSel=!headerLogo?0:headerLogoN?2:1;}
                     else if(i==SettingsLayout.MODE_CLOCK){name="시계";sub="시계 길게 눌러도 바뀜";seg=SettingsLayout.CLOCKS;segSel=clock12?1:0;}
@@ -851,7 +848,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
                     else if(i==SettingsLayout.MODE_TAPE){sel=CassetteCluster.tapeMotion;name="테이프 교체 움직임";sub="카세트 · 앨범 바뀔 때";value=sel?"켬":"끔";}   // owner 12-23
-                    else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";sub="테마 또는 고정 색";seg=SettingsLayout.TRIPLE_COLORS;segSel=look(ClusterPicker.TRIPLE);}   // owner 12-23
+                    else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";value=SettingsLayout.TRIPLE_COLORS[Math.max(0,Math.min(3,look(ClusterPicker.TRIPLE)))];}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TAXI){sel=TaxiCluster.launchStart;name="택시 미터 바로 시작";sub="계기판 켜면 · 정차 중에도";value=sel?"켬":"끔";}   // upstream 89edaab9, off: on departure
                     else if(i==SettingsLayout.MODE_TUNNEL){sel=TunnelAlert.on;name="터널 내기 알림";sub="터널 앞 내기 · 나오면 외기";value=sel?"켬":"끔";}   // item 291
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
@@ -861,8 +858,8 @@ public final class PitRenderer {
                     break;
                 case SettingsLayout.SPICK:{int t2=SettingsLayout.spick,n2=SettingsLayout.spickCount(t2);   // the sound sheet: its sounds, then 완료
                     if(i==n2){name="완료";info=false;sel=true;break;}
-                    int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
-                    name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
+                    int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_SCOPE?downScope:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
+                    name=t2==SettingsLayout.SPK_SCOPE?SettingsLayout.DOWN_SCOPES[i]:t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
                     sel=i==cur;break;}
                 case SettingsLayout.PICK:{int s=ClusterPicker.nth(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
                     if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용";}break;}
@@ -879,19 +876,19 @@ public final class PitRenderer {
                 case SettingsLayout.SOUND:name="엔진 사운드";dim=true;value="사용 안 함";break;   // only with ENGINE_SOUND false (drawSoundPane)
                 case SettingsLayout.FX:   // 알림음: the shift beep and the downshift sounds (from RPM, 12-10), then the chime and the effects
                     if(i==SettingsLayout.FX_BEEP){name="변속 알림음";sub="변속 목표에서 · 항상 = 플로팅에서도";seg=SettingsLayout.TRI;segSel=!beepOn?0:SettingsLayout.floatBeep?2:1;}
-                    else if(i==SettingsLayout.FX_BEEP_SOUND){name="알림음 종류";dim=!beepOn;value=UiText.t(SettingsLayout.BEEP_SOUNDS[beepSound])+"  ›";}
-                    else if(i==SettingsLayout.FX_BEEP_VOL){name="변속 알림음 음량";dim=!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0;sub="변속 알림음 · 맞춤 소리";}
-                    else if(i==SettingsLayout.FX_DOWN_SCOPE){name="맞춤 소리 화면";sub="다운시프트 맞춤 소리 나는 화면";value=SettingsLayout.DOWN_SCOPES[downScope];}
+                    else if(i==SettingsLayout.FX_BEEP_SOUND){name="알림음 종류";dim=!beepOn;value=BEEP_CELL[beepSound];}
+                    else if(i==SettingsLayout.FX_BEEP_VOL){name="변속 알림음 음량";dim=!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0;}
+                    else if(i==SettingsLayout.FX_DOWN_SCOPE){name="맞춤 소리 화면";value=SettingsLayout.DOWN_SCOPES_SHORT[downScope];}
                     else if(i>=SettingsLayout.FX_DOWN1&&i<SettingsLayout.FX_DOWN1+3){int k=i-SettingsLayout.FX_DOWN1,d=downSounds[k];
-                        name=k==0?"1단 아래 맞춤 소리":k==1?"2단 아래 맞춤 소리":"3단 아래 맞춤 소리";sub="블립이 목표 RPM에 맞을 때";
-                        dim=d<0;value=UiText.t(d<0?"끔":SettingsLayout.BEEP_SOUNDS[d])+"  ›";}
-                    else if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리";sub="카세트 화면 건반";value=CassetteCluster.clickSound?"켬":"끔";}
-                    else if(i==SettingsLayout.FX_DRAG){sel=DragCluster.soundEnabled;name="드래그 출발음";sub="드래그 화면 신호등";value=DragCluster.soundEnabled?"켬":"끔";}
+                        name=DOWN_NAMES[k];
+                        value=d<0?"끔":BEEP_CELL[d];}
+                    else if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리 / Cell";sub="카세트 화면 건반";value=CassetteCluster.clickSound?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_DRAG){sel=DragCluster.soundEnabled;name="드래그 출발음 / Cell";sub="드래그 화면 신호등";value=DragCluster.soundEnabled?"켬":"끔";}
                     else if(i==SettingsLayout.FX_COIN){sel=EcoCluster.coinSound;name="에코 동전 소리";sub="에코 화면 동전";value=EcoCluster.coinSound?"켬":"끔";}
-                    else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";sub="넘는 동안 반복";}   // short: the value and − / + sit at the right
-                    else if(i==SettingsLayout.FX_DPF){sel=DpfChime.on;name="DPF 재생 알림";sub="시작 · 끝에 한 번씩";value=DpfChime.on?"켬":"끔";}
-                    else if(i==SettingsLayout.FX_VOL){name="효과음 음량";sub="동전 · 카세트 · 드래그 · 차임";}
-                    else{name="차임 소리";dim=SpeedChime.kmh<=0;value=UiText.t(SpeedChime.NAMES[SpeedChime.sound])+"  ›";}
+                    else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";}
+                    else if(i==SettingsLayout.FX_DPF){sel=DpfChime.on;name="DPF 재생 알림 / Cell";sub="시작 · 끝에 한 번씩";value=DpfChime.on?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_VOL){name="효과음 음량";}
+                    else{name="차임 소리";dim=SpeedChime.kmh<=0;value=CHIME_CELL[SpeedChime.sound];}
                     break;
                 case SettingsLayout.LANG:
                     if(i<SettingsLayout.UNIT_SPEED){sel=SettingsLayout.LANGS[i].equals(langSel);name=SettingsLayout.LANG_NAMES[i];}
@@ -950,9 +947,12 @@ public final class PitRenderer {
                         sub=UiText.t(can?"CAN 수신 중":"CAN 수신 없음")+" · "+UiText.t(obd?"OBD 응답 있음":"OBD 응답 없음")+" · "+UiText.t("내비 빌드")+" "+android.os.Build.VERSION.INCREMENTAL;dim=!can;info=true;}
                     else{name="고장코드 읽기";sub="엔진·변속기·제동·조향·에어백·바디 (읽기만)";value="열기  ›";}   // DIAG_DTC
             }
-            if(sw<0&&!noSw&&("켬".equals(value)||"끔".equals(value))){sw="켬".equals(value)?1:0;value=null;}   // 켬 / 끔: a switch (12-10)
-            if(sw>=0||seg!=null)sel=false;   // the frame is for a chosen tile, the state is the switch or the segment
-            Row rw=null;if(rows!=null){rw=new Row();rw.p=p;rw.i=i;rw.name=name;rw.value=value;rw.seg=seg;rw.segSel=segSel;rw.sw=sw;rw.dim=dim;rw.sel=sel;rw.info=info;rw.step=SettingsLayout.stepRow(cat,i);rw.l=l;rw.t=t+paneSc;rw.w=w;rw.h=h;rows.add(rw);}
+            if(sw<0&&!noSw&&(grid==null||SettingsLayout.ends(cat,i)==0)&&("켬".equals(value)||"끔".equals(value))){sw="켬".equals(value)?1:0;value=null;}   // 켬 / 끔: a switch (12-10)
+            if(sw>=0||seg!=null||grid!=null&&SettingsLayout.ends(cat,i)!=0)sel=false;   // the frame is for a chosen tile, the state is the switch or the segment
+            Row rw=null;if(rows!=null){rw=new Row();rw.p=p;rw.i=i;rw.name=plain(name);rw.value=plain(value);rw.seg=seg;rw.segSel=segSel;rw.sw=sw;rw.dim=dim;rw.sel=sel;rw.info=info;rw.step=SettingsLayout.stepRow(cat,i);rw.l=l;rw.t=t;rw.w=w;rw.h=h;rows.add(rw);}
+            if(grid!=null){int e=SettingsLayout.ends(cat,i);String v=e==SettingsLayout.STEPPED?stepText(cat,i):value;if(rw!=null&&e==SettingsLayout.STEPPED)rw.value=v;
+                boolean chime=cat==SettingsLayout.FX&&i==SettingsLayout.FX_CHIME,fresh=NewMarks.row(cat,i);
+                paneCell(c,l,t,w,h,e,UiText.t(name),sub==null?null:UiText.t(sub),v==null?null:UiText.t(v),sw,seg,seg==null&&sel?1:segSel,SettingsLayout.SEG_W,dim,e==SettingsLayout.STEPPED&&!dim&&stepChanged(cat,i)?UiText.t(chime?"끔":"기본값"):null,0,fresh);continue;}
             if(cat==SettingsLayout.THEME){themeTile(c,i,l,t,w,h,sel,swatch,swatchBg);continue;}   // 7 across under the preview (owner 12-14 안 A1)
             boolean done=cat==SettingsLayout.SPICK&&i==SettingsLayout.spickCount(SettingsLayout.spick);
             if(bOn){   // B: a rounded face, no frame; the chosen one in the accent's tint with a clear accent edge
@@ -979,13 +979,12 @@ public final class PitRenderer {
                 else text(c,UiText.t(sub),tx,t+h/2+17,13,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
             if(t+h>SettingsLayout.TOP&&t<SettingsLayout.BOTTOM&&NewMarks.row(cat,i)){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(ns);NewMarks.draw(c,paint,tx+NumText.width(UiText.t(name),paint)+8+NewMarks.W,sub==null?t+h/2+.5f:t+h/2-9,1);}
             if(step){
-                float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?String.format(java.util.Locale.US,"%,d kg",VirtualDyno.massKg):i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
+                float by=t+(h-SettingsLayout.STEP_H)/2;String v=stepText(cat,i);
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
                 if(rw!=null)rw.value=v;
                 stepButton(c,"−",SettingsLayout.stepMinusL(),by,dim);stepButton(c,"+",SettingsLayout.stepPlusL(),by,dim);
-                boolean chime=cat==SettingsLayout.FX&&i==SettingsLayout.FX_CHIME;
                 if(!dim&&stepChanged(cat,i)){defBox[0]=SettingsLayout.defL();defBox[1]=t+(h-SettingsLayout.DEF_H)/2;defBox[2]=defBox[0]+SettingsLayout.DEF_W;defBox[3]=defBox[1]+SettingsLayout.DEF_H;
-                    chip(c,defBox,UiText.t(chime?"끔":"기본값"),null,false,false);}   // only while it differs: the chime's turns it off
+                    chip(c,defBox,UiText.t("기본값"),null,false,false);}   // only while it differs
             }
             if(cat==SettingsLayout.LANG&&i==SettingsLayout.UNIT_GRADE){   // 영점: its own button, the unit just before it
                 boolean can=Grade.canPress();float bl=SettingsLayout.infoBtnL();String bt=UiText.t(Grade.zero!=0?"영점 지우기":"평지에서 영점");
@@ -999,16 +998,60 @@ public final class PitRenderer {
             if(value!=null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);String v=UiText.t(value);text(c,v,vr-NumText.width(v,paint),t+h/2+7,18,sel||(cat==SettingsLayout.MODE&&i>=SettingsLayout.MODE_FIRST||cat==SettingsLayout.SOUND||cat==SettingsLayout.FX||cat==SettingsLayout.RPM)&&!dim?BLUE:MUTED,true);}
         }
         if(cat==SettingsLayout.NAVI&&navi.busy){   // the install as a bar along the state row's foot (in the pane's scroll)
-            float l=SettingsLayout.left(cat,SettingsLayout.NAVI_STATE),t=SettingsLayout.top(cat,SettingsLayout.NAVI_STATE)-paneSc+h-7,r=l+w,k=Math.max(0,Math.min(100,navi.percent))/100f;
+            float l=SettingsLayout.left(cat,SettingsLayout.NAVI_STATE),t=SettingsLayout.top(cat,SettingsLayout.NAVI_STATE)+h-7,r=SettingsLayout.PANE_R,k=Math.max(0,Math.min(100,navi.percent))/100f;
             box(c,l+16,t,r-16,t+4,0xff20292d);box(c,l+16,t,l+16+(r-l-32)*k,t+4,BLUE);}
-        if(cat==SettingsLayout.NAVI){   // what the patch is, and the warning, under the rows (SettingsLayout.NAVI_NOTE_H), scrolling with them
-            float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)-paneSc+SettingsLayout.itemH(cat)+18,wd=SettingsLayout.PANE_R-SettingsLayout.PANE_L-12;
+        if(cat==SettingsLayout.NAVI){   // what the patch is, and the warning, under the rows (SettingsLayout.NAVI_NOTE_H)
+            float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+16,wd=SettingsLayout.PANE_R-SettingsLayout.PANE_L-12;
             fitted(c,UiText.t("내비 패치 = 순정 내비 앱을 이 차에서 고쳐 업데이트로 설치 · /system 원본은 그대로"),SettingsLayout.PANE_L+6,y,12,wd,MUTED);
             fitted(c,UiText.t("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]"),SettingsLayout.PANE_L+6,y+17,12,wd,MUTED);}
-        if(paneScroll){c.restore();drawScrollHint(c,settingsScroll,SettingsLayout.maxPaneScroll(cat));}
         if(cat==SettingsLayout.DIAG){   // who made it, under the rows: an APK passed on alone carries no README or LICENSE
             float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+20;
             fitted(c,UiText.t("i30 PD 포팅")+" · sung9155 · github.com/sung9155/i30-pd-dashboard   "+UiText.t("원작")+" · reikop/veloster-n-dashboard",SettingsLayout.PANE_L+6,y,11,SettingsLayout.PANE_R-SettingsLayout.PANE_L-12,MUTED);}
+    }
+    private static final String[] DOWN_NAMES={"1단 아래 맞춤 소리 / Cell","2단 아래 맞춤 소리 / Cell","3단 아래 맞춤 소리 / Cell"};
+    /** The sounds as a cell shows them: the ones too long for it in English under a short name ("… / Cell"). */
+    private static final String[] BEEP_CELL=cellNames(SettingsLayout.BEEP_SOUNDS),CHIME_CELL=cellNames(SpeedChime.NAMES);
+    private static String[] cellNames(String[] a){a=a.clone();for(int i=0;i<a.length;i++)if("삐빅 · 높게".equals(a[i])||"빠른 상승 4음".equals(a[i])||"GR86 삐삐삐".equals(a[i]))a[i]+=" / Cell";return a;}
+    private String stepText(int cat,int i){return cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?String.format(java.util.Locale.US,"%,d kg",VirtualDyno.massKg):i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";}
+    /** Texts of a cell drawn smaller than asked, to fit, and which (GridPaneTest: none, in either language). */
+    static int shrunk;static final java.util.Set<String> SHRUNK=new java.util.TreeSet<String>();
+    private float roomFor(String s,float size,boolean bold,float room){paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);float m=NumText.width(s,paint);
+        if(m<=room)return size;shrunk++;SHRUNK.add(s);return size*room/m;}
+    private static final float CELL_NAME=17,CELL_SMALL=14.5f,CELL_SUB=13;
+    /** One cell of a one-page pane (SettingsLayout.Grid, 플로팅), its texts already in the language: a switch, choices side by side, a value
+     *  that opens its list (ends with ›) or a state (segSel 1: a good one, lit), or (ends) a button at each end with the name over the value between. atEnd: a bit per button (or choice)
+     *  with nowhere to go. sub is left out where it does not fit in one line (two in a tall cell). */
+    private void paneCell(Canvas c,float l,float t,float w,float h,int ends,String name,String sub,String value,int sw,String[] seg,int segSel,float segW,boolean dim,String def,int atEnd,boolean fresh){
+        float r=l+w,cy=t+h/2;int ink=dim?MUTED:WHITE;
+        if(bOn)round(c,l,t,r,t+h,Look.R_CARD,Look.S1);else box(c,l,t,r,t+h,dim?0xff08090a:0xff101315);
+        if(ends!=0){float kw=SettingsLayout.STEP_W,e=h<50?2:4;   // the buttons as tall as the cell: 70 x 44 and more
+            for(int k=0;k<2;k++){float x=k==0?l+e:r-e-kw;boolean off=dim||(atEnd&(k+1))!=0;String s=ends==SettingsLayout.STEPPED?(k==0?"−":"+"):k==0?"‹":"›";
+                if(bOn)round(c,x,t+e,x+kw,t+h-e,Look.R_BTN,Look.S2);else panel(c,x,t+e,kw,h-2*e,0xff141a1d,off?LINE:BLUE);
+                centered(c,s,x+kw/2,cy+9,26,off?0xff566068:bOn?WHITE:BLUE,!bOn);}
+            float a=l+kw+e+4,b=r-kw-e-4;if(w>350)b-=SettingsLayout.DEF_W+4;float mid=(a+b)/2,room=b-a;   // a wide one keeps [기본값]'s place free, so the value never moves
+            centered(c,name,mid,cy-5,roomFor(name,CELL_SMALL,false,room),MUTED,false);
+            if(value!=null)centered(c,value,mid,cy+16,roomFor(value,CELL_NAME,true,room),dim?MUTED:BLUE,true);
+            if(def!=null){defBox[2]=r-kw-14;defBox[0]=defBox[2]-SettingsLayout.DEF_W;defBox[1]=cy-SettingsLayout.DEF_H/2;defBox[3]=defBox[1]+SettingsLayout.DEF_H;chip(c,defBox,def,null,false,false);}
+            if(fresh)NewMarks.draw(c,paint,b,t+9,1);
+            return;}
+        float x=r-14;boolean over=false;
+        if(seg!=null){int n=seg.length;float a=SettingsLayout.segL(r,n,0,segW),k=h<50?2:4;if(bOn)round(c,a-3,t+k,a+n*segW-1,t+h-k,Look.R_BTN,Look.S2);
+            for(int i=0;i<n;i++){float sx=a+i*segW;boolean on=i==segSel;String s=UiText.t(seg[i]);
+                if(bOn){if(on&&!dim)round(c,sx,t+k+3,sx+segW-4,t+h-k-3,Look.R_BTN-2,T(BLUE));}else panel(c,sx,t+k,segW-4,h-2*k,on&&!dim?0xff233b46:0xff0d1012,on&&!dim?BLUE:LINE);
+                centered(c,s,sx+(segW-4)/2,cy+5,roomFor(s,14,on,segW-10),dim||(atEnd&1<<i)!=0?0xff566068:on?bOn?DARK_INK:BLUE:MUTED,on);}
+            x=a-9;}
+        else if(sw>=0){drawSwitch(c,x,cy,sw==1,dim);x-=SettingsLayout.SW_W+8;}
+        else if(value!=null){String v=value;boolean lit=!dim&&(segSel==1||v.endsWith("›"));paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(16);over=w<240;   // a narrow one: the name over the value
+            float z=roomFor(v,16,true,over?w-28:w*.6f);if(over)text(c,v,l+14,cy+17,z,lit?BLUE:MUTED,true);else{paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(z);x-=NumText.width(v,paint);text(c,v,x,cy+6,z,lit?BLUE:MUTED,true);x-=10;}}
+        float room=x-l-14;String s2=null;
+        if(sub!=null&&!over){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(CELL_SUB);
+            if(NumText.width(sub,paint)>room){int cut=-1;if(h>=62)for(int k=sub.indexOf(' ');k>0;k=sub.indexOf(' ',k+1)){if(NumText.width(sub.substring(0,k),paint)>room)break;cut=sub.startsWith(" · ",k)||cut<0||!sub.startsWith(" · ",cut)?k:cut;}
+                if(cut<0)sub=h>=62?sub:null;else{s2=sub.substring(sub.startsWith(" · ",cut)?cut+3:cut+1);sub=sub.substring(0,cut);}}}
+        float ny=over||sub!=null?s2!=null?cy-12:cy-4:cy+6;
+        text(c,name,l+14,ny,roomFor(name,over?CELL_SMALL:CELL_NAME,false,over?w-28:room),over?MUTED:ink,false);
+        if(fresh){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(CELL_NAME);NewMarks.draw(c,paint,Math.min(x,l+14+NumText.width(name,paint)+8+NewMarks.W),ny-6,1);}
+        if(sub!=null&&!over)text(c,sub,l+14,s2!=null?cy+7:cy+15,roomFor(sub,CELL_SUB,false,room),MUTED,false);
+        if(s2!=null)text(c,s2,l+14,cy+24,roomFor(s2,CELL_SUB,false,room),MUTED,false);
     }
     /** 설정 → 엔진 사운드 (SoundPane's cells; owner 12-23, 안 가): the tabs, the open one's cells, the bar under them all. */
     private void drawSoundPane(Canvas c){
@@ -1024,8 +1067,8 @@ public final class PitRenderer {
         if(q.type==SoundPane.LISTEN)w.value=RevPreview.held?"켬":"끔";
         rows.add(w);}
     private boolean soundSel(SoundPane.Cell q){
-        if(q.type==SoundPane.TAB)return q.k==SoundPane.tab;
-        if(q.type==SoundPane.CHIP)return q.in==SoundPane.ENGINE?q.kind==SoundPane.fam:q.k==SoundPane.fine;
+        if(q.type==SoundPane.TAB)return q.k==SoundPane.at();
+        if(q.type==SoundPane.CHIP)return q.kind==SoundPane.fam;
         return q.type==SoundPane.TILE&&q.kind==SettingsLayout.soundKind()&&q.k==(q.kind==SynthSet.OLD?soundEngine:SynthSet.vals[SynthSet.engine(q.kind).at]);}
     /** One line, smaller when it would not fit. */
     private void line(Canvas c,String s,float x,float y,float size,float width,int color,boolean bold,boolean mid){
@@ -1197,52 +1240,33 @@ public final class PitRenderer {
         else{paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(BLUE));
             if(FloatPanel.round())c.drawCircle(sx+cw*k/2,sy+ch*k/2,cw*k/2,paint);else c.drawRect(sx+2,sy+2,sx+cw*k-2,sy+ch*k-2,paint);paint.setStyle(Paint.Style.FILL);}
         text(c,UiText.t("칸을 누르면 값 바꾸기")+(k<.999f?" · "+UiText.t("축소"):k>1.001f?" · "+UiText.t("확대"):""),SettingsLayout.FW_L+10,SettingsLayout.FW_B-5,11,MUTED,false);
-        // the chosen cell's box under the preview: its name, 칸 값 바꾸기 and 단속 표시 칸
-        float[] cb=SettingsLayout.F_CELL_BOX;panel(c,cb[0],cb[1],cb[2]-cb[0],cb[3]-cb[1],0xff101315,LINE);
-        int sig=FloatPanel.signal(sel,profile);
-        fitted(c,String.format(Locale.US,UiText.t("%d번 칸"),sel+1)+" · "+UiText.t(FloatPanel.name(sig))+(!FloatPanel.graphsUsed()?"":" · "+UiText.t(FloatPanel.GRAPH_NAMES[FloatPanel.graphs[sel]])),cb[0]+12,cb[1]+22,14,cb[2]-cb[0]-24,off?MUTED:WHITE);
-        chip(c,SettingsLayout.F_EDIT_BOX,UiText.t("칸 값 바꾸기")+"  ›",null,false,false);
-        switchChip(c,SettingsLayout.F_CAM_BOX,UiText.t("단속 표시 칸"),FloatPanel.camSlotOn(shape,n,sel),off||!SettingsLayout.NAVI_ON);   // this cell shows a speed camera while the navi warns of one
-        // the right column in three tabs (owner 12-14 안 B1): 켜기 · 모양 · 크기
-        int tab=SettingsLayout.floatTab;float fl=SettingsLayout.FC_L,fr=SettingsLayout.FC_R;
-        for(int t=0;t<SettingsLayout.F_TABS.length;t++)chip(c,SettingsLayout.floatTabBox(t),UiText.t(SettingsLayout.F_TABS[t]),null,t==tab,false);
-        if(tab==SettingsLayout.F_TAB_ON){
-            switchChip(c,SettingsLayout.F_ON_BOX,UiText.t("플로팅"),!off,false);   // the main switch
-            switchChip(c,SettingsLayout.F_HIDE_BOX,UiText.t("내 앱 버튼 숨김"),FloatPanel.hideButton,off);
-            boolean ms=FloatPanel.musicStrip&&shape!=FloatPanel.MUSIC;   // the 음악 shape shows the track itself: the strip is dim there
-            if(shape==FloatPanel.LYRICS)chip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("가사 막대")+"  "+UiText.t(FloatPanel.name(FloatPanel.lyricBar))+"  ›",null,false,off);   // 가사 has no strip: the chip opens its bar's values
-            else switchChip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("음악 띠"),ms,shape==FloatPanel.MUSIC||off);
-            if(SettingsLayout.POWER_ON)switchChip(c,SettingsLayout.F_POWER_BOX,UiText.t("파워 밴드 띠"),FloatPanel.powerStrip,off);
-        }else if(tab==SettingsLayout.F_TAB_SHAPE){
-            for(int r=0;r<SettingsLayout.F_SHAPE_LABELS.length;r++)text(c,UiText.t(SettingsLayout.F_SHAPE_LABELS[r]),fl+2,SettingsLayout.F_SHAPE_LABEL_Y[r],13,MUTED,true);
-            chip(c,SettingsLayout.F_FORM_BOX,UiText.t(FloatPanel.SHAPE_NAMES[shape])+"  ›",null,false,off);
-            for(int i=0;i<SettingsLayout.F_COUNTS.length;i++)chip(c,SettingsLayout.floatBox(SettingsLayout.F_COUNT+i),SettingsLayout.F_COUNTS[i],null,n==FloatPanel.COUNTS[i],off||!FloatPanel.fits(shape,FloatPanel.COUNTS[i]));   // a count the shape would leave a hole in is dim
-            boolean rnd=FloatPanel.round(shape),auto=FloatPanel.skin<0;   // round gauges take the theme's colours; following the screen, the look is not picked here
-            switchChip(c,SettingsLayout.F_AUTO_BOX,UiText.t("계기판 따라"),auto&&!rnd,rnd||off);
-            boolean dimL=rnd||auto||off,pick=!rnd&&!auto,day=FloatPanel.dayNow();   // 자동 / 낮 / 밤 and the two looks: the side in use now is lit
-            for(int i=0;i<SettingsLayout.F_DN_NAMES.length;i++)chip(c,SettingsLayout.floatBox(SettingsLayout.F_DN+i),UiText.t(SettingsLayout.F_DN_NAMES[i]),null,pick&&FloatPanel.dn==i,dimL);
-            if(rnd)chip(c,ROUND_LOOK_BOX,UiText.t("원형 게이지는 테마 색"),null,false,true);
-            else{chip(c,SettingsLayout.F_SKIN_DAY_BOX,UiText.t("낮")+" "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinDay])+" ›",null,pick&&day,dimL);
-                chip(c,SettingsLayout.F_SKIN_BOX,UiText.t("밤")+" "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinNight])+" ›",null,pick&&!day,dimL);}
-        }else{   // 크기 · 배율 · 투명도: − value +, a dot per stop under the value
-            floatStep(c,0,SettingsLayout.F_SIZES,size,off);
-            floatStep(c,1,SettingsLayout.F_SCALES,(FloatPanel.scale-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP,off);
-            floatStep(c,2,SettingsLayout.F_ALPHAS,FloatPanel.alpha,off);
-        }
+        // the page's cells (SettingsLayout.F_TARGETS)
+        for(int t:SettingsLayout.F_TARGETS)if(t!=SettingsLayout.F_POWER||SettingsLayout.POWER_ON)floatCell(c,t,off,shape,n,size,sel);
         if(floatEdit==SettingsLayout.SKIN_SHEET||floatEdit==SettingsLayout.SKIN_SHEET_DAY||floatEdit==SettingsLayout.FORM_SHEET)cachedSheet(c,floatEdit);
         else{sheetBmp=null;if(floatEdit==SettingsLayout.BAR_SHEET)drawBarSheet(c);else if(floatEdit>=0)drawFloatSheet(c);}
     }
-    private static final float[] ROUND_LOOK_BOX={SettingsLayout.F_SKIN_DAY_BOX[0],SettingsLayout.F_SKIN_DAY_BOX[1],SettingsLayout.F_SKIN_BOX[2],SettingsLayout.F_SKIN_BOX[3]};
-    /** One − value + row of the 크기 tab (SettingsLayout.F_STEP_Y[row]): the name over it, − / + dim at the ends, a dot per stop (the one in use lit). */
-    private void floatStep(Canvas c,int row,String[] names,int value,boolean off){
-        float fl=SettingsLayout.FC_L,fr=SettingsLayout.FC_R,y=SettingsLayout.F_STEP_Y[row],sw=SettingsLayout.STEP_W;int n=names.length,v=Math.max(0,Math.min(n-1,value));
-        text(c,UiText.t(SettingsLayout.F_STEP_LABELS[row]),fl+2,y-6,13,MUTED,true);
-        stepButton(c,"−",fl,y,off||v==0);stepButton(c,"+",fr-sw,y,off||v==n-1);
-        float mid=(fl+fr)/2,room=fr-fl-2*sw-6;String s=UiText.t(names[v]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(16);float m=NumText.width(s,paint);
-        centered(c,s,mid,y+24,m>room?16*room/m:16,off?MUTED:BLUE,true);
-        float gap=n>5?7:9,x0=mid-gap*(n-1)/2;
-        for(int i=0;i<n;i++){float x=x0+i*gap;box(c,x-2,y+34,x+2,y+38,i==v&&!off?BLUE:LINE);}
+    /** One setting of the 플로팅 page. Round gauges take the theme's colours; while 계기판 따라 is on the looks are not picked here. */
+    private void floatCell(Canvas c,int t,boolean off,int shape,int n,int size,int sel){
+        float[] b=SettingsLayout.floatBox(t);int ends=SettingsLayout.floatEnds(t),sw=-1,pick=0,at=0;String name,sub=null,value=null;String[] seg=null;boolean dim=off,rnd=FloatPanel.round(shape),follow=FloatPanel.skin<0;
+        switch(t){
+            case SettingsLayout.F_ON:name="플로팅 창";sw=off?0:1;dim=false;break;
+            case SettingsLayout.F_FORM:name="모양";value=FloatPanel.SHAPE_NAMES[shape];break;
+            case SettingsLayout.F_AUTO:name="계기판 따라";sub=rnd?"원형 게이지는 테마 색":null;sw=follow&&!rnd?1:0;dim|=rnd;break;
+            case SettingsLayout.F_DN:name="낮 · 밤";seg=SettingsLayout.F_DN_NAMES;pick=FloatPanel.dn;dim|=rnd||follow;break;
+            case SettingsLayout.F_SKIN_DAY:case SettingsLayout.F_SKIN:{boolean day=t==SettingsLayout.F_SKIN_DAY;name=day?"낮 색감":"밤 색감";value=FloatPanel.SKIN_NAMES[day?FloatPanel.skinDay:FloatPanel.skinNight];dim|=rnd||follow;break;}
+            case SettingsLayout.F_CAM:name="단속 표시 칸";sub=String.format(Locale.US,UiText.t("%d번 칸"),sel+1);sw=FloatPanel.camSlotOn(shape,n,sel)?1:0;dim|=!SettingsLayout.NAVI_ON;break;   // this cell shows a speed camera while the navi warns of one
+            case SettingsLayout.F_COUNT:name="칸 수";seg=SettingsLayout.F_COUNTS;pick=-1;for(int i=0;i<seg.length;i++)if(n==FloatPanel.COUNTS[i])pick=i;
+                for(int i=0;i<seg.length;i++)if(!off&&!FloatPanel.fits(shape,FloatPanel.COUNTS[i]))at|=1<<i;break;
+            case SettingsLayout.F_SIZE:name="크기";value=SettingsLayout.F_SIZES[size];at=ends(size,SettingsLayout.F_SIZES.length);break;
+            case SettingsLayout.F_SCALE:{int k=Math.max(0,Math.min(SettingsLayout.F_SCALES.length-1,(FloatPanel.scale-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP));name="배율";value=SettingsLayout.F_SCALES[k];at=ends(k,SettingsLayout.F_SCALES.length);break;}
+            case SettingsLayout.F_ALPHA:name="투명도";value=SettingsLayout.F_ALPHAS[FloatPanel.alpha];at=ends(FloatPanel.alpha,SettingsLayout.F_ALPHAS.length);break;
+            case SettingsLayout.F_MUSIC:if(shape==FloatPanel.LYRICS){name="가사 막대";value=FloatPanel.name(FloatPanel.lyricBar);}   // 가사 has no strip: its bar's values
+                else{name="음악 띠";sw=FloatPanel.musicStrip&&shape!=FloatPanel.MUSIC?1:0;dim|=shape==FloatPanel.MUSIC;}break;   // the 음악 shape shows the track itself
+            case SettingsLayout.F_POWER:name="파워 밴드 띠 / Cell";sw=FloatPanel.powerStrip?1:0;break;
+            default:name="내 앱 버튼 숨김 / Cell";sw=FloatPanel.hideButton?1:0;}
+        paneCell(c,b[0],b[1],b[2]-b[0],b[3]-b[1],ends,UiText.t(name),sub==null?null:UiText.t(sub),value==null?null:UiText.t(value),sw,seg,pick,SettingsLayout.F_SEG_W,dim,null,at,false);
     }
+    private static int ends(int k,int n){return (k<=0?1:0)|(k>=n-1?2:0);}
     /** The 모양 / 색감 sheets draw 17-20 small windows: drawn once into a bitmap and shown from it until something they show changes
      *  (a tap on the sheet redrew every window and lagged). */
     private Bitmap sheetBmp;private int sheetKey;
@@ -1300,7 +1324,7 @@ public final class PitRenderer {
                 c.save();c.translate((b[0]+b[2])/2-fw*sc/2,b[1]+28+(b[3]-b[1]-34-fh*sc)/2);c.scale(sc,sc);FloatPanel.drawStill(c,f,n,1,FloatPanel.example(),profile,frameTime);c.restore();}}
         }finally{FloatPanel.skin=keep;FloatPanel.dn=keepDn;if(day)FloatPanel.skinDay=cur;else FloatPanel.skinNight=cur;}
     }
-    /** The chooser for one cell: this car's values with their live readings, the graph buttons, 취소 / 완료. */
+    /** The chooser for one cell: this car's values with their live readings, the graph buttons, 닫기; a value is the cell's at once. */
     private void drawFloatSheet(Canvas c){
         box(c,0,0,800,480,0xc0000000);
         panel(c,SettingsLayout.SH_L,SettingsLayout.SH_T,SettingsLayout.SH_R-SettingsLayout.SH_L,SettingsLayout.SH_B-SettingsLayout.SH_T,0xff101315,LINE);
@@ -1334,8 +1358,7 @@ public final class PitRenderer {
             else if(g==FloatPanel.LED){float sw=(ir-il)/8;for(int j=0;j<8;j++)box(c,il+j*sw+1,cy-4,il+(j+1)*sw-1,cy+4,j<5?mark:lit?0x5504121a:0xff2a343b);}
 
             if(g==FloatPanel.NUM)centered(c,nm,(b[0]+b[2])/2,cy+5,14,ink,true);else fitted(c,nm,ir+8,cy+5,14,b[2]-ir-14,ink);}
-        chip(c,SettingsLayout.S_CANCEL_BOX,UiText.t("취소"),null,false,false);
-        chip(c,SettingsLayout.S_DONE_BOX,UiText.t("완료"),null,true,false);
+        chip(c,SettingsLayout.S_CLOSE_BOX,UiText.t("닫기"),null,false,false);
     }
     private static final int DARK_INK=0xff04121a;
     /** A pane that overflows: a scroll bar right of the pane, a fade and "▼ 아래에 더 있음" while rows are below,
@@ -2045,7 +2068,7 @@ public final class PitRenderer {
     }
     /** A settings − / + button: wide, the sign large and centred in the accent (the small grey sign was easy to miss). */
     /** The sound sheet's title, by SettingsLayout.spick. */
-    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리"};
+    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리","맞춤 소리 화면"};
     /** A synthesizer value as shown: made again only when a value or the language changed. */
     private final String[] synText=new String[SynthSet.ROWS.length];private int[] synFor;private String synLang;
     private String synthValue(SoundSettings.Row r){

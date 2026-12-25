@@ -33,10 +33,10 @@ public final class SettingsLayout {
     public static final int LINK=SPICK+1;
     public static final int LINK_BACK=0,LINK_NOW=1,LINK_LOG=2;
     /** The list the sheet shows (-1 none): 알림음 종류, 1·2·3단 아래 맞춤 소리 (끔 first), 차임 소리, 엔진. Set by VehicleDash. */
-    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4;
+    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_SCOPE=5;
     public static volatile int spick=-1;
     /** Sounds in list t, without 완료. */
-    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:0;}
+    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_SCOPE?DOWN_SCOPES.length:0;}
     /** RPM pane rows (the numbers, 12-10): 변속 목표 and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;
@@ -55,6 +55,8 @@ public final class SettingsLayout {
     /** 엔진 사운드 = 항상: it goes on while the floating window is up (the dashboard away), not only on the dashboard. */
     static volatile boolean floatSound;
     public static final String[] DOWN_SCOPES={"람다 · RPM","람다 · RPM · 레이스 · F1 · 퍼포먼스","모든 화면"};
+    /** The same in the pane's cell, between ‹ and ›: the list its name opens says which five. */
+    public static final String[] DOWN_SCOPES_SHORT={"람다 · RPM","변속 화면 5개","모든 화면"};
     /** Whether screen (ClusterPicker index) is in downshift-sound scope s: 람다 and RPM (its dial shows the downshift targets) always, the rev-match screens (F1,
      *  퍼포먼스, 레이스: their rpm turns green on a match too) from 1, every screen at 2. */
     public static boolean downScreen(int s,int screen){
@@ -80,7 +82,7 @@ public final class SettingsLayout {
      *  팝 연발 길이 (the overrun pop window, 100 % = as before), 리미터 · 변속 크랙 · 다운시프트 버블 (0 % = off), and the
      *  REV row, held down to hear the engine sound revving while parked (RevPreview). */
     public static final int SOUND_STEP_LAST=SOUND_BUBBLE;
-    /** The 세부 chip, SoundPane ("tap" SOUND_ADV opens it). */
+    /** The number of the old 세부 chip (a tab of SoundPane since 12-25): kept, the ones after it count from it. */
     public static final int SOUND_ADV=SOUND_LOUD+1;
     /** 소리 종류 (owner 12-23): 기존 소리 or one of the two synthesizers (SynthSet); 엔진 and the rows under it are the chosen one's
      *  only. A synthesizer's rows are SOUND_SYN + SynthSet.Row.at (synth()), 기본값으로 puts them back. */
@@ -104,8 +106,8 @@ public final class SettingsLayout {
         if(z==2){for(int k=0;k<n;k++)if(BASS_HZ[k]<hz)return BASS_HZ[k];return hz;}
         for(int k=n-1;k>=0;k--)if(BASS_HZ[k]>hz)return BASS_HZ[k];return hz;
     }
-    /** The row at position p of pane cat: 화면 옵션 and 알림음 map, the rest are their positions (엔진 사운드 has its own layout, SoundPane). */
-    public static int row(int cat,int p){if(cat==MODE)return p>=0&&p<MODE_ORDER.length?MODE_ORDER[p]:-1;if(cat==FX&&diesel&&p>FX_CHIME_SOUND)return p==FX_CHIME_SOUND+1?FX_DPF:p-1;return p;}
+    /** The row at position p of pane cat: 화면 옵션, 알림음 and 내비 map (Grid), the rest are their positions (엔진 사운드 has its own layout, SoundPane). */
+    public static int row(int cat,int p){Grid g=grid(cat);return g==null?p:p>=0&&p<g.id.length?g.id[p]:-1;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
     public static final String[] SOUND_YIELDS={"끔","줄이기","멈추기"},SOUND_BOOSTS={"끔","약","중","강"},SOUND_SPEEDS={"보통","빠름"};   // 약 · 중 · 강: +3 · +6 · +9 dB
     /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click, drag start tones and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
@@ -185,19 +187,46 @@ public final class SettingsLayout {
     public static final boolean VOLUME_KNOB=true;
     /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
-     *  still flips it) and 길안내 (tbt_band, from 내비). MODE_ORDER places them in three groups under MODE_HEADS. */
+     *  still flips it) and 길안내 (tbt_band, from 내비). Grids.mode places them. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYR_COLOR=MODE_FIRST+3,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,
         MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1,MODE_TAXI=MODE_FX+1,MODE_TAPE=MODE_TAXI+1,MODE_TRIPLE=MODE_TAPE+1;   // MODE_FX: 화면 전환 효과 (owner 12-18); MODE_TAXI: 택시 미터 바로 시작 (upstream 89edaab9)
-    /** The pane top to bottom: 주행 모드 (모드 색 · 모드 화면 · ECO · NORMAL · SPORT, the 테마 bar's order) | 상단 바 (로고 · 시계 · 날씨 · 길안내) | 기타. */
-    private static final int[] MODE_ORDER0=NAVI_ON?new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_TBT,MODE_LYR_COLOR,MODE_TRIPLE,MODE_ICE,MODE_FX,MODE_TAPE,MODE_TAXI}
-        :new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_LYR_COLOR,MODE_TRIPLE,MODE_ICE,MODE_FX,MODE_TAPE,MODE_TAXI};
-    public static final int[] MODE_ORDER=TunnelAlert.ENABLED?java.util.Arrays.copyOf(MODE_ORDER0,MODE_ORDER0.length+1):MODE_ORDER0;   // 터널 내기 알림: 보류 (owner 12-16)
-    static{if(TunnelAlert.ENABLED)MODE_ORDER[MODE_ORDER0.length]=MODE_TUNNEL;}
-    public static final String[] MODE_HEADS={"주행 모드","상단 바","기타"};
-    public static final float MODE_HEAD_H=26;
-    /** The MODE_HEADS group that starts at place p, or -1. */
-    public static int modeHead(int p){return p==0?0:p==5?1:p==(NAVI_ON?9:8)?2:-1;}
-    private static int headsTo(int p){int n=0;for(int k=0;k<=p;k++)if(modeHead(k)>=0)n++;return n;}
+    /** 화면 옵션 · 알림음 · 내비 on one page (owner 12-25): cells side by side, nothing scrolls. A row is {id, sixths of the width, id,
+     *  sixths, ...}: a cell is as wide as its words and buttons need at their own size, in both languages (GridPaneTest). */
+    public static final class Grid{
+        public final int[] id;public final float[] l,t,w;public final float h;
+        Grid(float bottom,int[]... rows){
+            int n=0;for(int[] r:rows)n+=r.length/2;id=new int[n];l=new float[n];t=new float[n];w=new float[n];
+            h=Math.min(MAX_ITEM_H,(bottom-TOP-GAP*(rows.length-1))/rows.length);n=0;
+            for(int k=0;k<rows.length;k++){float x=PANE_L;int[] r=rows[k];float u=(PANE_R-PANE_L-GAP*(r.length/2-1))/6f;
+                for(int i=0;i<r.length;i+=2){id[n]=r[i];l[n]=x;t[n]=TOP+k*(h+GAP);w[n]=r[i+1]*u;x+=w[n++]+GAP;}}}
+        /** The place of row id, or -1. */
+        public int at(int row){for(int i=0;i<id.length;i++)if(id[i]==row)return i;return -1;}
+    }
+    /** Made when first asked (their sizes are declared below). */
+    private static final class Grids{
+        static final Grid MODES=mode(),FX_PETROL=fx(false),FX_DIESEL=fx(true),
+            NAVIS=new Grid(BOTTOM-NAVI_NOTE_H,new int[]{NAVI_STATE,6},new int[]{NAVI_INSTALL,3,NAVI_REMOVE,3},new int[]{NAVI_OSD,3,NAVI_HUD,3},new int[]{NAVI_SAFETY,3,NAVI_MINI,3},new int[]{NAVI_ALPHA,6});
+        /** 주행 모드 (모드 색 · 모드 화면, their three screens), 상단 바 (로고 · 날씨 · 시계 · 길안내), then the screens' own. */
+        private static Grid mode(){
+            int[][] r={{MODE_COLOR,3,MODE_SCREEN,3},{MODE_FIRST,2,MODE_FIRST+1,2,MODE_FIRST+2,2},{MODE_LOGO,4,MODE_WEATHER,2},NAVI_ON?new int[]{MODE_CLOCK,3,MODE_TBT,3}:new int[]{MODE_CLOCK,6},
+                {MODE_LYR_COLOR,3,MODE_TRIPLE,3},{MODE_ICE,3,MODE_FX,3},{MODE_TAPE,3,MODE_TAXI,3},{MODE_TUNNEL,6}};
+            return new Grid(BOTTOM,TunnelAlert.ENABLED?r:java.util.Arrays.copyOf(r,r.length-1));}   // 터널 내기 알림: 보류 (owner 12-16)
+        /** The shift beep, the matched sounds, the chime; the three volumes and speeds with the effects' switches beside them. */
+        private static Grid fx(boolean diesel){return new Grid(BOTTOM,diesel?new int[]{FX_BEEP,4,FX_DPF,2}:new int[]{FX_BEEP,6},new int[]{FX_BEEP_SOUND,3,FX_DOWN_SCOPE,3},new int[]{FX_DOWN1,3,FX_DOWN1+1,3},
+            new int[]{FX_DOWN1+2,3,FX_CHIME_SOUND,3},new int[]{FX_BEEP_VOL,4,FX_DRAG,2},new int[]{FX_CHIME,4,FX_CLICK,2},new int[]{FX_VOL,4,FX_COIN,2});}
+    }
+    /** The pane's cells, or null: a pane of plain rows. */
+    public static Grid grid(int cat){return cat==MODE?Grids.MODES:cat==FX?diesel?Grids.FX_DIESEL:Grids.FX_PETROL:cat==NAVI?Grids.NAVIS:null;}
+    /** A cell with a button at each end and its name over its value between: STEPPED − and + (a number), PICKED ‹ and › (the value
+     *  before or after, round and round; the name between opens the whole list). */
+    public static final int STEPPED=1,PICKED=2;
+    public static int ends(int cat,int i){
+        if(cat==FX)return i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL?STEPPED:i==FX_BEEP_SOUND||i==FX_DOWN_SCOPE||i==FX_CHIME_SOUND||i>=FX_DOWN1&&i<FX_DOWN1+3?PICKED:0;
+        return cat==MODE&&i==MODE_TRIPLE?PICKED:0;}
+    /** The parts of such a cell under x: 1 the left button, 2 the right one, 0 [기본값], 3 the rest. A finger may land a little inside. */
+    public static int part(float l,float r,boolean def,float x){return x<l+STEP_W+10?1:x>r-STEP_W-10?2:def&&x>=r-STEP_W-14-DEF_W&&x<=r-STEP_W-10?0:3;}
+    /** Middle of part z, for the test commands. */
+    public static float partX(float l,float r,int z){return z==1?l+4+STEP_W/2:z==2?r-4-STEP_W/2:z==0?r-STEP_W-14-DEF_W/2:l+STEP_W+16;}
     /** 로고: 끔 · i30 PD · N (header_logo, header_logo_n); 시계: 24 / 12 (clock_12h). */
     public static final String[] LOGOS={"끔","i30 PD","N"},CLOCKS={"24시간","12시간"};
     /** 트리플 게이지 색 (triple_look, TripleCluster.THEME ...). */
@@ -237,20 +266,22 @@ public final class SettingsLayout {
     private SettingsLayout(){}
 
     public static float catTop(int i){int g=0;for(int s:GROUP_STARTS)if(i>=s)g++;return TOP+(i-(!NAVI_ON&&i>NAVI?1:0))*(CAT_H+CAT_GAP)+g*GROUP_GAP;}   // without 내비, 진단 opens its group
-    /** Category under the point, or -1. */
+    /** Category under the point, or -1. The finger's place is wider than the button drawn (owner 12-25: 30 tall is little): from the
+     *  screen's edge to the pane, and a gap between two goes to the nearer. */
     public static int cat(float x,float y){
-        if(x<CAT_L||x>CAT_L+CAT_W)return -1;
-        for(int i=0;i<CATS.length;i++){if(!shown(i))continue;float t=catTop(i);if(y>=t&&y<t+CAT_H)return i;}
-        return -1;
+        if(x<0||x>PANE_L-4||y<TOP-5||y>480)return -1;
+        int at=-1;float d=0;
+        for(int i=0;i<CATS.length;i++){if(!shown(i))continue;float t=catTop(i),q=Math.max(0,Math.max(t-y,y-t-CAT_H));if(at<0||q<d){at=i;d=q;}}
+        return d<=8?at:-1;
     }
 
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_TRANS+1;   // after the paints: the 8-bit sky (Weather), the two plates, 변속기
-            case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1+(diesel?1:0);case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case FLOAT:return 0;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
-    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
+    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
     private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H+THEME_PREV_H:TOP;}
     /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
     public static final float THEME_BAR_H=46;
@@ -264,22 +295,24 @@ public final class SettingsLayout {
     public static boolean themeNote(float x,float y){return themeBar(y)&&y>=TOP+(THEME_BAR_H-GAP)/2+2&&x>=PANE_L&&x<PANE_L+THEME_NOTE_W;}
     public static final float THEME_NOTE_W=200;
     private static int rows(int cat){return (count(cat)+cols(cat)-1)/cols(cat);}
+    /** The width of the choice at place p. */
+    public static float itemW(int cat,int p){Grid g=grid(cat);return g==null?itemW(cat):g.w[p];}
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
-    /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
-    public static final float SOUND_ROW_H=56;
-    public static boolean rowScroll(int cat){return cat==FX||cat==NAVI||cat==MODE;}   // 화면 옵션: 12 rows in three groups (터널 내기 알림 12-16)   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
     /** Short choices side by side at a row's right (12-10): n cells SEG_W wide; segHit is the cell under x, or -1. */
     public static final float SEG_W=84,SEG_H=34;
-    public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
-    public static int segHit(float x,int n){float a=segL(n,0);if(x<a||x>=a+n*SEG_W)return -1;return (int)((x-a)/SEG_W);}
+    public static float segL(int n,int k){return segL(PANE_R,n,k,SEG_W);}
+    public static int segHit(float x,int n){return segHit(PANE_R,x,n,SEG_W);}
+    /** The same at the right end r of a cell, with cells w wide. */
+    public static float segL(float r,int n,int k,float w){return r-(r==PANE_R&&w==SEG_W?16:8)-(n-k)*w;}
+    public static int segHit(float r,float x,int n,float w){float a=segL(r,n,0,w);if(x<a||x>=a+n*w)return -1;return (int)((x-a)/w);}
     /** 끔 / 계기판 / 항상 (변속 알림음, 엔진 사운드), 앨범 아트 / 테마 (음악 화면 색). */
     public static final String[] TRI={"끔","계기판","항상"},LYR_COLORS={"앨범 아트","테마"};
     /** A switch at a row's right: SW_W x SW_H. */
     public static final float SW_W=46,SW_H=26;
     /** A row with a value, − and + (and the [기본값] chip while changed). */
     public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_RED||i==RPM_COLD_RPM||i>=0&&(i==RPM_DYNO_MASS||i==RPM_DYNO_K))
-        ||cat==FX&&(i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL);}
-    public static float itemH(int cat){if(rowScroll(cat))return SOUND_ROW_H;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:cat==NAVI?BOTTOM-NAVI_NOTE_H:BOTTOM;   // 진단 keeps a line under its rows for the credit, 내비 two for the patch note
+        ||ends(cat,i)==STEPPED;}
+    public static float itemH(int cat){Grid g=grid(cat);if(g!=null)return g.h;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:BOTTOM;   // 진단 keeps a line under its rows for the credit
         return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1)-(cat==LANG?INFO_GAP:0))/r);}
     /** Under the 내비 rows: two lines on what the patch is and its warning (PitRenderer). */
     public static final float NAVI_NOTE_H=38;
@@ -287,19 +320,17 @@ public final class SettingsLayout {
     public static final float INFO_GAP=10;
     /** Row gap: 언어 · 단위 has 9 rows since 정보 (12-09); 3 keeps them over 40 tall. 화면 옵션 (9) and 진단 (6): the usual gap. */
     private static float vgap(int cat){return cat==LANG?3:GAP;}
-    public static float left(int cat,int i){return PANE_L+(i%cols(cat))*(itemW(cat)+GAP);}
-    public static float top(int cat,int i){return paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0)+(cat==MODE?headsTo(i)*MODE_HEAD_H:0);}
-    /** How far a pane can scroll (0 = it fits). The 화면 list and the 사운드 pane overflow; the rest fit. */
+    public static float left(int cat,int i){Grid g=grid(cat);return g!=null?g.l[i]:PANE_L+(i%cols(cat))*(itemW(cat)+GAP);}
+    public static float top(int cat,int i){Grid g=grid(cat);return g!=null?g.t[i]:paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0);}
+    /** How far a pane can scroll (0 = it fits): only the 화면 list does. */
     public static float maxPaneScroll(int cat){
-        if(cat==SCREENS)return maxScreenScroll();
-        int n=count(cat);if(n==0)return 0;
-        return Math.max(0,top(cat,n-1)+itemH(cat)+(cat==NAVI?NAVI_NOTE_H:0)-BOTTOM);   // 내비: its note under the rows scrolls with them
+        return cat==SCREENS?maxScreenScroll():0;
     }
 
     // --- SCREENS as a reorderable, scrollable list (one row per screen, in display order) ---
     public static final float SCREEN_ROW_H=62,THUMB_W=104,SBTN_W=46;
-    /** The panes whose rows can overflow (they draw the scroll bar and the "more below" hint). */
-    public static boolean scrolls(int cat){return cat==SCREENS||rowScroll(cat);}
+    /** The pane whose rows overflow (it draws the scroll bar and the "more below" hint). */
+    public static boolean scrolls(int cat){return cat==SCREENS;}
     /** Rows are dragged by the grip column (the grip and the thumbnail); the rest of the row scrolls or taps. */
     public static boolean onGrip(float x){return x>=PANE_L&&x<PANE_L+THUMB_W;}
     /** The display position a dragged row lands on for a finger at y, clamped to the list. */
@@ -365,54 +396,33 @@ public final class SettingsLayout {
         for(int t=FONT_UP;t<FONT_PICK+FONT_ROWS;t++){float[] b=fontBox(t);if(b!=null&&in(b,x,y))return t;}
         return -1;
     }
-    // --- 플로팅 pane (owner 12-14 안 B1): the preview on the left with the chosen cell's box under it; the right column in
-    //     three tabs 켜기 · 모양 · 크기, the open one kept while the app runs (floatTab) ---
-    /** The preview well (the window drawn as large as fits, up to twice its real size), its caption below it. */
-    public static final float FW_L=PANE_L,FW_T=TOP+2,FW_R=566,FW_B=372,FW_CAPTION=16;
-    /** The right column. */
-    public static final float FC_L=576,FC_R=PANE_R;
-    /** The chosen cell's box under the preview: its name, 칸 값 바꾸기 and 단속 표시 칸 (36 tall). */
-    public static final float[] F_CELL_BOX={PANE_L,FW_B+8,FW_R,BOTTOM},F_EDIT_BOX={PANE_L+10,FW_B+42,PANE_L+178,FW_B+78},F_CAM_BOX={PANE_L+186,FW_B+42,FW_R-10,FW_B+78};
-    /** The tabs (F_TAB + k) over the right column; floatTab is the open one. */
-    public static final String[] F_TABS={"켜기","모양","크기"};
-    public static final int F_TAB_ON=0,F_TAB_SHAPE=1,F_TAB_SIZE=2;
-    public static int floatTab=F_TAB_ON;
-    public static final float F_TAB_W=(FC_R-FC_L-8)/3,F_BODY=TOP+50,F_THIRD=(FC_R-FC_L-8)/3,F_HALF=(FC_R-FC_L-4)/2;
-    public static float[] floatTabBox(int k){float x=FC_L+k*(F_TAB_W+4);return new float[]{x,FW_T,x+F_TAB_W,FW_T+36};}
-    /** 켜기: four switches. */
-    public static final float[] F_ON_BOX={FC_L,F_BODY,FC_R,F_BODY+38},F_HIDE_BOX={FC_L,F_BODY+44,FC_R,F_BODY+82},F_MUSIC_BOX={FC_L,F_BODY+88,FC_R,F_BODY+126},F_POWER_BOX={FC_L,F_BODY+132,FC_R,F_BODY+170};
-    /** 모양: 모양 (opens the shape sheet), 칸 수, then 색감: the 계기판 따라 switch, 자동 / 낮 / 밤 (F_DN + DayNight value) and the day
-     *  and the night look chips that open their look sheet (VehicleDash.floatEdit = SKIN_SHEET_DAY / SKIN_SHEET). A name over each group. */
-    public static final float[] F_FORM_BOX={FC_L,F_BODY+18,FC_R,F_BODY+54},F_AUTO_BOX={FC_L,F_BODY+146,FC_R,F_BODY+182},
-        F_SKIN_DAY_BOX={FC_L,F_BODY+230,FC_L+F_HALF,F_BODY+266},F_SKIN_BOX={FC_L+F_HALF+4,F_BODY+230,FC_R,F_BODY+266};
-    public static final String[] F_SHAPE_LABELS={"모양","칸 수","색감"};
-    public static final float[] F_SHAPE_LABEL_Y={F_BODY+12,F_BODY+76,F_BODY+140};
-    /** 크기: 크기 · 배율 · 투명도 as − value + (stepButton, STEP_W x STEP_H) with a dot per stop; their names over them. */
-    public static final String[] F_STEP_LABELS={"크기","배율","투명도"};
-    public static final float[] F_STEP_Y={F_BODY+18,F_BODY+92,F_BODY+166};
-    public static float[] floatStepBox(int row,boolean plus){float y=F_STEP_Y[row];return plus?new float[]{FC_R-STEP_W,y,FC_R,y+STEP_H}:new float[]{FC_L,y,FC_L+STEP_W,y+STEP_H};}
-    /** Tap targets: on, hide, edit (the chosen cell), a preview cell (+ k), a tab (F_TAB + k), − / + (F_STEP + row * 2 + 0 / 1),
-     *  then each group's buttons (+ index). */
-    public static final int F_ON=1,F_HIDE=2,F_EDIT=3,F_MUSIC=7,F_POWER=9,F_CELL=10,F_COUNT=30,F_SKIN=4,F_SKIN_DAY=8,F_DN=90,SKIN_SHEET=100,SKIN_SHEET_DAY=102,F_FORM=5,FORM_SHEET=101,F_AUTO=6,F_CAM=19,BAR_SHEET=103,F_TAB=110,F_STEP=120;   // BAR_SHEET: 가사 막대 고르기 (FloatPanel.CHOICES on the 모양 sheet's 5 x 4 grid)
+    // --- 플로팅 pane on one page (owner 12-25): the preview top left (a tap on a cell opens its values), the settings beside and
+    //     under it, 8 rows of F_ROW_H; no tabs ---
+    public static final float F_ROW_H=46,F_STEP_H=52.2f;
+    private static final float F_COL=(PANE_R-PANE_L-GAP)/2,F_R=PANE_L+F_COL+GAP,F_T3=(PANE_R-PANE_L-2*GAP)/3;
+    private static float fy(int row){return TOP+row*F_STEP_H;}
+    /** The preview well (the window drawn as large as fits, up to twice its real size), its caption below it: three rows. */
+    public static final float FW_L=PANE_L,FW_T=TOP,FW_R=PANE_L+F_COL,FW_B=TOP+2*F_STEP_H+F_ROW_H,FW_CAPTION=16;
+    /** Tap targets: a preview cell (F_CELL + k), then one cell of the page each. */
+    public static final int F_ON=1,F_HIDE=2,F_SKIN=4,F_FORM=5,F_AUTO=6,F_MUSIC=7,F_SKIN_DAY=8,F_POWER=9,F_CELL=10,F_CAM=19,F_COUNT=30,F_DN=90,SKIN_SHEET=100,FORM_SHEET=101,SKIN_SHEET_DAY=102,BAR_SHEET=103,F_SIZE=120,F_SCALE=121,F_ALPHA=122;   // BAR_SHEET: 가사 막대 고르기 (FloatPanel.CHOICES on the 모양 sheet's 5 x 4 grid)
+    public static final int[] F_TARGETS={F_COUNT,F_SIZE,F_SCALE,F_ALPHA, F_ON,F_FORM,F_AUTO,F_DN,F_SKIN_DAY,F_SKIN,F_CAM, F_MUSIC,F_POWER,F_HIDE};
+    private static final float[][] F_BOX=new float[F_TARGETS.length][];
+    static{for(int i=0;i<F_BOX.length;i++){float l=i<4?PANE_L:i<11?F_R:PANE_L+(i-11)*(F_T3+GAP),t=fy(i<4?3+i:i<11?i-4:7);F_BOX[i]=new float[]{l,t,l+(i<11?F_COL:F_T3),t+F_ROW_H};}}
     /** 배율's stops: 80 % ... 150 % (FloatPanel.SCALE_MIN ... SCALE_MAX by SCALE_STEP). */
     public static final String[] F_SCALES={"80 %","90 %","100 %","110 %","120 %","130 %","140 %","150 %"};
     public static final String[] F_DN_NAMES={"자동","낮","밤"};
     public static final String[] F_COUNTS={"1","2","4"},F_SIZES={"작게","보통","크게","아주 크게"},F_ALPHAS={"진하게","보통","연하게"};
-    /** The button for target t ({l, t, r, b}), or null (preview cells are placed by floatPreview*). */
-    public static float[] floatBox(int t){
-        if(t>=F_TAB&&t<F_TAB+F_TABS.length)return floatTabBox(t-F_TAB);
-        if(t>=F_STEP&&t<F_STEP+2*F_STEP_LABELS.length)return floatStepBox((t-F_STEP)/2,(t-F_STEP)%2==1);
-        if(t>=F_DN&&t<F_DN+F_DN_NAMES.length){float x=FC_L+(t-F_DN)*(F_THIRD+4);return new float[]{x,F_BODY+188,x+F_THIRD,F_BODY+224};}
-        if(t>=F_COUNT&&t<F_COUNT+F_COUNTS.length){float x=FC_L+(t-F_COUNT)*(F_THIRD+4);return new float[]{x,F_BODY+82,x+F_THIRD,F_BODY+118};}
-        if(t==F_SKIN_DAY)return F_SKIN_DAY_BOX;if(t==F_FORM)return F_FORM_BOX;if(t==F_MUSIC)return F_MUSIC_BOX;if(t==F_POWER)return F_POWER_BOX;if(t==F_SKIN)return F_SKIN_BOX;if(t==F_AUTO)return F_AUTO_BOX;
-        if(t==F_ON)return F_ON_BOX;if(t==F_HIDE)return F_HIDE_BOX;if(t==F_EDIT)return F_EDIT_BOX;if(t==F_CAM)return F_CAM_BOX;
-        return null;
-    }
-    /** The targets on show: the tabs and the cell's box always, then the open tab's ([tab]); in drawing order. */
-    public static final int[] F_COMMON={F_TAB,F_TAB+1,F_TAB+2,F_EDIT,F_CAM};
-    public static final int[][] F_TAB_TARGETS={{F_ON,F_HIDE,F_MUSIC,F_POWER},{F_FORM,F_COUNT,F_COUNT+1,F_COUNT+2,F_AUTO,F_DN,F_DN+1,F_DN+2,F_SKIN_DAY,F_SKIN},
-        {F_STEP,F_STEP+1,F_STEP+2,F_STEP+3,F_STEP+4,F_STEP+5}};
-    public static int[] floatTargets(){return F_TAB_TARGETS[Math.max(0,Math.min(F_TAB_TARGETS.length-1,floatTab))];}
+    /** 칸 수 and 낮 · 밤: three choices F_SEG_W wide in their cell (68 until 12-25). */
+    public static final float F_SEG_W=70;
+    /** The cell of target t ({l, t, r, b}), or null (preview cells are placed by floatPreview*). */
+    public static float[] floatBox(int t){for(int i=0;i<F_TARGETS.length;i++)if(F_TARGETS[i]==t)return F_BOX[i];return null;}
+    /** As ends(): 크기 · 배율 · 투명도 −  +, 모양 and the two looks ‹ ›. */
+    public static int floatEnds(int t){return t>=F_SIZE&&t<=F_ALPHA?STEPPED:t==F_FORM||t==F_SKIN||t==F_SKIN_DAY?PICKED:0;}
+    /** The shape before or after cur, in the 모양 sheet's order (FORM_SLOTS), round and round: indexes into FloatPanel.FORMS. */
+    public static int nextForm(int cur,int d){
+        int n=FORM_SLOTS.length,rank=0;for(int s:FORM_SLOTS)if(s<FORM_SLOTS[cur])rank++;
+        rank=(rank+d+n)%n;for(int i=0;i<n;i++){int k=0;for(int s:FORM_SLOTS)if(s<FORM_SLOTS[i])k++;if(k==rank)return i;}
+        return cur;}
     /** The preview's scale for a window w x h: as large as fits the well with an 8 px margin, at most twice the real size
      *  (a small window would otherwise be a dot in the well; the caption says when it is not 1:1). */
     public static float floatPreviewScale(float w,float h){return Math.min(2,Math.min((FW_R-FW_L-16)/w,(FW_B-FW_CAPTION-FW_T-12)/h));}
@@ -425,21 +435,21 @@ public final class SettingsLayout {
     }
     /** The same for any window w x h whose cells are these rectangles (FloatPanel.cellRects). */
     public static int floatHit(float x,float y,float w,float h,float[][] cells){
-        for(int t:F_COMMON)if(in(floatBox(t),x,y))return t;
-        for(int t:floatTargets()){if(t==F_POWER&&!POWER_ON)continue;if(in(floatBox(t),x,y))return t;}
+        for(int i=0;i<F_TARGETS.length;i++)if(in(F_BOX[i],x,y))return F_TARGETS[i]==F_POWER&&!POWER_ON?-1:F_TARGETS[i];
         float k=floatPreviewScale(w,h),px=floatPreviewX(w,h),py=floatPreviewY(w,h),lx=(x-px)/k,ly=(y-py)/k;
         for(int i=0;i<cells.length;i++){float[] b=cells[i];if(lx>=b[0]&&lx<b[2]&&ly>=b[1]&&ly<b[3])return F_CELL+i;}
         return -1;
     }
 
     /** The cell chooser sheet over the whole screen: a column of tabs on the left (자동, then Tiles.GROUPS that this car
-     *  has), the open group's readings in S_COLS columns, the graph buttons under them, 취소 / 완료. */
+     *  has), the open group's readings in S_COLS columns, the graph buttons under them, 닫기. A reading is the cell's at once and
+     *  closes the sheet, as a shape or a look does; a graph is the cell's at once too, the sheet stays (owner 12-25: no 완료). */
     public static final float SH_L=96,SH_T=24,SH_R=704,SH_B=466;
     public static final float S_TAB_X=110,S_TAB_W=106,S_TAB_Y=104,S_TAB_H=30,S_TAB_GAP=4;
     public static final float S_GX=228,S_GY=104,S_GW=460,S_ROW_H=40,S_VGAP=5,S_HGAP=6;
-    public static final int S_COLS=3,S_MAX_VALUES=15,S_VAL=100,S_GRAPH=200,S_CANCEL=300,S_DONE=301,S_TAB=400,S_IN=0;
+    public static final int S_COLS=3,S_MAX_VALUES=15,S_VAL=100,S_GRAPH=200,S_CLOSE=300,S_TAB=400,S_IN=0;
     public static final float S_GRAPH_Y=334,S_GRAPH_H=50,S_GRAPH_X=S_GX,S_GRAPH_W=107,S_GRAPH_GAP=10;
-    public static final float[] S_CANCEL_BOX={440,410,560,452},S_DONE_BOX={568,410,688,452};
+    public static final float[] S_CLOSE_BOX={568,410,688,452};
     /** The cell preview at the sheet's top right (one cell at size 1). */
     public static final float S_CELL_X=560,S_CELL_Y=32;
     public static float[] sheetTab(int i){float y=S_TAB_Y+i*(S_TAB_H+S_TAB_GAP);return new float[]{S_TAB_X,y,S_TAB_X+S_TAB_W,y+S_TAB_H};}
@@ -447,7 +457,7 @@ public final class SettingsLayout {
     public static float[] sheetGraph(int g){float x=S_GRAPH_X+g*(S_GRAPH_W+S_GRAPH_GAP);return new float[]{x,S_GRAPH_Y,x+S_GRAPH_W,S_GRAPH_Y+S_GRAPH_H};}
     private static boolean in(float[] b,float x,float y){return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];}
     /** What the sheet has under x,y with tabs tabs, n readings and graphs graph buttons: S_TAB + i, S_VAL + i,
-     *  S_GRAPH + g, S_CANCEL, S_DONE, S_IN (on the sheet, nothing there) or -1 (outside the sheet). */
+     *  S_GRAPH + g, S_CLOSE, S_IN (on the sheet, nothing there) or -1 (outside the sheet). */
     /** The 모양 sheet: wider than the other sheets, a 5 x 4 grid of slots (FORM_SLOTS), each a shape drawn small. */
     public static final float F_SH_L=24,F_SH_R=776,F5_X=40,F5_W=(F_SH_R-F_SH_L-32-4*10)/5f;
     /** Each of FloatPanel.FORMS' slot (row * 5 + column): rows 칸·목록, 계기, 변속·RPM, then 세로·분할·음악 — like shapes together. */
@@ -480,8 +490,7 @@ public final class SettingsLayout {
         for(int i=0;i<tabs;i++)if(in(sheetTab(i),x,y))return S_TAB+i;
         for(int i=0;i<Math.min(n,S_MAX_VALUES);i++)if(in(sheetValue(i),x,y))return S_VAL+i;
         for(int g=0;g<graphs;g++)if(in(sheetGraph(g),x,y))return S_GRAPH+g;
-        if(in(S_CANCEL_BOX,x,y))return S_CANCEL;
-        if(in(S_DONE_BOX,x,y))return S_DONE;
+        if(in(S_CLOSE_BOX,x,y))return S_CLOSE;
         return S_IN;
     }
 
@@ -490,7 +499,7 @@ public final class SettingsLayout {
     /** Choice under the point given the pane's scroll, or -1 (nothing outside the TOP..BOTTOM viewport). */
     public static int item(int cat,float x,float y,float scroll){
         if(y<TOP||y>BOTTOM)return -1;
-        for(int i=0;i<count(cat);i++){float l=left(cat,i),t=top(cat,i)-scroll;if(x>=l&&x<=l+itemW(cat)&&y>=t&&y<=t+itemH(cat))return i;}
+        for(int i=0;i<count(cat);i++){float l=left(cat,i),t=top(cat,i)-scroll;if(x>=l&&x<=l+itemW(cat,i)&&y>=t&&y<=t+itemH(cat))return i;}
         return -1;
     }
 }

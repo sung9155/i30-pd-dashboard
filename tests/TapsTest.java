@@ -37,7 +37,7 @@ public final class TapsTest {
             assert SettingsLayout.cat(SettingsLayout.CAT_L+SettingsLayout.CAT_W/2,c+SettingsLayout.CAT_H/2)==i:"cat "+i;}
         for(int i=0;i<ClusterPicker.SLOTS;i++)assert ClusterPicker.hit(ClusterPicker.left(i)+ClusterPicker.TILE_W/2,ClusterPicker.top(i)+ClusterPicker.TILE_H/2)==i;
         for(int cat:new int[]{SettingsLayout.MODE,SettingsLayout.LANG,SettingsLayout.RPM,SettingsLayout.DIAG})for(int p=0;p<SettingsLayout.count(cat);p++){
-            float x=SettingsLayout.left(cat,p)+SettingsLayout.itemW(cat)/2,y=SettingsLayout.top(cat,p)+SettingsLayout.itemH(cat)/2;
+            float x=SettingsLayout.left(cat,p)+SettingsLayout.itemW(cat,p)/2,y=SettingsLayout.top(cat,p)+SettingsLayout.itemH(cat)/2;
             if(y<=SettingsLayout.BOTTOM)assert SettingsLayout.item(cat,x,y,0)==p:"row "+cat+"."+p;}
         float y=SettingsLayout.TOP+100;
         assert SettingsLayout.stepZone(SettingsLayout.stepMinusL()+SettingsLayout.STEP_W/2)==1&&SettingsLayout.stepZone(SettingsLayout.stepPlusL()+SettingsLayout.STEP_W/2)==2&&SettingsLayout.stepZone(SettingsLayout.defL()+SettingsLayout.DEF_W/2)==0;

@@ -99,15 +99,14 @@ public final class DpfChimeTest {
         m.hscanPd(0xc7,0x0c,new byte[]{0,0,0,0,0,0,(byte)spark,0},t);
         m.hscanPd(0xc7,0x0e,new byte[]{0,0x34,0x34,(byte)0xdb,0x15,(byte)lamp,0x0c,0x6e},t);
     }
-    /** 설정 → 알림음: the row under the chime on a diesel, not there on a petrol; every other row as it was. */
+    /** 설정 → 알림음: its cell on a diesel beside 변속 알림음, not there on a petrol; every other row once on both. */
     private static void row(){
         int F=SettingsLayout.FX,n=SettingsLayout.FX_VOL+1;
-        check(SettingsLayout.count(F)==n,"petrol: no DPF row");
-        for(int p=0;p<n;p++)check(SettingsLayout.row(F,p)==p,"petrol: place "+p);
+        java.util.TreeSet<Integer> s=new java.util.TreeSet<Integer>();for(int p=0;p<SettingsLayout.count(F);p++)s.add(SettingsLayout.row(F,p));
+        check(SettingsLayout.count(F)==n&&s.size()==n&&s.last()==SettingsLayout.FX_VOL&&!s.contains(SettingsLayout.FX_DPF),"petrol: every row once, no DPF row");
         SettingsLayout.diesel=true;
-        try{check(SettingsLayout.count(F)==n+1&&SettingsLayout.row(F,SettingsLayout.FX_CHIME_SOUND+1)==SettingsLayout.FX_DPF,"diesel: under 차임 소리");
-            java.util.TreeSet<Integer> s=new java.util.TreeSet<Integer>();for(int p=0;p<=n;p++)s.add(SettingsLayout.row(F,p));
-            check(s.size()==n+1&&s.last()==SettingsLayout.FX_DPF&&SettingsLayout.row(F,n)==SettingsLayout.FX_VOL,"each row once, the volume last");}
+        try{s.clear();for(int p=0;p<SettingsLayout.count(F);p++)s.add(SettingsLayout.row(F,p));
+            check(SettingsLayout.count(F)==n+1&&s.size()==n+1&&s.last()==SettingsLayout.FX_DPF&&SettingsLayout.row(F,1)==SettingsLayout.FX_DPF,"diesel: every row once, DPF beside 변속 알림음");}
         finally{SettingsLayout.diesel=false;}
     }
 }

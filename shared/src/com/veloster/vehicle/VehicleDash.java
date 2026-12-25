@@ -305,8 +305,8 @@ public final class VehicleDash extends View implements Runnable {
         if(part<0||c.type!=SoundPane.LISTEN&&renderer.soundOff(c)!=null)return;
         int now=renderer.soundAt(c);
         switch(c.type){
-            case SoundPane.TAB:SoundPane.tab=c.k;return;
-            case SoundPane.CHIP:if(c.in==SoundPane.ENGINE)SoundPane.fam=c.kind;else SoundPane.fine=c.k;return;   // a look: nothing changes
+            case SoundPane.TAB:SoundPane.go(c.k);return;
+            case SoundPane.CHIP:SoundPane.fam=c.kind;return;   // a look: nothing changes
             case SoundPane.TILE:   // the family and its engine at once; 끔 stays 끔
                 if(c.kind==SynthSet.OLD){soundEngine=c.k;e.putInt("engine_sound_engine",c.k);}else synthPut(SynthSet.engine(c.kind),c.k,e);
                 if(SettingsLayout.soundKind()!=c.kind)synthPut(SynthSet.KIND,c.kind,e);
@@ -366,6 +366,22 @@ public final class VehicleDash extends View implements Runnable {
         return true;
     }
     private void slideSave(SoundPane.Cell c){soundCells();SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();soundPut(c,renderer.soundAt(c),e);e.apply();}
+    /** Item i of list t (SettingsLayout.spick): chosen, and played once, from the sheet or by ‹ ›. */
+    private void pickSound(int t,int i,SharedPreferences.Editor e){
+        if(t==SettingsLayout.SPK_SCOPE){downScope=i;e.putInt("downshift_scope",downScope);}
+        else if(t==SettingsLayout.SPK_BEEP){beepSound=i;e.putInt("shift_beep_sound",beepSound);beep.play(mixPath(this),beepSound,beepVol/100f);}
+        else if(t==SettingsLayout.SPK_CHIME){SpeedChime.sound=i;e.putInt("speed_chime_sound",i);beep.playChime(mixPath(this),i,SettingsLayout.fxVol/100f);}
+        else{int dk=t-SettingsLayout.SPK_DOWN1;downSounds[dk]=i-1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);   // 0 is 끔
+            if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);}
+    }
+    /** ‹ › (z 1, 2) steps list t round and round, the name between (3) opens it. */
+    private void soundCell(int t,int z,SharedPreferences.Editor e){
+        if(z==3){SettingsLayout.spick=t;return;}
+        int n=SettingsLayout.spickCount(t),at=t==SettingsLayout.SPK_SCOPE?downScope:t==SettingsLayout.SPK_BEEP?beepSound:t==SettingsLayout.SPK_CHIME?SpeedChime.sound:downSounds[t-SettingsLayout.SPK_DOWN1]+1;
+        pickSound(t,(at+(z==1?n-1:1))%n,e);
+    }
+    /** As segTap, in a cell whose right end is r, with choices w wide. */
+    private int segTap(float r,float x,int n,float w){int k=SettingsLayout.segHit(r,x,n,w);return k==SettingsLayout.segHit(r,downX,n,w)?k:-1;}
     private int segTap(float x,int n){int k=SettingsLayout.segHit(x,n);return k==SettingsLayout.segHit(downX,n)?k:-1;}
     private long lastDiagnostic,lastFullDiagnostic;
     /** Frame cost since the last diagnostics line (logcat VehicleDash every 5 s), to judge the heavier layouts on the car. */
@@ -1231,11 +1247,13 @@ public final class VehicleDash extends View implements Runnable {
     /** The floating window's choices from the dashboard's preferences (pit_vehicle_ui); FloatService reads the same. */
     /** A tap released on the 플로팅 pane (x, y; downX, downY where it went down). A button applies when the finger comes up
      *  on the same button it went down on; with the chooser open only the chooser answers, and 완료 applies its pick. */
+    private void pickForm(int f){
+        if(FloatPanel.shape==FloatPanel.OFF)FloatPanel.lastShape=f;else FloatPanel.shape=f;FloatPanel.count=FloatPanel.fitCount(f,FloatPanel.count);   // never a count the shape leaves a hole in
+        floatSel=Math.min(floatSel,FloatPanel.used(f,FloatPanel.count)-1);}
     private void floatTap(float x,float y){
         VehicleProfile prof=DATA.profile();
         if(floatEdit==SettingsLayout.FORM_SHEET){int i=SettingsLayout.hitForm(x,y,SettingsLayout.FORM_SLOTS);if(i!=SettingsLayout.hitForm(downX,downY,SettingsLayout.FORM_SLOTS))return;
-            if(i==-1)return;if(i>=0){int f=FloatPanel.FORMS[i];if(FloatPanel.shape==FloatPanel.OFF)FloatPanel.lastShape=f;else FloatPanel.shape=f;FloatPanel.count=FloatPanel.fitCount(f,FloatPanel.count);   // never a count the shape leaves a hole in
-                floatSel=Math.min(floatSel,FloatPanel.used(f,FloatPanel.count)-1);}floatEdit=-1;   // a tile picks it, outside the sheet closes it
+            if(i==-1)return;if(i>=0)pickForm(FloatPanel.FORMS[i]);floatEdit=-1;   // a tile picks it, outside the sheet closes it
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();return;}
         if(floatEdit==SettingsLayout.SKIN_SHEET||floatEdit==SettingsLayout.SKIN_SHEET_DAY){int i=SettingsLayout.hit4(x,y,FloatPanel.skinCount());if(i!=SettingsLayout.hit4(downX,downY,FloatPanel.skinCount()))return;
             if(i==-1)return;if(i>=0){if(floatEdit==SettingsLayout.SKIN_SHEET_DAY)FloatPanel.skinDay=i;else FloatPanel.skinNight=i;}floatEdit=-1;   // a tile picks that side's look, outside the sheet closes it
@@ -1247,22 +1265,24 @@ public final class VehicleDash extends View implements Runnable {
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();return;}
         if(floatEdit>=0){int[] gs=FloatPanel.groups(prof);int tab=Math.max(0,Math.min(floatEditTab,gs.length-1));int[] ch=gs.length==0?new int[0]:FloatPanel.group(gs[tab],prof);int g=FloatPanel.GRAPH_NAMES.length;
             int a=SettingsLayout.sheetHit(x,y,gs.length+1,ch.length,g);if(a!=SettingsLayout.sheetHit(downX,downY,gs.length+1,ch.length,g))return;
-            if(a>=SettingsLayout.S_TAB){if(a==SettingsLayout.S_TAB)floatEditSig=-1;else floatEditTab=a-SettingsLayout.S_TAB-1;return;}   // 자동, or open a group
-            if(a>=SettingsLayout.S_GRAPH&&a<SettingsLayout.S_CANCEL&&((FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape)==FloatPanel.ROUND||!FloatPanel.graphsUsed()))a=SettingsLayout.S_IN;   // no graph on a round gauge
-            if(a>=SettingsLayout.S_GRAPH)floatEditGraph=a<SettingsLayout.S_CANCEL?a-SettingsLayout.S_GRAPH:floatEditGraph;
-            if(a>=SettingsLayout.S_VAL&&a<SettingsLayout.S_GRAPH)floatEditSig=ch[a-SettingsLayout.S_VAL];
-            if(a==SettingsLayout.S_CANCEL)floatEdit=-1;
-            if(a==SettingsLayout.S_DONE){FloatPanel.cells[floatEdit]=floatEditSig;FloatPanel.graphs[floatEdit]=floatEditGraph;floatEdit=-1;
-                SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();}
+            if(a>SettingsLayout.S_TAB){floatEditTab=a-SettingsLayout.S_TAB-1;return;}   // open a group
+            if(a>=SettingsLayout.S_GRAPH&&a<SettingsLayout.S_CLOSE&&((FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape)==FloatPanel.ROUND||!FloatPanel.graphsUsed()))return;   // no graph on a round gauge
+            if(a==SettingsLayout.S_IN)return;
+            // at once (owner 12-25: no 완료): a value or 자동 closes the sheet, as a shape does; a graph stays, the sheet shows it; 닫기 or outside closes
+            if(a>=SettingsLayout.S_GRAPH&&a<SettingsLayout.S_CLOSE)FloatPanel.graphs[floatEdit]=floatEditGraph=a-SettingsLayout.S_GRAPH;
+            else{if(a==SettingsLayout.S_TAB)FloatPanel.cells[floatEdit]=-1;else if(a>=SettingsLayout.S_VAL&&a<SettingsLayout.S_GRAPH)FloatPanel.cells[floatEdit]=ch[a-SettingsLayout.S_VAL];floatEdit=-1;}
+            SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();
             return;}
         boolean off=FloatPanel.shape==FloatPanel.OFF;int shape=off?FloatPanel.lastShape:FloatPanel.shape;
         float fw=FloatPanel.width(shape,FloatPanel.count,FloatPanel.size),fh=FloatPanel.height(shape,FloatPanel.count,FloatPanel.size);float[][] cr=FloatPanel.cellRects(shape,FloatPanel.count,FloatPanel.size);
         int t=SettingsLayout.floatHit(x,y,fw,fh,cr);
         if(t<0||t!=SettingsLayout.floatHit(downX,downY,fw,fh,cr))return;
-        if(t>=SettingsLayout.F_TAB&&t<SettingsLayout.F_TAB+SettingsLayout.F_TABS.length){SettingsLayout.floatTab=t-SettingsLayout.F_TAB;return;}   // 켜기 · 모양 · 크기: kept while the app runs
-        if(t>=SettingsLayout.F_STEP&&t<SettingsLayout.F_STEP+2*SettingsLayout.F_STEP_LABELS.length){int row=(t-SettingsLayout.F_STEP)/2,d=(t-SettingsLayout.F_STEP)%2==0?-1:1;   // − / +: one stop, kept at the ends
-            if(row==0)FloatPanel.size=Math.max(0,Math.min(SettingsLayout.F_SIZES.length-1,FloatPanel.size+d));
-            else if(row==1)FloatPanel.scale=FloatPanel.cleanScale(FloatPanel.scale+d*FloatPanel.SCALE_STEP);
+        int z=0;float[] bx=SettingsLayout.floatBox(t);
+        if(SettingsLayout.floatEnds(t)!=0){z=SettingsLayout.part(bx[0],bx[2],false,x);if(z!=SettingsLayout.part(bx[0],bx[2],false,downX))return;}   // 1 the left button, 2 the right one, 3 the name between
+        int d=z==1?-1:1;
+        if(t==SettingsLayout.F_SIZE||t==SettingsLayout.F_SCALE||t==SettingsLayout.F_ALPHA){if(z==3)return;   // − / +: one stop, kept at the ends
+            if(t==SettingsLayout.F_SIZE)FloatPanel.size=Math.max(0,Math.min(SettingsLayout.F_SIZES.length-1,FloatPanel.size+d));
+            else if(t==SettingsLayout.F_SCALE)FloatPanel.scale=FloatPanel.cleanScale(FloatPanel.scale+d*FloatPanel.SCALE_STEP);
             else FloatPanel.alpha=Math.max(0,Math.min(SettingsLayout.F_ALPHAS.length-1,FloatPanel.alpha+d));}
         else if(t==SettingsLayout.F_ON){if(off)FloatPanel.shape=FloatPanel.lastShape;else{FloatPanel.lastShape=FloatPanel.shape;FloatPanel.shape=FloatPanel.OFF;}}
         else if(t==SettingsLayout.F_HIDE)FloatPanel.hideButton=!FloatPanel.hideButton;
@@ -1270,16 +1290,18 @@ public final class VehicleDash extends View implements Runnable {
         else if(t==SettingsLayout.F_CAM){int u=FloatPanel.used(shape,FloatPanel.count),k=Math.min(floatSel,u-1);   // 단속 표시 칸: this cell, or 끔 when it is already
             FloatPanel.camSlot=FloatPanel.camSlotOn(shape,FloatPanel.count,k)?-1:k==u-1?FloatSettings.CAM_LAST:k;}
         else if(t==SettingsLayout.F_MUSIC){if(shape==FloatPanel.LYRICS){floatEdit=SettingsLayout.BAR_SHEET;return;}if(shape==FloatPanel.MUSIC)return;FloatPanel.musicStrip=!FloatPanel.musicStrip;}   // 가사: the chip is its bar's value
-        else if(t==SettingsLayout.F_SKIN||t==SettingsLayout.F_SKIN_DAY){if(FloatPanel.skin>=0&&!FloatPanel.round(shape))floatEdit=t==SettingsLayout.F_SKIN?SettingsLayout.SKIN_SHEET:SettingsLayout.SKIN_SHEET_DAY;return;}   // dim while 계기판 따라 is on, and for round gauges
-        else if(t>=SettingsLayout.F_DN&&t<SettingsLayout.F_DN+SettingsLayout.F_DN_NAMES.length){if(FloatPanel.skin<0||FloatPanel.round(shape))return;FloatPanel.dn=t-SettingsLayout.F_DN;}   // 자동 / 낮 / 밤, dim like the looks
+        else if(t==SettingsLayout.F_SKIN||t==SettingsLayout.F_SKIN_DAY){boolean night=t==SettingsLayout.F_SKIN;if(FloatPanel.skin<0||FloatPanel.round(shape))return;
+            if(z==3){floatEdit=night?SettingsLayout.SKIN_SHEET:SettingsLayout.SKIN_SHEET_DAY;return;}   // ‹ ›: the look before or after
+            int n=FloatPanel.skinCount();if(night)FloatPanel.skinNight=(FloatPanel.skinNight+d+n)%n;else FloatPanel.skinDay=(FloatPanel.skinDay+d+n)%n;}   // dim while 계기판 따라 is on, and for round gauges
+        else if(t==SettingsLayout.F_DN){int k=segTap(bx[2],x,3,SettingsLayout.F_SEG_W);if(k<0||FloatPanel.skin<0||FloatPanel.round(shape))return;FloatPanel.dn=k;}   // 자동 / 낮 / 밤, dim like the looks
         else if(t==SettingsLayout.F_AUTO){if(FloatPanel.round(shape))return;if(FloatPanel.skin<0)FloatPanel.setActiveSkin(FloatPanel.skinNow());else FloatPanel.skin=FloatPanel.AUTO;}   // off keeps the look it was following, in the side in use now
-        else if(t==SettingsLayout.F_FORM){floatEdit=SettingsLayout.FORM_SHEET;return;}
-        else if(t==SettingsLayout.F_EDIT||t>=SettingsLayout.F_CELL&&t<SettingsLayout.F_CELL+FloatPanel.MAX_CELLS){   // open the chooser for that cell (shapes with up to 7 cells)
-            int u=FloatPanel.used(shape,FloatPanel.count),k=t==SettingsLayout.F_EDIT?Math.min(floatSel,u-1):t-SettingsLayout.F_CELL;if(k>=u)return;
+        else if(t==SettingsLayout.F_FORM){if(z==3){floatEdit=SettingsLayout.FORM_SHEET;return;}int at=0;for(int i=0;i<FloatPanel.FORMS.length;i++)if(FloatPanel.FORMS[i]==shape)at=i;pickForm(FloatPanel.FORMS[SettingsLayout.nextForm(at,d)]);}
+        else if(t>=SettingsLayout.F_CELL&&t<SettingsLayout.F_CELL+FloatPanel.MAX_CELLS){   // open the chooser for that cell (shapes with up to 7 cells)
+            int u=FloatPanel.used(shape,FloatPanel.count),k=t-SettingsLayout.F_CELL;if(k>=u)return;
             floatSel=k;floatEdit=k;int cur=FloatPanel.cells[k];floatEditSig=cur>=0&&FloatPanel.available(cur,prof)?cur:-1;floatEditGraph=FloatPanel.graphs[k];
             int[] gs=FloatPanel.groups(prof);int want=FloatPanel.groupOf(FloatPanel.resolve(cur,k,prof));floatEditTab=0;for(int gt=0;gt<gs.length;gt++)if(gs[gt]==want)floatEditTab=gt;   // open on the reading's group
             return;}
-        else if(t>=SettingsLayout.F_COUNT&&t<SettingsLayout.F_COUNT+SettingsLayout.F_COUNTS.length){int i=t-SettingsLayout.F_COUNT;
+        else if(t==SettingsLayout.F_COUNT){int i=segTap(bx[2],x,3,SettingsLayout.F_SEG_W);if(i<0)return;
             if(!FloatPanel.fits(shape,FloatPanel.COUNTS[i]))return;FloatPanel.count=FloatPanel.COUNTS[i];floatSel=Math.min(floatSel,FloatPanel.count-1);}
         FloatPanel.keepWayBack();   // 끔 + 버튼 숨김 never both: the 숨김 switch cannot be left on with the window off
         SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();
@@ -2141,7 +2163,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(i==SettingsLayout.NAVI_HUD){naviHud=!naviHud;e.putBoolean("navi_hud",naviHud);}
         else if(i==SettingsLayout.NAVI_MINI){naviMini=!naviMini;e.putBoolean("navi_mini",naviMini);}
         else if(i==SettingsLayout.NAVI_SAFETY){naviSafety=!naviSafety;e.putBoolean("navi_safety",naviSafety);}
-        else if(i==SettingsLayout.NAVI_ALPHA){int sg=segTap(x,SettingsLayout.NAVI_ALPHAS.length);naviAlpha=sg>=0?sg:(naviAlpha+1)%SettingsLayout.NAVI_ALPHAS.length;e.putInt("navi_alpha",naviAlpha);}
+        else if(i==SettingsLayout.NAVI_ALPHA){int sg=segTap(SettingsLayout.PANE_R,x,SettingsLayout.NAVI_ALPHAS.length,SettingsLayout.SEG_W);naviAlpha=sg>=0?sg:(naviAlpha+1)%SettingsLayout.NAVI_ALPHAS.length;e.putInt("navi_alpha",naviAlpha);}
         else if(i==SettingsLayout.NAVI_INSTALL||i==SettingsLayout.NAVI_REMOVE){
             final boolean install=i==SettingsLayout.NAVI_INSTALL;PitRenderer.NaviView n=renderer.navi;
             if(n.busy){say(UiText.t("내비 패치 작업 중"));return;}
@@ -2467,16 +2489,17 @@ public final class VehicleDash extends View implements Runnable {
             if(v!=null&&r.seg!=null){int k=-1;for(int j=0;j<r.seg.length;j++)if(TestShortcut.same(v,r.seg[j])||TestShortcut.same(v,UiText.t(r.seg[j])))k=j;
                 if(k<0){testLog("TEST tap "+w[1]+" "+v+": choices "+shown(r));return;}
                 if(k==r.segSel){testLog("TEST tap "+rowKey(pane,r)+": already "+r.seg[k]);return;}
-                x=SettingsLayout.segL(r.seg.length,k)+SettingsLayout.SEG_W/2;}
+                x=(pane==SettingsLayout.THEME?SettingsLayout.segL(r.seg.length,k):SettingsLayout.segL(r.l+r.w,r.seg.length,k,SettingsLayout.SEG_W))+SettingsLayout.SEG_W/2;}
+            else if(SettingsLayout.ends(pane,r.i)!=0){int z=v==null?3:v.equals("-")||v.equals("−")||v.equals("‹")?1:v.equals("+")||v.equals("›")?2:r.step&&(TestShortcut.same(v,"default")||TestShortcut.same(v,"기본값"))?0:-1;   // the cell's ends, its [기본값]; without one of them the name between
+                if(z<0){testLog("TEST tap "+w[1]+" "+v+": - | +"+(r.step?" | default":""));return;}
+                x=SettingsLayout.partX(r.l,r.l+r.w,z);}
             else if(v!=null&&r.step){x=v.equals("-")||v.equals("−")?SettingsLayout.stepMinusL()+SettingsLayout.STEP_W/2:v.equals("+")?SettingsLayout.stepPlusL()+SettingsLayout.STEP_W/2
                 :TestShortcut.same(v,"default")||TestShortcut.same(v,"기본값")?SettingsLayout.defL()+SettingsLayout.DEF_W/2:-1;
                 if(x<0){testLog("TEST tap "+w[1]+" "+v+": - | + | default");return;}}
             else if(v!=null&&r.sw>=0){Boolean on=TestShortcut.onOff(v);if(on==null){testLog("TEST tap "+w[1]+" "+v+": on | off");return;}
                 if(on==(r.sw==1)){testLog("TEST tap "+rowKey(pane,r)+": already "+shown(r));return;}}
             else if(v!=null&&r.value!=null&&TestShortcut.same(v,r.value)){testLog("TEST tap "+rowKey(pane,r)+": already "+r.value);return;}
-            float top=SettingsLayout.TOP,bottom=SettingsLayout.BOTTOM;
-            if(SettingsLayout.rowScroll(pane)&&(r.t-settingsScroll<top||r.t-settingsScroll+r.h>bottom))settingsScroll=Math.max(0,Math.min(SettingsLayout.maxPaneScroll(pane),r.t-(top+bottom-r.h)/2));   // brought into view, as a finger would scroll first
-            float y=r.t-(SettingsLayout.rowScroll(pane)?settingsScroll:0)+r.h/2;
+            float y=r.t+r.h/2;
             final String before=shown(r),key=rowKey(pane,r),name=UiText.t(r.name);final int place=r.p;
             long t=SystemClock.uptimeMillis();float sx=getWidth()/800f,sy=getHeight()/480f;
             MotionEvent e=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,x*sx,y*sy,0);onTouchEvent(e);e.recycle();
@@ -2569,9 +2592,14 @@ public final class VehicleDash extends View implements Runnable {
                 t.add(k+".use",n,u,SettingsLayout.useL(),y,SettingsLayout.upBtnL()-2,y2,A);t.add(k+".up",n+" ▲","",SettingsLayout.upBtnL(),y,SettingsLayout.upBtnL()+SettingsLayout.SBTN_W,y2,A);t.add(k+".down",n+" ▼","",SettingsLayout.downBtnL(),y,SettingsLayout.downBtnL()+SettingsLayout.SBTN_W,y2,A);}
             return t;}
         if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){   // 플로팅: SettingsLayout.floatBox, what floatHit takes
-            int[] tg=SettingsLayout.floatTargets();int[] all=new int[SettingsLayout.F_COMMON.length+tg.length];System.arraycopy(SettingsLayout.F_COMMON,0,all,0,SettingsLayout.F_COMMON.length);System.arraycopy(tg,0,all,SettingsLayout.F_COMMON.length,tg.length);
-            for(int f:all){if(f==SettingsLayout.F_POWER&&!SettingsLayout.POWER_ON)continue;float[] b=SettingsLayout.floatBox(f);if(b==null)continue;String[] nk=floatName(f);
-                t.add("float."+nk[0],UiText.t(nk[1]),f>=SettingsLayout.F_TAB&&f<SettingsLayout.F_TAB+3&&f-SettingsLayout.F_TAB==SettingsLayout.floatTab?"selected":"",b[0],b[1],b[2],b[3],A);}
+            boolean off=FloatPanel.shape==FloatPanel.OFF;int shape=off?FloatPanel.lastShape:FloatPanel.shape;
+            for(int f:SettingsLayout.F_TARGETS){if(f==SettingsLayout.F_POWER&&!SettingsLayout.POWER_ON)continue;float[] b=SettingsLayout.floatBox(f);String[] nk=floatName(f);String k="float."+nk[0],name=UiText.t(nk[1]);
+                t.add(k,name,"",b[0],b[1],b[2],b[3],A);if(SettingsLayout.floatEnds(f)!=0)endTaps(t,k,name,b[0],b[1],b[2],b[3],SettingsLayout.floatEnds(f));
+                if(f==SettingsLayout.F_COUNT||f==SettingsLayout.F_DN){int sel=FloatPanel.dn;if(f==SettingsLayout.F_COUNT){sel=-1;for(int i=0;i<FloatPanel.COUNTS.length;i++)if(FloatPanel.COUNTS[i]==FloatPanel.count)sel=i;}
+                    segTaps(t,k,f==SettingsLayout.F_COUNT?SettingsLayout.F_COUNTS:SettingsLayout.F_DN_NAMES,sel,b[2],b[1],b[3],SettingsLayout.F_SEG_W);}}
+            float w=FloatPanel.width(shape,FloatPanel.count,FloatPanel.size),h=FloatPanel.height(shape,FloatPanel.count,FloatPanel.size),z=SettingsLayout.floatPreviewScale(w,h),px=SettingsLayout.floatPreviewX(w,h),py=SettingsLayout.floatPreviewY(w,h);
+            float[][] cr=FloatPanel.cellRects(shape,FloatPanel.count,FloatPanel.size);int u=FloatPanel.used(shape,FloatPanel.count);   // the preview's cells: a tap opens its values
+            for(int i=0;i<cr.length&&i<u;i++)t.add("float.cell"+i,FloatPanel.cells[i]<0?UiText.t("자동"):UiText.t(FloatPanel.name(FloatPanel.cells[i])),"",px+cr[i][0]*z,py+cr[i][1]*z,px+cr[i][2]*z,py+cr[i][3]*z,A);
             return t;}
         if(settingsCat==SettingsLayout.FONT&&pickSlot<0){String[] fk={"","up","down","refresh","apply","reboot"};
             for(int f=SettingsLayout.FONT_UP;f<SettingsLayout.FONT_PICK+SettingsLayout.FONT_ROWS;f++){float[] b=SettingsLayout.fontBox(f);if(b==null)continue;
@@ -2579,22 +2607,30 @@ public final class VehicleDash extends View implements Runnable {
             return t;}
         if(soundPane()){soundTaps(t,rows);return t;}
         int pane=settingsPane();
-        float sc=SettingsLayout.rowScroll(pane)?settingsScroll:0,w=SettingsLayout.itemW(pane),h=SettingsLayout.itemH(pane);
+        float h=SettingsLayout.itemH(pane);
         if(pane==SettingsLayout.THEME){float b=SettingsLayout.TOP+SettingsLayout.THEME_BAR_H-SettingsLayout.GAP;t.add("theme.follow",UiText.t("주행 모드 따라가기"),Theme.modeThemeOn?"on":"off",SettingsLayout.PANE_L,SettingsLayout.TOP,SettingsLayout.segL(3,0)-4,b,A);
             String[] m={"ECO","NORMAL","SPORT"};for(int k=0;k<3;k++)t.add("theme.follow."+m[k].toLowerCase(java.util.Locale.US),m[k],Theme.modeThemeOn&&themeTab==k?"selected":"",SettingsLayout.segL(3,k),SettingsLayout.TOP,SettingsLayout.segL(3,k)+SettingsLayout.SEG_W,b,A);}
-        for(int p=0;p<SettingsLayout.count(pane);p++){int i=SettingsLayout.row(pane,p);float l=SettingsLayout.left(pane,p),tp=SettingsLayout.top(pane,p)-sc;
+        for(int p=0;p<SettingsLayout.count(pane);p++){int i=SettingsLayout.row(pane,p);float l=SettingsLayout.left(pane,p),tp=SettingsLayout.top(pane,p),w=SettingsLayout.itemW(pane,p);
             PitRenderer.Row rw=null;if(rows!=null)for(PitRenderer.Row x:rows)if(x.p==p){rw=x;break;}
             PitRenderer.Row kr=new PitRenderer.Row();kr.i=i;kr.p=p;String k=rowKey(pane,kr),name=rw!=null&&rw.name!=null?UiText.t(rw.name):"",st=rw==null?"":rw.sw==1?"on":rw.sw==0?"off":rw.sel?"selected":rw.value!=null?"= "+UiText.t(rw.value):"";
             if(rw!=null&&rw.dim)st=(st+" dimmed").trim();
-            if(tp+h<SettingsLayout.TOP||tp>SettingsLayout.BOTTOM)st=(st+" (scrolled away: press scrolls)").trim();
             t.add(k,name,st,l,tp,l+w,tp+h,A);
-            if(SettingsLayout.stepRow(pane,i)){float by=tp+(h-SettingsLayout.STEP_H)/2;
+            if(SettingsLayout.ends(pane,i)!=0)endTaps(t,k,name,l,tp,l+w,tp+h,SettingsLayout.ends(pane,i));
+            else if(SettingsLayout.stepRow(pane,i)){float by=tp+(h-SettingsLayout.STEP_H)/2;
                 t.add(k+".minus",name+" −","",SettingsLayout.stepMinusL(),by,SettingsLayout.stepMinusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
                 t.add(k+".plus",name+" +","",SettingsLayout.stepPlusL(),by,SettingsLayout.stepPlusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
                 float dy=tp+(h-SettingsLayout.DEF_H)/2;t.add(k+".default",name+" "+UiText.t("기본값"),"",SettingsLayout.defL(),dy,SettingsLayout.defL()+SettingsLayout.DEF_W,dy+SettingsLayout.DEF_H,A);}
-            if(rw!=null&&rw.seg!=null)for(int g=0;g<rw.seg.length;g++){float sy=tp+(h-SettingsLayout.SEG_H)/2;
-                t.add(k+".seg"+g,UiText.t(rw.seg[g]),g==rw.segSel?"selected":"",SettingsLayout.segL(rw.seg.length,g),sy,SettingsLayout.segL(rw.seg.length,g)+SettingsLayout.SEG_W,sy+SettingsLayout.SEG_H,A);}}
+            if(rw!=null&&rw.seg!=null)segTaps(t,k,rw.seg,rw.segSel,l+w,tp,tp+h,SettingsLayout.SEG_W);}
         return t;
+    }
+    /** A cell's end buttons (.minus .plus, the ‹ › too) and a number's [기본값], as onTouchEvent takes them (SettingsLayout.part). */
+    private static void endTaps(Taps t,String k,String name,float l,float tp,float r,float b,int ends){
+        boolean step=ends==SettingsLayout.STEPPED;float w=SettingsLayout.STEP_W+10;
+        t.add(k+".minus",name+(step?" −":" ‹"),"",l,tp,l+w,b,Taps.TAP);t.add(k+".plus",name+(step?" +":" ›"),"",r-w,tp,r,b,Taps.TAP);
+        if(step&&r-l>350){float x=SettingsLayout.partX(l,r,0);t.add(k+".default",name+" "+UiText.t("기본값"),"",x-SettingsLayout.DEF_W/2,tp,x+SettingsLayout.DEF_W/2,b,Taps.TAP);}
+    }
+    private static void segTaps(Taps t,String k,String[] seg,int sel,float r,float tp,float b,float w){
+        for(int g=0;g<seg.length;g++){float x=SettingsLayout.segL(r,seg.length,g,w);t.add(k+".seg"+g,UiText.t(seg[g]),g==sel?"selected":"",x,tp,x+w,b,Taps.TAP);}
     }
     /** 엔진 사운드: the shown cells (SoundPane) with their parts, as onTouchEvent takes them. */
     private void soundTaps(Taps t,java.util.List<PitRenderer.Row> rows){
@@ -2641,8 +2677,7 @@ public final class VehicleDash extends View implements Runnable {
         for(int g=0;g<gs.length;g++){b=SettingsLayout.sheetTab(g+1);t.add("sheet.group."+g,UiText.t(Tiles.GROUPS[gs[g]]),g==tab?"open":"",b[0],b[1],b[2],b[3],A);}
         for(int i=0;i<Math.min(ch.length,SettingsLayout.S_MAX_VALUES);i++){b=SettingsLayout.sheetValue(i);t.add("sheet.value."+i,UiText.t(FloatPanel.name(ch[i])),ch[i]==floatEditSig?"selected":"",b[0],b[1],b[2],b[3],A);}
         for(int g=0;g<FloatPanel.GRAPH_NAMES.length;g++){b=SettingsLayout.sheetGraph(g);t.add("sheet.graph."+g,UiText.t(FloatPanel.GRAPH_NAMES[g]),g==floatEditGraph?"selected":"",b[0],b[1],b[2],b[3],A);}
-        b=SettingsLayout.S_CANCEL_BOX;t.add("sheet.cancel",UiText.t("취소"),"",b[0],b[1],b[2],b[3],A);
-        b=SettingsLayout.S_DONE_BOX;t.add("sheet.done",UiText.t("완료"),"",b[0],b[1],b[2],b[3],A);
+        b=SettingsLayout.S_CLOSE_BOX;t.add("sheet.close",UiText.t("닫기"),"",b[0],b[1],b[2],b[3],A);
     }
     // ---- places onTouchEvent takes on the pages (with 화면 설명's cells): F1's media keys and its shift-target − / +, 레이스's,
     // 게이지 grid, 그래프 1분 · 5분, 기록's runs ----
@@ -2685,12 +2720,10 @@ public final class VehicleDash extends View implements Runnable {
         if(renderer.ecoShown())t.probe("eco.fare.hold",new Taps.Hit(){public int at(float x,float y){return EcoCluster.onFare(x,y)?0:-1;}},new String[]{"fare reset"},"hold 1 s",H);
     }
     private static String[] floatName(int f){
-        if(f>=SettingsLayout.F_TAB&&f<SettingsLayout.F_TAB+3)return new String[]{"tab"+(f-SettingsLayout.F_TAB),SettingsLayout.F_TABS[f-SettingsLayout.F_TAB]};
-        if(f>=SettingsLayout.F_STEP&&f<SettingsLayout.F_STEP+6){int r=(f-SettingsLayout.F_STEP)/2;boolean plus=(f-SettingsLayout.F_STEP)%2==1;return new String[]{new String[]{"size","scale","alpha"}[r]+(plus?".plus":".minus"),SettingsLayout.F_STEP_LABELS[r]+(plus?" +":" −")};}
-        if(f>=SettingsLayout.F_DN&&f<SettingsLayout.F_DN+3)return new String[]{"daynight"+(f-SettingsLayout.F_DN),SettingsLayout.F_DN_NAMES[f-SettingsLayout.F_DN]};
-        if(f>=SettingsLayout.F_COUNT&&f<SettingsLayout.F_COUNT+3)return new String[]{"count"+SettingsLayout.F_COUNTS[f-SettingsLayout.F_COUNT],UiText.t("칸 수")+" "+SettingsLayout.F_COUNTS[f-SettingsLayout.F_COUNT]};
-        switch(f){case SettingsLayout.F_ON:return new String[]{"on","플로팅 창"};case SettingsLayout.F_HIDE:return new String[]{"hide","내 앱 버튼 숨기기"};case SettingsLayout.F_MUSIC:return new String[]{"music","음악"};
-            case SettingsLayout.F_POWER:return new String[]{"power","파워 밴드"};case SettingsLayout.F_EDIT:return new String[]{"edit","칸 값 바꾸기"};case SettingsLayout.F_CAM:return new String[]{"cam","단속 표시 칸"};
+        switch(f){case SettingsLayout.F_ON:return new String[]{"on","플로팅 창"};case SettingsLayout.F_HIDE:return new String[]{"hide","내 앱 버튼 숨기기"};
+            case SettingsLayout.F_MUSIC:return FloatPanel.shape==FloatPanel.LYRICS?new String[]{"music","가사 막대"}:new String[]{"music","음악 띠"};
+            case SettingsLayout.F_POWER:return new String[]{"power","파워 밴드 띠"};case SettingsLayout.F_CAM:return new String[]{"cam","단속 표시 칸"};case SettingsLayout.F_COUNT:return new String[]{"count","칸 수"};
+            case SettingsLayout.F_SIZE:return new String[]{"size","크기"};case SettingsLayout.F_SCALE:return new String[]{"scale","배율"};case SettingsLayout.F_ALPHA:return new String[]{"alpha","투명도"};case SettingsLayout.F_DN:return new String[]{"daynight","낮 · 밤"};
             case SettingsLayout.F_FORM:return new String[]{"shape","모양"};case SettingsLayout.F_AUTO:return new String[]{"follow","계기판 따라"};case SettingsLayout.F_SKIN_DAY:return new String[]{"look.day","낮 색감"};case SettingsLayout.F_SKIN:return new String[]{"look.night","밤 색감"};}
         return new String[]{String.valueOf(f),""};
     }
@@ -2871,17 +2904,17 @@ public final class VehicleDash extends View implements Runnable {
             if(soundPane()){SoundPane.Cell[] cs=soundCells();SoundPane.Cell c=SoundPane.hit(cs,x,y);
                 if(c!=null&&c==SoundPane.hit(cs,downX,downY)&&c.part(x,y)==c.part(downX,downY)){SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();soundTap(c,c.part(x,y),e);e.apply();}
                 invalidate();return true;}
-            int pane=settingsPane();float paneSc=SettingsLayout.rowScroll(pane)?settingsScroll:0;
-            int i=SettingsLayout.item(pane,x,y,paneSc);
-            if(i<0||i!=SettingsLayout.item(pane,downX,downY,paneSc))return true;
-            i=SettingsLayout.row(pane,i);   // 화면 옵션 · 알림음: the place → the row
+            int pane=settingsPane();
+            int i=SettingsLayout.item(pane,x,y);
+            if(i<0||i!=SettingsLayout.item(pane,downX,downY))return true;
+            float cl=SettingsLayout.left(pane,i),cr=cl+SettingsLayout.itemW(pane,i);
+            i=SettingsLayout.row(pane,i);   // 화면 옵션 · 알림음 · 내비: the place → the row
+            int cz=0;   // a cell with a button at each end: 1 the left, 2 the right, 0 [기본값], 3 the name between
+            if(SettingsLayout.ends(pane,i)!=0){boolean def=SettingsLayout.ends(pane,i)==SettingsLayout.STEPPED;cz=SettingsLayout.part(cl,cr,def,x);if(cz!=SettingsLayout.part(cl,cr,def,downX))return true;}
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
             if(pane==SettingsLayout.SPICK){int t=SettingsLayout.spick;   // the sound sheet: a sound is chosen and played, 완료 closes
                 if(i>=SettingsLayout.spickCount(t))SettingsLayout.spick=-1;
-                else if(t==SettingsLayout.SPK_BEEP){beepSound=i;e.putInt("shift_beep_sound",beepSound);beep.play(mixPath(this),beepSound,beepVol/100f);}
-                else if(t==SettingsLayout.SPK_CHIME){SpeedChime.sound=i;e.putInt("speed_chime_sound",i);beep.playChime(mixPath(this),i,SettingsLayout.fxVol/100f);}
-                else{int dk=t-SettingsLayout.SPK_DOWN1;downSounds[dk]=i-1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);   // 0 is 끔
-                    if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);}
+                else pickSound(t,i,e);
             }
             else if(pickSlot>=0){   // chooser: a screen (or 원래 화면, the last tile) for that mode, then back to the mode rows
                 modeTargets[pickSlot]=ClusterPicker.nth(i);modeBack=-1;
@@ -2913,18 +2946,18 @@ public final class VehicleDash extends View implements Runnable {
                 case SettingsLayout.MODE:   // 화면 옵션
                     if(i==SettingsLayout.MODE_COLOR)modeColor=!modeColor;
                     else if(i==SettingsLayout.MODE_SCREEN){modeScreen=!modeScreen;modeBack=-1;}
-                    else if(i==SettingsLayout.MODE_LYR_COLOR){int sg=segTap(x,2);AlbumColor.on=sg>=0?sg==0:!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 · 테마
+                    else if(i==SettingsLayout.MODE_LYR_COLOR){int sg=segTap(cr,x,2,SettingsLayout.SEG_W);AlbumColor.on=sg>=0?sg==0:!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 · 테마
                     else if(i==SettingsLayout.MODE_WEATHER){Wx.headerOn=!Wx.headerOn;e.putBoolean("header_weather",Wx.headerOn);}
                     else if(i==SettingsLayout.MODE_ICE){Wx.iceOn=!Wx.iceOn;e.putBoolean("ice_warn",Wx.iceOn);if(!Wx.iceOn)Wx.bandUntil=0;}
                     else if(i==SettingsLayout.MODE_FX){PitRenderer.screenFx=!PitRenderer.screenFx;e.putBoolean("screen_fx",PitRenderer.screenFx);if(!PitRenderer.screenFx)renderer.cancelEntry();}   // 화면 전환 효과 (owner 12-18)
                     else if(i==SettingsLayout.MODE_TUNNEL){TunnelAlert.on=!TunnelAlert.on;e.putBoolean("tunnel_alert",TunnelAlert.on);}
                     else if(i==SettingsLayout.MODE_TAXI){TaxiCluster.launchStart=!TaxiCluster.launchStart;e.putBoolean("taxi_launch",TaxiCluster.launchStart);}
                     else if(i==SettingsLayout.MODE_TAPE){CassetteCluster.tapeMotion=!CassetteCluster.tapeMotion;e.putBoolean("tape_motion",CassetteCluster.tapeMotion);}   // owner 12-23
-                    else if(i==SettingsLayout.MODE_TRIPLE){int n=SettingsLayout.TRIPLE_COLORS.length,sg=segTap(x,n);if(sg<0)sg=(PitRenderer.look(ClusterPicker.TRIPLE)+1)%n;
-                        PitRenderer.look(ClusterPicker.TRIPLE,sg);e.putInt(PitRenderer.lookKey(ClusterPicker.TRIPLE),sg);}   // the name steps
-                    else if(i==SettingsLayout.MODE_LOGO){int sg=segTap(x,3);if(sg<0)sg=!PitRenderer.headerLogo?1:PitRenderer.headerLogoN?0:2;   // 끔 · i30 PD · N (from 언어 · 단위, 12-14); the name steps
+                    else if(i==SettingsLayout.MODE_TRIPLE){int n=SettingsLayout.TRIPLE_COLORS.length,sg=(PitRenderer.look(ClusterPicker.TRIPLE)+(cz==1?n-1:1))%n;
+                        PitRenderer.look(ClusterPicker.TRIPLE,sg);e.putInt(PitRenderer.lookKey(ClusterPicker.TRIPLE),sg);}   // ‹ ›; the name steps on
+                    else if(i==SettingsLayout.MODE_LOGO){int sg=segTap(cr,x,3,SettingsLayout.SEG_W);if(sg<0)sg=!PitRenderer.headerLogo?1:PitRenderer.headerLogoN?0:2;   // 끔 · i30 PD · N (from 언어 · 단위, 12-14); the name steps
                         PitRenderer.headerLogo=sg>0;PitRenderer.headerLogoN=sg==2;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);}
-                    else if(i==SettingsLayout.MODE_CLOCK){int sg=segTap(x,2);renderer.clock12=sg>=0?sg==1:!renderer.clock12;e.putBoolean("clock_12h",renderer.clock12);}   // as the clock's hold
+                    else if(i==SettingsLayout.MODE_CLOCK){int sg=segTap(cr,x,2,SettingsLayout.SEG_W);renderer.clock12=sg>=0?sg==1:!renderer.clock12;e.putBoolean("clock_12h",renderer.clock12);}   // as the clock's hold
                     else if(i==SettingsLayout.MODE_TBT){PitRenderer.tbtBand=!PitRenderer.tbtBand;e.putBoolean("tbt_band",PitRenderer.tbtBand);}   // from 내비 (12-14), same key
                     else pickSlot=SettingsLayout.modeSlot(i);
                     e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen);break;
@@ -2960,23 +2993,23 @@ public final class VehicleDash extends View implements Runnable {
                     break;}
                 case SettingsLayout.SOUND:break;   // soundPane() above; without ENGINE_SOUND one line, nothing to tap
                 case SettingsLayout.FX:   // 알림음: the shift beep and the downshift sounds (from RPM, 12-10, same keys), then the effects, a sample when one goes on
-                    if(i==SettingsLayout.FX_BEEP){int was=!beepOn?0:SettingsLayout.floatBeep?2:1,sg=segTap(x,3),now=sg>=0?sg:(was+1)%3;   // 끔 · 계기판 · 항상: a cell picks it, the rest of the row steps on
+                    if(i==SettingsLayout.FX_BEEP){int was=!beepOn?0:SettingsLayout.floatBeep?2:1,sg=segTap(cr,x,3,SettingsLayout.SEG_W),now=sg>=0?sg:(was+1)%3;   // 끔 · 계기판 · 항상: a cell picks it, the rest of the row steps on
                         beepOn=now>0;SettingsLayout.floatBeep=now==2;e.putBoolean("shift_beep",beepOn);e.putBoolean("float_beep",SettingsLayout.floatBeep);
                         if(was==0&&beepOn)beep.play(mixPath(this),beepSound,beepVol/100f);break;}   // a sample beep when switched on
-                    if(i==SettingsLayout.FX_BEEP_SOUND){if(beepOn)SettingsLayout.spick=SettingsLayout.SPK_BEEP;break;}   // the sheet
-                    if(i==SettingsLayout.FX_DOWN_SCOPE){downScope=(downScope+1)%SettingsLayout.DOWN_SCOPES.length;e.putInt("downshift_scope",downScope);break;}
-                    if(i>=SettingsLayout.FX_DOWN1&&i<SettingsLayout.FX_DOWN1+3){SettingsLayout.spick=SettingsLayout.SPK_DOWN1+i-SettingsLayout.FX_DOWN1;break;}   // the sheet, 끔 first
-                    if(i==SettingsLayout.FX_BEEP_VOL){if(!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0)break;int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   // − / + 10%; [기본값] puts 70% back
+                    if(i==SettingsLayout.FX_BEEP_SOUND){if(beepOn)soundCell(SettingsLayout.SPK_BEEP,cz,e);break;}   // the sheet
+                    if(i==SettingsLayout.FX_DOWN_SCOPE){soundCell(SettingsLayout.SPK_SCOPE,cz,e);break;}
+                    if(i>=SettingsLayout.FX_DOWN1&&i<SettingsLayout.FX_DOWN1+3){soundCell(SettingsLayout.SPK_DOWN1+i-SettingsLayout.FX_DOWN1,cz,e);break;}   // the sheet, 끔 first
+                    if(i==SettingsLayout.FX_BEEP_VOL){if(!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0)break;int zv=cz;if(zv==3)break;   // − / + 10%; [기본값] puts 70% back
                         beepVol=zv==1?Math.max(0,beepVol-10):zv==2?Math.min(ShiftGuide.Beep.MAX_VOL,beepVol+10):SettingsLayout.BEEP_VOL_DEFAULT;e.putInt("shift_beep_vol",beepVol);beep.play(mixPath(this),beepSound,beepVol/100f);break;}
-                    if(i==SettingsLayout.FX_VOL){int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   // − / + 10%; the label puts 70% back
+                    if(i==SettingsLayout.FX_VOL){int zv=cz;if(zv==3)break;   // − / + 10%; the label puts 70% back
                         SettingsLayout.fxVol=zv==1?Math.max(0,SettingsLayout.fxVol-10):zv==2?Math.min(200,SettingsLayout.fxVol+10):SettingsLayout.FX_VOL_DEFAULT;e.putInt("fx_vol",SettingsLayout.fxVol);
                         beep.playCoin(mixPath(this),500,SettingsLayout.fxVol/100f);break;}   // a sample clink
                     if(i==SettingsLayout.FX_COIN){EcoCluster.coinSound=!EcoCluster.coinSound;saveEco();   // eco coin sound: plays through the beep channel
                         if(EcoCluster.coinSound&&EcoCluster.coins)beep.playCoin(mixPath(this),500,SettingsLayout.fxVol/100f);break;}   // a sample clink
-                    if(i==SettingsLayout.FX_CHIME){int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   if(zv==0&&SpeedChime.kmh<=0)break;   // no chip while off: + turns it on   // − / + 5 km/h; the label: off / 105
+                    if(i==SettingsLayout.FX_CHIME){int zv=cz;if(zv==3)break;   if(zv==0&&SpeedChime.kmh<=0)break;   // no chip while off: + turns it on   // − / + 5 km/h; the label: off / 105
                         SpeedChime.kmh=SpeedChime.step(SpeedChime.kmh,zv);e.putInt("speed_chime_kmh",SpeedChime.kmh);
                         if(SpeedChime.kmh>0)beep.playChime(mixPath(this),SpeedChime.sound,SettingsLayout.fxVol/100f);break;}   // a sample ring
-                    if(i==SettingsLayout.FX_CHIME_SOUND){if(SpeedChime.kmh>0)SettingsLayout.spick=SettingsLayout.SPK_CHIME;break;}   // the sheet
+                    if(i==SettingsLayout.FX_CHIME_SOUND){if(SpeedChime.kmh>0)soundCell(SettingsLayout.SPK_CHIME,cz,e);break;}   // the sheet
                     if(i==SettingsLayout.FX_DPF){DpfChime.on=!DpfChime.on;e.putBoolean("dpf_chime",DpfChime.on);
                         if(DpfChime.on)beep.playChime(mixPath(this),DpfChime.START_SOUND,SettingsLayout.fxVol/100f);break;}   // a sample ring
                     if(i==SettingsLayout.FX_DRAG){DragCluster.soundEnabled=!DragCluster.soundEnabled;e.putBoolean("drag_sound",DragCluster.soundEnabled);

@@ -64,6 +64,7 @@ public final class UiText {
         EN.put("1년","1 year");
         EN.put("1단 기어비 불일치","Incorrect 1st gear ratio");
         EN.put("1단 아래 맞춤 소리","Sound: matched 1 gear down");
+        EN.put("1단 아래 맞춤 소리 / Cell","1 gear down");
         EN.put("1번 실린더 기여도 불균형","Cylinder 1 contribution / balance");
         EN.put("1번 실린더 실화 감지","Cylinder 1 misfire detected");
         EN.put("1번 예열 플러그 회로 이상","Glow plug 1 circuit malfunction");
@@ -81,6 +82,7 @@ public final class UiText {
         EN.put("24시간","24 h");
         EN.put("2단 기어비 불일치","Incorrect 2nd gear ratio");
         EN.put("2단 아래 맞춤 소리","Sound: matched 2 gears down");
+        EN.put("2단 아래 맞춤 소리 / Cell","2 gears down");
         EN.put("2번 실린더 기여도 불균형","Cylinder 2 contribution / balance");
         EN.put("2번 실린더 실화 감지","Cylinder 2 misfire detected");
         EN.put("2번 예열 플러그 회로 이상","Glow plug 2 circuit malfunction");
@@ -102,6 +104,7 @@ public final class UiText {
         EN.put("3D 화면 표시 불가","Can't show the 3D screen");
         EN.put("3단 기어비 불일치","Incorrect 3rd gear ratio");
         EN.put("3단 아래 맞춤 소리","Sound: matched 3 gears down");
+        EN.put("3단 아래 맞춤 소리 / Cell","3 gears down");
         EN.put("3단 풀가속","3rd gear full throttle");
         EN.put("3번 실린더 기여도 불균형","Cylinder 3 contribution / balance");
         EN.put("3번 실린더 실화 감지","Cylinder 3 misfire detected");
@@ -207,6 +210,7 @@ public final class UiText {
         EN.put("DPF 재생 너무 잦음","DPF regenerating too often");
         EN.put("DPF 재생 시간 초과","DPF regeneration time exceeded");
         EN.put("DPF 재생 알림","DPF regeneration chime");
+        EN.put("DPF 재생 알림 / Cell","DPF regen");
         EN.put("DPF 재생 중","DPF regenerating");
         EN.put("DPF 재생 트리거","DPF regeneration trigger");
         EN.put("DPF 재생 후 거리","DPF km since regen");
@@ -243,6 +247,7 @@ public final class UiText {
         EN.put("GPS 없음","no GPS");
         EN.put("GPS로 속도계 오차 재는 중 · %d %%","Measuring the speedometer against GPS · %d %%");
         EN.put("GR86 삐삐삐","GR86 beep-beep-beep");
+        EN.put("GR86 삐삐삐 / Cell","GR86 3 beeps");
         EN.put("HUD 모드","HUD mode");
         EN.put("HUD 모드 끔","HUD mode off");
         EN.put("HUD 주행","HUD Drive");
@@ -727,6 +732,7 @@ public final class UiText {
         EN.put("남음","left");
         EN.put("낮","Day");
         EN.put("낮 · 미등 켬","Day · lights on");
+        EN.put("낮 · 밤","Time");
         EN.put("낮 색","Day look");
         EN.put("낮 색감","Day look");
         EN.put("낮 색감 고르기","Choose the day look");
@@ -744,6 +750,7 @@ public final class UiText {
         EN.put("내 앱 / My Apps","My Apps");
         EN.put("내 앱 버튼 숨기기","Hide the My Apps button");
         EN.put("내 앱 버튼 숨김","Hide My apps button");
+        EN.put("내 앱 버튼 숨김 / Cell","Hide button");
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
@@ -1039,6 +1046,7 @@ public final class UiText {
         EN.put("드래그","Drag");
         EN.put("드래그 출발 트리","Drag start tree");
         EN.put("드래그 출발음","Drag start tones");
+        EN.put("드래그 출발음 / Cell","Drag start");
         EN.put("드래그 화면 신호등","Drag screen start lights");
         EN.put("듣는 위치","Listening place");
         EN.put("등록","Register");
@@ -1351,6 +1359,7 @@ public final class UiText {
         EN.put("변속 전","Before");
         EN.put("변속 크랙","Shift crack");
         EN.put("변속 표시·음악","Shift lights, music");
+        EN.put("변속 화면 5개","5 shift screens");
         EN.put("변속 후","After");
         EN.put("변속·구동","Transmission");
         EN.put("변속기","Transmission");
@@ -1483,6 +1492,7 @@ public final class UiText {
         EN.put("빛줄기 회로","Light circuit");
         EN.put("빠르게","Earlier");
         EN.put("빠른 상승 4음","Quick rising 4 tones");
+        EN.put("빠른 상승 4음 / Cell","Quick rising 4");
         EN.put("빠름","Fast");
         EN.put("빠름: 소리가 덜 늦음 · 화면이 느려질 때 소리가 끊기면 보통으로","Fast: less sound delay · if the sound breaks up when the screen slows down, go back to Normal");
         EN.put("빨간 버튼 3초 누르면 삭제 · 떼면 취소","Hold the red button 3 s to remove · release to cancel");
@@ -1492,6 +1502,7 @@ public final class UiText {
         EN.put("삐빅 · 4번 빠르게","Beep · 4 quick");
         EN.put("삐빅 · 낮게","Double beep · low");
         EN.put("삐빅 · 높게","Double beep · high");
+        EN.put("삐빅 · 높게 / Cell","High double beep");
         EN.put("삑","Beep");
         EN.put("사람·짐 포함","with people, cargo");
         EN.put("사선","Slant");
@@ -3038,6 +3049,7 @@ public final class UiText {
         EN.put("카세트 · 앨범 바뀔 때","Cassette · when the album changes");
         EN.put("카세트 데크","Cassette deck");
         EN.put("카세트 찰칵 소리","Cassette click sound");
+        EN.put("카세트 찰칵 소리 / Cell","Cassette click");
         EN.put("카세트 화면 건반","Cassette screen keys");
         EN.put("카세트 화면의 건반: 재생·일시정지는 철컥, 곡 넘김은 딸깍 · 엔진 사운드와 별개","Cassette screen keys: play and pause latch with a clunk, a track skip clicks · separate from the engine sound");
         EN.put("카오디오","Car Audio");
@@ -3258,6 +3270,7 @@ public final class UiText {
         EN.put("파워","Power");
         EN.put("파워 밴드","Power band");
         EN.put("파워 밴드 띠","Power band strip");
+        EN.put("파워 밴드 띠 / Cell","Power band");
         EN.put("파워밴드","Power band");
         EN.put("파워트레인","Powertrain");
         EN.put("파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨","For a Pi or PC · while set, the USB CarPlay dongle stops working at every start");
@@ -3510,17 +3523,26 @@ public final class UiText {
         EN.put("＋ 추가","＋ Add");
     }}
     private static final class Ko{static final Map<String,String> KO=new HashMap<String,String>();static{
+        KO.put("1단 아래 맞춤 소리 / Cell","1단 아래 맞춤 소리");
+        KO.put("2단 아래 맞춤 소리 / Cell","2단 아래 맞춤 소리");
+        KO.put("3단 아래 맞춤 소리 / Cell","3단 아래 맞춤 소리");
+        KO.put("DPF 재생 알림 / Cell","DPF 재생 알림");
+        KO.put("GR86 삐삐삐 / Cell","GR86 삐삐삐");
         KO.put("USB 디버깅 / 내 앱 칸","USB 디버깅");
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
         KO.put("개 (가득 찬 병)","개");
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
         KO.put("기본 / Group","기본");
         KO.put("내 앱 / My Apps","내 앱");
+        KO.put("내 앱 버튼 숨김 / Cell","내 앱 버튼 숨김");
         KO.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","내 앱 열기 · 끌어서 위치 변경");
         KO.put("단 / Gear label","단");
         KO.put("대기 / Ready gear","대기");
+        KO.put("드래그 출발음 / Cell","드래그 출발음");
         KO.put("부스트 (계산)","부스트");
         KO.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨");
+        KO.put("빠른 상승 4음 / Cell","빠른 상승 4음");
+        KO.put("삐빅 · 높게 / Cell","삐빅 · 높게");
         KO.put("사용 안 함 / Off","사용 안 함");
         KO.put("설명 / Help","설명");
         KO.put("설정으로 / Back","설정으로");
@@ -3533,7 +3555,9 @@ public final class UiText {
         KO.put("출력 (계산)","출력");
         KO.put("취소 / Cancel","취소");
         KO.put("측정 중 · 버튼","측정 중");
+        KO.put("카세트 찰칵 소리 / Cell","카세트 찰칵 소리");
         KO.put("토크 (계산)","토크");
+        KO.put("파워 밴드 띠 / Cell","파워 밴드 띠");
     }}
     private UiText() {}
     public static String selection(String selected){return "ko".equals(selected)||"en".equals(selected)?selected:"auto";}

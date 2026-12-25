@@ -719,7 +719,10 @@ if [ -n "$DIAG" ]; then
   desk="$HOME/Desktop"; [ "$OS" = Linux ] && desk="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
   [ -d "$desk" ] || desk="$HOME"; [ -d "$desk" ] || desk="$LOGDIR"
   out="$desk/i30pd_진단기록_$(date +%Y%m%d_%H%M%S).txt"
+  # 신고 번호 (owner 12-25): 난수만. 붙여 넣은 신고의 답을 설치 안내의 자주 묻는 문의에서 이 번호로 찾는다. 글자는 Report.LETTERS
+  no="$(LC_ALL=C tr -dc 23456789ABCDEFGHJKMNPQRSTUVWXYZ < /dev/urandom 2>/dev/null | head -c 8)"; no="${no%????}-${no#????}"
   {
+    echo "신고 번호: $no"
     echo "i30 PD 진단 기록 — $(date '+%Y-%m-%d %H:%M') / PC 설치기 $INSTALLER_VERSION ($(os_name))"
     echo; echo '[내비]'
     for k in ro.product.name ro.product.device ro.build.product ro.build.version.incremental ro.build.fingerprint \
@@ -749,6 +752,7 @@ if [ -n "$DIAG" ]; then
   } | mask > "$out"
   ok "만든 파일: $out"
   note '문제를 알릴 때 이 파일을 보내 주세요. 증상(언제, 어떤 화면에서, 무엇이)도 함께 알려 주세요.'
+  note "신고 번호: $no (답은 설치 안내 → 자주 묻는 문의에서 이 번호로)"
   if [ -n "$GUI" ]; then printf '@@FILE %s
 ' "$out"; elif [ -z "$YES" ]; then reveal "$out"; fi
   usb_off; finish 0 '진단 기록 파일을 만들었습니다([파일 보기]).'

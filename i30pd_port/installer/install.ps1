@@ -851,6 +851,10 @@ if(-not $NoApps -and $Rel -and $Channel -and $Rel[$Channel]){
 if($Diag){
   Head '진단 기록 모으기 (차에는 아무것도 바꾸지 않습니다)'
   $sb = New-Object Text.StringBuilder
+  # 신고 번호 (owner 12-25): 난수만. 붙여 넣은 신고의 답을 설치 안내의 자주 묻는 문의에서 이 번호로 찾는다. 글자는 Report.LETTERS
+  $rnd = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($rnd)
+  $no = (-join ($rnd | ForEach-Object { '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[$_ % 31] })).Insert(4, '-')
+  [void]$sb.AppendLine("신고 번호: $no")
   [void]$sb.AppendLine("i30 PD 진단 기록 — $(Get-Date -Format 'yyyy-MM-dd HH:mm') / PC 설치기 $InstallerVersion (Windows)").AppendLine().AppendLine('[내비]')
   foreach($k in ($pv.Keys | Sort-Object)){ [void]$sb.AppendLine("${k}: $($pv[$k])") }
   [void]$sb.AppendLine("시각: $((Adb '-s' $serial 'shell' 'date').Trim())").AppendLine().AppendLine('[앱]')
@@ -880,6 +884,7 @@ if($Diag){
   [IO.File]::WriteAllText($out, (Mask $sb.ToString()), (New-Object Text.UTF8Encoding $true))
   Note "만든 파일: $out" Green
   Note '문제를 알릴 때 이 파일을 보내 주세요. 증상(언제, 어떤 화면에서, 무엇이)도 함께 알려 주세요.' White
+  Note "신고 번호: $no (답은 설치 안내 → 자주 묻는 문의에서 이 번호로)" White
   if($Gui){ Write-Host "@@FILE $out" } elseif(-not $Yes){ Start-Process explorer.exe "/select,`"$out`"" }
   UsbOffNote; Done '진단 기록 파일을 만들었습니다([파일 보기]).'
 }

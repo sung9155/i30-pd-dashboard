@@ -61,6 +61,7 @@ grep -q 'persist.sys.key.custom: com.veloster.carplayhub.STAR_KEY' "$D" && grep 
 ! grep -qE '00:1A:7D|1234-5678|9876-5432|kim@example|FAKE123' "$D" && ! grep -qF "$([ $WHO = win ] && cygpath -w "$USERPROFILE" || echo "$F/home")" "$D" && grep -q '<MAC>' "$D" && grep -q '<전화번호>' "$D" && grep -q '<메일>' "$D" && grep -q '<기기번호>' "$D" || { cp "$D" "$F/diag_$WHO.txt"; fail "4 diag masking"; }
 [ "$(grep -c 'draw avg' "$D")" -le 1500 ] || fail "4 log capped"
 grep -q '^\[앱 오류 기록\]' "$D" && grep -q 'VN-ERROR 1 1794880000000 rear_view' "$D" && grep -q 'errors.previous.log: 없음' "$D" && grep -q '읽지 못함 (run-as: Package' "$D" || { cp "$D" "$F/diag_$WHO.txt"; fail "4 diag has the apps' error records (run-as, read only)"; }
+NO="$(head -1 "$D" | grep -aoE '신고 번호: [2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}')"; [ -n "$NO" ] && grep -qaF "$NO (답은" $F/out.txt || fail "4 diag starts with a report number, said on the screen too"
 cp "$D" "$F/diag_$WHO.txt"; rm -f "$D"
 grep -q 'support Can2BPDMessage' "$F/diag_$WHO.txt" && ! grep -q '9999-8888\|Unable to open' "$F/diag_$WHO.txt" && grep -q '^ro.daudio.telematics.features: ' "$F/diag_$WHO.txt" || fail "4 diag keeps only the CAN table line, with the features prop"
 # another car (owner 12-22, CarModel): 진단 기록 yes, install no

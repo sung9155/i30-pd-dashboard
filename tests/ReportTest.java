@@ -14,6 +14,7 @@ import java.util.List;
  *  report, the records kept on the phone), the crash record an uncaught exception leaves, and the form POST against a
  *  stand-in server: its shape (five fields, UTF-8), kept when it does not go, sent later, dropped after TRIES. */
 public final class ReportTest {
+    static volatile File posting;static volatile int keptWhile=-1;
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     private static volatile int answer=200;private static final List<String> bodies=new ArrayList<String>(),types=new ArrayList<String>();
 
@@ -74,13 +75,14 @@ public final class ReportTest {
         srv.createContext("/formResponse",new HttpHandler(){public void handle(HttpExchange x)throws java.io.IOException{
             InputStream in=x.getRequestBody();java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];for(int n;(n=in.read(buf))>0;)b.write(buf,0,n);
             synchronized(bodies){bodies.add(b.toString("ISO-8859-1"));types.add(x.getRequestMethod()+" "+x.getRequestHeaders().getFirst("Content-Type"));}
-            x.sendResponseHeaders(answer,-1);x.close();}});
+            if(posting!=null)keptWhile=Report.waiting(posting);x.sendResponseHeaders(answer,-1);x.close();}});
         srv.start();
         String url="http://127.0.0.1:"+srv.getAddress().getPort()+"/formResponse";
         File q=Files.createTempDirectory("send").toFile();
         String body=Report.body(Report.ENTRY,"폰 앱","0.16 (16)","samsung SM-S938N · Android 17 (API 37)","시험: 시작하자마자 꺼짐 010-1234-5678","ABCD-2345",t+log);
         check(body.matches("[A-Za-z0-9%+&=._*-]+"),"percent-encoded ASCII only");
-        check(Report.send(q,url,body,"ABCD-2345")&&Report.waiting(q)==0,"200: sent, nothing kept");
+        posting=q;check(Report.send(q,url,body,"ABCD-2345")&&Report.waiting(q)==0,"200: sent, nothing kept");posting=null;
+        check(keptWhile==1,"kept while the post is on its way (the app closed then: not lost)");
         check(types.get(0).equals("POST application/x-www-form-urlencoded; charset=UTF-8"),"POST form: "+types.get(0));
         String[] f=bodies.get(0).split("&");
         check(f.length==5,"five fields: "+f.length);

@@ -21,6 +21,25 @@ public class UsbBundleTest {
         try { UsbBundle.verify(data, sign(kp.getPrivate(), data), kp.getPublic()); return null; } catch (Exception e) { return e.getMessage(); }
     }
 
+    /** A test build's name does not say which cars it knows: on a 시험 car its dashboard needs assets/cars/<product> inside. */
+    static void testBuildHasTheCar(UsbBundle test, UsbBundle release) throws Exception {
+        for (String in : new String[] {"", "ad_kr", "js_kr", "lffl_kr"}) {
+            java.io.File f = java.io.File.createTempFile("dash", ".apk");
+            java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(f));
+            z.putNextEntry(new java.util.zip.ZipEntry("classes.dex")); if (!in.isEmpty()) z.putNextEntry(new java.util.zip.ZipEntry("assets/cars/" + in)); z.close();
+            for (String car : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr"}) {
+                test.checkDevice(car, 17); String no = null;
+                try { test.checkCar(f, test.apps.get(0)); } catch (java.io.IOException e) { no = e.getMessage(); }
+                check(car.equals("pd_kr") || car.equals(in) ? no == null : UsbBundle.NO_TABLE.equals(no), "a test build with [" + in + "] on " + car + ": " + no);
+                test.checkCar(f, test.apps.get(1));   // My Apps: no table in it
+            }
+            f.delete();
+        }
+        for (String car : new String[] {"ad_kr", "js_kr", "lffl_kr"}) check(new java.io.File("apps/dashboard/assets/cars/" + car).isFile(), "this build carries " + car);
+        String hub = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java")), "UTF-8");
+        check(hub.contains("checkCar(file, app);"), "checkApk, the way of both USB and phone, looks");
+    }
+
     public static void main(String[] args) throws Exception {
         KeyPairGenerator g = KeyPairGenerator.getInstance("RSA"); g.initialize(2048);
         KeyPair kp = g.generateKeyPair(), other = g.generateKeyPair();
@@ -33,19 +52,22 @@ public class UsbBundleTest {
         b.checkDevice("pd_kr", 17);
         try { b.checkDevice("jsn_kr", 17); check(false, "another head unit (the Veloster N) refused"); } catch (java.io.IOException expected) { }
         try { b.checkDevice("js_kr", 17); check(false, "a release before the JS's table refused"); } catch (java.io.IOException e) { check(UsbBundle.JS_OLD.equals(e.getMessage()), "the JS: says from which version"); }
-        for (String v : new String[] {"v1.36.1", "v1.36.2", "v1.37.0"}) {
+        for (String v : new String[] {"v1.35.7", "v1.35.8", "v1.36.1", "v1.36.2", "v1.37.0"}) {
             byte[] rm = new String(m, StandardCharsets.US_ASCII).replace("v1.20.3", v).getBytes(StandardCharsets.US_ASCII);
             UsbBundle rb = UsbBundle.verify(rm, sign(kp.getPrivate(), rm), kp.getPublic()); boolean went = true;
             rb.checkDevice("pd_kr", 17); try { rb.checkDevice("js_kr", 17); } catch (java.io.IOException old) { went = false; }
-            check(went == !v.equals("v1.36.1"), "the JS takes " + v + ": " + went);
+            check(went == v.compareTo("v1.36.2") >= 0, "the JS takes " + v + ": " + went);
+            String no = null; try { rb.checkDevice("ad_kr", 17); } catch (java.io.IOException old) { no = old.getMessage(); }
+            check(v.equals("v1.35.7") ? UsbBundle.AD_OLD.equals(no) : no == null, "the AD takes " + v + ": " + no);
             try { rb.checkDevice("lffl_kr", 17); check(false, "the LF: no release"); } catch (java.io.IOException e) { check(UsbBundle.LF_TEST_ONLY.equals(e.getMessage()), "the LF: test builds only"); }
         }
-        try { b.checkDevice("ad_kr", 17); check(false, "the AD as before"); } catch (java.io.IOException expected) { }
+        try { b.checkDevice("ad_kr", 17); check(false, "a release before the AD's table refused"); } catch (java.io.IOException e) { check(UsbBundle.AD_OLD.equals(e.getMessage()), "the AD: says from which version"); }
         byte[] tm = new String(m, StandardCharsets.US_ASCII).replace("v1.20.3", "test-1225a").getBytes(StandardCharsets.US_ASCII);
         UsbBundle tb = UsbBundle.verify(tm, sign(kp.getPrivate(), tm), kp.getPublic());
-        tb.checkDevice("pd_kr", 17); tb.checkDevice("js_kr", 17); tb.checkDevice("lffl_kr", 17);   // a test bundle: the PD, the JS and the LF
-        for (String p : new String[] {"jsn_kr", "ad_kr", "adpe_kr", "lfflhev_kr", "lfflphev_kr"}) try { tb.checkDevice(p, 17); check(false, p + ": refused as before"); } catch (java.io.IOException expected) { }
-        try { tb.checkDevice("js_kr", 19); check(false, "the JS, another API refused"); } catch (java.io.IOException expected) { }
+        tb.checkDevice("pd_kr", 17); tb.checkDevice("js_kr", 17); tb.checkDevice("lffl_kr", 17); tb.checkDevice("ad_kr", 17);   // a test bundle: the PD, the JS, the LF and the AD
+        testBuildHasTheCar(tb, b);
+        for (String p : new String[] {"jsn_kr", "adpe_kr", "lfflhev_kr", "lfflphev_kr"}) try { tb.checkDevice(p, 17); check(false, p + ": refused as before"); } catch (java.io.IOException expected) { }
+        for (String p : new String[] {"js_kr", "ad_kr"}) try { tb.checkDevice(p, 19); check(false, p + ", another API refused"); } catch (java.io.IOException expected) { }
         check(UsbBundle.benchRefuse("test-1225a", "js_kr") != null, "no bench mode on a JS"); check(UsbBundle.benchRefuse("test-1225a", "lffl_kr") != null, "nor on an LF");
         try { b.checkDevice("pd_kr", 19); check(false, "another API refused"); } catch (java.io.IOException expected) { }
         // 시험 창구 (btup bench): test builds on a bench unit only

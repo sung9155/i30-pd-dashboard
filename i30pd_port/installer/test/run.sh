@@ -82,10 +82,10 @@ D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygp
 [ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: js_kr' "$D" && ! grep -qE 'pm install|uninstall|push' $F/calls.log || fail "4g the JS's diag"; rm -f "$D"
 if [ $WHO = win ]; then run -Uninstall; else run --uninstall; fi
 [ "$(cat $F/rc)" = 0 ] && [ -z "$(ls $F/inst)" ] || fail "4h the JS: removed"
-# the LF Sonata facelift (시험, owner 12-25): only apps with its table, which the 정식 ones have not
-export FAKE_PRODUCT=lffl_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 0 ] && grep -q '쏘나타 뉴 라이즈는 테스트 버전만' $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4i the LF: no app without its table"
-printf 'assets/cars/lffl_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH test
-[ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: lffl_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4j the LF (시험) installs a test build"
+# the LF Sonata facelift (시험, owner 12-25): only the table counts, 정식 or 테스트
+export FAKE_PRODUCT=lffl_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 0 ] && grep -q '쏘나타 뉴 라이즈용 신호 표가 없습니다' $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4i the LF: no app without its table"
+printf 'assets/cars/lffl_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH stable
+[ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: lffl_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4j the LF (시험) installs any build with its table"
 # the AD facelift (시험, owner 12-25): only the table counts, 정식 or 테스트
 export FAKE_PRODUCT=adpe_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 0 ] && grep -q '아반떼 AD 후기형용 신호 표가 없습니다' $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4k the AD facelift: no app without its table"
 printf 'assets/cars/adpe_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH stable

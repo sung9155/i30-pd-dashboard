@@ -1881,7 +1881,6 @@ public final class UiText {
         EN.put("쏘나타 HEV","Sonata HEV");
         EN.put("쏘나타 PHEV","Sonata PHEV");
         EN.put("쏘나타 뉴 라이즈","Sonata New Rise");
-        EN.put("쏘나타 뉴 라이즈는 테스트 버전만","Sonata New Rise: test builds only");
         EN.put("쓸 수 없는 USB 업데이트","Unusable USB update");
         EN.put("아날로그","Analog");
         EN.put("아래 띠","Bottom strip");
@@ -1981,7 +1980,6 @@ public final class UiText {
         EN.put("업데이트 파일에","Update file lacks");
         EN.put("업데이트 파일에 계기판 없음","No dashboard in the update file");
         EN.put("업데이트 파일에 없음","Missing in the update file");
-        EN.put("업데이트: 설치기만","Updates: installer only");
         EN.put("업데이트: 폰 앱이나 USB","Updates: phone app or USB");
         EN.put("업데이트를 설치할까요?","Install the update?");
         EN.put("업시프트 스위치 회로 이상","Upshift switch circuit");

@@ -33,8 +33,8 @@ public class UsbBundleTest {
                 check(car.equals("pd_kr") || car.equals(in) ? no == null : UsbBundle.NO_TABLE.equals(no), "a test build with [" + in + "] on " + car + ": " + no);
                 test.checkCar(f, test.apps.get(1));   // My Apps: no table in it
             }
-            // the AD facelift and the IG: a release is judged by the same file, so one before its table is refused and the first with it goes on
-            for (String car : new String[] {"adpe_kr", "ig_kr"}) {
+            // the LF, the AD facelift and the IG: a release is judged by the same file, so one before its table is refused and the first with it goes on
+            for (String car : new String[] {"lffl_kr", "adpe_kr", "ig_kr"}) {
                 release.checkDevice(car, 17); String no = null;
                 try { release.checkCar(f, release.apps.get(0)); } catch (java.io.IOException e) { no = e.getMessage(); }
                 check(in.equals(car) ? no == null : UsbBundle.NO_TABLE.equals(no), "a release with [" + in + "] on " + car + ": " + no);
@@ -66,7 +66,7 @@ public class UsbBundleTest {
             check(went == v.compareTo("v1.36.2") >= 0, "the JS takes " + v + ": " + went);
             String no = null; try { rb.checkDevice("ad_kr", 17); } catch (java.io.IOException old) { no = old.getMessage(); }
             check(v.equals("v1.35.7") ? UsbBundle.AD_OLD.equals(no) : no == null, "the AD takes " + v + ": " + no);
-            try { rb.checkDevice("lffl_kr", 17); check(false, "the LF: no release"); } catch (java.io.IOException e) { check(UsbBundle.LF_TEST_ONLY.equals(e.getMessage()), "the LF: test builds only"); }
+            rb.checkDevice("lffl_kr", 17);   // the LF: its table decides, not the number (buildHasTheCar)
         }
         try { b.checkDevice("ad_kr", 17); check(false, "a release before the AD's table refused"); } catch (java.io.IOException e) { check(UsbBundle.AD_OLD.equals(e.getMessage()), "the AD: says from which version"); }
         byte[] tm = new String(m, StandardCharsets.US_ASCII).replace("v1.20.3", "test-1225a").getBytes(StandardCharsets.US_ASCII);

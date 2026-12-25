@@ -324,7 +324,7 @@ function build() {
   logView.editable = false;
   logView.font = $.NSFont.monospacedSystemFontOfSizeWeight(11, 0);
   win.contentView.addSubview(sv);
-  say('[설치]는 i30 PD(pd_kr)·아반떼 AD(ad_kr)·벨로스터 JS(js_kr)·쏘나타 뉴 라이즈(lffl_kr, 테스트 버전만)·아반떼 AD 후기형(adpe_kr)·그랜저 IG(ig_kr)에만 두 앱을 설치합니다(PD 말고는 시험, 실차에서 확인 전). 차가 아닌 기기에는 아무것도 하지 않습니다.');
+  say('[설치]는 i30 PD(pd_kr)·아반떼 AD(ad_kr)·벨로스터 JS(js_kr)·쏘나타 뉴 라이즈(lffl_kr)·아반떼 AD 후기형(adpe_kr)·그랜저 IG(ig_kr)에만 두 앱을 설치합니다(PD 말고는 시험, 실차에서 확인 전). 차가 아닌 기기에는 아무것도 하지 않습니다.');
   say('[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다.');
   say('[USB 업데이트 메모리 만들기]는 차와 잇지 않고, 이 맥에 꽂은 USB 메모리에만 씁니다(내장·외장 하드는 목록에 없음).');
   say('번호로 고르는 설치기가 편하면 files 폴더의 설치.command를 쓰세요.');

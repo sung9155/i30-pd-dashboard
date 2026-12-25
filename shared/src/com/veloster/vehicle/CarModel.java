@@ -74,6 +74,11 @@ public final class CarModel {
     /** Root commands may run at all. The AD too: a navigation patch put on before v1.36.2 is still taken off there (원래대로). */
     public boolean roots() { return this == PD || this == AD; }
 
+    /** This car has a 3D model of its own (car3d.CarKind). Every other car shows no car model at all, never another car's (owner
+     *  12-25): 내 차 is not among its screens (ClusterPicker.missing, the phone's Pages.fit), 네온 드라이브 is the road alone. A new
+     *  model: its mesh and row in CarKind, then its product here. */
+    public boolean model3d() { return this == PD || this == JS || "jsn_kr".equals(product); }
+
     /** hscan values are read and shown (FULL, TRIAL). */
     public boolean decodes() { return mode != RECORD; }
     /** For logs and 진단: "pd_kr full". */

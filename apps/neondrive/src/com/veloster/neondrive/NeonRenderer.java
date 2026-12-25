@@ -510,6 +510,7 @@ public final class NeonRenderer {
         // The car faces the way the wheel points; at standstill it stays put (the upstream showroom sweep turned it by
         // itself after 4 s, which read as a fault in the car, 2026-11-27).
         float angle = -yaw * 35f;
+        if (!com.veloster.vehicle.CarModel.current().model3d()) return;   // a car without its own model (AD): the road and its light, no i30 on it (owner 12-25)
         if (fine != null && fine.ready()) { drawFine(c, s, t, cx, angle, night); return; }
         if (car == null) return;
         int f = car.frameFor(angle);

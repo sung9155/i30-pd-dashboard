@@ -16,8 +16,8 @@
 [car v1.36.2] 2026-12-25
 벨로스터 JS 1.6 터보 시험 (실차 확인 전) | Veloster JS 1.6 turbo trial (not checked in a car)
 벨로스터 JS: 내 차 3D가 벨로스터 모습 | Veloster JS: My Car 3D shows a Veloster
-아반떼 AD: 고장코드 · 내비 패치 설치 막음 | Avante AD: no trouble codes or navi patch install
-아반떼 AD: 깔린 내비 패치는 [원래대로] 가능 | Avante AD: an installed navi patch can be removed
+아반떼 AD: 고장코드 · 내비 패치 설치 막음(원래대로는 됨) | Avante AD: no codes or navi patch (removing one works)
+아반떼 AD: 맞는 모델이 없어 내 차 3D 화면 뺌 | Avante AD: no My Car 3D, there is no AD model
 i30 PD는 전과 같음 | i30 PD as before
 
 [car v1.36.1] 2026-12-25
@@ -80,6 +80,7 @@ DCT 클러치 잔량 % | DCT clutch life %
 
 [phone 2.39.2] 2026-12-25
 벨로스터 JS: 내 차 3D가 벨로스터 모습 | Veloster JS: My Car 3D shows a Veloster
+아반떼 AD: 맞는 모델이 없어 내 차 3D 화면 뺌 | Avante AD: no My Car 3D, there is no AD model
 
 [phone 2.39.1] 2026-12-25
 작은 토크 칸에도 최고값(▲) | Peak (▲) on small torque tiles too

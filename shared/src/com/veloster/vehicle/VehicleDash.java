@@ -577,6 +577,8 @@ public final class VehicleDash extends View implements Runnable {
     private long installedAt;
     /** Posted, not in the drawing; apply() writes the file on its own thread. */
     private final Runnable newSave=new Runnable(){public void run(){if(!NewMarks.dirty)return;NewMarks.dirty=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(NewMarks.KEY,NewMarks.state()).apply();}};
+    /** The settings' screen list as moved (ClusterPicker.moveRow): the order, favourites and mask, the screens this car has not kept as they were. */
+    private void listTo(int[] r){int[] was=order;order=ClusterPicker.orderOf(r,was);fav=ClusterPicker.favOf(r,order,was,fav);hidden=ClusterPicker.hiddenOf(r)|hidden&ClusterPicker.missing();}
     private void showCluster(){
         applyScreen();FloatPanel.screen=screen;
         if(ownView(screen)&&shownScreen!=screen&&shownScreen>=0&&!ownView(shownScreen))overlayBack=shownScreen;
@@ -1844,7 +1846,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(!fadeCapture)FloatPanel.dayNight(CarEngine.fresh(now)?CarEngine.state.samples:null,now);   // B 밤 (Look.sync): the car's day / night, once a second, as the floating window judges it
         if(!fadeCapture)fade.look(getWidth(),getHeight(),now,fadeOld);   // 테마, 모드 색 or the day / night changed: the old look fades out (Crossfade)
-        if(!fadeCapture){NewMarks.tick(screen,PitRenderer.look(screen),picker&&!editing,picker&&editing,settingsCat,hidden);if(NewMarks.dirty)post(newSave);}
+        if(!fadeCapture){NewMarks.tick(screen,PitRenderer.look(screen),picker&&!editing,picker&&editing,settingsCat,hidden|ClusterPicker.missing());if(NewMarks.dirty)post(newSave);}
         renderer.setPicker(picker,editing,hidden);renderer.setOrder(order,settingsScroll);renderer.setFav(fav);renderer.setScreenDrag(dragRow,dragY);
         renderer.setModeOptions(modeColor,modeScreen);
         if(picker&&editing){renderer.setFloatEdit(floatEdit,floatSel,floatEditSig,floatEditGraph,floatEditTab);renderer.setSettings(settingsCat,LanguageSettings.selection(activity),pickSlot,modeTargets);renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);renderer.setBeep(beepOn,beepSound,beepVol,downSounds,downScope);renderer.shiftSet=shiftTarget!=0;renderer.redSet=redline!=0;
@@ -2149,7 +2151,7 @@ public final class VehicleDash extends View implements Runnable {
                 if(verb.equals("screen")){int s=-1;String n=w.length>1?w[1]:"";
                     try{s=Integer.parseInt(n);}catch(NumberFormatException e){for(int i=0;i<ClusterPicker.NAMES.length;i++)if(ClusterPicker.NAMES[i].replace(" ","").equalsIgnoreCase(n))s=i;}
                     if(!ClusterPicker.has(s)){testLog("TEST screen "+n+": no such screen");return;}
-                    if((d.hidden&(1L<<s))!=0){testLog("TEST screen "+s+": off in the screen list");return;}   // a hidden screen: showCluster would open the next shown one (12-19 car: 13·20·21 → 37)
+                    if(((d.hidden|ClusterPicker.missing())&(1L<<s))!=0){testLog("TEST screen "+s+": off in the screen list");return;}   // a hidden screen: showCluster would open the next shown one (12-19 car: 13·20·21 → 37)
                     if(w.length>2){PitRenderer.look(s,Integer.parseInt(w[2]));d.lookSave();}   // 모습 · 탭 as a tap would leave it (saved)
                     d.screen=s;d.picker=false;d.editing=false;d.showCluster();d.invalidate();testLog("TEST screen "+s+" look "+PitRenderer.look(s));return;}
                 String n=w.length>1?w[1]:"";if(n.equals("close")){d.closeSettingsNow();testLog("TEST settings closed");return;}
@@ -2180,7 +2182,7 @@ public final class VehicleDash extends View implements Runnable {
             if(verb.equals("car")){   // a bench unit as another car (CarModel): its table, values and refusals; bright bench's rules
                 String me=null;try{me=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* null: refused */}
                 String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused car: "+no);return;}
-                if(w.length>1){CarModel.bench=w[1].equals("off")?null:w[1];CarModel.use(android.os.Build.PRODUCT);if(d!=null)d.postInvalidate();}
+                if(w.length>1){CarModel.bench=w[1].equals("off")?null:w[1];CarModel.use(android.os.Build.PRODUCT);if(d!=null){d.showCluster();d.postInvalidate();}}   // showCluster: off a screen that car has not
                 testLog("TEST car "+CarModel.current().tag()+", requests "+(CarModel.current().asks()?"open":"closed"));return;}
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
             if(verb.equals("daynight")){String m=w.length>1?w[1]:"";int v=m.equals("night")?2:m.equals("day")?1:m.equals("auto")?DayNight.UNKNOWN:-9;   // the stock screen mode (DayNight.oemDim) as the car would send it: B 밤 · the floating window's day / night on a bench unit
@@ -2752,7 +2754,7 @@ public final class VehicleDash extends View implements Runnable {
         if(picker&&editing){   // settings: a category on the left opens its choices (완료 closes); a choice applies at once
             if(dragRow>=0){   // a dragged 화면 row lands where the finger is
                 int to=SettingsLayout.dropRow(y,settingsScroll);
-                if(to!=dragRow){int[] r=ClusterPicker.moveRow(order,hidden,fav,dragRow,to);order=ClusterPicker.orderOf(r);fav=ClusterPicker.favOf(r);hidden=ClusterPicker.hiddenOf(r);   // a screen (across the 미사용 line: off / on), or the favourites line
+                if(to!=dragRow){int[] r=ClusterPicker.moveRow(order,hidden,fav,dragRow,to);listTo(r);   // a screen (across the 미사용 line: off / on), or the favourites line
                     activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString("cluster_order",orderCsv(order)).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).putInt("cluster_fav",fav).apply();showCluster();}
                 gripRow=-1;dragRow=-1;removeCallbacks(dragTick);invalidate();return true;}
             gripRow=-1;
@@ -2777,7 +2779,7 @@ public final class VehicleDash extends View implements Runnable {
                         undoOrder=order.clone();undoHidden=hidden;undoFav=fav;r=ClusterPicker.moveRow(order,hidden,fav,p,offAt);
                         renderer.undoText=UiText.t(ClusterPicker.NAMES[sc])+" "+UiText.t((hidden&(1L<<sc))!=0?"사용":"미사용");renderer.undoUntil=SystemClock.elapsedRealtime()+SettingsLayout.UNDO_MS;
                         postDelayed(new Runnable(){public void run(){invalidate();}},SettingsLayout.UNDO_MS+50);}
-                    if(r!=null){order=ClusterPicker.orderOf(r);fav=ClusterPicker.favOf(r);hidden=ClusterPicker.hiddenOf(r);}
+                    if(r!=null){listTo(r);}
                     activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString("cluster_order",orderCsv(order)).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).putInt("cluster_fav",fav).apply();
                     showCluster();invalidate();
                 }
@@ -2808,7 +2810,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);}
             }
             else if(pickSlot>=0){   // chooser: a screen (or 원래 화면, the last tile) for that mode, then back to the mode rows
-                modeTargets[pickSlot]=ClusterPicker.nth(i);modeBack=-1;
+                modeTargets[pickSlot]=ClusterPicker.pick(i);modeBack=-1;
                 e.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[pickSlot].toLowerCase(java.util.Locale.US),modeTargets[pickSlot]);
                 // H1 (owner 12-14): a choice means "use it" — 모드 화면 goes on (as 테마's 주행 모드 따라가기 does), a 미사용 screen becomes 사용
                 int ms=modeTargets[pickSlot];pickSlot=-1;

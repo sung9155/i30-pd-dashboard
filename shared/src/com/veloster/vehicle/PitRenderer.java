@@ -183,7 +183,7 @@ public final class PitRenderer {
         if(i==SettingsLayout.RPM_DYNO_MASS)return VirtualDyno.massKg!=VirtualDyno.MASS_DEFAULT;if(i==SettingsLayout.RPM_DYNO_K)return VirtualDyno.kPct!=VirtualDyno.K_DEFAULT;
         return i==SettingsLayout.RPM_SHIFT?shiftSet:i==SettingsLayout.RPM_RED?redSet:ColdRpm.rpm!=ColdRpm.DEFAULT;
     }
-    private static String screenName(int s){return s>=0&&s<ClusterPicker.COUNT?ClusterPicker.NAMES[s]:"원래 화면";}
+    private static String screenName(int s){return s>=0&&s<ClusterPicker.COUNT&&(ClusterPicker.missing()&(1L<<s))==0?ClusterPicker.NAMES[s]:"원래 화면";}
     /** False when the shown layout draws its own track controls (the corner album-art button is hidden). */
     public boolean mediaToggleShown(){return !(symmetric&&(isCluster(page)&&clusterRenderer.ownsMediaToggle(page-PAGE_CLASSIC)||more(page)!=null&&more(page).ownsMediaToggle()));}
     /** Body tap on a Cluster layout (taxi meter button and the like); true when it was used. */
@@ -576,7 +576,7 @@ public final class PitRenderer {
     private void settingsBackdrop(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,boolean media){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(BLUE);k=k*31+T(WHITE);k=k*31+T(LINE);k=k*31+T(0xff1c303b);
         k=k*31+Look.key()+3;k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+(editing?1:2);   // not settingsCat: a tab change redrew the whole page under it (car 12-07 theme tab 215 ms); the lit tab is drawn live (catCell)
-        if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
+        if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+(int)ClusterPicker.missing();k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
         for(String cat:SettingsLayout.CATS)k=k*31+UiText.t(cat).hashCode();
         if(k==0)k=1;   // 0: none made (draw() clears it while the settings are shut, so they open over the page as it is then)
         int hh=Math.max(1,Math.round(height*52/480f));
@@ -828,7 +828,7 @@ public final class PitRenderer {
                     int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
                     name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
                     sel=i==cur;break;}
-                case SettingsLayout.PICK:{int s=ClusterPicker.nth(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
+                case SettingsLayout.PICK:{int s=ClusterPicker.pick(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
                     if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용 · 고르면 사용";}break;}
                 case SettingsLayout.RPM:   // the numbers; the shift beep rows are in 알림음 since 12-10
                     if(i==SettingsLayout.RPM_COLD){sel=ColdRpm.on;name="냉간 한계";sub="엔진 찰 때 RPM 게이지 선 · 80 °C까지";value=sel?"켬":"끔";break;}

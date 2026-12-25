@@ -22,7 +22,23 @@ public final class SecondDisplayTest {
         while(x.find()){n++;check(java.util.Arrays.asList(x.group(1).split("\\|")).contains("uiMode"),"configChanges without uiMode: "+x.group(1));}
         check(n>0,"configChanges found");
     }
+    /** The linked car has no 3D model of its own (CarModel.model3d, owner 12-25): its 내 차 page is out of both sets, saved with them, and back with a car that has one. */
+    private static void noModel(){
+        final int C3=com.veloster.vehicle.ClusterPicker.CAR3D;Pages p=Pages.defaults();
+        for(boolean port:new boolean[]{false,true}){Pages.Page x=new Pages.Page();x.screen=C3;x.rows=Pages.rowsFor(C3,port);p.of(port).add(2,x);}String json=p.toJson();int n=p.land.size();Pages.Page own=p.land.get(2);
+        check(!p.fit()&&p.land.size()==n&&Pages.dashScreens().contains(C3),"the PD: as before");
+        try{com.veloster.vehicle.CarModel.use("ad_kr");
+            check(p.fit()&&p.land.size()==n-1&&p.port.size()==n-1&&!p.land.contains(own),"AD: the page out of both sets");
+            check(!p.fit(),"fitted already");check(p.toJson().equals(json),"saved and exported with it, at its place");
+            check(!Pages.dashScreens().contains(C3),"not offered");for(Pages.Page o:Pages.others(p.land))check(!Pages.missing(o),"nor in 미사용");
+            Pages q=Pages.parse(json);q.fit();check(q.land.size()==n-1&&q.toJson().equals(json),"read back the same");
+            com.veloster.vehicle.CarModel.use("js_kr");check(p.fit()&&p.land.get(2)==own&&p.port.get(2).screen==C3,"JS: back at its place");
+            Pages one=Pages.parse("{\"land\":[{\"type\":\"phone\",\"screen\":0,\"off\":true},{\"type\":\"dash\",\"screen\":"+C3+"}],\"port\":[]}");
+            com.veloster.vehicle.CarModel.use("lffl_kr");one.fit();check(one.land.size()>=1&&Pages.onCount(one.land)>=1&&one.land.size()==one.port.size(),"the only page on: another one on");
+        }finally{com.veloster.vehicle.CarModel.use("pd_kr");}
+    }
     public static void main(String[] args)throws Exception{
+        noModel();
         adapter();pages();recorder();manifest();arrives();
         System.out.println("PASS: SecondDisplayTest");
     }

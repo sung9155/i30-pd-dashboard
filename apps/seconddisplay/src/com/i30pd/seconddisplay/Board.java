@@ -341,7 +341,7 @@ final class Board extends View {
     private final PageGrid.Thumbs thumbs=new PageGrid.Thumbs(){public android.graphics.Bitmap get(int i){
         List<Pages.Page> l=a.list();int n=l.size();Pages.Page pg=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;
         if(pg==null)return null;
-        String k=ThumbCache.key(pg,getWidth(),getHeight(),pg.type==Pages.DASH?(int)PitRenderer.screenKey(pg.screen,a.remote.model.profile(),a.cfg.overview):0)+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(carStill()==null?0:stillAt):"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
+        String k=ThumbCache.key(pg,getWidth(),getHeight(),pg.type==Pages.DASH?(int)PitRenderer.screenKey(pg.screen,a.remote.model.profile(),a.cfg.overview):0)+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(carStill()==null?0:stillAt):pg.type==Pages.DASH&&pg.screen==ClusterPicker.NEON_DRIVE&&!com.veloster.vehicle.CarModel.current().model3d()?"|road":"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
         if(b==null&&thumbDisk!=null){com.veloster.vehicle.ThumbDisk.Ask q=asked.get(k);
             if(q==null)asked.put(k,q=thumbDisk.ask(Long.toHexString(thumbId(k)),thumbId(k),thumbWake));
             if(!q.done)return null;   // read off this thread: its well stays empty until then

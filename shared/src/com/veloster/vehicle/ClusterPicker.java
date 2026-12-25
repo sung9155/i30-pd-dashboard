@@ -30,6 +30,12 @@ public final class ClusterPicker {
     private static final long HOLES=(1L<<TEST_WRC)|(1L<<GONE_CUSTOM);
     public static final float LEFT=17,TOP=60,TILE_W=121,TILE_H=52,GAP=8;   // 7 rows (owner 12-15: 부스트 made 31 dashboards; was 62 x 6 rows)
     private ClusterPicker(){}
+    /** The screens this car has not: 내 차 without a 3D model of the car (CarModel.model3d). On no list, strip, swipe or drive mode;
+     *  never saved: the saved order, favourites and mask keep them (orderOf, favOf with the ones before). */
+    public static long missing(){return CarModel.current().model3d()?0:1L<<CAR3D;}
+    private static boolean missing(int s){return s>=0&&(missing()&(1L<<s))!=0;}
+    /** How many screens an order lists in this car. */
+    public static int listed(){return LISTED-Long.bitCount(missing());}
     /** The favourites line of the settings' screen list (2026-11-28): the screens above it are the header strip, in this
      *  order; the others are picked from the list (the header's list button). The line is a row of its own among the
      *  screens (LINE; LISTED+1 rows), so dragging a row across it, or the line itself, changes how many are above. */
@@ -71,19 +77,31 @@ public final class ClusterPicker {
     /** The settings' list (LISTED+2 rows): the screens in use with the favourites line among them (fav counts the ones in
      *  use above it), the 미사용 line, then the screens switched off, each part in the order's order. */
     public static int[] rows(int[] order,long hidden,int fav){
-        order=validOrder(order);fav=validFav(fav);hidden=valid(hidden);int[] r=new int[LISTED+2];int n=0,favOn=0,shown=0;
-        for(int i=0;i<LISTED;i++)if((hidden&(1L<<order[i]))==0){if(i<fav)favOn++;}
+        order=validOrder(order);fav=validFav(fav);hidden=valid(hidden);int[] r=new int[listed()+2];int n=0,favOn=0,shown=0;long no=missing();
+        for(int i=0;i<LISTED;i++)if(((hidden|no)&(1L<<order[i]))==0){if(i<fav)favOn++;}
         favOn=Math.max(1,favOn);
-        for(int s:order)if((hidden&(1L<<s))==0){if(shown++==favOn)r[n++]=LINE;r[n++]=s;}
+        for(int s:order)if(((hidden|no)&(1L<<s))==0){if(shown++==favOn)r[n++]=LINE;r[n++]=s;}
         if(shown<=favOn)r[n++]=LINE;
         r[n++]=OFF;
-        for(int s:order)if((hidden&(1L<<s))!=0)r[n++]=s;
+        for(int s:order)if((hidden&~no&(1L<<s))!=0)r[n++]=s;
         return r;
     }
     /** The screens under the 미사용 line. */
     public static long hiddenOf(int[] rows){long h=0;boolean off=false;for(int s:rows){if(s==OFF)off=true;else if(off&&s>=0)h|=1L<<s;}return h;}
     public static int favOf(int[] rows){for(int i=0;i<rows.length;i++)if(rows[i]==LINE)return i;return FAV_DEFAULT;}
     public static int[] orderOf(int[] rows){int[] o=new int[LISTED];int k=0;for(int s:rows)if(s>=0&&k<LISTED)o[k++]=s;return o;}
+    /** The rows' order with the screens this car has not back behind the one they followed in the order before (old). */
+    public static int[] orderOf(int[] rows,int[] old){
+        int[] o=orderOf(rows);old=validOrder(old);int n=listed();
+        for(int i=0;i<LISTED;i++){if(!missing(old[i]))continue;int at=0;if(i>0)while(o[at++]!=old[i-1]){}
+            System.arraycopy(o,at,o,at+1,n++-at);o[at]=old[i];}
+        return o;
+    }
+    /** The favourites count for that order: the rows above the line, and the screens this car has not that were among them. */
+    public static int favOf(int[] rows,int[] order,int[] old,int oldFav){
+        int f=favOf(rows);if(missing()==0)return f;
+        f=index(order,rows[f-1])+1;while(f<LISTED&&missing(order[f])&&starred(old,oldFav,order[f]))f++;return f;
+    }
     /** The row at from taken out and put back at to: a drag, ▲▼ (to = from ± 1), 맨 위로 (to = 0), 사용/미사용 (to = the
      *  미사용 line's row). Across the 미사용 line a screen is switched off or on; that line never moves; the favourites line
      *  stays under the first screen and above the 미사용 line; the last screen in use stays. Out of range keeps the rows. */
@@ -102,14 +120,14 @@ public final class ClusterPicker {
     public static boolean starred(int[] order,int fav,int s){order=validOrder(order);fav=validFav(fav);for(int i=0;i<fav;i++)if(order[i]==s)return true;return false;}
     /** The header strip: the screens above the line that are switched on. */
     public static int[] bar(int[] order,long hidden,int fav){
-        order=validOrder(order);fav=validFav(fav);int[] out=new int[fav];int n=0;
+        order=validOrder(order);fav=validFav(fav);hidden|=missing();int[] out=new int[fav];int n=0;
         for(int i=0;i<fav;i++)if((hidden&(1L<<order[i]))==0)out[n++]=order[i];
         return java.util.Arrays.copyOf(out,n);
     }
     /** The strip's tabs: the bar, and after it the screen on show when it is not one of them (picked from the list, or
      *  opened by a drive mode), so the strip always shows where you are. */
     public static int[] tabs(int[] order,long hidden,int fav,int cur){
-        int[] b=bar(order,hidden,fav);if(!has(cur))return b;
+        int[] b=bar(order,hidden,fav);if(!has(cur)||missing(cur))return b;
         for(int s:b)if(s==cur)return b;
         int[] t=java.util.Arrays.copyOf(b,b.length+1);t[b.length]=cur;return t;
     }
@@ -182,7 +200,9 @@ public final class ClusterPicker {
     public static final int LISTED=COUNT-Long.bitCount(HOLES&(COUNT>=64?-1L:(1L<<COUNT)-1));
     /** The order as saved: a test build's WRC at the end, so a test build reads it as a whole order and keeps the
      *  arrangement (a short one it fills by position). */
-    /** The i-th screen this build has in number order (the 화면 choices of a drive mode), or -1 past the last. */
+    /** The 화면 choices of a drive mode: the i-th screen of this car in number order, or -1 past the last. */
+    public static int pick(int i){for(int s=0;i>=0&&s<COUNT;s++)if(!hole(s)&&!missing(s)&&i--==0)return s;return -1;}
+    /** The i-th screen this build has in number order, or -1 past the last. */
     public static int nth(int i){if(i<0||i>=LISTED)return -1;for(int s=0;;s++)if(!hole(s)&&i--==0)return s;}
     /** A saved favourites count read with the saved order: a test build's WRC (or 커스텀 화면) above the line is no favourite here. */
     public static int favOf(int[] savedOrder,int f){
@@ -206,13 +226,13 @@ public final class ClusterPicker {
     }
     /** The shown screen after cur in display order, wrapping; cur itself when it is the only one. */
     public static int next(int[] order,int cur,long hidden){
-        order=validOrder(order);int at=pos(order,cur);
+        order=validOrder(order);hidden|=missing();int at=pos(order,cur);
         for(int k=1;k<=order.length;k++){int s=order[(at+k)%order.length];if((hidden&(1L<<s))==0)return s;}
         return cur;
     }
     /** The shown screen before cur in display order, wrapping; cur itself when it is the only one. */
     public static int prev(int[] order,int cur,long hidden){
-        order=validOrder(order);int at=pos(order,cur);
+        order=validOrder(order);hidden|=missing();int at=pos(order,cur);
         for(int k=1;k<=order.length;k++){int s=order[((at-k)%order.length+order.length)%order.length];if((hidden&(1L<<s))==0)return s;}
         return cur;
     }
@@ -251,18 +271,18 @@ public final class ClusterPicker {
     /** The mode's screen, or -1 for 원래 화면, an unknown mode or a hidden screen. */
     private static int target(int mode,long hidden,int[] targets){
         int k=modeSlot(mode),s=k<0?-1:validTarget(targets[k]);
-        return s>=0&&(hidden&(1L<<s))==0?s:-1;
+        return s>=0&&((hidden|missing())&(1L<<s))==0?s:-1;
     }
-    /** s when shown, else the next shown screen in display order. */
-    public static int shown(int[] order,int s,long hidden){return (hidden&(1L<<s))==0?s:next(order,s,hidden);}
+    /** s when shown, else the next shown screen in display order (전체 조망 when all it has are off and s is not this car's). */
+    public static int shown(int[] order,int s,long hidden){int r=((hidden|missing())&(1L<<s))==0?s:next(order,s,hidden);return missing(r)?OVERVIEW:r;}
     /** Flip screen s; the last shown screen stays shown. */
-    public static long toggle(long hidden,int s){long h=hidden^(1L<<s);return h==ALL?hidden:h;}
+    public static long toggle(long hidden,int s){long h=hidden^(1L<<s);return (h|missing())==ALL?hidden:h;}
     /** Screens in display order: the shown ones, or all of them while editing. */
     public static int[] slots(int[] order,long hidden,boolean editing){
-        order=validOrder(order);
-        int n=0;for(int s:order)if(editing||(hidden&(1L<<s))==0)n++;
+        order=validOrder(order);if(editing)hidden=0;hidden|=missing();
+        int n=0;for(int s:order)if((hidden&(1L<<s))==0)n++;
         int[] out=new int[n];n=0;
-        for(int s:order)if(editing||(hidden&(1L<<s))==0)out[n++]=s;
+        for(int s:order)if((hidden&(1L<<s))==0)out[n++]=s;
         return out;
     }
 }

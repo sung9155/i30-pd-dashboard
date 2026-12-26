@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""The QRs QrReportTest wrote (name.png + name.txt), read on a PC by two readers not ours: each must give the same bytes.
+"""The QR pages QrReportPageTest drew (name.png + name.txt), read on a PC by two readers not ours: each must give the same bytes.
 Not in test.py: needs `pip install zxing-cpp opencv-python-headless`. Run it when Qr.java's pictures change (QrTest says so).
 
-    java -cp OUT QrReportTest FOLDER && python tests/qr_read.py FOLDER"""
+    java -Dshots=FOLDER -cp OUT com.veloster.vehicle.QrReportPageTest && python tests/qr_read.py FOLDER"""
 import sys
 from pathlib import Path
 
 import cv2
 import zxingcpp
 
-files = sorted(Path(sys.argv[1]).glob("*.png"))
+files = sorted(f for f in Path(sys.argv[1]).glob("*.png") if f.with_suffix(".txt").exists())
 bad = [] if files else ["no pictures"]
 for f in files:
     want = f.with_suffix(".txt").read_bytes()

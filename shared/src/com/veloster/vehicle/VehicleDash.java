@@ -759,7 +759,7 @@ public final class VehicleDash extends View implements Runnable {
     // over the floating window (this is the dashboard's view only) and nothing at boot: the asset is read on the first stopped
     // opening of this process, and for 설정 → 언어 · 단위 → 앱 버전 · 업데이트 내역 (the last five). news_seen (pit_vehicle_ui) is the newest
     // build's name when the app last looked: a first install only notes it, the same build again shows nothing.
-    private boolean updated,newsArmed;private static boolean newsDone;private android.app.AlertDialog newsDlg;
+    private boolean updated,newsArmed;private static boolean newsDone;private android.app.Dialog newsDlg;
     private java.util.List<Changes.Entry> news(){
         try{return Changes.parse(Changes.read(activity.getAssets().open(Changes.ASSET)),Changes.CAR);}
         catch(java.io.IOException e){return new java.util.ArrayList<Changes.Entry>();}
@@ -769,6 +769,7 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample v=s[7],g=s[Telemetry.GEAR_SELECTOR];
         boolean speed=v!=null&&v.valid,moving=speed&&v.value>=1,park=g!=null&&g.valid&&g.value==0;
         if(newsDlg!=null&&moving){newsDlg.dismiss();newsDlg=null;}
+        if(newsDlg instanceof QrReportWin)((QrReportWin)newsDlg).tick();
         if(guide!=null)guideTick(moving);
         if(!newsArmed||guide!=null)return;
         SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
@@ -783,6 +784,15 @@ public final class VehicleDash extends View implements Runnable {
         if(top!=null&&!top.equals(seen))p.edit().putString("news_seen",top).apply();
         android.util.Log.i("VehicleDash","NEWS seen "+seen+", newest "+top+", "+(updated?"updated":"first install")+": "+fresh.size()+" shown");
         if(!fresh.isEmpty())newsDlg=newsShow(fresh);
+    }
+    /** QR 신고 (설정 → 진단): a new number each time, the one before it shown. No speed (engine off, no CAN) is not driving: it opens. In newsDlg: driving off closes it. */
+    private void qrShow(){
+        long t=SystemClock.uptimeMillis(),now=SystemClock.elapsedRealtime();SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
+        String was=null;try{was=p.getString(QrReportPage.KEY,null);}catch(ClassCastException e){/* a wrong type: none */}
+        CarEngine.CarState st=CarEngine.state;Telemetry.Sample[] s=st==null?null:st.samples;String no=com.veloster.diagnostics.Report.number();
+        QrReportWin w=new QrReportWin(activity,new QrReportPage(QrReportPage.report(no,renderer.appVersion,android.os.Build.VERSION.INCREMENTAL,s,st==null?DATA.profile():st.profile,CarBtOut.connected,com.veloster.diagnostics.ErrorLog.dir()),was));
+        p.edit().putString(QrReportPage.KEY,no+"|"+System.currentTimeMillis()).apply();w.show();newsDlg=w;
+        android.util.Log.i("VehicleDash","QR report shown, made in "+(SystemClock.uptimeMillis()-t)+" ms");
     }
     // ---- 처음 쓰는 법 (FirstGuide, FirstGuideWin): on a new install once, before 업데이트 내역; again from 설정 → 언어 · 단위 ----
     private FirstGuideWin guide;private boolean guideWait,guideList;private static boolean guideListed;   // guideList: hidden while the screen list it opened is up
@@ -3061,7 +3071,7 @@ public final class VehicleDash extends View implements Runnable {
                     CassetteCluster.clickSound=!CassetteCluster.clickSound;e.putBoolean("cassette_click",CassetteCluster.clickSound);
                     if(CassetteCluster.clickSound)beep.playCassette(mixPath(this),ShiftBeep.LATCH,SettingsLayout.fxVol/100f);break;   // a sample click
                 case SettingsLayout.DIAG:
-                    if(i==SettingsLayout.DIAG_STATUS)break;   // the status row: nothing to tap
+                    if(i==SettingsLayout.DIAG_STATUS){if(x>=SettingsLayout.qrBtnL()-6&&downX>=SettingsLayout.qrBtnL()-6){if(driving())say(UiText.t("주행 중 불가 · 정차 후"));else qrShow();}break;}   // the status row: only its button
                     if(i==SettingsLayout.DIAG_DEV){renderer.devOpen=true;break;}
                     if(i==SettingsLayout.DIAG_LINK){renderer.linkOpen=true;break;}   // 연결 상태: '—' 이유 now and its last drops   // 개발자 항목: the DEV rows in this pane
                     if(i==SettingsLayout.DIAG_BACKUP){usbBackupAsk();break;}

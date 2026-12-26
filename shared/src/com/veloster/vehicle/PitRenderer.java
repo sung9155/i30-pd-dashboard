@@ -961,7 +961,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.DIAG_BACKUP){name="설정 백업 (USB)";sub="내보내기 · 가져오기 · FAT32 USB";value="열기  ›";}
                     else if(i==SettingsLayout.DIAG_DEV){name="개발자 항목";sub="USB 디버깅 · 시험 기록 · 곡선 지우기";value="  ›";}
                     else if(i==SettingsLayout.DIAG_STATUS){   // what a "no values" report needs, on one row (not a button): app, detected car, CAN, OBD, the head unit's build
-                        boolean can=samples[0].valid||samples[7].valid,obd=samples[Telemetry.FUEL_LEVEL].valid||samples[Telemetry.ABS_LOAD].valid||samples[Telemetry.CAT_TEMP].valid;
+                        boolean can=QrReportPage.can(samples),obd=QrReportPage.obd(samples);
                         name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":VehicleProfile.transName(profile.trans))
                             +(CarModel.current().mode==CarModel.FULL?"":" · "+UiText.t(CarModel.current().name)+" · "+UiText.t(CarModel.current().mode==CarModel.TRIAL?"시험":"기록만"));
                         sub=UiText.t(can?"CAN 수신 중":"CAN 수신 없음")+" · "+UiText.t(obd?"OBD 응답 있음":"OBD 응답 없음")+" · "+UiText.t("내비 빌드")+" "+android.os.Build.VERSION.INCREMENTAL;dim=!can;info=true;}
@@ -993,6 +993,8 @@ public final class PitRenderer {
                 text(c,n,tx,t+h/2+6,m>w-20?ns*(w-20)/m:ns,ink,true);}
             else if(cat==SettingsLayout.PICK){fitted(c,UiText.t(name),tx,t+h/2+(sub==null?7:-3),ns,w-18,ink);if(sub!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,w-18,MUTED);}   // six across: a long name shrinks to its tile
             else if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,swatch!=0?roomFor(UiText.t(name),ns,!bOn,l+w-8-tx):ns,ink,!bOn);   // B: the name regular, the state carries the weight
+            else if(cat==SettingsLayout.DIAG&&i==SettingsLayout.DIAG_STATUS){float room=SettingsLayout.qrBtnL()-10-tx;fitted(c,UiText.t(name),tx,t+h/2-3,ns,room,ink);fitted(c,UiText.t(sub),tx,t+h/2+17,13,room,MUTED);   // the status row, clear of its button
+                button(c,UiText.t("QR 신고"),SettingsLayout.qrBtnL(),t+5,SettingsLayout.QR_BTN_W,h-10,false,BLUE);}
             else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,!bOn);
                 if(step)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.defL()-tx-8,MUTED);   // clear of the [기본값] chip
                 else if(seg!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.segL(seg.length,0)-tx-8,MUTED);   // clear of the choices

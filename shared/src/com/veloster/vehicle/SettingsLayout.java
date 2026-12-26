@@ -265,6 +265,9 @@ public final class SettingsLayout {
     /** 진단 (12-10): the everyday rows (trouble codes, 폰 연결 = CarBtOut.choose, 설정 백업, 내 앱), the car / app status line
      *  (not a button), then 개발자 항목, which opens the DEV pane in its place. 연결 상태 (12-19) opens the LINK pane. */
     public static final int DIAG_DTC=0,DIAG_PHONE=1,DIAG_BACKUP=2,DIAG_HUB=3,DIAG_LINK=4,DIAG_STATUS=5,DIAG_DEV=6;
+    /** [QR 신고] (owner 12-26), at the status row's right: QrReportWin. */
+    public static final float QR_BTN_W=120;
+    public static float qrBtnL(){return PANE_R-QR_BTN_W-6;}
     /** 진단 → 개발자 항목 (not a category, like PICK): ◀ 진단, USB 디버깅, 시동 때 USB 디버깅, 시험 기록 지우기, then
      *  (POWER_ON) 출력·토크 곡선·기록 지우기. */
     public static final int DEV_BACK=0,DEV_USB=1,DEV_USB_BOOT=2,DEV_CLEAR=3,DEV_POWER=4;

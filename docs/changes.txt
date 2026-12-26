@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1226d] 2026-12-26
+QR 신고: 설정 → 진단의 [QR 신고] | QR report: Settings, Diagnostics, [QR report]
+폰 카메라로 찍으면 신고 폼에 차 정보가 채워짐 | Scan with a phone: the report form is filled in
+담는 것: 앱 · 차 · 내비 버전, 연결 상태, 최근 오류 2건 | Holds app, car, unit, link state, last two errors
+차대번호 · 위치 · 주행거리는 담지 않음 | No chassis number, location or mileage
+정차 때만 · 시동이 꺼져 있어도 됨 | Only while stopped · works with the engine off
+
 [car test-1226c] 2026-12-26
 고침: 플로팅만 켠 동안 끝난 DPF 재생이 빠지던 것 | Fixed: DPF regens ending with only the floating window up
 고침: 앱을 켠 직후 서킷이면 저장된 랩이 덮이던 것 | Fixed: saved laps lost when the app starts at a circuit

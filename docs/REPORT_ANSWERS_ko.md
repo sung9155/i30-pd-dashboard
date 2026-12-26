@@ -23,6 +23,18 @@
 
 코드: `shared/src/com/veloster/diagnostics/Report.java`, `ReportUi.java`(폰 앱), 설치 앱 `MainActivity.java`, 안내 페이지 `scripts/install_page/src/faq.html` · `faq.js`.
 
+## 차에서 QR로 (QR 신고)
+
+차에는 인터넷이 없어, 계기판이 QR을 그리고 폰 카메라가 읽습니다. 설정 → 진단의 상태 줄 [QR 신고].
+
+- QR의 글: 안내 페이지 주소 `docs/install/qr.html` 뒤의 `#1~신고 번호~앱 버전~내비 빌드~차(PRODUCT)~P|D 변속기~CAN·OBD·폰(0/1)~오류...`. 화면 오른쪽에 같은 내용이 나옵니다. 차대번호, 위치, 기기 주소, 이메일, 주행거리, 속도는 받는 칸이 없습니다.
+- 오류는 `CarCrash` 기록의 최근 두 건까지, 종류 · 시각 · 버전 · 오류 이름 · 코드 자리 세 곳뿐입니다(로그와 오류 메시지는 뺌). QR 한 칸이 5 px보다 작아지면 오래된 것부터 뺍니다.
+- `#` 뒤는 브라우저가 서버로 보내지 않습니다. 페이지도 폰 밖으로 보내지 않고(CSP `default-src 'none'`), 글자로만 보여 준 뒤 [신고 폼 열기]를 눌러야 구글 폼 칸이 채워집니다. 제출은 사용자가 합니다. 폼 `앱` 칸은 `계기판 QR`입니다.
+- 정차 때만 열리고 출발하면 닫힙니다. 차속을 받지 못하면(시동 꺼짐, CAN 끊김) 열립니다. 열 때마다 새 번호이고 바로 전 번호를 함께 보여 줍니다.
+- `qr.html`은 손으로 쓰는 파일이고(`build.py`가 만들지 않음) `main`과 `beta`가 같아야 합니다. 안내 페이지 어디에서도 연결하지 않습니다. 주소를 바꾸면 이미 깔린 앱의 QR이 끊깁니다.
+
+코드: `Qr.java`(QR 만들기), `QrReport.java`(글), `QrReportPage.java` · `QrReportWin.java`(화면). 시험: `QrTest`, `QrReportTest`, `QrReportPageTest`, `test_qr_page.py`, PC 판독기로 읽기 `tests/qr_read.py`.
+
 ## 답 올리기
 
 **owner가 승인한 답만 올립니다.**

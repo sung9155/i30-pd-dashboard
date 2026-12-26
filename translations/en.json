@@ -3538,6 +3538,7 @@
   "2.0 가솔린": "2.0 petrol",
   "1.6 디젤": "1.6 diesel",
   "그랜저 IG": "Grandeur IG",
+  "그랜저 IG HEV": "Grandeur IG HEV",
   "2.2 디젤": "2.2 diesel",
   "2.4 가솔린": "2.4 petrol",
   "3.0 가솔린": "3.0 petrol",
@@ -3555,5 +3556,15 @@
   "답변": "Answer",
   "번호 복사": "Copy number",
   "신고 번호": "Report number",
-  "복사 실패": "Copy failed"
+  "복사 실패": "Copy failed",
+  "QR 신고": "QR report",
+  "CAN 수신": "CAN on",
+  "CAN 없음": "No CAN",
+  "OBD 응답": "OBD on",
+  "OBD 없음": "No OBD",
+  "폰 연결됨": "Phone linked",
+  "폰 없음": "No phone",
+  "지난 번호": "Last number",
+  "최근 오류": "Recent errors",
+  "앱 버전": "App"
 }

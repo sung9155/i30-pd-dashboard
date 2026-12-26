@@ -189,8 +189,10 @@ public final class UiText {
         EN.put("B 켜기","B on");
         EN.put("BT 이름","BT name");
         EN.put("BT 주소","BT address");
+        EN.put("CAN 수신","CAN on");
         EN.put("CAN 수신 없음","No CAN data");
         EN.put("CAN 수신 중","CAN receiving");
+        EN.put("CAN 없음","No CAN");
         EN.put("CAN 통신 버스 오프","CAN communication bus off");
         EN.put("CAN 통신 하드웨어 이상","CAN communication hardware malfunction");
         EN.put("CAN 하드웨어 이상 (센서 채널)","CAN hardware malfunction (sensor channel)");
@@ -286,11 +288,14 @@ public final class UiText {
         EN.put("N 퍼포먼스","N performance");
         EN.put("NEMESIS 녹음 6종 · 2.1 MB\nAGPL-3.0 · 원작 릴리스에서 받기\n인터넷 필요","6 NEMESIS recordings · 2.1 MB\nAGPL-3.0 · from the original project's release\nNeeds internet");
         EN.put("N앰프","N Amp");
+        EN.put("OBD 없음","No OBD");
+        EN.put("OBD 응답","OBD on");
         EN.put("OBD 응답 없음","No OBD answer");
         EN.put("OBD 응답 있음","OBD answering");
         EN.put("P/N 스위치 입력 회로 이상","Park / neutral switch circuit");
         EN.put("PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐","adb mode for a PC or Pi · USB CarPlay dongle off meanwhile · off at engine off");
         EN.put("Pro-1","Pro-1");
+        EN.put("QR 신고","QR report");
         EN.put("R · 부스트","R · boost");
         EN.put("RPM","RPM");
         EN.put("RPM 막대","RPM bar");
@@ -613,6 +618,7 @@ public final class UiText {
         EN.put("그래프를 길게 눌러 항목 변경","Hold a graph to change its signal");
         EN.put("그랜드 투어러","Grand tourer");
         EN.put("그랜저 IG","Grandeur IG");
+        EN.put("그랜저 IG HEV","Grandeur IG HEV");
         EN.put("그레인 길이","Grain length");
         EN.put("그리기 오류","Draw error");
         EN.put("그린","Green");
@@ -1972,6 +1978,7 @@ public final class UiText {
         EN.put("앱 꺼짐","App crash");
         EN.put("앱 다시 시작","App restarts");
         EN.put("앱 멈춤","App freeze");
+        EN.put("앱 버전","App");
         EN.put("앱 버전 · 업데이트 내역","App version · Update history");
         EN.put("앱 실행 · 내비 설정 바로가기","App launcher · navigation settings shortcuts");
         EN.put("앱 아이콘","App icon");
@@ -2820,6 +2827,7 @@ public final class UiText {
         EN.put("지난","Last");
         EN.put("지난 뒤","Since");
         EN.put("지난 랩","Last");
+        EN.put("지난 번호","Last number");
         EN.put("지난 실행 중 오류 발생","The last run ended with an error");
         EN.put("지남","Past");
         EN.put("지령 위치 도달 불가","Commanded position not reachable");
@@ -3031,6 +3039,7 @@ public final class UiText {
         EN.put("최근 5개 버전","The last five versions");
         EN.put("최근 5개 버전 · 누르면 열림","Last 5 versions · tap to open");
         EN.put("최근 60초","Last 60 s");
+        EN.put("최근 오류","Recent errors");
         EN.put("최근 재생","Recently played");
         EN.put("최근 전체 지우기","Clear all recent");
         EN.put("최근에서 지우기","Remove from recent");
@@ -3398,9 +3407,11 @@ public final class UiText {
         EN.put("폰 앱 · 업데이트","Phone app · Updates");
         EN.put("폰 앱 기록","Phone app log");
         EN.put("폰 앱 채널","Phone app channel");
+        EN.put("폰 없음","No phone");
         EN.put("폰 엔진음","Phone engine sound");
         EN.put("폰 엔진음 크기","Phone engine sound volume");
         EN.put("폰 연결","Phone link");
+        EN.put("폰 연결됨","Phone linked");
         EN.put("폰 오류 기록","Phone error records");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");

@@ -228,6 +228,7 @@
 | `Media asked the stock apps for the track and its art` | MediaReceiver 등록·소스 바뀜·카세트 화면 진입 | 순정 앱에 곡·아트 다시 보내기 요청(방송은 sticky 아님) | 시작 때 1번 + 소스 바뀔 때마다 + 카세트 화면에 들어갈 때(곡 이름이 비면 1.5초 뒤 1번 더) |
 | `NEWS seen <본 버전>, newest <맨 위 버전>, updated\|first install: N shown` | 업데이트 내역 판정(차: 정차 때 계기판 처음 열 때, 폰 앱 tag `SecondDisplay`: 시작) | 업데이트 뒤 한 번만 뜨는지 | 프로세스당 1번, 같은 버전 재설치·첫 설치는 0 shown |
 | `GUIDE shown` / `GUIDE pictures N ms` / `GUIDE closed` / `GUIDE down: moving` | VehicleDash (`FirstGuide`) | 처음 쓰는 법: 뜸 · 그림 두 장 만든 시간(뜰 때와 낮/밤·테마가 바뀔 때 한 번) · 사용자가 닫음 · 출발해서 닫힘(다음에 세우고 열 때 다시) | 새 설치에 한 번, 설정에서 열 때 |
+| `QR report shown, made in N ms` | VehicleDash.qrShow | QR 신고 창(설정 → 진단)이 뜸 · QR 만든 시간 | 누를 때만 |
 | `Media mode 0x..` | MediaReceiver | 소스 모드 값. 내 음악 값은 펌웨어에서 못 찾음 → 이름 붙은 첫 내 음악 방송 바로 앞의 모르는 값으로 학습 | 내 음악 켰을 때 값 기록 |
 | `Media art from the phone: N B, shown/kept` | VehicleDash engineMain | 폰이 찾아 보낸 앨범 아트(차 아트 캐시 artist+title, 300장·30 MB) | — |
 | `Stock album art: <출처>, file\|content\|bytes, ok\|missing\|denied\|too big\|empty\|broken\|no memory, N B, phone asked\|kept one shown` | ArtworkLoader(디코드 스레드, 화면이 꺼졌으면 car-outlet-art) | 순정이 준 앨범 아트를 읽은 첫 결과(USB = USB 음악 앱이 저장한 `files/image`). `ok`가 아니면 그 곡은 "그림 없음"으로 폰에 요청(`MediaState.artRead`). 곡 제목·경로는 안 남김. USB인데 이 줄이 없으면 순정이 그림을 안 준 곡 | 곡마다 최대 1번 |

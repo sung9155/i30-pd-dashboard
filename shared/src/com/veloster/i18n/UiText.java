@@ -2544,6 +2544,7 @@ public final class UiText {
         EN.put("저장","Save");
         EN.put("저장 / Save","Save");
         EN.put("저장 공간 부족","Not enough storage");
+        EN.put("저장 공간 부족 · 비운 뒤 다시 확인","Not enough storage · free some, then check again");
         EN.put("저장 못 함","Can't save");
         EN.put("저장 시각","Saved at");
         EN.put("저장 실패","Save failed");

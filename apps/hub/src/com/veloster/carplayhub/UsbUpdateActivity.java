@@ -109,6 +109,7 @@ public final class UsbUpdateActivity extends Activity {
         if (error.contains(com.veloster.carplayhub.usb.UsbBundle.JS_OLD)) return t("벨로스터 JS는 v1.36.2부터");
         if (error.contains("made for")) return t("이 헤드유닛용 아님 · i30 PD용 파일 필요");
         if (error.contains("signed differently") || error.contains("installed signer")) return t("설치된 앱과 서명 다름 · 설치기로 다시 설치");
+        if (UsbBundle.noSpace(error)) return t("저장 공간 부족 · 비운 뒤 다시 확인");
         if (error.contains("did not finish")) return t("설치 안 끝남 · 다시 확인");
         if (error.contains("failed: code")) return t("내비가 설치 거절 · 다시 확인");   // the package manager's own code is in the small print
         if (error.contains("signature") || error.contains("signer") || error.contains("format") || error.contains("manifest") || error.contains("ASCII") || error.contains("field"))

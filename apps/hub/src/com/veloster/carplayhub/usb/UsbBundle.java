@@ -3,8 +3,10 @@ package com.veloster.carplayhub.usb;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.MessageDigest;
@@ -214,6 +216,30 @@ public final class UsbBundle {
         } finally { jar.close(); }
         require(dex && manifest, "APK structure");
         return found;
+    }
+
+    /** Bytes copied so far. */
+    public interface Copied { void at(long bytes) throws IOException; }
+    /** An APK of max bytes copied to out; cut short (a full disk, the stick pulled out) leaves no piece behind. */
+    public static void copy(File source, File out, long max, Copied told) throws IOException {
+        boolean whole = false;
+        try {
+            InputStream in = new FileInputStream(source);
+            try {
+                OutputStream os = new FileOutputStream(out);
+                try {
+                    byte[] b = new byte[65536]; int n; long total = 0;
+                    while ((n = in.read(b)) != -1) { total += n; require(total <= max, source.getName() + " grew"); os.write(b, 0, n); if (told != null) told.at(total); }
+                } finally { os.close(); }
+            } finally { in.close(); }
+            whole = true;
+        } finally { if (!whole) out.delete(); }
+    }
+
+    /** The reason of a copy or an install that failed for want of storage: the write's ENOSPC, or the package manager's
+     *  INSTALL_FAILED_INSUFFICIENT_STORAGE (-4, UsbInstaller.waitFor). */
+    public static boolean noSpace(String error) {
+        return error != null && (error.contains("ENOSPC") || error.contains("No space left") || error.endsWith("failed: code -4"));
     }
 
     public static String sha256(File file) throws IOException, GeneralSecurityException {

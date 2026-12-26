@@ -14,7 +14,7 @@ import java.io.IOException;
  *  the floating window back (BootReceiver), and the result is told to the phone on its next connection (BtUpdate.init). */
 public final class BtInstall {
     private BtInstall(){}
-    private static Context app;private static android.app.AlertDialog asking;private static boolean asked;
+    private static Context app;private static android.app.AlertDialog asking;
     static final String PREFS="bt_update";
 
     /** 시험 창구 (owner 12-19 item 363, docs/TEST_SHORTCUTS.md `btup bench`): a bench unit (K88: not pd_kr / API 17) takes the
@@ -58,6 +58,7 @@ public final class BtInstall {
                 String at=f.getPath()+"|"+f.length()+"|"+f.lastModified(),sum=want==null&&at.equals(p.getString("self_at",null))?p.getString("self_sha",null):null;
                 if(sum==null){sum=BtUpdate.sha256(f);p.edit().putString("self_at",at).putString("self_sha",sum).apply();}
                 BtUpdate.appSha=sum;BtUpdate.appFile=f;
+                BtUpdate.settle(prevDir(),sum);   // the build this one replaced is the previous one now; not replaced: its copy goes
                 String[] k=prev();if(k!=null&&k[0].equals(pi.versionName))forget();else if(k!=null)BtUpdate.prevName=k[0];}   // appFile: the base a delta copies from; the kept one is this one: gone
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}
             finally{BtUpdate.selfBusy=false;}   // a sums asked meanwhile waited for this
@@ -110,27 +111,24 @@ public final class BtInstall {
     static File prevDir(){return new File(app.getFilesDir(),"bt-prev");}
     static String[] prev(){String[] k=BtUpdate.read(new File(prevDir(),"prev.txt"));return k!=null&&k.length>=2&&new File(prevDir(),"prev.apk").isFile()?k:null;}
     static void forget(){File[] fs=prevDir().listFiles();if(fs!=null)for(File f:fs)f.delete();BtUpdate.prevName=null;}
-    /** The installed APK copied before it is replaced (seconds, the install's thread). Failing only loses 이전 버전으로. */
+    /** The installed APK copied before it is replaced (seconds, the install's thread), beside the kept one until the new build
+     *  runs (BtUpdate.settle, start). Failing keeps the older one. */
     static void keepPrev(){
         File src=BtUpdate.appFile;if(src==null||BtUpdate.appSha==null)return;
-        File d=prevDir();d.mkdirs();File tmp=new File(d,"prev.tmp"),apk=new File(d,"prev.apk");
-        try{java.io.InputStream in=new java.io.FileInputStream(src);java.io.OutputStream os=new java.io.FileOutputStream(tmp);
-            try{byte[] b=new byte[65536];int n;while((n=in.read(b))>0)os.write(b,0,n);}finally{in.close();os.close();}
-            new File(d,"prev.txt").delete();if(!tmp.renameTo(apk))throw new IOException("rename");
-            BtUpdate.write(new File(d,"prev.txt"),(BtUpdate.appName+"\n"+BtUpdate.appSha+"\n").getBytes("UTF-8"));
-            app.getFilesDir().setExecutable(true,false);d.setExecutable(true,false);d.setReadable(true,false);apk.setReadable(true,false);
-            android.util.Log.i("VehicleDash","BTUP prev kept "+BtUpdate.appName);}
-        catch(IOException e){tmp.delete();android.util.Log.w("VehicleDash","BTUP prev: "+e);}
+        File d=prevDir();new File(d,"prev.tmp").delete();   // an older build's, cut short
+        if(!BtUpdate.keepNext(d,src,BtUpdate.appName,BtUpdate.appSha,CHECK.free(app.getFilesDir())))return;
+        app.getFilesDir().setExecutable(true,false);d.setExecutable(true,false);d.setReadable(true,false);BtUpdate.nextApk(d).setReadable(true,false);
+        android.util.Log.i("VehicleDash","BTUP prev kept "+BtUpdate.appName);
     }
 
     /** Main thread, once per engine state (VehicleDash.engineMain): checked and parked → the question on the screen, once a
-     *  stop; moving again → it goes, the install waits for the next stop. */
+     *  stop for one file (BtUpdate.asks); moving again → it goes, the install waits for the next stop. */
     public static void tick(float kmh){
         if(app==null)return;
         String st=BtUpdate.state();boolean parked=!Float.isNaN(kmh)&&kmh<1;   // a stop the speed signal shows now: no speed (hscan stale, ACC) is not one
         if(Float.isNaN(kmh)&&bench())parked=true;   // 시험 창구: a bench unit never has a speed
-        if(!parked){asked=false;if(st.equals("ask")){BtUpdate.to("park");dismiss();}return;}
-        if(st.equals("park")&&!asked){asked=true;BtUpdate.to("ask");ask();}
+        if(!parked&&st.equals("ask")){BtUpdate.to("park");dismiss();}
+        if(BtUpdate.asks(parked))ask();
     }
     private static void dismiss(){if(asking!=null){try{asking.dismiss();}catch(RuntimeException e){/* gone */}asking=null;}}
     private static void ask(){
@@ -158,19 +156,21 @@ public final class BtInstall {
                 android.util.Log.i("VehicleDash","BTUP install "+d.name);
                 keepPrev();
                 inst.install(o[0],new UsbInstaller.Progress(){public void step(int a,int p){}public void percent(int p){}});
-                app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();told(true,d.name);}   // only when the process lived through it
+                app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();BtUpdate.settle(prevDir(),d.sha256);told(true,d.name);}   // only when the process lived through it
             catch(Exception e){app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();
                 if(UsbInstaller.refused(e)&&o[0]!=null)try{   // no INSTALL_PACKAGES: the stock installer screen, one tap
                     android.content.Intent i=inst.installerIntent(o[0],o[0].apps.get(0));
                     app.getSharedPreferences(PREFS,0).edit().putString("pending",o[0].apps.get(0).name+"\n"+o[0].apps.get(0).sha256).commit();
                     app.startActivity(i);BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());android.util.Log.i("VehicleDash","BTUP silent install refused, installer screen: "+e);return;}   // not installed there: the next stop asks again
                     catch(Exception x){e=x;}
+                BtUpdate.dropNext(prevDir());   // nothing was replaced: the kept one stays
                 told(false,"설치 실패 · "+(e.getMessage()==null?e.toString():e.getMessage()));}}}.start();
     }
     /** 이전 버전으로: the kept APK, same checks a received one gets that fit (sha256 as kept, package, our certificate by the
      *  package manager), installed over a newer versionCode (INSTALL_ALLOW_DOWNGRADE). 실차 확인 남음 (12-19). */
     private static void installPrev(){
         new Thread("bt-update-prev"){public void run(){
+            BtUpdate.dropNext(prevDir());
             try{String[] k=prev();if(k==null)throw new IOException("보관본 없음");
                 File f=new File(prevDir(),"prev.apk");
                 if(!k[1].equalsIgnoreCase(BtUpdate.sha256(f)))throw new IOException("보관본 손상");

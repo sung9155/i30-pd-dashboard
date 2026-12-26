@@ -8,11 +8,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
@@ -113,11 +109,10 @@ public final class UsbInstaller {
             for (int i = 0; i < o.apps.size(); i++) {
                 UsbBundle.App a = o.apps.get(i);
                 progress.step(i, COPY);
-                File f = stage(new File(o.folder, a.file), a, meter, base); base += a.bytes;
+                File f = stage(new File(o.folder, a.file), a, meter, base); base += a.bytes; staged.add(f);   // from here on the finally below removes it
                 o.bundle.checkApk(f, a);
                 PackageInfo archive = context.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
                 UsbBundle.require(archive != null && a.packageName.equals(archive.packageName) && archive.versionCode == a.version && a.name.equals(archive.versionName), "APK package / version");
-                staged.add(f);
                 progress.step(i, WAIT);   // checked: waits its turn
             }
             List<String> done = new ArrayList<String>();
@@ -221,7 +216,7 @@ public final class UsbInstaller {
     /** Fallback: the checked copy of one app for the system installer screen (API 17 takes file:// URIs). */
     public Intent installerIntent(Offer o, UsbBundle.App a) throws Exception {
         File f = stage(new File(o.folder, a.file), a, null, 0);
-        o.bundle.checkApk(f, a);
+        try { o.bundle.checkApk(f, a); } catch (Exception e) { f.delete(); throw e; }
         UsbBundle.require(f.setReadable(true, false), "installer file access");
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(Uri.fromFile(f), "application/vnd.android.package-archive");
@@ -230,18 +225,13 @@ public final class UsbInstaller {
     }
 
     /** Copies an APK from the stick into files/ (readable by the package manager), checking its size on the way. */
-    private File stage(File source, UsbBundle.App a, Meter meter, long base) throws Exception {
+    private File stage(File source, UsbBundle.App a, final Meter meter, final long base) throws Exception {
         UsbBundle.require(source.isFile() && source.length() == a.bytes, a.file + " missing or a different size");
         File dir = context.getFilesDir();
         dir.setExecutable(true, false);   // the package manager's copier reads the file by path
         File out = new File(dir, "usb-" + a.packageName + ".apk");
         out.delete();
-        InputStream in = new FileInputStream(source);
-        OutputStream os = new FileOutputStream(out);
-        try {
-            byte[] b = new byte[65536]; int n; long total = 0;
-            while ((n = in.read(b)) != -1) { total += n; UsbBundle.require(total <= a.bytes, a.file + " grew"); os.write(b, 0, n); if (meter != null) meter.at(base + total); }
-        } finally { in.close(); os.close(); }
+        UsbBundle.copy(source, out, a.bytes, new UsbBundle.Copied() { public void at(long n) { if (meter != null) meter.at(base + n); } });
         out.setReadable(true, false);
         return out;
     }

@@ -47,7 +47,25 @@ public class UsbBundleTest {
         check(hub.contains("checkCar(file, app);"), "checkApk, the way of both USB and phone, looks");
     }
 
+    /** 저장 공간 부족 (12-26): said as that, and a copy cut short leaves no piece. */
+    static void fullDisk() throws Exception {
+        java.io.File in = java.io.File.createTempFile("stick", ".apk"), out = new java.io.File(in.getPath() + ".copy");
+        java.nio.file.Files.write(in.toPath(), new byte[200000]);
+        UsbBundle.copy(in, out, 200000, null); check(out.length() == 200000, "a whole copy stays");
+        String full = "write failed: ENOSPC (No space left on device)";
+        try { UsbBundle.copy(in, out, 200000, n -> { if (n > 100000) throw new java.io.IOException(full); }); check(false, "the full disk is told"); }
+        catch (java.io.IOException e) { check(e.getMessage().equals(full) && !out.exists(), "a full disk: no piece left"); }
+        try { UsbBundle.copy(in, out, 1000, null); check(false, "longer than the manifest says"); } catch (java.io.IOException e) { check(!out.exists(), "too long: no piece left"); }
+        in.delete();
+        check(UsbBundle.noSpace(full) && UsbBundle.noSpace("install of com.veloster.dashboard failed: code -4"), "both are 저장 공간 부족");
+        check(!UsbBundle.noSpace("install of com.veloster.dashboard failed: code -40") && !UsbBundle.noSpace("USB update rejected: APK sha256") && !UsbBundle.noSpace(null), "other reasons are not");
+        String src = "apps/hub/src/com/veloster/carplayhub/";
+        String inst = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(src + "usb/UsbInstaller.java")), "UTF-8"), act = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(src + "UsbUpdateActivity.java")), "UTF-8");
+        check(inst.contains("UsbBundle.copy(source, out,") && act.contains("if (UsbBundle.noSpace(error)) return t(\"저장 공간 부족"), "the installer and its screen use them");
+    }
+
     public static void main(String[] args) throws Exception {
+        fullDisk();
         KeyPairGenerator g = KeyPairGenerator.getInstance("RSA"); g.initialize(2048);
         KeyPair kp = g.generateKeyPair(), other = g.generateKeyPair();
         String dash = "app=com.veloster.dashboard,6,20000000," + D + ",dashboard.apk,v1.20.3", hub = "app=com.veloster.carplayhub,20,90000," + H + ",hub.apk,1.19";

@@ -1927,6 +1927,7 @@ public final class VehicleDash extends View implements Runnable {
         tape.tick(deckOn,activity.getApplicationContext(),mixPath(this),beep,SettingsLayout.fxVol/100f);   // 테이프 소리: the exchange, after the alerts and the keys
         if(getVisibility()==VISIBLE) {
             long now=SystemClock.elapsedRealtime();
+            if(!standaloneStopped&&getWindowVisibility()==VISIBLE)modeTick(now);
             boolean same=sameFrame(now);asleep=same;
             if(!behindHidden()){blankDrawn=false;if(!same){invalidate();asked=true;}}
             else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it (CarEngine counts on)
@@ -1970,6 +1971,13 @@ public final class VehicleDash extends View implements Runnable {
      *  blended for every frame. `setprop debug.car3d.behind 1` brings that back (CarProbe), to compare in the car. */
     private boolean behindHidden(){return screen==ClusterPicker.CAR3D&&carPage!=null&&!picker&&!com.veloster.car3d.CarProbe.behind;}
     private boolean blankDrawn;
+    /** 모드 화면: a change of drive mode opens its screen. On the tick, not in onDraw: hold() draws the screen before through onDraw,
+     *  which jumped a second time (원래 화면 forgotten), with the page not set yet (an empty deck), and under 내 차 no frame is drawn. */
+    private void modeTick(long now){
+        Telemetry.Sample s=DATA.sample(Telemetry.DRIVE_MODE,now);int mode=s.valid?(int)s.value:-1;if(mode==lastMode)return;
+        if(modeScreen&&!picker){int[] st=ClusterPicker.onMode(lastMode,mode,screen,modeBack,hidden,modeTargets);modeBack=st[1];if(st[0]!=screen){screen=st[0];showCluster();invalidate();}}
+        lastMode=mode;
+    }
     protected void onDraw(Canvas c) {
         if(standaloneStopped)return;   // hidden: queued invalidations must not rebuild the caches trim let go (from upstream 1c53f192)
         long now=SystemClock.elapsedRealtime();
@@ -1982,15 +1990,11 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setSymmetric(symmetric);
         renderer.setPage(page);
         renderer.setSpeedCal(CarEngine.speedCalOn,CarEngine.speedCal.ratio(),CarEngine.speedCal.samples());
-        Telemetry.Sample ms=DATA.sample(Telemetry.DRIVE_MODE,now);int mode=ms.valid?(int)ms.value:-1;
+        Telemetry.Sample ms=DATA.sample(Telemetry.DRIVE_MODE,now);
         themePreview=picker&&editing&&settingsCat==SettingsLayout.THEME&&pickSlot<0&&Theme.modeThemeOn?Theme.tab(themeTab):null;
         if(!fadeCapture)modeLook(ms);
-        if(mode!=lastMode){
-            if(modeScreen&&!picker){int[] st=ClusterPicker.onMode(lastMode,mode,screen,modeBack,hidden,modeTargets);modeBack=st[1];if(st[0]!=screen){screen=st[0];showCluster();}}
-            lastMode=mode;
-        }
         if(!fadeCapture)FloatPanel.dayNight(CarEngine.fresh(now)?CarEngine.state.samples:null,now);   // B 밤 (Look.sync): the car's day / night, once a second, as the floating window judges it
-        if(!fadeCapture)fade.look(getWidth(),getHeight(),now,fadeOld);   // 테마, 모드 색 or the day / night changed: the old look fades out (Crossfade)
+        if(!fadeCapture)fade.look(heldUntil!=0?0:getWidth(),getHeight(),now,fadeOld);   // not over the screen hold() keeps in the same bitmap; 테마, 모드 색 or the day / night changed: the old look fades out (Crossfade)
         if(!fadeCapture){NewMarks.tick(screen,PitRenderer.look(screen),picker&&!editing,picker&&editing,settingsCat,hidden|ClusterPicker.missing());if(NewMarks.dirty)post(newSave);}
         renderer.setPicker(picker,editing,hidden);renderer.setOrder(order,settingsScroll);renderer.setFav(fav);renderer.setScreenDrag(dragRow,dragY);
         renderer.setModeOptions(modeColor,modeScreen);

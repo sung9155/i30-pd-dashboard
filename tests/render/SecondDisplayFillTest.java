@@ -106,7 +106,7 @@ public final class SecondDisplayFillTest {
             m.tm(7,188,true,at);m.tm(0,6888,true,at);m.tm(8,4,true,at);m.tm(Telemetry.GEAR_SELECTOR,3,true,at);for(int i=0;i<4;i++)m.tm(Telemetry.TIRE_TEMP_FL+i,48,true,at);}
         int n=0,looks=0;
         for(int s:Pages.dashScreens()){if(s==ClusterPicker.GAUGES||s==ClusterPicker.GRAPHS||s==ClusterPicker.CAR3D||s==ClusterPicker.NEON_DRIVE)continue;   // the phone's own card grid, the 3D view, the whole-phone scene (NeonDriveTest)
-            int was=PitRenderer.look(s);for(int v=0;v<11;v++){PitRenderer.look(s,v);if(PitRenderer.look(s)!=v||s==ClusterPicker.ANALOG&&v>4||s==ClusterPicker.BOOST&&(v&1)!=0&&v!=1||(s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO)&&v>5)continue;looks++;
+            int was=PitRenderer.look(s);for(int v=0;v<11;v++){PitRenderer.look(s,v);if(PitRenderer.look(s)!=v||s==ClusterPicker.ANALOG&&v>4||s==ClusterPicker.BOOST&&(v&1)!=0&&v!=1||(s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO)&&v>5||s==ClusterPicker.CASSETTE&&v>1)continue;looks++;
                 for(boolean port:new boolean[]{true,false}){if(port&&s==ClusterPicker.MUSIC)continue;   // 음악 upright: drawn in the phone's own shape (MusicPortraitTest)
                     String at=s+"_"+v+(port?" 세로":" 가로");boolean tall=port&&Pages.tall(s,800,1480)>480,scene=port?PitRenderer.pixelScreen(s):Pages.scene(s,v);draw(s,port,tall&&!Pages.whole(s)?Pages.tall(s,800,1480):480,0,0,port,null,0,m,t);List<Word> plain=new ArrayList<Word>(words);BufferedImage flat=pic;Taps flatKeys=keys;
                     if(!port&&!scene){int k=outside(Pages.drawn(s,v));if(k>0)bad(at+": "+k+" px drawn outside Pages.drawn");}

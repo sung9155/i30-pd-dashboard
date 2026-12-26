@@ -683,6 +683,7 @@ public final class UiText {
         EN.put("기본","Default");
         EN.put("기본 %,d원 (%.1f km)","Base %,d won (%.1f km)");
         EN.put("기본 / Group","Everyday");
+        EN.put("기본 데크","Standard Deck");
         EN.put("기본 배치로 복원","Reset layout");
         EN.put("기본 파랑","N blue");
         EN.put("기본값","Default");
@@ -1535,6 +1536,7 @@ public final class UiText {
         EN.put("빠름","Fast");
         EN.put("빠름: 소리가 덜 늦음 · 화면이 느려질 때 소리가 끊기면 보통으로","Fast: less sound delay · if the sound breaks up when the screen slows down, go back to Normal");
         EN.put("빨간 버튼 3초 누르면 삭제 · 떼면 취소","Hold the red button 3 s to remove · release to cancel");
+        EN.put("빨간 붐박스","Red Boombox");
         EN.put("빨강","Red");
         EN.put("삐빅","Double beep");
         EN.put("삐빅 · 3번","Beep · 3 times");
@@ -1967,6 +1969,7 @@ public final class UiText {
         EN.put("앞왼 온도","FL temp");
         EN.put("앞으로 이동 (←)","Move forward (←)");
         EN.put("액셀","Throttle");
+        EN.put("앨범 바뀔 때","When the album changes");
         EN.put("앨범 아트","Album art");
         EN.put("앨범 아트·가사","Album art, lyrics");
         EN.put("앰버","Amber");
@@ -2355,6 +2358,7 @@ public final class UiText {
         EN.put("유턴","U-turn");
         EN.put("유형 %02X","Type %02X");
         EN.put("은빛 2단","Silver Stack");
+        EN.put("은빛 세로바늘","Silver Uprights");
         EN.put("은행나무숲 입구","Ginkgo forest");
         EN.put("음량","Volume");
         EN.put("음성 입력","Voice input");
@@ -2762,6 +2766,7 @@ public final class UiText {
         EN.put("주행거리","Odometer");
         EN.put("주행거리나 날짜 중 하나 필요","Distance or date needed");
         EN.put("주황 LCD","Orange LCD");
+        EN.put("주황 화살표","Orange Arrows");
         EN.put("준비 중","Getting ready");
         EN.put("줄","Lines");
         EN.put("줄 공유","Share lines");
@@ -3194,6 +3199,7 @@ public final class UiText {
         EN.put("크루즈 스위치 입력 회로 이상","Cruise switch input circuit");
         EN.put("크루즈 입력 회로 이상","Cruise control input circuit");
         EN.put("크루즈 제어기와 통신 끊김","Lost communication with cruise module");
+        EN.put("크림 휴대용","Cream Pocket");
         EN.put("큰","Big");
         EN.put("큰 값 + 목록","Big + list");
         EN.put("큰 다이얼","Big Dial");
@@ -3287,6 +3293,7 @@ public final class UiText {
         EN.put("테스트","Test");
         EN.put("테스트 버전 소리","Test version sound");
         EN.put("테이프 교체 움직임","Tape change motion");
+        EN.put("테이프 소리","Tape sound");
         EN.put("텔레매틱스와 통신 끊김","Lost communication with telematics");
         EN.put("텔레메트리","Telemetry");
         EN.put("토크","Torque");
@@ -3491,6 +3498,7 @@ public final class UiText {
         EN.put("현재 기어","Current gear");
         EN.put("현재 버전","Current version");
         EN.put("현재: ","Now: ");
+        EN.put("형광 막대","Fluorescent Bars");
         EN.put("형식 오류","Bad format");
         EN.put("호출","Call");
         EN.put("홀 · 짝, % (아직 어느 쪽인지 모름)","odd · even, % (which pair is real: unknown)");

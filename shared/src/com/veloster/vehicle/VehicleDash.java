@@ -718,7 +718,7 @@ public final class VehicleDash extends View implements Runnable {
             EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
             soundTrials(p);
-            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
+            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);CassetteCluster.tapeSound=p.getBoolean("tape_sound",false);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
             for(int k=0;k<soundVals.length;k++)soundVals[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));}
         catch(ClassCastException e){/* Sound off for an incompatible saved value. */}
     }
@@ -1116,7 +1116,7 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.revStop();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
         d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaStop();
-        d.stopAmp();d.renderer.pauseDrag();   // the art stays until the stop: the home transition still shows this window (from upstream 1c53f192)
+        d.stopAmp();d.tape.tick(false,d.activity.getApplicationContext(),mixPath(d),d.beep,0);d.renderer.pauseDrag();   // the art stays until the stop: the home transition still shows this window (from upstream 1c53f192)
         d.syncOverlay();
     }
     private static long shotBuild=-1;
@@ -1194,7 +1194,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Close the screen list and anything it opened (language chooser). */
     private void dismissList(){picker=false;editing=false;gripRow=-1;dragRow=-1;removeCallbacks(dragTick);fontDrop();}   // every close path: a drag cut off by the lock-out must not leave dragTick running
     private void showDashboard(){setVisibility(VISIBLE);bringToFront();}
-    private void close() { stopAmp();entryRequestUntil=0;removeCallbacks(editHold);removeCallbacks(tileHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();dismissList();setVisibility(GONE); }
+    private void close() { stopAmp();tape.tick(false,activity.getApplicationContext(),mixPath(this),beep,0);entryRequestUntil=0;removeCallbacks(editHold);removeCallbacks(tileHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();dismissList();setVisibility(GONE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -1902,6 +1902,7 @@ public final class VehicleDash extends View implements Runnable {
         if(!ampOn)renderer.amp.faces.film.release();   // off N앰프: its picture and the worker go at once
         {int ck=CassetteCluster.cue;if(ck!=0){CassetteCluster.cue=0;   // a key of the 카세트 screen: latched, released or tapped
             if(CassetteCluster.clickSound&&resumed&&getVisibility()==VISIBLE&&!picker)beep.playCassette(mixPath(this),ck,SettingsLayout.fxVol/100f);}}
+        tape.tick(deckOn,activity.getApplicationContext(),mixPath(this),beep,SettingsLayout.fxVol/100f);   // 테이프 소리: the exchange, after the alerts and the keys
         if(getVisibility()==VISIBLE) {
             long now=SystemClock.elapsedRealtime();
             boolean same=sameFrame(now);asleep=same;
@@ -2015,6 +2016,7 @@ public final class VehicleDash extends View implements Runnable {
         a.setQueue(ampQueue.update(activity.getApplicationContext(),mediaState.snapshot(now),now));
         a.spectrum=ampCapture.select(a.session());   // 0 (paused, radio, CarPlay ...): no capture
     }
+    private final TapeSound tape=new TapeSound();
     private void stopAmp(){
         audioVolume(false);
         if(ampCapture==null)return;
@@ -3068,6 +3070,7 @@ public final class VehicleDash extends View implements Runnable {
                         if(DpfChime.on)beep.playChime(mixPath(this),DpfChime.START_SOUND,SettingsLayout.fxVol/100f);break;}   // a sample ring
                     if(i==SettingsLayout.FX_DRAG){DragCluster.soundEnabled=!DragCluster.soundEnabled;e.putBoolean("drag_sound",DragCluster.soundEnabled);
                         if(DragCluster.soundEnabled)beep.playDrag(mixPath(this),DragCluster.AMBER,SettingsLayout.fxVol/100f);break;}   // a sample amber tone
+                    if(i==SettingsLayout.FX_TAPE){CassetteCluster.tapeSound=!CassetteCluster.tapeSound;e.putBoolean("tape_sound",CassetteCluster.tapeSound);break;}   // no sample: it sounds only where the voices are listened for
                     if(i!=SettingsLayout.FX_CLICK)break;
                     CassetteCluster.clickSound=!CassetteCluster.clickSound;e.putBoolean("cassette_click",CassetteCluster.clickSound);
                     if(CassetteCluster.clickSound)beep.playCassette(mixPath(this),ShiftBeep.LATCH,SettingsLayout.fxVol/100f);break;   // a sample click

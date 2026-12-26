@@ -121,6 +121,8 @@
 - 테마 칸 미리보기 셋은 저장하지 않는다(앱 켜고 한 번, 셋뿐). 플로팅 설정의 그림은 고른 모양 하나를 예시 값으로 바로 그려 저장할 것이 없다.
 - 에코의 길·차 그림(픽셀 계산, 4.2에서 몇 초)은 차에서 그리기가 굽지 않는다: `EcoCluster.ready()`가 `eco-road` 스레드에 맡기고, 그동안 목록의 에코 칸은 비워 두고 다음 미리보기로 넘어가며 에코 화면은 민무늬 길. 설정 동기화(`restyle`)로는 버리지 않고 안 보일 때(`trim`)만 버린다(12-21 앱 8초 멈춤). 만든 그림은 앱 캐시 `eco/`에 두고(3.7 MB, 차만) 다음부터는 읽기만 한다: 설치·글꼴·차 색이 같고 합이 맞을 때만, 아니면 지우고 새로 만든다. 확인: `EcoPreviewTest`.
 - 카오디오(41)의 앞판도 같은 방식이다: `CarAudioCluster.ready()`가 데크·표시·조명·낮밤·언어가 바뀔 때만 `car-audio-panel` 스레드에 한 장 맡기고, 끝날 때까지 전 앞판(처음이면 민무늬 판)을 그린다. 화면을 떠나면 `release()`로 놓는다. 음량(`VehicleVolume`, `car-audio-volume` 스레드)은 이 화면이 보일 때만 읽고, 손가락이 노브·−/+를 움직일 때만 한 단계씩 보낸다. `SettingsLayout.VOLUME_KNOB`을 끄면 노브 없는 배치로 나오고 서비스를 부르지 않는다(실차 확인 전에는 정식에서 false).
+- 카세트(20)의 새 데크(`DeckFace`)도 같다: `CassetteCluster.ready()`가 데크·바늘·낮밤·건반·부스트 눈금이 바뀔 때만 `cassette-deck` 스레드에 맡기고(앞판·덮개·꺼진 칸·눌린 건반), 끝날 때까지 전 데크를 그린다. 덮개가 움직이는 동안만 `drawBitmapMesh` 한 번(6×10칸)이고 테이프 그림은 교체마다 한 장. 기본 데크가 아니면 기본 데크의 그림은 놓는다. 안 보이면 `trim()`. 폰은 늘 기본 데크.
+- 카세트의 테이프 소리(`TapeSound`)는 모든 소리 가운데 맨 뒤다: 자기 길에서는 알림(변속·과속·DPF)이 오면 끊고 비켜 주며(길은 연 채로), 엔진음에 섞는 길(`EngineSound`·`SoundLink`)에서는 빈 자리에만 들어가고 뒤에 온 알림이 갈아 낀다. 순정 음성(안내·통화)은 카세트가 보이고 설정이 켜진 동안만 듣고(`SoundYield`), 듣지 못하면 내지 않는다. 확인은 소리 없이: `test_tape_sound.py`·`test_engine_mix.py`.
 - 폰 ☷ 페이지 목록 미리보기도 같다(`Board.makeThumb`, owner 12-10): 보이는 칸만, 프레임당 하나, 손가락이 닿아 있거나 관성 스크롤 중이면 안 만듦, 미리보기 px로 바로 녹화(`thumbK`, 큰 화면을 그려 줄이지 않음), 네온 드라이브는 자기 스레드(`neonThumb`), `ThumbCache`(페이지 키·화면 크기, `lookKey`가 바뀌면 비움, 3 MB) + 위의 `ThumbDisk`. 목록이 열려 있으면 차 값이 와도 다시 그리지 않는다(목록 변화·1초 틱만).
 
 **3-6. 플로팅은 바뀔 때만 다시 그린다.** 예외는 글라이드·색 전환 중(`GLIDE_FRAME_MS` 30 ms). 틱 50 ms(vsync 맞춤).
@@ -175,7 +177,7 @@
 ## 5. 정식 · test
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
-**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND`·`TRIAL_SOUNDS`, 폰 `CarUpdateUi.SPEED_PROBE` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1). `TRIAL_SOUNDS`(합성기·녹음·물리 모델·내 차 녹음·폰 엔진음, owner 12-24)는 build.py도 읽어 꺼져 있으면 음원과 .so를 APK에서 뺀다. 저장 값은 그대로 두고 정식에 있는 소리로 낸다(`TrialSoundsTest`).
+**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND`·`TRIAL_SOUNDS`·`VOLUME_KNOB`·`TAPE_SOUND`, 폰 `CarUpdateUi.SPEED_PROBE` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1). `TRIAL_SOUNDS`(합성기·녹음·물리 모델·내 차 녹음·폰 엔진음, owner 12-24)는 build.py도 읽어 꺼져 있으면 음원과 .so를 APK에서 뺀다. 저장 값은 그대로 두고 정식에 있는 소리로 낸다(`TrialSoundsTest`).
 **5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·novsync·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작. 부팅·시동 직후에 읽는 것은 그때 `/sdcard`가 아직 안 붙어 있을 수 있어 앱 설정의 숨은 값으로(`obd_acc_wait`·`boot_hscan`, `TEST set …`).
 **5-4. 버전을 올릴 때 [`docs/changes.txt`](changes.txt)에 그 버전의 업데이트 내역을 같이 쓴다**(owner 12-09). 차 test·정식은 `[car …]`, 폰 앱은 `[phone …]` 묶음을 맨 위에, 1~5줄 `한국어 | English` 짧은 명사구, 사용자가 보는 것만. 형식은 그 파일 머리말.
 - 왜: 앱이 업데이트 뒤 한 번(차는 정차 때 계기판을 열 때, 폰은 첫 실행), 설정에서 최근 5개 버전을 이 파일로 보여 준다(APK 안 `assets/changes.txt`, 인터넷 없음).

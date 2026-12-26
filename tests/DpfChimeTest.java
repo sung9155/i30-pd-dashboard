@@ -101,12 +101,12 @@ public final class DpfChimeTest {
     }
     /** 설정 → 알림음: its cell on a diesel beside 변속 알림음, not there on a petrol; every other row once on both. */
     private static void row(){
-        int F=SettingsLayout.FX,n=SettingsLayout.FX_VOL+1;
+        int F=SettingsLayout.FX,n=SettingsLayout.FX_VOL+1+(SettingsLayout.TAPE_SOUND?1:0);
         java.util.TreeSet<Integer> s=new java.util.TreeSet<Integer>();for(int p=0;p<SettingsLayout.count(F);p++)s.add(SettingsLayout.row(F,p));
-        check(SettingsLayout.count(F)==n&&s.size()==n&&s.last()==SettingsLayout.FX_VOL&&!s.contains(SettingsLayout.FX_DPF),"petrol: every row once, no DPF row");
+        check(SettingsLayout.count(F)==n&&s.size()==n&&s.contains(SettingsLayout.FX_TAPE)==SettingsLayout.TAPE_SOUND&&!s.contains(SettingsLayout.FX_DPF),"petrol: every row once, no DPF row");
         SettingsLayout.diesel=true;
         try{s.clear();for(int p=0;p<SettingsLayout.count(F);p++)s.add(SettingsLayout.row(F,p));
-            check(SettingsLayout.count(F)==n+1&&s.size()==n+1&&s.last()==SettingsLayout.FX_DPF&&SettingsLayout.row(F,1)==SettingsLayout.FX_DPF,"diesel: every row once, DPF beside 변속 알림음");}
+            check(SettingsLayout.count(F)==n+1&&s.size()==n+1&&s.contains(SettingsLayout.FX_DPF)&&SettingsLayout.row(F,1)==SettingsLayout.FX_DPF,"diesel: every row once, DPF beside 변속 알림음");}
         finally{SettingsLayout.diesel=false;}
     }
 }

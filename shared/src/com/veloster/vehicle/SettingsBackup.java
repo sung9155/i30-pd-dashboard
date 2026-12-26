@@ -168,7 +168,7 @@ public final class SettingsBackup {
         if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit")||k.startsWith("plate_")||k.startsWith("analog_")||k.startsWith("retro_"))return "테마 · 색";
         if(k.startsWith("engine_sound"))return "엔진 사운드";
         if(k.startsWith("shift_")||k.startsWith("downshift_")||k.startsWith("lambda_")||k.equals("redline")||k.equals("shift_target"))return "변속 알림";
-        if(k.startsWith("speed_chime")||k.equals("fx_vol")||k.equals("cassette_click")||k.equals("drag_sound")||k.equals("dpf_chime")||k.startsWith("eco_coin"))return "알림음";
+        if(k.startsWith("speed_chime")||k.equals("fx_vol")||k.equals("cassette_click")||k.equals("tape_sound")||k.equals("drag_sound")||k.equals("dpf_chime")||k.startsWith("eco_coin"))return "알림음";
         if(k.startsWith("header_logo"))return "로고";
         if(k.startsWith("navi_"))return "내비";
         return "기타";

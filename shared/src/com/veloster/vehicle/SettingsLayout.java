@@ -46,7 +46,7 @@ public final class SettingsLayout {
      *  beep (ShiftBeep) 끔 → 계기판 → 항상, FX_BEEP_SOUND its sound, FX_BEEP_VOL the beep volume in percent (the downshift
      *  sounds too), FX_DOWN_SCOPE cycles DOWN_SCOPES (the screens with the downshift sounds and the shift beep held while the
      *  clutch is in), FX_DOWN1..+2 the sound for a blip matched one, two or three gears down (끔 or BEEP_SOUNDS). */
-    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_DRAG=11,FX_VOL=12,FX_DPF=13;   // FX_DRAG: 드래그 출발음 (upstream 7839d225)
+    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_DRAG=11,FX_VOL=12,FX_DPF=13,FX_TAPE=14;   // FX_DRAG: 드래그 출발음 (upstream 7839d225)
     /** FX_DPF (DPF 재생 알림, DpfChime) sits under the 차임 rows on a diesel only: set from the engine's profile (VehicleDash.engineMain). */
     public static volatile boolean diesel;
     /** 변속 알림음's third step, 항상 (pref float_beep): the beep and the downshift sounds also while only the floating
@@ -185,6 +185,9 @@ public final class SettingsLayout {
     /** 카오디오 화면(41)의 음량 노브 · −/+ (VehicleVolume): 실차에서 확인하기 전이라 정식(main)은 false — 노브 없는 배치로 나오고 음량 서비스를
      *  부르지 않음. beta·test는 true. */
     public static final boolean VOLUME_KNOB=true;
+    /** 카세트 테이프 소리 (TapeSound, FX_TAPE): 차에서 음악이 작아지는지 확인하기 전이라 정식(main)은 false — 알림음 줄이 빠지고, 저장된
+     *  켬도 무시. beta·test는 true. */
+    public static final boolean TAPE_SOUND=true;
     /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). Grids.mode places them. */
@@ -214,8 +217,12 @@ public final class SettingsLayout {
                 {MODE_LYR_COLOR,3,MODE_TRIPLE,3},{MODE_FX,3,MODE_OPEN,3},{MODE_TAPE,3,MODE_TAXI,3},{MODE_TUNNEL,6}};
             return new Grid(BOTTOM,TunnelAlert.ENABLED?r:java.util.Arrays.copyOf(r,r.length-1));}   // 터널 내기 알림: 보류 (owner 12-16)
         /** The shift beep, the matched sounds, the chime; the three volumes and speeds with the effects' switches beside them. */
-        private static Grid fx(boolean diesel){return new Grid(BOTTOM,diesel?new int[]{FX_BEEP,4,FX_DPF,2}:new int[]{FX_BEEP,6},new int[]{FX_BEEP_SOUND,3,FX_DOWN_SCOPE,3},new int[]{FX_DOWN1,3,FX_DOWN1+1,3},
-            new int[]{FX_DOWN1+2,3,FX_CHIME_SOUND,3},new int[]{FX_BEEP_VOL,4,FX_DRAG,2},new int[]{FX_CHIME,4,FX_CLICK,2},new int[]{FX_VOL,4,FX_COIN,2});}
+        private static Grid fx(boolean diesel){
+            int[] top=diesel?new int[]{FX_BEEP,4,FX_DPF,2}:TAPE_SOUND?new int[]{FX_BEEP,4,FX_TAPE,2}:new int[]{FX_BEEP,6},a={FX_BEEP_SOUND,3,FX_DOWN_SCOPE,3},b={FX_DOWN1,3,FX_DOWN1+1,3},c={FX_DOWN1+2,3,FX_CHIME_SOUND,3};
+            // a diesel with the tape sound has 15 cells: its two volumes share a row (without 기본값), rows under 48 px have no room for buttons
+            int[][] r=diesel&&TAPE_SOUND?new int[][]{top,a,b,c,{FX_BEEP_VOL,3,FX_VOL,3},{FX_CHIME,4,FX_TAPE,2},{FX_DRAG,2,FX_CLICK,2,FX_COIN,2}}:
+                new int[][]{top,a,b,c,{FX_BEEP_VOL,4,FX_DRAG,2},{FX_CHIME,4,FX_CLICK,2},{FX_VOL,4,FX_COIN,2}};
+            return new Grid(BOTTOM,r);}
     }
     /** The pane's cells, or null: a pane of plain rows. */
     public static Grid grid(int cat){return cat==MODE?Grids.MODES:cat==FX?diesel?Grids.FX_DIESEL:Grids.FX_PETROL:cat==NAVI?Grids.NAVIS:cat==PAINT?Grids.PAINTS:null;}
@@ -225,8 +232,9 @@ public final class SettingsLayout {
     public static int ends(int cat,int i){
         if(cat==FX)return i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL?STEPPED:i==FX_BEEP_SOUND||i==FX_DOWN_SCOPE||i==FX_CHIME_SOUND||i>=FX_DOWN1&&i<FX_DOWN1+3?PICKED:0;
         return cat==MODE&&i==MODE_TRIPLE?PICKED:0;}
-    /** The parts of such a cell under x: 1 the left button, 2 the right one, 0 [기본값], 3 the rest. A finger may land a little inside. */
-    public static int part(float l,float r,boolean def,float x){return x<l+STEP_W+10?1:x>r-STEP_W-10?2:def&&x>=r-STEP_W-14-DEF_W&&x<=r-STEP_W-10?0:3;}
+    /** The parts of such a cell under x: 1 the left button, 2 the right one, 0 [기본값], 3 the rest. A finger may land a little inside. A cell
+     *  of 350 px or less has no room for [기본값]. */
+    public static int part(float l,float r,boolean def,float x){return x<l+STEP_W+10?1:x>r-STEP_W-10?2:def&&r-l>350&&x>=r-STEP_W-14-DEF_W&&x<=r-STEP_W-10?0:3;}
     /** Middle of part z, for the test commands. */
     public static float partX(float l,float r,int z){return z==1?l+4+STEP_W/2:z==2?r-4-STEP_W/2:z==0?r-STEP_W-14-DEF_W/2:l+STEP_W+16;}
     /** 로고: 끔 · i30 PD · N (header_logo, header_logo_n); 시계: 24 / 12 (clock_12h). */

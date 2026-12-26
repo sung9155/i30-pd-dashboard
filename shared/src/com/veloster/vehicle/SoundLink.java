@@ -18,7 +18,7 @@ import java.io.OutputStream;
  * runs without UI (android/src/ves/android/Vesd.java:24-30); here the app still reads hscan (one reader, SimCar and the
  * hscan cut test reach the sound too) and sends what the sound needs over one abstract local socket, the app's own uid only.
  * <p>Records (DataOutputStream, big-endian), app to :sound: 'V' the six values and the profile (every VALUES_MS), 'S' the
- * settings (every SETTINGS_MS), 'P' route and restart count (on change), 'B' a beep's PCM. :sound to app: 'T' its state
+ * settings (every SETTINGS_MS), 'P' route and restart count (on change), 'B' a beep's PCM, 'b' a tape sound's, 'C' stop that one. :sound to app: 'T' its state
  * (every STATE_MS). The app's UI thread never touches the socket: one "sound-link" thread writes and reads, so a stuck
  * :sound can block only it.
  */
@@ -68,6 +68,10 @@ final class SoundLink {
         /** :sound's route, -1 while its state is old (it is dying, or not up yet). */
         int route(){return SystemClock.uptimeMillis()-stateAt<1000?route:-1;}
         void beep(short[] pcm,float g){beep.set(new Object[]{pcm,g});}
+        // a tape sound (three parts) waits only in an empty place, as in EngineSound.mixTape; :sound itself decides again
+        private volatile boolean cut;
+        boolean tape(short[] pcm,float g){Object[] b=beep.get();return (b==null||b.length==3)&&beep.compareAndSet(b,new Object[]{pcm,g,Boolean.TRUE});}
+        void cutTape(){Object[] b=beep.get();if(b!=null&&b.length==3)beep.compareAndSet(b,null);cut=true;}
 
         public void run(){
             Pipe p=null;DataOutputStream out=null;DataInputStream in=null;
@@ -88,8 +92,9 @@ final class SoundLink {
                         values(out,s.data);
                         int r=off?-1:w;
                         if(r!=sentRoute||g!=sentGen){out.writeByte('P');out.writeInt(r);out.writeInt(g);sentRoute=r;sentGen=g;}
+                        if(cut){cut=false;out.writeByte('C');}
                         Object[] b=beep.getAndSet(null);
-                        if(b!=null){short[] pcm=(short[])b[0];out.writeByte('B');out.writeFloat((Float)b[1]);out.writeInt(pcm.length);for(short v:pcm)out.writeShort(v);}
+                        if(b!=null){short[] pcm=(short[])b[0];out.writeByte(b.length==3?'b':'B');out.writeFloat((Float)b[1]);out.writeInt(pcm.length);for(short v:pcm)out.writeShort(v);}
                         out.flush();
                         while(in.available()>=STATE_LEN)state(in);
                         if(off){   // :sound off first (its state says route -1), then close: quit waits for that, at most 1 s
@@ -230,8 +235,9 @@ final class SoundLink {
                 else if(t=='S')applySettings(in,s);
                 else if(t=='P'){int r=in.readInt(),g=in.readInt();
                     synchronized(want){if(g!=lastGen){if(lastGen!=Integer.MIN_VALUE)s.play(-1);lastGen=g;}want[0]=r;if(r<0||fed.at()>=0)s.play(r);}}
-                else if(t=='B'){float g=in.readFloat();int n=in.readInt();if(n<0||n>EngineSynth.RATE*4)throw new IOException("beep "+n);
-                    short[] pcm=new short[n];for(int i=0;i<n;i++)pcm[i]=in.readShort();s.mixBeep(pcm,g);}
+                else if(t=='C')s.cutTape();
+                else if(t=='B'||t=='b'){float g=in.readFloat();int n=in.readInt();if(n<0||n>EngineSynth.RATE*4)throw new IOException("beep "+n);
+                    short[] pcm=new short[n];for(int i=0;i<n;i++)pcm[i]=in.readShort();if(t=='B')s.mixBeep(pcm,g);else s.mixTape(pcm,g);}
                 else throw new IOException("bad record "+t);
             }
         }catch(IOException e){android.util.Log.i("VehicleDash","Engine sound (:sound): the app closed the link ("+e.getMessage()+")");}

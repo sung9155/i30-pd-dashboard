@@ -36,7 +36,8 @@ public final class GridPaneTest {
                     for(int j=0;j<i;j++){float a=SettingsLayout.left(cat,j),b=SettingsLayout.top(cat,j);check(l>=a+SettingsLayout.itemW(cat,j)-.01f||a>=l+w-.01f||t>=b+h-.01f||b>=t+h-.01f,s+" clear of "+j);}
                     if(SettingsLayout.ends(cat,SettingsLayout.row(cat,i))!=0){boolean def=w>350;
                         check(SettingsLayout.STEP_W>=70&&h-8>=44,s+" buttons "+SettingsLayout.STEP_W+" x "+(h-8));
-                        for(int z=0;z<4;z++)if(z!=0||def)check(SettingsLayout.part(l,l+w,def,SettingsLayout.partX(l,l+w,z))==z,s+" part "+z);}}
+                        for(int z=0;z<4;z++)if(z!=0||def)check(SettingsLayout.part(l,l+w,true,SettingsLayout.partX(l,l+w,z))==z,s+" part "+z);
+                        check(def||SettingsLayout.part(l,l+w,true,SettingsLayout.partX(l,l+w,0))!=0,s+" too narrow for 기본값");}}
                 check(ids.size()==n,"cat "+cat+": every row once");}
         }
         SettingsLayout.diesel=false;

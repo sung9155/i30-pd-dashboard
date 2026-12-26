@@ -573,7 +573,7 @@ public class EngineMixRuntime {
    EngineSound s=sound();SoundLink.Client c=new SoundLink.Client(s,new SoundLink.Dialer(){public SoundLink.Pipe dial(){return new SoundLink.Pipe(st,new java.io.ByteArrayOutputStream(),new java.io.ByteArrayOutputStream());}});
    c.want(0);final SoundLink.Client cc=c;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return cc.route()==5;}},2000),"route from :sound");
    check(EngineSound.pathType==0x41&&EngineSynth.voiced&&EngineSound.revActive&&EngineSynth.flameAt==123456,"path, voiced, REV, flame from :sound");
-   c.quit();Thread.sleep(60);SystemClock.now+=1100;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return !cc.live();}},3000),"quit ends the link");
+   c.quit();check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){SystemClock.now+=100;return !cc.live();}},3000),"quit ends the link");
    check(EngineSound.pathType==-1&&!EngineSynth.voiced&&!EngineSound.revActive,"the link's state cleared when it ends");EngineSynth.flameAt=Long.MIN_VALUE/2;cases++;}
   // the whole loop on the car's path (자동, bluetooth: the ring)
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;
@@ -586,6 +586,14 @@ public class EngineMixRuntime {
   short[] bp=new short[300];java.util.Arrays.fill(bp,(short)9000);app.mixBeep(bp,1f);
   check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b!=null&&b.pcm.length==300;}},2000),"the beep went to :sound");
   check(app.beep.get()==null,"never queued in the app");
+  // a 카세트 tape sound rides only where nothing else does, here and there; a cut goes over too, an alert replaces it
+  final short[] tp=new short[9000];java.util.Arrays.fill(tp,(short)7000);
+  for(int k=0;k<40&&fs.side.beep.get()!=null;k++)next(t,20);check(fs.side.beep.get()==null,"the beep played out");
+  check(app.mixTape(tp,1f)&&app.beep.get()==null,"taken, not queued in the app");
+  check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b!=null&&b.tape&&b.pcm.length==9000;}},2000),"the tape sound went to :sound");
+  app.cutTape();check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b==null||b.cut||b.pcm.length<9000;}},2000),"cut there");
+  app.mixTape(tp,1f);app.mixBeep(bp,1f);check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b!=null&&!b.tape;}},2000),"an alert replaces it");
+  app.mixTape(tp,1f);Thread.sleep(100);check(!fs.side.beep.get().tape,"never the other way");
   // the app stops (a hang, not a GC): :sound closes after STALL_MS; values again: it plays again
   fs.pause=true;Thread.sleep(100);SystemClock.now+=SoundLink.STALL_MS+200;t.next.release(100);
   final AudioTrack t1=t;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return t1.released;}},3000),"no values for "+SoundLink.STALL_MS+" ms: :sound off");
@@ -637,6 +645,17 @@ public class EngineMixRuntime {
   check(SystemClock.now-silentAt>=200,"endAudio only after the faded sound left the track: "+(SystemClock.now-silentAt)+" ms");
   ServiceManager.event(0x10,3);closed(sound,t);
  }
+ /** 카세트's tape sound on the engine stream (owner 12-26): only in an empty place, replaced by any beep, faded out when cut. */
+ static void tape()throws Exception{
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_FRONT;EngineSound sound=sound();sound.play(0);AudioTrack t=track(1);heard(t);for(int k=0;k<20;k++)next(t,50);
+  short[] tp=new short[9000],bp=new short[300];java.util.Arrays.fill(tp,(short)7000);java.util.Arrays.fill(bp,(short)9000);
+  check(sound.mixTape(tp,1f)&&sound.beep.get().tape,"an empty place: taken");next(t,50);sound.mixBeep(bp,1f);EngineSound.Beep alert=sound.beep.get();check(!alert.tape,"a beep replaces it");
+  check(!sound.mixTape(tp,1f)&&sound.beep.get()==alert,"never the other way");sound.cutTape();check(sound.beep.get()==alert&&!alert.cut,"a cut leaves an alert alone");
+  for(int k=0;k<10&&sound.beep.get()!=null;k++)next(t,50);check(sound.beep.get()==null,"played out");
+  check(sound.mixTape(tp,1f)&&sound.mixTape(tp,1f),"the next tape sound takes the last one's place");next(t,50);next(t,50);sound.cutTape();
+  EngineSound.Beep b=sound.beep.get();b.pos=1000;short[] end=b.end(100).pcm;check(end.length==100&&end[0]==7000&&end[99]==70&&end[50]==3500,"down to nothing over the block");
+  next(t,50);next(t,50);next(t,50);check(sound.beep.get()==null,"gone within two blocks");closed(sound,t);
+ }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
   reset();EngineSound sound=sound();sound.voice(EngineSynth.engines(),0);sound.play(0);Thread.sleep(100);
@@ -644,7 +663,7 @@ public class EngineMixRuntime {
   sound.play(-1);cases++;
  }
  public static void main(String[] args)throws Exception{
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();reopen();clicks();ring44();smooth();late();noAlloc();calm();process();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -675,7 +694,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-Dvn.assets=' + str(ROOT / 'apps/dashboard/assets'), '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 51 engine mix cases', result.stdout)
+            self.assertIn('PASS 52 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

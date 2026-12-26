@@ -35,6 +35,8 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {PART,ClusterPicker.CASSETTE,1,                             "1226e",null},   // 데크 5종
+        {ROW ,SettingsLayout.FX,SettingsLayout.FX_TAPE,             "1226e",null},   // 테이프 소리
         {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_ICON,       "1226a",null},   // 앱 아이콘
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE,     "1225t",null},   // 트랙 → 레이스카 6기통
         {ROW ,PHONE+4,1,                                            null,"2.58"},    // the same on the phone: 소리 → 엔진음
@@ -49,12 +51,10 @@ public final class NewMarks {
         {SCREEN,ClusterPicker.TRIPLE,0,                             "1223q","2.18"},
         {LOOK,ClusterPicker.RETRO8,8,                               "1223q","2.18"}, // VFD
         {ROW ,SettingsLayout.LANG,SettingsLayout.UNIT_GRADE,        "1223h",null},
-        {PART,ClusterPicker.CASSETTE,0,                             "1223c",null},   // 새 배치 · 바늘
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAPE,         "1223c",null},
         {PART,ClusterPicker.CIRCUIT,0,                              "1222t",null},   // 와인딩
         {ROW ,SettingsLayout.FX,SettingsLayout.FX_DPF,              "1222n",null},
         {SCREEN,ClusterPicker.NAMP,0,                               "1222c","1.97"},
-        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAXI,         "1221g",null},
     };
     static final int MAX=20;
 

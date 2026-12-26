@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1226e] 2026-12-26
+카세트 새 데크 5종: 은빛 · 형광 · 주황 · 붐박스 · 휴대용 | Cassette: 5 more decks, silver to a pocket player
+열린 카세트 탭 다시 누르기 = 다음 데크 (주행 중엔 두 번) | Tap the open Cassette tab for the next deck (twice driving)
+새 데크: 앨범이 바뀌면 덮개가 열리고 테이프 교체 | New decks: the lid opens and the tape changes with the album
+테이프 소리: 설정 → 알림음, 처음엔 끔 (실차 확인 전) | Tape sound: Settings, Alert sounds, off at first (untested)
+
 [car test-1226d] 2026-12-26
 QR 신고: 설정 → 진단의 [QR 신고] | QR report: Settings, Diagnostics, [QR report]
 폰 카메라로 찍으면 신고 폼에 차 정보가 채워짐 | Scan with a phone: the report form is filled in

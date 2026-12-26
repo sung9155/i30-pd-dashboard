@@ -58,7 +58,16 @@ public class Canvas {
     public void drawLine(float x,float y,float x2,float y2,Paint p){ops++;apply(p);g.draw(new Line2D.Float(x,y,x2,y2));}
     public void drawLines(float[] pts,int off,int n,Paint p){long o=ops;for(int i=off;i+3<off+n;i+=4)drawLine(pts[i],pts[i+1],pts[i+2],pts[i+3],p);ops=o+1;}   // one batch on the device
     public void drawPoints(float[] pts,int off,int n,Paint p){for(int i=off;i+1<off+n;i+=2)drawCircle(pts[i],pts[i+1],Math.max(.5f,p.width/2),p);}
-    public void drawBitmapMesh(Bitmap b,int cols,int rows,float[] verts,int vo,int[] colors,int co,Paint p){ops++;}   // preview: the tube picture is left out
+    /** Draw the meshes too (CassetteDeckTest); off, the tube picture of 레트로 is left out as ever. */
+    public static boolean mesh;
+    public void drawBitmapMesh(Bitmap b,int cols,int rows,float[] v,int vo,int[] colors,int co,Paint p){ops++;if(!mesh)return;
+        if(b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");
+        double w=b.img.getWidth()/(double)cols,h=b.img.getHeight()/(double)rows;java.awt.Shape was=g.getClip();
+        for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)for(int k=0;k<2;k++){   // two triangles a cell: (0,0)(1,0)(0,1) and (1,1)(0,1)(1,0)
+            int a=vo+2*((y+k)*(cols+1)+x+k),q=vo+2*((y+k)*(cols+1)+x+1-k),d=vo+2*((y+1-k)*(cols+1)+x+k);double s=k==0?1:-1;
+            AffineTransform t=new AffineTransform((v[q]-v[a])/w*s,(v[q+1]-v[a+1])/w*s,(v[d]-v[a])/h*s,(v[d+1]-v[a+1])/h*s,0,0);t.translate(-(x+k)*w,-(y+k)*h);
+            t.preConcatenate(AffineTransform.getTranslateInstance(v[a],v[a+1]));
+            java.awt.geom.Path2D.Float o=new java.awt.geom.Path2D.Float();o.moveTo(v[a],v[a+1]);o.lineTo(v[q],v[q+1]);o.lineTo(v[d],v[d+1]);o.closePath();g.clip(o);g.drawImage(b.img,t,null);g.setClip(was);}}
     public void drawPath(Path path,Paint p){ops++;shape(path.shape,p);}
     // Android sweeps clockwise from 3 o'clock; Java2D counter-clockwise, hence the negated angles.
     /** Test hook: each drawArc as {width, height, start, sweep, stroke} (FloatCostTest: 4.2 bakes every new arc shape into a texture). */

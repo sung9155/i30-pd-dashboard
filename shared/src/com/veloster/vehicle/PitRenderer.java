@@ -258,7 +258,7 @@ public final class PitRenderer {
     /** 넘긴 하위 페이지 (owner 12-13): the screens that keep a look or tab, and the setting each is kept in. */
     public static final int[] LOOK_SCREENS={ClusterPicker.TACHO,ClusterPicker.RETRO8,ClusterPicker.ANALOG,ClusterPicker.POWER,ClusterPicker.MAINT,
         ClusterPicker.CLASSIC,ClusterPicker.NIGHT,ClusterPicker.NEON,ClusterPicker.MANUAL,ClusterPicker.APEX,ClusterPicker.TAXI,ClusterPicker.BOOST,ClusterPicker.CIRCUIT,ClusterPicker.NAMP,ClusterPicker.CASSETTE,ClusterPicker.TRIPLE,ClusterPicker.CARAUDIO};
-    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","circuit_look","namp_look","cassette_needles","triple_look","audio_look"};   // cassette_needles (0 music, 1 pedal and boost): the car's own, the phone has no music signal; circuit_look stays off CarOutlet.SYNC: the phone has no GPS position for either view
+    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","circuit_look","namp_look","cassette_needles","triple_look","audio_look"};   // cassette_needles (0 music, 1 pedal and boost, + 2 x the deck): the car's own, the phone has no music signal; circuit_look stays off CarOutlet.SYNC: the phone has no GPS position for either view
     /** The setting that keeps screen s's look or tab (ClusterPicker id), null for none. */
     public static String lookKey(int s){for(int i=0;i<LOOK_SCREENS.length;i++)if(LOOK_SCREENS[i]==s)return LOOK_KEYS[i];return null;}
     /** The number look(s) gives for screen s's look dot i (클래식: its kept numbers are not in the dots' order). */
@@ -269,7 +269,7 @@ public final class PitRenderer {
             case ClusterPicker.POWER:return PowerCluster.view;case ClusterPicker.MAINT:return MaintenanceCluster.tab;case ClusterPicker.CLASSIC:return ClusterRenderer.validClassic(ClusterRenderer.classic);
             case ClusterPicker.NIGHT:return NightCluster.validStyle(NightCluster.style);
             case ClusterPicker.NEON:return NeonCluster.validStyle(NeonCluster.style);case ClusterPicker.MANUAL:return LambdaCluster.validStyle(LambdaCluster.style);
-            case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);case ClusterPicker.BOOST:return BoostCluster.validStyle(BoostCluster.style);case ClusterPicker.CIRCUIT:return CircuitCluster.style;case ClusterPicker.NAMP:return NAmpCluster.look();case ClusterPicker.CASSETTE:return CassetteCluster.carNeedles?1:0;case ClusterPicker.TRIPLE:return TripleCluster.validStyle(TripleCluster.style);case ClusterPicker.CARAUDIO:return CarAudioCluster.look();default:return 0;}
+            case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);case ClusterPicker.BOOST:return BoostCluster.validStyle(BoostCluster.style);case ClusterPicker.CIRCUIT:return CircuitCluster.style;case ClusterPicker.NAMP:return NAmpCluster.look();case ClusterPicker.CASSETTE:return CassetteCluster.look();case ClusterPicker.TRIPLE:return TripleCluster.validStyle(TripleCluster.style);case ClusterPicker.CARAUDIO:return CarAudioCluster.look();default:return 0;}
     }
     /** Puts back a kept look or tab (the car's settings at start, the phone's copy of them); out of range = the first. */
     public static void look(int s,int v){
@@ -277,7 +277,7 @@ public final class PitRenderer {
             case ClusterPicker.ANALOG:AnalogCluster.style=v;break;case ClusterPicker.POWER:PowerCluster.view=v<0||v>=PowerCurve.TABS?0:v;break;
             case ClusterPicker.MAINT:MaintenanceCluster.tab=MaintenanceCluster.validTab(v);break;case ClusterPicker.CLASSIC:ClusterRenderer.classic=ClusterRenderer.validClassic(v);break;
             case ClusterPicker.NIGHT:NightCluster.style=NightCluster.validStyle(v);break;
-            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;case ClusterPicker.APEX:ApexCluster.look(v);break;case ClusterPicker.TAXI:TaxiCluster.style=TaxiCluster.validStyle(v);break;case ClusterPicker.BOOST:BoostCluster.style=BoostCluster.validStyle(v);break;case ClusterPicker.CIRCUIT:CircuitCluster.style=CircuitCluster.validStyle(v);break;case ClusterPicker.NAMP:NAmpCluster.look(v);break;case ClusterPicker.CASSETTE:CassetteCluster.carNeedles=v==1;break;case ClusterPicker.TRIPLE:TripleCluster.style=TripleCluster.validStyle(v);break;case ClusterPicker.CARAUDIO:CarAudioCluster.look(v);break;default:}
+            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;case ClusterPicker.APEX:ApexCluster.look(v);break;case ClusterPicker.TAXI:TaxiCluster.style=TaxiCluster.validStyle(v);break;case ClusterPicker.BOOST:BoostCluster.style=BoostCluster.validStyle(v);break;case ClusterPicker.CIRCUIT:CircuitCluster.style=CircuitCluster.validStyle(v);break;case ClusterPicker.NAMP:NAmpCluster.look(v);break;case ClusterPicker.CASSETTE:CassetteCluster.look(v);break;case ClusterPicker.TRIPLE:TripleCluster.style=TripleCluster.validStyle(v);break;case ClusterPicker.CARAUDIO:CarAudioCluster.look(v);break;default:}
     }
     /** 모습 one on for the page on show (the phone's tap beside a control: dir -1 the left half, +1 the right); false = no looks. */
     public boolean lookStep(int dir){
@@ -905,6 +905,7 @@ public final class PitRenderer {
                         name=DOWN_NAMES[k];
                         value=d<0?"끔":BEEP_CELL[d];}
                     else if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리 / Cell";sub="카세트 화면 건반";value=CassetteCluster.clickSound?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_TAPE){sel=CassetteCluster.tapeSound;name="테이프 소리";sub="앨범 바뀔 때";value=CassetteCluster.tapeSound?"켬":"끔";}
                     else if(i==SettingsLayout.FX_DRAG){sel=DragCluster.soundEnabled;name="드래그 출발음 / Cell";sub="드래그 화면 신호등";value=DragCluster.soundEnabled?"켬":"끔";}
                     else if(i==SettingsLayout.FX_COIN){sel=EcoCluster.coinSound;name="에코 동전 소리";sub="에코 화면 동전";value=EcoCluster.coinSound?"켬":"끔";}
                     else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";}
@@ -1058,7 +1059,7 @@ public final class PitRenderer {
             float a=l+kw+e+4,b=r-kw-e-4;if(w>350)b-=SettingsLayout.DEF_W+4;float mid=(a+b)/2,room=b-a;   // a wide one keeps [기본값]'s place free, so the value never moves
             centered(c,name,mid,cy-5,roomFor(name,CELL_SMALL,false,room),MUTED,false);
             if(value!=null)centered(c,value,mid,cy+16,roomFor(value,CELL_NAME,true,room),dim?MUTED:BLUE,true);
-            if(def!=null){defBox[2]=r-kw-14;defBox[0]=defBox[2]-SettingsLayout.DEF_W;defBox[1]=cy-SettingsLayout.DEF_H/2;defBox[3]=defBox[1]+SettingsLayout.DEF_H;chip(c,defBox,def,null,false,false);}
+            if(def!=null&&w>350){defBox[2]=r-kw-14;defBox[0]=defBox[2]-SettingsLayout.DEF_W;defBox[1]=cy-SettingsLayout.DEF_H/2;defBox[3]=defBox[1]+SettingsLayout.DEF_H;chip(c,defBox,def,null,false,false);}
             if(fresh)NewMarks.draw(c,paint,b,t+9,1);
             return;}
         float x=r-14;boolean over=false;
@@ -1593,7 +1594,7 @@ public final class PitRenderer {
             if(a==null||a.key!=key)a=thumbAsk[s]=d.ask("s"+s,key,thumbWake);
             if(!a.done)return null;
             if(a.b!=null){Bitmap b=a.b;a.b=null;if(b.getWidth()==TW&&b.getHeight()==TH){thumbs[s]=b;thumbKey[s]=key;}}}
-        if(thumbs[s]==null&&(own||thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||maker().drag().ready())&&(s!=ClusterPicker.CARAUDIO||maker().audio.ready()))){if(!own)thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
+        if(thumbs[s]==null&&(own||thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||maker().drag().ready())&&(s!=ClusterPicker.CARAUDIO||maker().audio.ready())&&(s!=ClusterPicker.CASSETTE||maker().deck().ready()))){if(!own)thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.RGB_565);   // as it is kept: a stored one and a fresh one are the same px
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));if(own){tc.scale(TW/800f,TW/800f);tc.translate(0,-52);drawBodyFor(tc,s);}else picture(tc,s,TW,TW*428/800f);
@@ -1603,7 +1604,7 @@ public final class PitRenderer {
         }
         return thumbs[s];
     }
-    /** The screens the previews draw: 드래그's pictures and 카오디오's panel are read or made off this thread by them. */
+    /** The screens the previews draw: 드래그's pictures, 카오디오's panel and 카세트's decks are read or made off this thread by them. */
     private PitRenderer maker(){if(maker==null){Example.on(true);try{maker=new PitRenderer();}finally{Example.on(false);}}return maker;}
     /** Draw a given screen's body (no header) with the values set here (picture). */
     private void drawBodyFor(Canvas c,int s){boolean was=b(false);try{bodyFor(c,s);}finally{bBack(was);}}

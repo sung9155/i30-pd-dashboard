@@ -156,7 +156,10 @@ final class EngineSound implements Runnable {
     /** A one-shot beep (ShiftBeep.pcmMix, already at EngineSynth.RATE, mono) mixed into the stream so a shift beep is
      *  heard over the engine sound: the car's single alarm path carries only one AudioTrack, so a second one is masked
      *  by this stream. One object per beep: a new beep can never be continued or cleared with the old one's position. */
-    static final class Beep{final short[] pcm;final float gain;int pos;Beep(short[] p,float g){pcm=p;gain=g;}}   // pos: the audio thread's alone
+    static final class Beep{final short[] pcm;final float gain;final boolean tape;volatile boolean cut;int pos;Beep(short[] p,float g){this(p,g,false);}   // pos: the audio thread's alone
+        Beep(short[] p,float g,boolean t){pcm=p;gain=g;tape=t;}
+        /** A cut one's last n samples, down to nothing. */
+        Beep end(int n){short[] t=new short[n];for(int i=0;i<n&&pos+i<pcm.length;i++)t[i]=(short)(pcm[pos+i]*(n-i)/n);return new Beep(t,gain,true);}}
     final java.util.concurrent.atomic.AtomicReference<Beep> beep=new java.util.concurrent.atomic.AtomicReference<Beep>();
     /** The thread ended by itself (AudioTrack refused, a write error): route() says off, so a beep takes its own track,
      *  and play() tries again RETRY_MS on (soundTick calls it 20 times a second). */
@@ -176,6 +179,11 @@ final class EngineSound implements Runnable {
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}   // up to 200 %: EngineSynth drives the extra into the soft clip
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
     void mixBeep(short[] pcm,float g){SoundLink.Client l=link;if(l!=null&&l.live()){l.beep(pcm,g);return;}beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g))));}
+    /** A 카세트 tape sound (TapeSound): only where nothing else rides or an older one does; every mixBeep replaces it. False: not taken. */
+    boolean mixTape(short[] pcm,float g){SoundLink.Client l=link;if(l!=null&&l.live())return l.tape(pcm,g);Beep b=beep.get();
+        return (b==null||b.tape)&&beep.compareAndSet(b,new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g)),true));}
+    /** Fades a tape sound out within a block; an alert is left alone. */
+    void cutTape(){SoundLink.Client l=link;if(l!=null&&l.live()){l.cutTape();return;}Beep b=beep.get();if(b!=null&&b.tape)b.cut=true;}
     /** Engine and exhaust (EngineSynth tables), pop rate / turbo whistle / blow-off in percent of the voice's own, and
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
@@ -637,6 +645,7 @@ final class EngineSound implements Runnable {
                                         if(o.ring!=null){o.ring.near=0;o.ring.minAhead=Integer.MAX_VALUE;o.ring.stepMax=0;}clicks.count=0;clicks.lost=0;}
                 int fl=rig!=null?rig.pops:synth.flames;if(fl!=flames){flames=fl;if(volume>0)EngineSynth.flameAt=now+o.aheadMs;}
                 Beep bm=beep.get();   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
+                if(bm!=null&&bm.cut){Beep e=bm.end(blk);bm=beep.compareAndSet(bm,e)?e:beep.get();}
                 if(o.frames<START_SILENCE+FADE_IN)bm=null;   // after the start's silence and fade-in, so it is heard whole
                 if(bm!=null&&yield!=null&&!o.open){if(yield.yielding(SystemClock.uptimeMillis()))beep.compareAndSet(bm,null);bm=null;}
                 if(rig!=null){

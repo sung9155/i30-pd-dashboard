@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1226k] 2026-12-26
+엔진 사운드 트랙: 변속음 추가, 기본 꺼짐 (실차 미확인) | Engine sound, Track: shift sound, off by default
+2.0 직렬 4기통 · 레이스카 6기통만, 크기 0~100 % | 2.0 I4 and Race I6 only, level 0-100 %
+세게 밟은 업시프트에서만, 켜면 변속 팝 대신 | On hard upshifts only, in place of the shift pop
+
 [car test-1226j] 2026-12-26
 엔진 사운드: 짧은 끊김이 덜 나게, 곡이 바뀔 때 특히 | Engine sound: fewer short gaps, above all at a new track
 곡이 바뀌면 폰의 앨범 아트는 2.5초 뒤에 | A new track's album art reaches the phone 2.5 s later
@@ -1257,6 +1262,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.65] 2026-12-26
+차 소리 → 소리 조절: 변속음 추가 (차 앱 test-1226k부터) | Car sound, Adjust: shift sound (car app test-1226k on)
+트랙 2.0 직렬 4기통 · 레이스카 6기통만 (실차 미확인) | Track 2.0 I4 and Race I6 only (not yet tried in a car)
 
 [phone 2.64] 2026-12-26
 차 엔진 사운드: 레이스카 6기통의 변속 크랙 조절 뺌 | Car engine sound: no shift crack setting for Race I6

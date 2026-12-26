@@ -85,7 +85,8 @@ final class EnginePage {
     private void tune(List<String> it,List<Runnable> ac,Map<String,Object> d,final int[] v,int en){
         final int kind=v[SynthSet.KIND.at];final List<SoundSettings.Row> main=new ArrayList<SoundSettings.Row>(),more=new ArrayList<SoundSettings.Row>();
         if(kind!=SynthSet.OLD){for(SoundSettings.Row r:SynthSet.main(v))main.add(r);for(SoundSettings.Row r:SynthSet.fine(v))more.add(r);
-            if(phone){main.retainAll(PhoneVoice.only(SynthSet.main(v)));more.retainAll(PhoneVoice.only(SynthSet.fine(v)));}}
+            if(phone){main.retainAll(PhoneVoice.only(SynthSet.main(v)));more.retainAll(PhoneVoice.only(SynthSet.fine(v)));}
+            else for(SoundSettings.Row r:SynthSet.main(v))if(SynthSet.shift(r)&&!a.cfg.car.containsKey(r.key))main.remove(r);}   // a car app from before 변속음
         else{for(String k:new String[]{"engine_sound_exhaust","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov"})if(!SoundSettings.unused(k,en))main.add(SoundSettings.row(k));
             for(String k:new String[]{"engine_sound_hpf","engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"})if(!SoundSettings.unused(k,en))more.add(SoundSettings.row(k));
             more.add(SoundSettings.row("engine_sound_loud"));}

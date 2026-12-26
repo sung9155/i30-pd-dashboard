@@ -13,7 +13,7 @@ struct Rig{
     double sr,p[P_N];int kind,unit,engine;A *a;B *b;
     Conv *cv[2];Comp *cp[2];Biquad f1,f2,f3,f4;double fz[3],gz[6];int fxInit;    /* fz: filter Hz / dB now, gz: gains now */
     double raw,slope,interval,since,rpm,erpm,n0,thr,load,boost,bov,fuel,pedal,realBoost,v,redline,lead,shT,shift,hold,blipT,limT,duck,master,held,per[9];
-    int on,gear,lastGear,dct,over,limiting,limCut,armed,ev,swapping,hits;
+    int on,gear,lastGear,dct,over,limiting,limCut,armed,ev,swapping,hits;double geared,arm;int was;   /* 변속음: how long the last gear number stood, how long an upshift still waits for the rpm to fall, the gear until then */
     Lap *lap;Tone t,old;int fading,toned;double mean;
 };
 int a_hits(A*);int b_hits(B*);
@@ -31,13 +31,13 @@ Rig *rig_open(int kind,double sr,int unit,int full){
 }
 void rig_free(Rig *r){if(r){free(r->lap);a_free(r->a);b_free(r->b);conv_free(r->cv[0]);conv_free(r->cv[1]);comp_free(r->cp[0]);comp_free(r->cp[1]);free(r);}}
 static void paramB(Rig *r){
-    const double *p=r->p;ParamB q={(int)p[P_ENGINE],(int)p[P_MODE],(int)p[P_LOOPS],(int)p[P_GRAIN],(int)p[P_VIEW],{p[P_USER],p[P_USER+1],p[P_USER+2],p[P_USER+3]},p[P_PIPE],p[P_MUFF],p[P_ROUGH],p[P_POPS],p[P_CRACK],p[P_WHINE],p[P_CLACK]};b_param(r->b,&q);}
+    const double *p=r->p;ParamB q={(int)p[P_ENGINE],(int)p[P_MODE],(int)p[P_LOOPS],(int)p[P_GRAIN],(int)p[P_VIEW],{p[P_USER],p[P_USER+1],p[P_USER+2],p[P_USER+3]},p[P_PIPE],p[P_MUFF],p[P_ROUGH],p[P_POPS],p[P_CRACK],p[P_WHINE],p[P_CLACK],p[P_SHIFT]};b_param(r->b,&q);}
 /* What the app sends is clamped here: a value out of range must never reach an index. */
 void rig_param(Rig *r,const double *q){
     double p[P_N];for(int i=0;i<P_N;i++)p[i]=isfinite(q[i])?q[i]:0;
     p[P_ENGINE]=clampi((int)p[P_ENGINE],0,(r->kind?B_ENGINES:A_ENGINES)-1);p[P_VIEW]=clampi((int)p[P_VIEW],0,r->kind?3:2);
     if(r->kind==0){static const double LO[A_N]={.4},HI[A_N]={5,1,1.5,2,2,1.5,1.5,2,2};for(int i=0;i<A_N;i++)p[P_A+i]=clampd(p[P_A+i],LO[i],HI[i]);}
-    else{for(int i=0;i<4;i++)p[P_USER+i]=clampd(p[P_USER+i],0,1.6);p[P_PIPE]=clampd(p[P_PIPE],.6,1.7);p[P_MUFF]=clampd(p[P_MUFF],0,.9);p[P_ROUGH]=clampd(p[P_ROUGH],0,3);p[P_POPS]=clampd(p[P_POPS],0,2);for(int i=P_CRACK;i<=P_CLACK;i++)p[i]=clampd(p[i],0,1);
+    else{for(int i=0;i<4;i++)p[P_USER+i]=clampd(p[P_USER+i],0,1.6);p[P_PIPE]=clampd(p[P_PIPE],.6,1.7);p[P_MUFF]=clampd(p[P_MUFF],0,.9);p[P_ROUGH]=clampd(p[P_ROUGH],0,3);p[P_POPS]=clampd(p[P_POPS],0,2);for(int i=P_CRACK;i<=P_SHIFT;i++)p[i]=clampd(p[i],0,1);
         p[P_MODE]=clampi((int)p[P_MODE],0,2);p[P_LOOPS]=clampi((int)p[P_LOOPS],2,12);p[P_GRAIN]=clampi((int)p[P_GRAIN],1,12);p[P_SPACE]=clampi((int)p[P_SPACE],0,2);}
     if(!memcmp(p,r->p,sizeof p)&&r->engine>=0)return;
     memcpy(r->p,p,sizeof p);
@@ -46,10 +46,20 @@ void rig_param(Rig *r,const double *q){
     else r->swapping=1;                    /* another engine: down first (the page cut it off, a click), as the racing one does */
 }
 static Spec spec(const Rig *r){int e=(int)r->p[P_ENGINE];if(!r->kind)return a_spec(r->engine<0?e:r->engine);SpecB b=b_spec(e);Spec s={b.idle,b.red,b.shift};return s;}
+/* 변속음 (owner 12-26). The car's records: a DCT's gear number comes 0 to 0.45 s before the rpm falls (it is the gear being taken, 1-2
+ * the slowest), so the sound waits for the first lower rpm after it, which is as early as the shift itself can be known. That also
+ * leaves out a gear number misread for a moment: the one before must have stood SHIFT_STOOD, a step back takes it off. The whole shift (the
+ * dogs, the gears' whine) goes with it; without a fall it is over after SHIFT_WAIT, unheard. */
+#define SHIFT_WAIT .6
+#define SHIFT_STOOD .25
+#define SHIFT_FELL 12
+static int shifts(const Rig *r){return r->kind&&r->p[P_SHIFT]>0&&b_shifts((int)r->p[P_ENGINE]);}
 void rig_car(Rig *r,const Car *c){
     if(r->lap)return;
     int run=!isnan(c->rpm)&&c->rpm>300,g=c->gear>=1&&c->gear<=8?c->gear:0;double pd=isnan(c->pedal)?0:clampd(c->pedal,0,1);
-    int up=0,down=0;if(run&&g&&r->lastGear){up=g>r->lastGear;down=g<r->lastGear;}if(g||!run)r->lastGear=g;
+    int up=0,down=0;if(run&&g&&r->lastGear){up=g>r->lastGear;down=g<r->lastGear;}
+    if(!run||down)r->arm=0;else if(up&&shifts(r)&&c->dct&&g<=r->lastGear+2&&(r->arm>0||r->geared>=SHIFT_STOOD)){if(r->arm<=0)r->was=r->lastGear;r->arm=SHIFT_WAIT;up=0;}
+    if(g?g!=r->lastGear:!run)r->geared=0;if(g||!run)r->lastGear=g;
     r->redline=c->redline>2000?c->redline:6500;r->lead=clampd(isnan(c->lead)?0:c->lead,0,.5);r->v=isnan(c->speed)?0:fmax(0,c->speed)/3.6;r->realBoost=c->boost;r->dct=c->dct;
     /* rpm for each km/h in each gear, learned while it pulls in one (for a race car's upshifts) */
     if(g!=r->gear)r->held=0;
@@ -58,7 +68,8 @@ void rig_car(Rig *r,const Car *c){
         if(isnan(r->raw)){r->slope=0;r->since=0;if(r->master<1e-4)r->rpm=c->rpm;r->raw=c->rpm;}
         else if(c->rpm!=r->raw){
             double sl=r->since>0?(c->rpm-r->raw)/r->since:0;r->slope=fabs(sl)>5000?0:sl;r->interval=r->since;
-            if(!c->dct&&-sl>5000&&r->pedal>.5&&r->raw>3000)up=1;   /* a manual's worked-out gear comes too late: its rpm drop is the upshift */
+            if(r->arm>0&&c->rpm<r->raw-SHIFT_FELL){r->arm=0;up=1;if(r->hold<=0)r->ev|=EV_SHIFT;}
+            if(!c->dct&&-sl>5000&&r->pedal>.5&&r->raw>3000){up=1;if(r->hold<=0)r->ev|=EV_SHIFT;}   /* a manual's worked-out gear comes too late: its rpm drop is the upshift */
             r->raw=c->rpm;r->since=0;
         }
         if(up&&r->hold<=0){r->ev|=EV_UP;r->shT=0;r->hold=.4;}
@@ -79,17 +90,17 @@ void rig_lap(Rig *r,int on){
 }
 int rig_lap_now(Rig *r,double *o){if(!r->lap)return 0;lap_now(r->lap,o);return 1;}
 static Frame step(Rig *r,Spec s,double dt){
-    if(r->lap){Frame f;lap_step(r->lap,r->kind?b_now(r->b):a_now(r->a),dt,r->kind?0:a_phase(r->a),&f);r->erpm=r->rpm=f.rpm;return f;}
+    if(r->lap){Frame f;lap_step(r->lap,r->kind?b_now(r->b):a_now(r->a),dt,r->kind?0:a_phase(r->a),&f);r->erpm=r->rpm=f.rpm;if(f.ev&EV_UP)f.ev|=EV_SHIFT;return f;}
     Frame f;memset(&f,0,sizeof f);int e=(int)r->p[P_ENGINE];
     if(r->on){
         double ahead=fmin(r->since+r->lead,r->lead+1.5*r->interval),to=r->raw+(r->lead>0?clampd(r->slope*ahead,-400,400):0);
-        if(r->kind&&r->per[r->gear]>0&&r->shT<.35&&r->v>3&&b_spec(e).race)to=fmin(to,r->v*3.6*r->per[r->gear]);   /* a race car is on the next gear's rpm at once: the car's own fall takes about 0.25 s */
+        if(r->kind&&!shifts(r)&&r->per[r->gear]>0&&r->shT<.35&&r->v>3&&b_spec(e).race)to=fmin(to,r->v*3.6*r->per[r->gear]);   /* a race car is on the next gear's rpm at once: the car's own fall takes about 0.25 s, which 변속음 fills */
         r->rpm+=(to-r->rpm)*lerpT(r->lead>0?.03:.08,dt);
     }
-    r->since+=dt;r->shT+=dt;r->held+=dt;r->hold=fmax(0,r->hold-dt);r->blipT=fmax(0,r->blipT-dt);
+    r->since+=dt;r->shT+=dt;r->held+=dt;r->geared+=dt;if(r->arm>0&&(r->arm-=dt)<=0){r->arm=0;r->ev|=EV_UP;}r->hold=fmax(0,r->hold-dt);r->blipT=fmax(0,r->blipT-dt);
     double n0=r->erpm/s.limit;r->erpm=engineRpm(r,s,r->rpm);double n=r->erpm/s.limit;
     /* ignition: the upshift's cut, the limiter's bursts */
-    int cut=r->on&&r->shT<s.shift*1.15,lim=0;f.ev=r->ev;r->ev=0;
+    int cut=r->on&&r->shT<s.shift*1.15&&!shifts(r),lim=0;f.ev=r->ev;r->ev=0;
     if(r->limiting){double c=LIMIT_CUT+LIMIT_RUN;lim=fmod(r->limT,c)<LIMIT_CUT;if(lim&&!r->limCut)f.ev|=EV_LIM;r->limT+=dt;}else r->limT=0;
     r->limCut=lim;
     double want=r->on?r->pedal:0;if(cut)want*=.4;else if(r->blipT>0&&r->slope>500&&r->pedal<.3)want=1;   /* the car's own rev-match */
@@ -115,7 +126,7 @@ static Frame step(Rig *r,Spec s,double dt){
         r->fuel=clampd(r->fuel+dt*(f.fired?1.6*th*rn:-.55),0,1);
     }
     f.rpm=r->erpm;f.thr=th;f.load=r->load;f.boost=r->boost;f.v=r->v;f.n0=n0;f.nUp=n0;f.cold=lim?.12:.85;f.bov=r->bov;f.fuel=r->fuel;
-    f.cutFuel=r->over;f.cut=cut||lim;f.over=r->over;f.gear=r->gear;f.on=r->on;
+    f.cutFuel=r->over;f.cut=cut||lim;f.over=r->over;f.gear=r->arm>0?r->was:r->gear;f.on=r->on;
     return f;
 }
 /* a value on its way to a new one, as AudioParam.setTargetAtTime (tau s); the first time: there at once */

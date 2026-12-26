@@ -85,6 +85,14 @@ static void tables(void){static int done;if(done)return;tables_init();for(int i=
 #define W_FIRE .10
 #define W_IN .33
 
+/* 변속음 (owner 12-26, picked by ear): as an upshift pulls the rpm down, one charge a crank turn burns late and
+ * whole and the others not at all, then the engine is back a little quieter. hit: a pulse's strength in the pipes; low, high: its own low
+ * end and the noise of the burning gas, added after the muffler and the body, whose filters would keep them from the ear; tail in s; dip:
+ * how much quieter after it; count: pulses at full strength; skip: the share left out in the first half. count 0: this engine has none. */
+typedef struct{double hit,low,high,tail,dip,skip;int count;}Shift;
+static const Shift SHIFT[B_ENGINES]={[0]={.6,2.7,.04,.02,.4,.12,12},[9]={.4,1.5,.02,.02,.75,.12,12}};
+int b_shifts(int e){return SHIFT[e].count>0;}
+
 /* ---- EngineCore ---- */
 #define RL 512
 #define SL 2048
@@ -93,6 +101,7 @@ typedef struct{
     double sr;const Eng *e;int id,nc,nb;float fl[CYL*RL],bl[CYL*RL],lpb[CYL],P[CYL],dg[CYL],ia[CYL],cg[CYL],kg[CYL];int len[CYL];double pp[CYL],off[CYL];
     float sf[2][SL],sb[2][SL],mu[2][4][ML],id_[ML],area[TAB+1];int32_t seed;float exL[BLOCK],exR[BLOCK],inl[BLOCK],mch[BLOCK];
     double pipe,muff,rough,z[48],kz[8],ph,secD,pop,popN,tick,kick,snap,gPrev,tPrev;int cyc,w,popB,prev,jump;   /* jump: ph was set by hand */
+    int shM,shK,shN,shLeft;double shA,shAmp,shJ,shS,shP,shL[3],shH[3],shT,shPh;int32_t shR;float sx[BLOCK];   /* 변속음: 0 none, 1 the pulses, 2 after them; shA: the setting */
 }Core;
 static void core_load(Core *c,int id){
     const Eng *e=c->e=&E[id];double sr=c->sr;int n=c->nc=e->n;int64_t seed=7;c->id=id;c->nb=1;
@@ -113,6 +122,13 @@ static void core_load(Core *c,int id){
 static Core *core_new(double sr,int id){tables();Core *c=calloc(1,sizeof*c);if(!c)return 0;c->sr=sr;c->seed=0x2f6e2b1;c->pipe=1;c->muff=.35;c->rough=1;core_load(c,id);return c;}
 #define LPK(f) (1-exp(-6.2832*(f)/sr))
 #define SVF(in,r,g,h,a,b) {hp=((in)-((r)+(g))*z[a]-z[b])*(h);bp=(g)*hp+z[a];z[a]=(g)*hp+bp;lp=(g)*bp+z[b];z[b]=(g)*bp+lp;}
+/* one turn's charge: its strength, 0 = left out */
+static double boom(Core *c,const Shift *h){
+    c->shLeft--;double a=rnd1(&c->shR),b=rnd1(&c->shR),am=0;
+    if(rnd01(&c->shR)>=h->skip*(c->shLeft>c->shN/2)){am=c->shAmp*pow(10,(a+b)*2.2/20);c->shJ+=am;c->shP+=am;c->shS+=(am-c->shS)*(c->shS>0?.3:1);}
+    if(c->shLeft<=0){c->shM=2;c->shT=0;}
+    return am;
+}
 static void core_render(Core *c,int n,double rpmA,double rpmB,double load,double thr,int fired,int cyl){
     const Eng *e=c->e;double sr=c->sr,*z=c->z;const float *area=c->area;float *P=c->P,*dg=c->dg,*ia=c->ia,*lpb=c->lpb;double *pp=c->pp;
     double ru=c->rough,r1c=fmin(1,ru);float cg[CYL];for(int i=0;i<c->nc;i++)cg[i]=(float)(1+(c->cg[i]-1.0)*(ru<1?ru:1+(ru-1)*.35));
@@ -139,6 +155,9 @@ static void core_render(Core *c,int n,double rpmA,double rpmB,double load,double
     double kF=1-EVO,kL=fired?.22+.78*load:.10,snapG=e->in.snap,snapK=exp(-1/(.0009*sr)),popS=1-exp(-1/(.0009*sr)),tickK=exp(-1/(.0011*sr)),popK=exp(-1/(.0024*sr)),popNK=exp(-1/(.010*sr)),
         mechG=mv*e->mech*(.02+.16*rn*rn+.05*rn),out=1-.62*muff,cf=fmin(.65,1.5*e->asymG);
     float *sf0=c->sf[0],*sf1=c->sf[1],*sb0=c->sb[0],*sb1=c->sb[1],(*m0)[ML]=c->mu[0],(*mm)[ML]=c->mu[1],*id=c->id_;
+    const Shift *sh=SHIFT+c->id;double *sl=c->shL,*sH=c->shH,sa=0,sp=0,sb=0,s1k=0,s2k=0,sj=0,se=0,st=0;
+    if(c->shM){sa=1-exp(-1/(.0016*sr));sp=exp(-1/(.0034*sr));sb=LPK(45);s1k=LPK(3200);s2k=LPK(300);sj=exp(-1/(.0045*sr));se=1-exp(-1/(.0004*sr));st=exp(-1/(sh->tail*sr));}
+    else memset(c->sx,0,sizeof c->sx);
     double pop=c->pop,popN=c->popN,tick=c->tick,kick=c->kick,snap=c->snap,hp,bp,lp;
     /* The page went sample by sample through the cylinders. A pipe's echo takes at least its own length to come back, so a stretch
      * no longer than the shortest pipe is done cylinder by cylinder; the random numbers are drawn in the page's order. */
@@ -171,6 +190,9 @@ static void core_render(Core *c,int n,double rpmA,double rpmB,double load,double
                 sd=xs(sd);double a=sd*DN;sd=xs(sd);double b=sd*DN,q;
                 if(fired){q=(.17+.95*load)*(1+jit*(a+b));if(e->rotary&&load<.25&&a>.35)q*=.25+.3*(b+1);}
                 else q=.075*(1+.5*a)+.03*rn;
+                if(c->shM==1){
+                    double to=.05,am=c->shK++%(nc/2)==0?boom(c,sh):0;if(am>0){to=(.4+2.6*sh->hit)*am;b*=1-.7*c->shA;}
+                    q=q*(1-c->shA)+to*c->shA;}
                 nP[i]=(float)(q*cg[i]);nD[i]=(float)(gd*cg[i]*(1+jit*b));nI_[i]=(float)(cg[i]*(1+.5*jit*a));TK[t]+=.5+.5*fabs(b);
             }
         }
@@ -235,6 +257,13 @@ static void core_render(Core *c,int n,double rpmA,double rpmB,double load,double
         z[33]+=.03*(fabs(t0)-z[33]);z[34]+=.03*(fabs(t1)-z[34]);
         z[16]+=hpR*(t0-z[16]);z[17]+=hpR*(t1-z[17]);
         double o0=t0-z[16]+rad*(t0-z[18])+jetG*nz1*z[33],o1=t1-z[17]+rad*(t1-z[19])+jetG*nz0*z[34];z[18]=t0;z[19]=t1;
+        if(c->shM){
+            if(c->shM==1&&!nc){double p=PH[t]*2;p-=floor(p);if(p<c->shPh)boom(c,sh);c->shPh=p;}   /* 루프 · 그래뉼러: no cylinders, the crank alone */
+            c->shR=xs(c->shR);c->shT+=1/sr;c->shP*=sp;sl[0]+=sa*(c->shP-sl[0]);sl[1]+=sa*(sl[0]-sl[1]);sl[2]+=sb*(sl[1]-sl[2]);
+            sH[0]+=s1k*(c->shR*DN-sH[0]);sH[1]+=s2k*(sH[0]-sH[1]);c->shJ*=sj;sH[2]+=se*(c->shJ+.45*c->shS-sH[2]);if(c->shM==2)c->shS*=st;
+            c->sx[s]=(float)(((sl[1]-sl[2])*sh->low+(sH[0]-sH[1])*sH[2]*sh->high)*c->shA);
+            if(c->shM==2&&c->shT>1){c->shM=0;c->shS=c->shP=c->shJ=0;memset(sl,0,sizeof c->shL);}
+        }
         c->exL[s]=(float)(o0*out*.95);c->exR[s]=(float)((o1+o0*cf)*out);
         z[20]+=.0025*(qi-z[20]);double ia0=qi-z[20],nI=nz1*inN*(.25+.75*qi);
         snap*=snapK;double iv=ia0+nI+snapG*snap-.55*id[(w-iLen)&MM];id[wM]=(float)(iv*.86);
@@ -351,7 +380,7 @@ static void race(Race *x,const Eng *e,const Frame *c,double sr,const ParamB *q){
     /* the crack: a pressure front (up at once, gone in about 1 ms, then the suck back), wide noise with it, the body, the tail; all through the pipe */
     double B=e->ra.bright,fF=exp(-1/(.00035*sr)),fS=exp(-1/(.0016*sr)),fN=exp(-1/((.0022+.0015*(1-B))*sr)),fT=exp(-1/(e->ra.tail*sr)),
         kT=1-exp(-6.2832*(700+2600*B)/sr),kP=1-exp(-6.2832*(1800+5200*B)/sr),kO=1-exp(-6.2832*(5000+11000*B)/sr),kD=1-exp(-6.2832*115/sr),C=e->ra.lvl*lev(q->crack,1);
-    int len=(int)(x->len*sr/48000);double fb=.50+.10*(1-B),want=open?1-.86*fmin(1,.35+x->hard):1,kd=1-exp(-1/((want<x->duck?.0025:.006)*sr));
+    int len=(int)(x->len*sr/48000);double fb=.50+.10*(1-B),want=open&&q->shift<=0?1-.86*fmin(1,.35+x->hard):1,kd=1-exp(-1/((want<x->duck?.0025:.006)*sr));
     double rb=2*exp(-1/(.020*sr))*cos(2*PI*165/sr),rc=-exp(-2/(.020*sr)),tl=.30*clampd(e->ra.tail/.03,.4,2.8),fk=1.15-.65*B,nk=(.55+.75*B)*1.7;
     for(int i=0;i<BLOCK;i++){
         double u=i/(double)BLOCK;sd=xs(sd);double nz=sd*DN;
@@ -541,7 +570,7 @@ static void pass(Pass *p,float *L,float *R,double v,int on){
 
 /* ---- EngineRig: the mix ---- */
 static const double VIEWS[4][6]={{1,.42,.30,.8,.45,18000},{.62,.72,1,.75,1,1500},{1.15,.10,.06,.25,.2,20000},{1.05,.38,.22,.5,.35,18000}};
-struct B{double sr;Core *c;Extras fx;Race ra;Body bd;Biquad low;double rv,ti[2],tg;Pass ps;LoopP lp;GrainP gr;Bank *bank;ParamB p;int id,swap,mode,from,hits;double duck,x,rpm0,master,lpHz,zl,zr,popK,popTo;float g[5];int32_t rnd;};   /* popK: 팝 빈도 against the page's, popTo: the chosen engine's */
+struct B{double sr;Core *c;Extras fx;Race ra;Body bd;Biquad low;double rv,ti[2],tg;Pass ps;LoopP lp;GrainP gr;Bank *bank;ParamB p;int id,swap,mode,from,hits;double shFoot,shE;double duck,x,rpm0,master,lpHz,zl,zr,popK,popTo;float g[5];int32_t rnd;};   /* popK: 팝 빈도 against the page's, popTo: the chosen engine's */
 static int has(const B *b,int mode){return mode!=M_PHYS&&b->bank&&b->bank->what&(mode==M_LOOP?1:2);}
 static void fresh(B *b){memset(b->lp.g,0,sizeof b->lp.g);b->gr.live=0;}
 static void set_engine(B *b,int id){
@@ -550,10 +579,11 @@ static void set_engine(B *b,int id){
 B *b_new(double sr){
     B *b=calloc(1,sizeof*b);if(!b)return 0;
     if(!(b->c=core_new(sr,4))){free(b);return 0;}
-    b->sr=b->fx.sr=b->ps.sr=sr;b->fx.seed=99173;b->ra.seed=0x5eed17;b->bd.seed=0x1b0d1e5;b->ra.duck=1;b->ra.len=260;bq_high(&b->low,sr,112,-3);b->fx.bovT=9;b->ps.x=-30;b->gr.of0=1;b->gr.H=2;b->gr.size=4;b->lp.count=6;b->id=4;b->swap=-1;b->mode=b->from=M_PHYS;b->duck=b->x=1;b->lpHz=18000;b->rnd=0x1234567;
-    ParamB d={4,M_PHYS,6,4,V_CHASE,{1,1,1,1},1,.35,1,POPS[4],0,.65,0};b->p=d;b->popK=b->popTo=1;return b;
+    b->sr=b->fx.sr=b->ps.sr=sr;b->fx.seed=99173;b->ra.seed=0x5eed17;b->bd.seed=0x1b0d1e5;b->ra.duck=1;b->ra.len=260;bq_high(&b->low,sr,112,-3);b->fx.bovT=9;b->ps.x=-30;b->gr.of0=1;b->gr.H=2;b->gr.size=4;b->lp.count=6;b->id=4;b->swap=-1;b->mode=b->from=M_PHYS;b->duck=b->x=1;b->lpHz=18000;b->rnd=0x1234567;b->c->shR=0x51f7;
+    ParamB d={4,M_PHYS,6,4,V_CHASE,{1,1,1,1},1,.35,1,POPS[4],0,.65,0,0};b->p=d;b->popK=b->popTo=b->shE=1;return b;
 }
 void b_free(B *b){if(b){bank_free(b->bank);free(b->c);free(b);}}
+int b_shifting(B *b){return b->c->shM;}   /* the 변속음 is heard now (tests) */
 void b_seed(B *b,int32_t rnd){b->rnd=rnd;}
 void b_param(B *b,const ParamB *p){
     if(b->master==0){if(p->engine!=b->id)set_engine(b,p->engine);b->swap=-1;}   /* nothing sounds yet: at once */
@@ -576,12 +606,20 @@ void b_render(B *b,Frame *f,double vol,float *outL,float *outR){
     else if(b->duck<1)b->duck=fmin(1,b->duck+dt/.09);
     if(b->id==b->p.engine)b->popK=b->popTo;   /* another engine: from its first block on, not in the old one's last 50 ms */
     const Eng *e=c->e;double amt=e->pop*b->popK,rA=b->rpm0,rB=f->rpm,rn=rB/e->red;b->rpm0=rB;
+    int son=b->p.shift>0&&b_shifts(c->id);   /* 변속음 on: it takes the upshift pop's place */
     if(f->ev&EV_BOV){b->fx.bov=f->bovB>0?f->bovB:.8;b->fx.bovT=0;}
     if(f->ev&(EV_UP|EV_DOWN))b->fx.clk=1;
-    if(!e->ra.gear&&f->ev&EV_UP&&rn>.55&&rnd01(&b->rnd)<(.35+.6*amt)*fmin(1,amt*4))bang(b,.35+.6*e->pop*rnd01(&b->rnd));
+    if(!e->ra.gear&&!son&&f->ev&EV_UP&&rn>.55&&rnd01(&b->rnd)<(.35+.6*amt)*fmin(1,amt*4))bang(b,.35+.6*e->pop*rnd01(&b->rnd));
     if(f->ev&EV_LIM&&rnd01(&b->rnd)<.55*amt)bang(b,.3+.5*rnd01(&b->rnd));
     if(f->on&&!f->fired&&f->cutFuel&&rn>.32&&f->fuel>.04&&rnd01(&b->rnd)<dt*26*amt*fmin(1,f->fuel*1.6)*rn){
         double r=rnd01(&b->rnd),p=.25+r*rnd01(&b->rnd);bang(b,p);f->fuel-=.05+.05*p;}
+    if(son||c->shM){   /* how hard: the rpm and the pedal just before; a gentle or slow shift has none */
+        if(!c->shM||b->shFoot<f->thr)b->shFoot=fmax(f->thr,b->shFoot*exp(-dt/.10));
+        double h=clampd((rn-.28)/.38,0,1)*pow(clampd((b->shFoot-.20)/.60,0,1),.8);
+        if(son&&f->ev&EV_SHIFT&&h>=.12){
+            double r=rnd1(&c->shR);rnd1(&c->shR);c->shA=b->p.shift;c->shAmp=pow(10,(-22*(1-h)+1.2*r)/20);
+            c->shLeft=c->shN=(int)fmax(1,SHIFT[c->id].count*(.35+.65*h)*(1+.12*rnd1(&c->shR))+.5);c->shK=0;c->shT=c->shJ=c->shS=c->shP=0;c->shPh=0;c->shM=1;}
+    }else b->shFoot=f->thr;
     double inc=(rA+rB)/240/sr,c0=c->cyc+c->ph;
     int smp=has(b,b->mode),old=b->x<1,oldS=old&&has(b,b->from),phys=!smp||(old&&!oldS);
     voice(c,BLOCK,rA,rB,f->load,f->thr,f->fired,phys);
@@ -605,6 +643,10 @@ void b_render(B *b,Frame *f,double vol,float *outL,float *outR){
         for(int q=0;q<2;q++)for(int i=0;i<BLOCK;i++){double v=out[q][i];b->ti[q]+=kt*(v-b->ti[q]);out[q][i]=(float)(v*h+b->ti[q]*(l-h));}
         race(&b->ra,e,f,sr,&b->p);
     }
+    if(c->shM||b->shE<.999){
+        double e0=b->shE,to=c->shM==1?.68:c->shM==2?1-SHIFT[c->id].dip*exp(-c->shT/.25):1;to=1-(1-to)*fmin(1,c->shAmp*1.3)*c->shA;b->shE=e0+(to-e0)*(1-exp(-dt/.006));
+        for(int q=0;q<2;q++)for(int i=0;i<BLOCK;i++)out[q][i]=(float)(out[q][i]*(e0+(b->shE-e0)*i/BLOCK)+c->sx[i]);
+    }else b->shE=1;
     const double *V=b->p.view==V_CABIN&&e->cabin[0]>0?e->cabin:VIEWS[b->p.view];float g0[5];memcpy(g0,b->g,sizeof g0);
     for(int i=0;i<5;i++)b->g[i]=(float)(b->g[i]+(V[i]*b->p.user[i==4?2:i]-b->g[i])*.08);
     double rv0=b->rv;b->rv+=(V[3]-b->rv)*.08;b->lpHz+=((rc?fmin(V[5],e->ra.lp):V[5])-b->lpHz)*.05;double kl=1-exp(-6.2832*fmin(b->lpHz,sr*.47)/sr),mT=vol*b->duck,m0=b->master;b->master+=(mT-m0)*.12;double m1=b->master,zl=b->zl,zr=b->zr;

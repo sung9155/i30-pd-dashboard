@@ -32,9 +32,9 @@ public final class PhoneSoundTest {
         int n17=0;for(int k=1;k<=2;k++)for(int e=0;e<SynthSet.engine(k).names.length;e++,n17++){d.put(PhoneVoice.BASE,SynthSet.KIND,k);d.put(PhoneVoice.BASE,SynthSet.engine(k),e);
             Draft back=new Draft(PhoneVoice.ROWS,false);back.load(d.save());int[] w=SynthSet.read(back.view(PhoneVoice.BASE));
             check(w[SynthSet.KIND.at]==k&&w[SynthSet.engine(k).at]==e&&PhoneVoice.name(w).equals(SynthSet.engine(k).names[e]),"kept: "+k+" "+e);
-            java.util.List<SoundSettings.Row> all=new java.util.ArrayList<SoundSettings.Row>(PhoneVoice.only(SynthSet.main(w)));all.addAll(PhoneVoice.only(SynthSet.fine(w)));
-            for(SoundSettings.Row r:all)check(!r.key.contains("bass"),"no 저음 row");
-            check(all.size()==SynthSet.main(w).length+SynthSet.fine(w).length-1&&PhoneVoice.resets(w).size()==SynthSet.resets(w).length-1,"every other slider");}
+            int gone=k==2&&(e==0||e==SynthSet.RACE)?2:1;java.util.List<SoundSettings.Row> all=new java.util.ArrayList<SoundSettings.Row>(PhoneVoice.only(SynthSet.main(w)));all.addAll(PhoneVoice.only(SynthSet.fine(w)));
+            for(SoundSettings.Row r:all)check(!r.key.contains("bass")&&!r.name.equals("변속음"),"no 저음, no 변속음 row");
+            check(all.size()==SynthSet.main(w).length+SynthSet.fine(w).length-gone&&PhoneVoice.resets(w).size()==SynthSet.resets(w).length-gone,"every other slider");}
         check(n17==18,"18 engines");
         {Draft x=new Draft(PhoneVoice.ROWS,false);x.load("engine_sound_kind=2\nengine_sound_b=5\nengine_sound_b_exhaust=120\n");int[] w=SynthSet.read(x.view(PhoneVoice.BASE));
             check(PhoneVoice.name(w).equals("4.5 V8 플랫")&&w[SoundSettings.row("engine_sound_b_exhaust").at]==120,"an update keeps the engine and its sliders: "+x.save());}

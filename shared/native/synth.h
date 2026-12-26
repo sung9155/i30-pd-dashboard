@@ -29,7 +29,7 @@ static inline double sin_(double rad){   /* rad >= 0 */
 }
 
 /* One block (128 samples) of what the pages' vehicle physics handed the sound. */
-enum{EV_UP=1,EV_DOWN=2,EV_LIM=4,EV_BOV=8};
+enum{EV_UP=1,EV_DOWN=2,EV_LIM=4,EV_BOV=8,EV_SHIFT=16};
 typedef struct{
     double rpm,thr,load,boost,v,torque;   /* boost: A's spool / B's boost, 0..1; v m/s; torque / peak torque (B) */
     double n0,nUp,cold,bov,bovB,fuel;     /* A: rpm/limit before this block and at the upshift, the cut's loudness, blow-off now; B: blow-off's boost, unburnt fuel (the rig takes from it) */
@@ -68,7 +68,8 @@ typedef struct B B;
 B *b_new(double sr);
 void b_free(B*);
 void b_seed(B*,int32_t rnd);
-typedef struct{int engine,mode,loops,grain,view;double user[4],pipe,muff,rough,pops,crack,whine,clack;}ParamB;   /* pops: 팝 빈도, b_pops() = the page's; the last three a race car's, 0..1 */
+typedef struct{int engine,mode,loops,grain,view;double user[4],pipe,muff,rough,pops,crack,whine,clack,shift;}ParamB;   /* pops: 팝 빈도, b_pops() = the page's; crack, whine, clack a race car's, 0..1; shift: 변속음, 0..1 */
+int b_shifts(int e);int b_shifting(B*);                       /* this engine has a 변속음 (SHIFT) */
 double b_pops(int e);
 void b_param(B*,const ParamB*);
 int b_engine(B*);
@@ -106,7 +107,7 @@ int ir_make(int kind,double sr,int32_t seed,float **hl,float **hr);       /* its
 /* ---- rig: the car's values in, stereo out ---- */
 typedef struct Rig Rig;
 enum{P_KIND,P_ENGINE,P_FIT,P_VIEW,P_A,          /* A: the 9 sliders from P_A */
-     P_USER=P_A,P_PIPE=P_USER+4,P_MUFF,P_ROUGH,P_MODE,P_LOOPS,P_GRAIN,P_SPACE,P_POPS,P_CRACK,P_WHINE,P_CLACK,P_N=P_A+15};
+     P_USER=P_A,P_PIPE=P_USER+4,P_MUFF,P_ROUGH,P_MODE,P_LOOPS,P_GRAIN,P_SPACE,P_POPS,P_CRACK,P_WHINE,P_CLACK,P_SHIFT,P_N=P_A+16};
 Rig *rig_open(int kind,double sr,int unit,int full);   /* kind 0: A, 1: B; unit: frames of one reverb block (1024, 2048); full: the reverb at the whole rate as the pages have it (the phone), not at half (the head unit) */
 #define rig_new(kind,sr,unit) rig_open(kind,sr,unit,0)
 void rig_free(Rig*);

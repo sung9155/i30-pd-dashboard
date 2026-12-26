@@ -106,7 +106,7 @@ public final class SoundPane {
                 for(int r=SettingsLayout.SOUND_MIX;r<=SettingsLayout.SOUND_BOV;r++)if(!SettingsLayout.soundUnused(r,old))oldSlide(o,r,0,i++,CHIP_T+60);
                 bass(o,1,0,y);i=1;for(int r=SettingsLayout.SOUND_POP_LEN;r<=SettingsLayout.SOUND_BUBBLE;r++)oldSlide(o,r,1,i++,y);
                 loud(o,1,i,y);y+=3*(ROW+G);
-            }else{int i=0;float h=SynthSet.main(v).length>7?54:ROW;   // the race car's two more: four rows
+            }else{int i=0;float h=SynthSet.main(v).length>7?54:ROW;   // 2.0 직렬 4기통 and the race car have more: four rows
                 for(SoundSettings.Row q:SynthSet.main(v))if(q.kind==SoundSettings.CHOICE)wide(o,q,q.names.length>3?76:84);else slide(o,q,0,i++,CHIP_T+60,h);
                 int c=0;
                 for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.CHOICE){Cell x=card(o,q,c++,y,1);if(q==SynthSet.BASS)x.note="줄이면 덜 붕붕";}

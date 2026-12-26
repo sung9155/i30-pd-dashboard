@@ -51,10 +51,16 @@ public class SynthSetTest {
             check(n==8&&three.equals(mode==0?"loops":mode==1?"grain":"rough"),"B mode "+mode+": "+n+" "+three);}
         // the race car (owner 12-25): his values, its own two sliders for it alone, every place before it as it was
         {int[] r=with("engine_sound_kind",2,"engine_sound_b",9);double[] p=SynthSet.params(r);check(p[1]==9&&p[2]==0&&p[15]==0&&p[16]==0&&p[17]==.65&&p[18]==0&&p[4]==1&&p[8]==1&&p[9]==.35&&p[10]==1&&p[11]==2&&p[14]==1,"the owner's values: "+java.util.Arrays.toString(p));
-         check(SynthSet.POP_B[8].at==SynthSet.ROWS.length-5&&SynthSet.FIT_B[9].at==SynthSet.ROWS.length-4,"added at the end");
-         check(p.length==19&&java.util.regex.Pattern.compile("P_CRACK,P_WHINE,P_CLACK,P_N=P_A\\+15").matcher(new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth.h").toPath()),"UTF-8")).find(),"synth.h's order");
+         check(SynthSet.POP_B[8].at==SynthSet.ROWS.length-7&&SynthSet.FIT_B[9].at==SynthSet.ROWS.length-6&&SynthSet.SHIFT_B[9].at==SynthSet.ROWS.length-1,"added at the end");
+         check(p.length==20&&java.util.regex.Pattern.compile("P_CRACK,P_WHINE,P_CLACK,P_SHIFT,P_N=P_A\\+16").matcher(new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth.h").toPath()),"UTF-8")).find(),"synth.h's order");
          for(int i=0;i<10;i++)for(SoundSettings.Row q:SynthSet.RACE_B){int[] t=with("engine_sound_kind",2,"engine_sound_b",i);List<SoundSettings.Row> all=new ArrayList<SoundSettings.Row>(java.util.Arrays.asList(SynthSet.main(t)));all.addAll(java.util.Arrays.asList(SynthSet.fine(t)));
-             check(all.contains(q)==(i==9)&&all.size()==(i==9?15:13)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q)==(i==9),"engine "+i+": "+q.key);}}
+             check(all.contains(q)==(i==9)&&all.size()==(i==9?16:i==0?14:13)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q)==(i==9),"engine "+i+": "+q.key);}}
+        // 변속음 (owner 12-26): 2.0 직렬 4기통 and the race car, as in synth_b.c's SHIFT; off until asked for, an old 변속 크랙 value turns nothing on
+        {java.util.regex.Matcher s=java.util.regex.Pattern.compile(" SHIFT\\[B_ENGINES\\]=\\{(.*)\\};").matcher(c);check(s.find(),"synth_b.c SHIFT");Set<Integer> has=new HashSet<Integer>();java.util.regex.Matcher n=java.util.regex.Pattern.compile("\\[(\\d+)\\]=").matcher(s.group(1));while(n.find())has.add(Integer.parseInt(n.group(1)));
+         Map<String,Object> car=new HashMap<String,Object>();SynthSet.carPops(car);check(has.size()==2,"two engines");
+         for(int i=0;i<10;i++){SoundSettings.Row q=SynthSet.SHIFT_B[i];check(has.contains(i)==(q!=null),"engine "+i);int[] t=with("engine_sound_kind",2,"engine_sound_b",i,"engine_sound_b_r6_crack",100,"engine_sound_crack",100);check(SynthSet.params(t)[19]==0,"off: "+i);if(q==null)continue;
+             check(q.name.equals("변속음")&&q.min==0&&q.max==100&&q.def==0&&java.util.Arrays.asList(SynthSet.main(t)).contains(q)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q)&&car.get(q.key).equals(0)&&SynthSet.text(q,55,t).equals("55 %"),q.key);
+             check(SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,100))[19]==1&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",9-i,q.key,100))[19]==0,"each engine its own");}}
         // 변속 크랙 is no setting any more: no row, not the phone's to set, a stored or restored value plays nothing and changes nothing else
         {String k="engine_sound_b_r6_crack";for(SoundSettings.Row q:SynthSet.ROWS)check(!q.key.equals(k)&&!q.name.equals("변속 크랙"),"no row: "+q.key);
          check(SoundSettings.row(k)==null&&!CarOutlet.synced(k)&&SynthSet.RACE_B.length==2,"neither the settings nor the phone know it");

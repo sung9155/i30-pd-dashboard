@@ -51,6 +51,10 @@ class Native(unittest.TestCase):
             r = subprocess.run([str(exe), "laps", str(ROOT / "tests/native/lap_flow.txt"), tmp], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout)
 
+            # 변속음 (12-26): the owner's pick on the listening page; none on a downshift, a gentle shift, a gear number misread
+            r = subprocess.run([str(exe), "shift", str(ROOT / "tests/native/shift_levels.txt"), tmp], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout)
+
     def test_no_read_outside_a_table(self):
         """12-23: the racing V10 with 회전수 맞춤 switched off read past the valve table (the rpm falls thousands within one block)."""
         cc = shlex.split(os.environ.get("CC", "")) or [x for x in [shutil.which("gcc") or shutil.which("clang")] if x]
@@ -66,6 +70,8 @@ class Native(unittest.TestCase):
             subprocess.run([*cc, *san, *map(str, src), "-lm", "-o", str(exe)], check=True)
             r = subprocess.run([str(exe), "fall"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr[:3000])
+            r = subprocess.run([str(exe), "shift", str(ROOT / "tests/native/shift_levels.txt"), tmp], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr[:3000])
 
 
 if __name__ == "__main__":

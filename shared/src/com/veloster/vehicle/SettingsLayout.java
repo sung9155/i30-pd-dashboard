@@ -14,7 +14,7 @@ public final class SettingsLayout {
      *  길안내 띠 went to 화면 옵션 → 상단 바 (MODE_TBT, owner 12-14). */
     public static final int NAVI_STATE=0,NAVI_INSTALL=1,NAVI_REMOVE=2,NAVI_OSD=3,NAVI_HUD=4,NAVI_MINI=5,NAVI_SAFETY=6,NAVI_ALPHA=7;
     /** 내비 패치 states, NaviPatchStatus order: no navigation, not installed, installed, older, another update. */
-    public static final String[] NAVI_PATCH_STATES={"순정 내비 없음","설치 안 됨","설치됨","패치됨 · 새 버전 있음","다른 업데이트","순정 내비 바뀜"};
+    public static final String[] NAVI_PATCH_STATES={"순정 내비 없음","설치 안 됨","설치됨","패치됨 · 새 버전 있음","다른 업데이트","순정 내비 변경됨"};
     /** 내비 → 투명도 (the alerts and the turn card), opaque first: they are safety notices. Alpha per name. */
     public static final String[] NAVI_ALPHA_NAMES={"불투명","진하게","보통","연하게"};
     public static final int[] NAVI_ALPHAS={255,217,178,128};

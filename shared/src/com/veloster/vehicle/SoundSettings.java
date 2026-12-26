@@ -57,9 +57,9 @@ public final class SoundSettings {
         e[n++].vals=SettingsLayout.SOUND_PLACE_VALUES;
         e[n++]=c("engine_sound_yield","안내·통화 양보",SettingsLayout.SOUND_YIELDS);e[n++]=c("engine_sound_boost","속도 따라 키우기",SettingsLayout.SOUND_BOOSTS);
         ENGINE=e;
-        FX=new Row[]{r("speed_chime_kmh","속도 차임",0,SpeedChime.MAX,SpeedChime.STEP,0,"km/h"),c("speed_chime_sound","차임 소리",SpeedChime.NAMES),
-            r("fx_vol","효과음 음량",0,200,10,70,"%"),b("shift_beep","변속 알림음"),c("shift_beep_sound","알림음 소리",SettingsLayout.BEEP_SOUNDS),
-            r("shift_beep_vol","알림음 음량",0,ShiftGuide.Beep.MAX_VOL,10,70,"%")};
+        FX=new Row[]{r("speed_chime_kmh","차임 속도",0,SpeedChime.MAX,SpeedChime.STEP,0,"km/h"),c("speed_chime_sound","차임 소리",SpeedChime.NAMES),
+            r("fx_vol","효과음 음량",0,200,10,70,"%"),b("shift_beep","변속 알림음"),c("shift_beep_sound","알림음 종류",SettingsLayout.BEEP_SOUNDS),
+            r("shift_beep_vol","변속 알림음 음량",0,ShiftGuide.Beep.MAX_VOL,10,70,"%")};
     }
     /** A setting the phone may send: 소리 or 플로팅 (FloatSettings). */
     public static Row remote(String key){Row r=row(key);if(r!=null&&r.at>=0&&!SettingsLayout.TRIAL_SOUNDS)return null;return r!=null?r:FloatSettings.row(key);}

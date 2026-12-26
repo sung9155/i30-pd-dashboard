@@ -189,10 +189,10 @@ final class SoundSheet implements ApplyBar.Src {
         final float dp=a.getResources().getDisplayMetrics().density;
         LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
         final TextView read=new TextView(a);read.setTextSize(18);read.setSingleLine(true);read.setGravity(Gravity.CENTER);read.setPadding(0,0,0,(int)(10*dp));read.setText(" ");box.addView(read);
-        final TextView pl=new TextView(a);pl.setText(tr("액셀")+" 0 %");box.addView(pl);
+        final TextView pl=new TextView(a);pl.setText(tr("가속 페달")+" 0 %");box.addView(pl);
         SeekBar acc=new SeekBar(a);acc.setMax(100);box.addView(acc);
         acc.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar s,int p,boolean u){pv.pedal=p;pl.setText(tr("액셀")+" "+p+" %");}
+            public void onProgressChanged(SeekBar s,int p,boolean u){pv.pedal=p;pl.setText(tr("가속 페달")+" "+p+" %");}
             public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});
         final CheckBox brk=new CheckBox(a);brk.setText(tr("브레이크 (누르고 있기)"));
         brk.setOnTouchListener(new View.OnTouchListener(){public boolean onTouch(View v,MotionEvent e){

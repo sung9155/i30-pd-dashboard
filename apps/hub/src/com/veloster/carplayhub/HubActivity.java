@@ -104,7 +104,7 @@ public final class HubActivity extends Activity {
     private int usbAtBoot = -1;
     /** Said wherever USB debugging is switched off: the dashboard's own setting turns it back on at the next start. */
     private String usbAtBootNote(){
-        return usbAtBoot==1?"\n\n"+UiText.t("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단에서 끄기"):"";
+        return usbAtBoot==1?"\n\n"+UiText.t("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단 → 개발자 항목에서 끄기"):"";
     }
     // onResume's StarKey.dashboard(false): My Apps in front = the dashboard is not on screen
     protected void onPause(){
@@ -514,8 +514,8 @@ public final class HubActivity extends Activity {
             try{boolean now=UsbDebugControl.immediate();
                 result=!UsbDebugControl.request(HubActivity.this,on)?UiText.t("USB 모드 전환 거부됨")
                     :now?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료 · PC 연결은 따로 확인")
-                    :on?UiText.t("USB 디버깅 ON 보냄(Factory Test와 같은 명령) · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)")
-                    :UiText.t("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시");}
+                    :on?UiText.t("USB 디버깅 켜는 중 · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)")
+                    :UiText.t("USB 디버깅 끄는 중 · 안 끊기면 시동 다시");}
             catch(Exception e){result=UiText.t("USB 모드 전환 실패: ")+e.getClass().getSimpleName();}
             final String answer=on?result:result+usbAtBootNote();usbBusy=false;
             runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new com.veloster.vehicle.Win(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});

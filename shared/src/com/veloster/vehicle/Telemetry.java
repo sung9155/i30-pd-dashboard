@@ -631,15 +631,15 @@ public final class Telemetry {
             // gas temperature x4.709803922 + 99 °C, 53..56 distance since the last regeneration in metres. A diesel PD showed
             // "—" on 22 ED03; this is the other form the same engines answer.
             case LID_DPF: if(n>=47){egtDirect=(d[46]&255)*4.709803922f+99;egtDirectAt=now;put(DPF_TEMP,egtDirect,true,now);}
-                if(n>=57)put(DPF_SINCE_KM,(((long)u16(d,53)<<16)|u16(d,55))/1000f,true,now); break;
+                if(n>=57)ecuSince(d,53,now); break;
             case DID_DPF: if(n>=56){put(DPF_DP,(d[36]&255)*0.431373f,true,now);egtCat=(d[37]&255)*4.7098f+99;put(EGT_CAT,egtCat,true,now);egtDirect=(d[38]&255)*4.7098f+99;egtDirectAt=now;put(DPF_TEMP,egtDirect,true,now);
-                put(DPF_SINCE_KM,(((long)u16(d,45)<<16)|u16(d,47))/1000f,true,now);} break;
+                ecuSince(d,45,now);} break;
             // 62 E0 F1, the block a DAG3 polls: data bytes 34..37 distance since the last regeneration in metres. A diesel PD
             // with a DAG3 read 293.25 km here minutes after the DAG3 showed 287.32 km, ED03 282.2 km earlier that day.
             // 16..17 is NOT a temperature: it follows the engine speed, about 8 x rpm (2026-11-09 video beside a DAG3 whose
             // temperatures stayed at 131 / 127 C: 7,314 at 899 rpm, 18,850 at 2,327, 28,554 at 3,649). The early 0x1C89 that matched a
             // DAG3 183 C was an idle value, a coincidence. Kept only in the status line; no exhaust temperature is read while ED03 is silent.
-            case DID_DPF2: if(n>=38)put(DPF_SINCE_KM,(((long)u16(d,34)<<16)|u16(d,36))/1000f,true,now);
+            case DID_DPF2: if(n>=38)ecuSince(d,34,now);
                 if(n>=18)egtE0f1=u16(d,16);break;
             default: obd(pid,n>0?d[0]&255:0,n>1?d[1]&255:0,now);
         }
@@ -670,13 +670,16 @@ public final class Telemetry {
         return String.format(java.util.Locale.US," | egt ed03 dpf %.0f cat %.0f, e0f1 raw16 %.0f",egtDirect,egtCat,egtE0f1);
     }
     private boolean sootObd;   // 22 ED1D answered: its soot (g) replaces the hscan byte
+    private long ecuSinceAt=Long.MIN_VALUE/2;   // the ECU's own distance last came: regen()'s count stays out for STALE_MS
+    /** The ECU's distance since the last regeneration: u32 metres at data byte i. */
+    private void ecuSince(byte[] d,int i,long now){ecuSinceAt=now;put(DPF_SINCE_KM,(((long)u16(d,i)<<16)|u16(d,i+2))/1000f,true,now);}
     /** Regeneration on (1) or off (0), from OBD 01 8B or the diesel's EMS19 slot; counts the km since the last one ended. */
     private void regen(int r,long now){
         Sample odo=sample(ODOMETER,now);
         put(DPF_REGEN,r,true,now);
         if(lastRegen==1&&r==0)regenFellOdo=odo.valid?odo.value:Float.NaN;   // over, or only a pause: dpfRegenJudged() tells
         lastRegen=r;
-        if(odo.valid&&!Float.isNaN(regenEndOdo)&&odo.value>=regenEndOdo)put(DPF_SINCE_KM,odo.value-regenEndOdo,true,now);
+        if(now-ecuSinceAt>=STALE_MS&&odo.valid&&!Float.isNaN(regenEndOdo)&&odo.value>=regenEndOdo)put(DPF_SINCE_KM,odo.value-regenEndOdo,true,now);
     }
     /** DpfChime.state(), from every engine tick: a regeneration judged over counts from where the bit went off. (The bit alone
      *  took a 12 s pause at idle for the end, 2026-11-05.) */

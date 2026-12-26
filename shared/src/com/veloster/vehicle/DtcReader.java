@@ -106,7 +106,7 @@ public final class DtcReader {
             svc.transact(3,in,out,0);   // sendPacket
             out.readException();
         }finally{in.recycle();out.recycle();}
-        long end=System.currentTimeMillis()+REPLY_MS;
+        long end=android.os.SystemClock.elapsedRealtime()+REPLY_MS;
         synchronized(lock){
             try{
                 while(true){
@@ -114,11 +114,11 @@ public final class DtcReader {
                         byte[] a=replies.remove(0);
                         if(a.length>=1&&(a[0]&255)==sid+0x40)return a;
                         if(a.length>=3&&(a[0]&255)==0x7f&&(a[1]&255)==sid){
-                            if((a[2]&255)==0x78){end=System.currentTimeMillis()+PENDING_MS;continue;}
+                            if((a[2]&255)==0x78){end=android.os.SystemClock.elapsedRealtime()+PENDING_MS;continue;}
                             return a;
                         }
                     }
-                    long left=end-System.currentTimeMillis();
+                    long left=end-android.os.SystemClock.elapsedRealtime();
                     if(left<=0)return null;
                     lock.wait(left);
                 }

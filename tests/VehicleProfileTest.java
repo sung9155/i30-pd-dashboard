@@ -20,6 +20,10 @@ public final class VehicleProfileTest {
         VehicleProfile.setRedline(6000);
         check(p.redline==6000&&VehicleProfile.PETROL_DCT.redline==6000&&VehicleProfile.DIESEL_MT.redline==5000,"a set redline applies to every profile, clamped (diesel max 5000)");
         check(com.veloster.vehicle.ShiftGuide.target(0,p)==6000&&com.veloster.vehicle.ShiftGuide.target(6400,p)==6000,"the shift target follows a lower redline");
+        // a redline under the default target (6000 / 4200) takes the shown target down with it: the lights and the beep did, 목표 did not
+        VehicleProfile.setRedline(5500);check(com.veloster.vehicle.ShiftGuide.target(0,p)==5500,"no target set, redline 5500: target 5500");
+        check(com.veloster.vehicle.ShiftGuide.target(5200,p)==5200&&com.veloster.vehicle.ShiftGuide.target(6000,p)==5500,"a target of the driver's: as before");
+        VehicleProfile.setRedline(4000);check(com.veloster.vehicle.ShiftGuide.target(0,VehicleProfile.DIESEL_DCT)==4000,"the diesel's 4200 likewise");
         VehicleProfile.setRedline(9000);check(p.redline==7000,"petrol redline max 7000");
         VehicleProfile.setRedline(1000);check(p.redline==5000&&VehicleProfile.DIESEL_DCT.redline==3500,"redline minimums");
         VehicleProfile.setRedline(0);check(p.redline==6500&&VehicleProfile.DIESEL_DCT.redline==4600,"0 restores the defaults");

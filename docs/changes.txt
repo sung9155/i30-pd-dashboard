@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1226l] 2026-12-26
+디젤 재생 후 거리, 시계 변경 뒤 OBD 멈춤, 변속 목표 표시 고침 | Fixed: diesel km since regen, OBD stall after a clock change
+
 [car test-1226k] 2026-12-26
 엔진 사운드 트랙: 변속음 추가, 기본 꺼짐 (실차 미확인) | Engine sound, Track: shift sound, off by default
 2.0 직렬 4기통 · 레이스카 6기통만, 크기 0~100 % | 2.0 I4 and Race I6 only, level 0-100 %

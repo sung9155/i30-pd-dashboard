@@ -125,7 +125,7 @@ public final class RemoteEdits {
         if(k.equals(LyricSync.KEY)&&!LyricSync.ok((String)val))return ack(id,"refused",k,"형식 오류");
         if(k.equals(OverviewLayout.KEY)&&!OverviewLayout.ok((String)val))return ack(id,"refused",k,"형식 오류");
         {SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null&&!sr.ok(val))return ack(id,"refused",k,"범위 밖");}   // the dashboard's own range
-        if(val instanceof Integer&&((Integer)val<-1||(Integer)val>20000))return ack(id,"refused",k,"범위 밖");
+        if(val instanceof Integer&&((Integer)val<-1||(Integer)val>(k.equals("audio_look")?(1<<21)-1:20000)))return ack(id,"refused",k,"범위 밖");   // audio_look: 21 bits (CarAudioCluster.look)
         waiting.put(k,val);waitingAt.put(k,at);waitingId.put(k,id);
         return parked(car.speed())?null:ack(id,"waiting",k,"정차 시 적용");   // null: tick() applies it this same moment
     }

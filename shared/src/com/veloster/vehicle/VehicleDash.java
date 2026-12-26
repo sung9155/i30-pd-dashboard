@@ -1124,7 +1124,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.revStop();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
-        d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaStop();
+        d.listEnd(-1);d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaStop();
         d.stopAmp();d.tape.tick(false,d.activity.getApplicationContext(),mixPath(d),d.beep,0);d.renderer.pauseDrag();   // the art stays until the stop: the home transition still shows this window (from upstream 1c53f192)
         d.syncOverlay();
     }
@@ -1133,11 +1133,11 @@ public final class VehicleDash extends View implements Runnable {
         if(shotBuild<0)try{shotBuild=c.getPackageManager().getPackageInfo(c.getPackageName(),0).lastUpdateTime;}catch(Exception e){shotBuild=0;}
         return shotBuild;
     }
-    /** This start's key: pit_vehicle_ui and ui_language as saved, this APK's install time, day / night as now. Main thread. */
-    static int shotKey(android.content.Context c){
+    /** This start's key: pit_vehicle_ui and ui_language as saved, this APK's install time, day or night. */
+    static int shotKey(android.content.Context c,boolean night){
         shotBuild(c);
         String lang;try{lang=c.getSharedPreferences("ui_language",0).getString("language","auto");}catch(ClassCastException e){lang="?";}
-        return LastShot.key(c.getSharedPreferences("pit_vehicle_ui",0).getAll(),lang,shotBuild,DayNight.HOLD.night);
+        return LastShot.key(c.getSharedPreferences("pit_vehicle_ui",0).getAll(),lang,shotBuild,night);
     }
     /** The pixels with their key (any thread; the bitmap is not drawn into any more). Written whole or not at all. */
     static void shotWrite(java.io.File f,android.graphics.Bitmap b,int key){
@@ -1150,15 +1150,16 @@ public final class VehicleDash extends View implements Runnable {
             if(!tmp.renameTo(f))tmp.delete();}
         catch(java.io.IOException|RuntimeException e){tmp.delete();android.util.Log.w("VehicleDash","SHOT save: "+e);}
     }
-    /** The kept picture if its key and size are these (w x h, or rw x rh), else null. */
-    static android.graphics.Bitmap shotRead(java.io.File f,int key,int w,int h,int rw,int rh){
+    /** The kept picture if its key (dayKey: the day's, or the night's beside it) and size are these (w x h, or rw x rh), else null. */
+    static Shot shotRead(java.io.File f,int dayKey,int w,int h,int rw,int rh){
         if(!f.isFile())return null;
         try{java.io.DataInputStream in=new java.io.DataInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(f),65536));
-            try{if(in.readInt()!=LastShot.MAGIC||in.readInt()!=LastShot.VERSION||in.readInt()!=key)return null;
+            try{if(in.readInt()!=LastShot.MAGIC||in.readInt()!=LastShot.VERSION)return null;
+                int side=LastShot.side(in.readInt(),dayKey);if(side<0)return null;
                 int bw=in.readInt(),bh=in.readInt();if(!(bw==w&&bh==h||bw==rw&&bh==rh))return null;
                 byte[] px=new byte[bw*bh*2];in.readFully(px);
                 android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.RGB_565);
-                b.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(px));return b;}
+                b.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(px));return new Shot(b,side==1);}
             finally{in.close();}}
         catch(java.io.IOException|RuntimeException e){return null;}
     }
@@ -1175,15 +1176,23 @@ public final class VehicleDash extends View implements Runnable {
             catch(Throwable e){/* the main thread does them */}}}.start();
     }
     /** The kept picture for this start (LastShot), or null: none, other settings, another size. */
-    public static android.graphics.Bitmap shotLoad(Activity a){
+    public static Shot shotLoad(Activity a){
         long t0=SystemClock.uptimeMillis();java.io.File f=new java.io.File(a.getFilesDir(),LastShot.FILE);
         if(!f.isFile()){android.util.Log.i("VehicleDash","SHOT none kept");return null;}
         if(new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_noshot").exists()){android.util.Log.i("VehicleDash","SHOT off (i30pd_noshot)");return null;}   // the car's A/B
         android.graphics.Point p=new android.graphics.Point(),r=new android.graphics.Point();android.view.Display d=a.getWindowManager().getDefaultDisplay();d.getSize(p);d.getRealSize(r);
-        android.graphics.Bitmap b=shotRead(f,shotKey(a),p.x,p.y,r.x,r.y);
-        android.util.Log.i("VehicleDash","SHOT "+(b!=null?"shown":"skipped (other settings or size)")+" in "+(SystemClock.uptimeMillis()-t0)+" ms");
-        return b;
+        Shot s=shotRead(f,shotKey(a,false),p.x,p.y,r.x,r.y);
+        android.util.Log.i("VehicleDash","SHOT "+(s!=null?"read ("+(s.night?"night":"day")+")":"skipped (other settings or size)")+" in "+(SystemClock.uptimeMillis()-t0)+" ms");
+        return s;
     }
+    /** The picture when it is of the side (day / night) the first frame will be drawn in, else null. Main thread, after VehicleDataClient.hold: the stock screen mode is read. */
+    public static android.graphics.Bitmap shotPick(Shot s){
+        if(s==null)return null;boolean night=FloatPanel.nightAtStart(SystemClock.elapsedRealtime());
+        android.util.Log.i("VehicleDash",night==s.night?"SHOT shown":"SHOT skipped (now "+(night?"night)":"day)"));
+        return night==s.night?s.b:null;
+    }
+    /** A kept picture and its side. */
+    public static final class Shot{final android.graphics.Bitmap b;final boolean night;Shot(android.graphics.Bitmap b,boolean night){this.b=b;this.night=night;}}
     /** 마지막 화면 (LastShot, speed_start 12-20): the activity stopped, the page it was on drawn once more without car values
      *  into an RGB 565 picture, written off the main thread for the next start's window. Not under the settings or the list,
      *  not 내 차 / 네온 드라이브 (their own views): the old picture goes, the next start is as before. Before a trim. */
@@ -1196,7 +1205,7 @@ public final class VehicleDash extends View implements Runnable {
         d.fadeCapture=true;d.renderer.blank=true;
         try{d.onDraw(new Canvas(b));}catch(RuntimeException e){f.delete();android.util.Log.w("VehicleDash","SHOT draw: "+e);return;}
         finally{d.fadeCapture=false;d.renderer.blank=false;d.invalidate();}
-        final int key=shotKey(a);
+        final int key=shotKey(a,DayNight.HOLD.night);
         android.util.Log.i("VehicleDash","SHOT saved "+w+"x"+h+" screen "+d.screen+" in "+(SystemClock.uptimeMillis()-t0)+" ms");
         new Thread("last-shot"){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);shotWrite(f,b,key);b.recycle();}}.start();
     }
@@ -1919,7 +1928,7 @@ public final class VehicleDash extends View implements Runnable {
             else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it (CarEngine counts on)
             // the screen list and the settings stand still over a still page (settingsBackdrop): a touch redraws at once, a dragged
             // row has its own tick; 1 a second keeps the clock and the status rows. Previews being made go on as soon as a frame is out (12-26: at 10 a second half the wait was idle; a stalled frame still waits its own length, afterFrame).
-            if(picker)delay=renderer.previewsPending()?33:1000;
+            if(picker)delay=!renderer.previewsPending()?1000:listHeld(now)?100:33;   // held: looks again when the finger rests (its moves redraw by themselves)
             else if(graphs)delay=250;
             else if(symmetric&&page==PitRenderer.PAGE_PERFORMANCE&&lap.state()==LapTimer.RUNNING)delay=33;
             else if(symmetric&&page==PitRenderer.PAGE_ECO)delay=EcoCluster.animating||EcoCluster.holding?40:250;   // 25 frames a second while anything moves; still: 4
@@ -1985,11 +1994,11 @@ public final class VehicleDash extends View implements Runnable {
             if(settingsCat==SettingsLayout.FONT&&pickSlot<0){if(fontSnap==null&&!fontBusy&&!fontTried)fontScan();renderer.setFonts(fontView());}
             if(settingsCat==SettingsLayout.DIAG&&SystemClock.elapsedRealtime()-usbReadAt>2000)usbRefresh();
             if(settingsCat==SettingsLayout.NAVI&&pickSlot<0)naviRefresh(false);}   // the port can change under us (Factory Test, '내 앱')
-        renderer.setLap(lap);
+        renderer.listHeld=listHeld(now);renderer.setLap(lap);
         renderer.setOverviewLayout(overviewLayout);
         boolean wait=heldUntil!=0&&!fadeCapture&&now<heldUntil&&!picker&&screen==heldFor&&!renderer.faceReady();   // asked before the draw: that one has it, or the screen before covers it
         if(heldUntil!=0&&!fadeCapture&&!wait){heldUntil=0;fade.drop();}
-        long drawStart=System.nanoTime(),cpu=android.os.Debug.threadCpuTimeNanos();boolean first=switched&&!fadeCapture,oneOff=fadeCapture||switched||renderer.entering();if(!fadeCapture)switched=false;
+        long drawStart=System.nanoTime(),cpu=android.os.Debug.threadCpuTimeNanos();int made=renderer.thumbsMade,readsBefore=PitRenderer.thumbDisk==null?0:PitRenderer.thumbDisk.reads;boolean first=switched&&!fadeCapture,oneOff=fadeCapture||switched||renderer.entering();if(!fadeCapture)switched=false;
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         long took=System.nanoTime()-drawStart;drawNs+=took;drawMaxNs=Math.max(drawMaxNs,took);drawFrames++;lastFrameMs=took/1e6f;
         if(first)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"FIRST screen %d %.0f ms (cpu %.0f), header %.0f, still %.0f",screen,took/1e6,(android.os.Debug.threadCpuTimeNanos()-cpu)/1e6,renderer.tHead/1e6,renderer.tStill/1e6));   // a screen's first frame: what it made
@@ -1997,9 +2006,11 @@ public final class VehicleDash extends View implements Runnable {
         {CarEngine.CarState st=CarEngine.state;drawnLook=st==null?0:st.look;drawnAt=now;}
         // the page's own cost only (12-18 화면 전환 렉): the first frame of a new screen (its still layer and kept bitmaps baked), an
         // entrance's frames and a still re-bake raised drawCost, so a heavy page ran under its pace for some seconds after each switch
-        if(picker&&editing&&!fadeCapture){boolean want=renderer.previewsPending();ThumbDisk td=PitRenderer.thumbDisk;   // 화면 list: from its first frame to the last preview shown
-            if(want){if(listAt==0){listAt=now;listMax=0;}listMax=Math.max(listMax,lastFrameMs);}
-            else if(listAt>0){android.util.Log.i("VehicleDash","LIST previews shown "+(SystemClock.elapsedRealtime()-listAt)+" ms, longest frame "+(int)listMax+" ms, files read "+td.reads+" written "+td.writes);listAt=0;}}else listAt=0;
+        if(!fadeCapture){int left=picker&&editing?renderer.previewsLeft():-1;   // 화면 list: from its first frame to the last preview shown, or the list left
+            if(left>0||list.on()){long own=android.os.Debug.threadCpuTimeNanos();
+                if(left>0&&!list.on())list.start(now,cpu,readsBefore);
+                if(left>=0)list.frame(now,took,own-cpu,renderer.thumbsMade-made,renderer.listHeld);
+                if(left<=0)listEnd(left);}}
         if(!oneOff&&!renderer.baked)drawCost+=(lastFrameMs-drawCost)*.1f;
         if(introStart==0)introStart=now;
         long introEl=now-introStart;
@@ -2008,7 +2019,15 @@ public final class VehicleDash extends View implements Runnable {
         if(uiWait!=null&&!fadeCapture)post(uiWait);   // "ui" / "press": the frame with the settings rows recorded is drawn
         if(opening&&!fadeCapture){removeCallbacks(FLUSH);post(FLUSH);}   // 시작: the car data's later part after this first frame
     }
-    private long listAt;private float listMax;
+    private final ListTimer list=new ListTimer();
+    /** The 화면 list's one line: left 0 = every preview shown, -1 = left before that. */
+    private void listEnd(int left){
+        if(!list.on())return;ThumbDisk td=PitRenderer.thumbDisk;
+        android.util.Log.i("VehicleDash",list.end(SystemClock.elapsedRealtime(),android.os.Debug.threadCpuTimeNanos(),left==0,td==null?0:td.reads));
+    }
+    private boolean inPane,finger;private long fingerAt=Long.MIN_VALUE/2;
+    /** The list is under a finger, or was a moment ago (ListTimer.held), or a row is dragged. */
+    private boolean listHeld(long now){return dragRow>=0||ListTimer.held(now,fingerAt,finger);}
     /** A colour change fades (Crossfade.look): this frame in the old colours, once into the one bitmap, then 0.5 s over the new. */
     private final Crossfade fade=new Crossfade();private boolean fadeCapture;
     private final Crossfade.Old fadeOld=new Crossfade.Old(){public void draw(Canvas bc){fadeCapture=true;try{onDraw(bc);}finally{fadeCapture=false;}}};
@@ -2866,6 +2885,8 @@ public final class VehicleDash extends View implements Runnable {
     private boolean overviewCovered(float y){return y>=347&&mediaState.notice(SystemClock.elapsedRealtime());}
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
+        if(event.getAction()==MotionEvent.ACTION_DOWN)inPane=x>=SettingsLayout.PANE_L-6&&y>=SettingsLayout.TOP;
+        if(inPane){fingerAt=SystemClock.elapsedRealtime();finger=event.getAction()!=MotionEvent.ACTION_UP&&event.getAction()!=MotionEvent.ACTION_CANCEL;}   // not the tap that opens the list
         if(neonPage!=null&&neonPage.view().getParent()!=null)neonPage.keepBar();   // a touch here came through 네온 드라이브's header gap
         if(carPage!=null&&carPage.view().getParent()!=null)carPage.keepMenu();   // ... or 내 차's header strip
         if(renderer.ovEdit&&ovTouch(event,x,y))return true;

@@ -1430,7 +1430,7 @@ public final class PitRenderer {
         int[] ord=ClusterPicker.rows(order,hidden,fav);rowFav=ClusterPicker.favOf(ord);   // the screens in use with the favourites line, the 미사용 line, the screens switched off
         float L=SettingsLayout.PANE_L,R=SettingsLayout.PANE_R,rh=SettingsLayout.SCREEN_ROW_H,top=SettingsLayout.TOP,bot=SettingsLayout.BOTTOM;
         boolean drag=dragRow>=0&&dragRow<ord.length;
-        thumbBudget=1;   // one preview made a frame: each is a whole screen drawn small
+        thumbBudget=listHeld?0:1;   // one preview made a frame: each is a whole screen drawn small; none under a finger
         thumbsLook();
         c.save();c.clipRect(L-6,top,800,bot);
         for(int p=0;p<ord.length;p++){
@@ -1608,6 +1608,15 @@ public final class PitRenderer {
         if(!picker||!editing||settingsCat!=SettingsLayout.SCREENS||pickSlot>=0||thModel==null)return false;
         return thumbsMissing(ClusterPicker.rows(order,hidden,fav));
     }
+    /** The 화면 list is scrolled or a row dragged (VehicleDash, ListTimer.held): no preview made meanwhile. */
+    public boolean listHeld;
+    /** Previews made since the start. */
+    int thumbsMade;
+    /** Rows of the 화면 list still without a preview; -1: the list is not on show. */
+    int previewsLeft(){
+        if(!picker||!editing||settingsCat!=SettingsLayout.SCREENS||pickSlot>=0||thModel==null)return -1;
+        int n=0;for(int s:ClusterPicker.rows(order,hidden,fav))if(s>=0&&s<thumbs.length&&thumbs[s]==null)n++;return n;
+    }
     private boolean thumbsMissing(int[] rows){for(int s:rows)if(s>=0&&s<thumbs.length&&thumbs[s]==null)return true;return false;}
     /** Previews still to be made this frame (drawScreenList); one made while scrolling stalled the frame 4 to 6 times over. */
     private int thumbBudget=1;
@@ -1626,7 +1635,7 @@ public final class PitRenderer {
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.RGB_565);   // as it is kept: a stored one and a fresh one are the same px
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));if(own){tc.scale(TW/800f,TW/800f);tc.translate(0,-52);drawBodyFor(tc,s);}else picture(tc,s,TW,TW*428/800f);
-                thumbs[s]=b;thumbKey[s]=key;
+                thumbs[s]=b;thumbKey[s]=key;if(!own)thumbsMade++;
                 if(d!=null&&!own&&(s!=ClusterPicker.ECO||!EcoCluster.coins||EcoCluster.painted()))d.write("s"+s,key,b);   // 에코's car not read yet: this run's only
             }catch(Throwable e){thumbs[s]=null;}
         }

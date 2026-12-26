@@ -221,8 +221,8 @@ final class MusicCluster extends ClusterKit {
     private static float u(){return full?uk:1;}
     /** What a still of another shape cannot fade into. */
     private static int shape(){return own()?bodyH:Math.round(wide);}
-    /** The still's px a unit: on the phone's 전체 화면 it holds only the blur (the marks are drawn sharp each frame). */
-    private static float q(){return own()&&phone?.25f:1;}
+    /** The still's px a unit: on the phone's 전체 화면 it holds only the blur (the marks are drawn sharp each frame); a preview in the car's list as the other faces (ClusterKit.q). */
+    private static float q(){return phone?own()?.25f:1:Example.on()?PREVIEW:1;}
     @Override void body(Canvas c){c.clipRect(0,52,own()?800:800+ex,52+bodyH());}
     /** The gear's and ⛶'s middle, 52 apart (a finger's width each: on()), in either view. */
     static final float APART=52;

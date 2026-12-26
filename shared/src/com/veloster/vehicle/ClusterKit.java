@@ -82,7 +82,8 @@ abstract class ClusterKit {
     // sharp (it was the car's 800 px stretched). w, h: its size in car px.
     private static int z(float w){float q=q();return q!=1?Math.max(1,Math.round(w*q)):(int)w;}
     /** A preview in the car's screen list (76 px wide) bakes at a quarter: 800 px of face for it took most of its time. */
-    private static float q(){return phone?px:Example.on()?.25f:1;}
+    private static float q(){return phone?px:Example.on()?PREVIEW:1;}
+    static float PREVIEW=.25f;   // not final: PreviewBakeTest compares with 1
     /** opaque: at half the memory, for a face whose whole rectangle is painted; on the phone in full colour (565 turned the dark cards greenish). */
     static Bitmap sheet(float w,float h,boolean opaque){return opaque&&!phone?opaqueBitmap(z(w),z(h)):bitmap(z(w),z(h));}
     /** Gone, or made for another size. */

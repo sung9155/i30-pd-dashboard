@@ -25,14 +25,15 @@ public final class DashboardActivity extends Activity {
         setContentView(new FrameLayout(this));
         fresh=saved==null;
         // 마지막 화면 (LastShot): the page as it was left, without values, read beside the car data's start (onResume)
-        if(getIntent().getIntExtra("screen",-1)<0){final Activity me=this;shot=new java.util.concurrent.FutureTask<android.graphics.Bitmap>(new java.util.concurrent.Callable<android.graphics.Bitmap>(){
-            public android.graphics.Bitmap call(){return VehicleDash.shotLoad(me);}});new Thread(shot,"last-shot").start();}
+        if(getIntent().getIntExtra("screen",-1)<0){final Activity me=this;shot=new java.util.concurrent.FutureTask<VehicleDash.Shot>(new java.util.concurrent.Callable<VehicleDash.Shot>(){
+            public VehicleDash.Shot call(){return VehicleDash.shotLoad(me);}});new Thread(shot,"last-shot").start();}
     }
-    private java.util.concurrent.FutureTask<android.graphics.Bitmap> shot;
+    private java.util.concurrent.FutureTask<VehicleDash.Shot> shot;
     /** First resume: the kept picture as the window's background and the dashboard built after that frame, or (none) built now. */
     private void firstFrame(){
         android.graphics.Bitmap b=null;
-        if(shot!=null)try{b=shot.get(200,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(Exception e){shot.cancel(false);}
+        if(shot!=null)try{b=VehicleDash.shotPick(shot.get(400,java.util.concurrent.TimeUnit.MILLISECONDS));}   // the car's own reads took 223 and 380 ms (12-26); the dashboard's build is about a second
+            catch(Exception e){android.util.Log.i("VehicleDash","SHOT late: "+e);shot.cancel(false);}
         shot=null;
         if(b==null){build();return;}
         getWindow().setBackgroundDrawable(new android.graphics.drawable.BitmapDrawable(getResources(),b));

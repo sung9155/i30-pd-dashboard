@@ -88,6 +88,10 @@ public final class RemoteEditsTest {
             &&"0".equals(car.st.get("maint_air_band"))&&"0".equals(car.st.get("maint_air_told")),"reminder band reset: "+car.st.get("maint_air_band"));
         // a key the car never set: its type is the key's, not anything (a String redline threw at every dashboard start)
         check(car.pref("redline")==null&&state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":41,\"at\":6000,\"key\":\"redline\",\"v\":\"x\"}",car)).equals("refused"),"redline as text");
+        // 카오디오's pick is 21 bits: the walnut and amber decks' light and display are over the 20000 the other numbers stop at
+        String au=RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":45,\"at\":6000,\"key\":\"audio_look\",\"v\":2097151}",car);check(au==null||!state(au).equals("refused"),"audio_look, every bit: "+au);
+        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":46,\"at\":6000,\"key\":\"audio_look\",\"v\":2097152}",car)).equals("refused"),"audio_look past its bits");
+        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":47,\"at\":6000,\"key\":\"analog_look\",\"v\":20001}",car)).equals("refused"),"another look: as before");
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":42,\"at\":6000,\"key\":\"shift_target\",\"v\":true}",car)).equals("refused"),"shift_target as yes/no");
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":43,\"at\":6000,\"key\":\"tile_race_0\",\"v\":1.5}",car)).equals("refused"),"a tile as a fraction");
 

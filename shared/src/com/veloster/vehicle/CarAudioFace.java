@@ -101,13 +101,16 @@ class CarAudioFace extends ClusterKit {
         grad(c,l,t,rr,b,rad,top,bot);
     }
     void wood(Canvas c,int l,int t,int rr,int b){
-        int w=rr-l,h=b-t;int[] px=new int[w*h];float f=night?.42f:1;
-        for(int x=0;x<w;x++)for(int y=0;y<h;y++){
-            double g=Math.sin((x+3.2*Math.sin(y*.013+l)+1.6*Math.sin(y*.041))*.95+Math.sin(y*.006)*3);
-            double fine=Math.sin(x*4.7+Math.sin(y*.05)*2)*.05;
-            px[y*w+x]=shade(0xff7a4a2a,(float)((.86+.20*g+fine)*f*(x<2||x>w-3?.6:1)));
-        }
+        int w=rr-l,h=b-t;int[] px=new int[w*h];
+        for(int x=0;x<w;x++)for(int y=0;y<h;y++)px[y*w+x]=grain(x,y,w,l,night);
         Bitmap m=bitmap(w,h);m.setPixels(px,0,w,0,0,w,h);p.setColor(0xffffffff);c.drawBitmap(m,l,t,p);m.recycle();
+    }
+    /** One point of it. Its own method: with the sums in the loop above, Android 8.1 (ART) lost them when it swapped in compiled code
+     *  halfway through the first panel of a run, and the rest of that board came out black (K88, 4 of 4 starts). */
+    private static int grain(int x,int y,int w,int l,boolean night){
+        double g=Math.sin((x+3.2*Math.sin(y*.013+l)+1.6*Math.sin(y*.041))*.95+Math.sin(y*.006)*3);
+        double fine=Math.sin(x*4.7+Math.sin(y*.05)*2)*.05;
+        return shade(0xff7a4a2a,(float)((.86+.20*g+fine)*(night?.42f:1f)*(x<2||x>w-3?.6:1)));
     }
     /** A turned aluminium disc: the light splits by angle. */
     private void metalDisc(Canvas c,float x,float y,float rad,int color){

@@ -101,6 +101,20 @@ public final class FuelCheck {
             level=pf(p[1]);before.copy(b);now.copy(n);refuels.clear();refuels.addAll(l);version++;return true;}
         catch(RuntimeException e){return false;}
     }
+    /** Two saved logs as one (a backup put back on a car in use): mine with other's refuels it lacks, the newest KEEP. The spark
+     *  tanks go with the newest refuel (mine at a tie), the level is mine. Nothing new, or other not readable: mine as it is. */
+    static String merge(String mine,String other){
+        FuelCheck a=new FuelCheck(),b=new FuelCheck();
+        if(!b.decode(other))return mine;if(!a.decode(mine))return other;
+        java.util.TreeMap<Long,Refuel> all=new java.util.TreeMap<Long,Refuel>();
+        for(Refuel r:b.refuels)all.put(r.wall,r);for(Refuel r:a.refuels)all.put(r.wall,r);
+        if(all.size()==a.refuels.size())return mine;
+        long top=a.refuels.isEmpty()?Long.MIN_VALUE:a.refuels.get(a.refuels.size()-1).wall;
+        if(all.lastKey()>top){a.before.copy(b.before);a.now.copy(b.now);}
+        while(all.size()>KEEP)all.remove(all.firstKey());
+        a.refuels.clear();a.refuels.addAll(all.values());if(Float.isNaN(a.level))a.level=b.level;
+        return a.encode();
+    }
     /** For the phone: the refuels only ("wall,odo,litres,delta,verdict;..."), latest with the live verdict. */
     public synchronized String line(){
         latest();StringBuilder b=new StringBuilder();

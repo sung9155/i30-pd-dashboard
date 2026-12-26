@@ -529,6 +529,16 @@ public final class BtUpdateTest {
         java.util.List<CarUpdate.Kept> prior=CarUpdate.shelf(CarUpdate.lines(sh4)+odd.line()+"\n"+CarUpdate.lines(sh2));   // as the prefs line had them, newest first
         java.util.List<CarUpdate.Kept> moved=CarUpdate.tidy(sd,prior,null);
         check(moved.size()==3&&CarUpdate.newest(moved,"test").name.equals("test-1210-0a1b2c3d")&&CarUpdate.newest(moved,"stable").name.equals("v1.29.6")&&moved.get(2).name.equals("dev-build")&&fo.exists()&&zips(sd)==3,"an older app's shelf: one of each channel, the unknown one kept, stray zips gone: "+CarUpdate.lines(moved));
+        // 받기 by itself after 취소 or a failure (12-26: again within 30 s, the whole bundle each time)
+        {String z="ab",y="cd";long h=3600000,t=1765000000000L;
+         check(!CarUpdate.rests(null,z,t,h)&&!CarUpdate.rests("broken",z,t,h),"nothing stopped: fetched");
+         String cn=CarUpdate.rest(null,z,true,t,h);check(CarUpdate.rests(cn,z,t+30000,h)&&CarUpdate.rests(cn,z,t+h-1,h)&&!CarUpdate.rests(cn,z,t+h,h),"취소: until the next check: "+cn);
+         check(!CarUpdate.rests(cn,y,t+1,h)&&!CarUpdate.rests(cn,z,t-1,h),"another bundle, or the clock set back: fetched");
+         String f=CarUpdate.rest(null,z,false,t,h);check(CarUpdate.rests(f,z,t+30000,h)&&!CarUpdate.rests(f,z,t+600000,h),"a failure: 10 min: "+f);
+         f=CarUpdate.rest(f,z,false,t,h);check(CarUpdate.rests(f,z,t+1199999,h)&&!CarUpdate.rests(f,z,t+1200000,h),"then 20: "+f);
+         for(int i=0;i<40;i++)f=CarUpdate.rest(f,z,false,t,h);check(CarUpdate.rests(f,z,t+h-1,h)&&!CarUpdate.rests(f,z,t+h,h),"no longer than between two checks: "+f);
+         String ui=new String(Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/src/com/i30pd/seconddisplay/CarUpdateUi.java")),"UTF-8");
+         check(ui.contains("onCar(rel)||rests(rel)))return;")&&ui.contains("(manual||wifi()&&!rests(got))"),"only what starts by itself asks it, a tap does not");}
         new File(sd,sh4.get(0).file()).delete();check(CarUpdate.tidy(sd,sh4,null).size()==1,"a file gone: not listed");
         // what is fetched (owner 12-10): only a channel's kept one that is not the release's build and, for 정식, older; a channel
         // switch fetches nothing it has

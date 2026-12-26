@@ -41,8 +41,14 @@ public final class Edits {
     public Edit restore(String json,long at,String what){
         return add("restore",what,"{\"cmd\":\"edit\",\"id\":%d,\"at\":"+at+",\"restore\":"+oneLine(json).replace("%","%%")+"}",at);
     }
-    /** JSON without its line breaks (strings in it never hold a raw one). */
-    public static String oneLine(String json){return json.replace("\r","").replace("\n","");}
+    /** JSON on one line, without the blanks between its values (the car indents each by 6: 1.5 KB of a backup). */
+    public static String oneLine(String json){
+        StringBuilder b=new StringBuilder(json.length());boolean in=false;
+        for(int i=0;i<json.length();i++){char c=json.charAt(i);
+            if(in&&c=='\\'&&i+1<json.length()){b.append(c).append(json.charAt(++i));continue;}
+            if(c=='"')in=!in;if(c=='\r'||c=='\n'||!in&&(c==' '||c=='\t'))continue;b.append(c);}
+        return b.toString();
+    }
     private Edit add(String slot,String what,String fmt,long at){
         for(Iterator<Edit> i=pending.iterator();i.hasNext();){Edit e=i.next();if(slot.equals(slotOf(e)))i.remove();}   // the newer edit replaces the waiting one
         Edit e=new Edit();e.id=nextId++;e.at=at;e.what=what;e.line=String.format(Locale.US,fmt,e.id);pending.add(e);return e;

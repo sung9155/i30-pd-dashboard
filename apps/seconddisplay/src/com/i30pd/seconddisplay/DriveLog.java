@@ -188,7 +188,19 @@ public final class DriveLog {
         List<Trip> keep=new ArrayList<Trip>();for(Trip x:trips)if(x!=t)keep.add(x);Collections.reverse(keep);   // the same objects: a selection stays
         if(!rewrite(keep))return false;
         new File(dir,"g_"+t.start+".json").delete();
+        List<long[]> g=gone();g.add(new long[]{t.start,t.end,t.car});StringBuilder b=new StringBuilder();
+        for(int i=Math.max(0,g.size()-GONE);i<g.size();i++)b.append(g.get(i)[0]).append(' ').append(g.get(i)[1]).append(' ').append(g.get(i)[2]).append('\n');
+        try{write(new File(dir,"gone.txt"),b.toString(),false);}catch(IOException e){/* no room: the car's may come back */}
         return true;
+    }
+    /** The last deleted drives (start, end, the car's id or 0): the car sends its last five again at each connection, and a deleted
+     *  one came back without its graph (12-26). */
+    private static final int GONE=30;
+    private List<long[]> gone(){
+        List<long[]> l=new ArrayList<long[]>();
+        try{for(String s:text(new File(dir,"gone.txt")).split("\n")){String[] p=s.trim().split(" ");if(p.length==3)l.add(new long[]{Long.parseLong(p[0]),Long.parseLong(p[1]),Long.parseLong(p[2])});}}
+        catch(IOException|RuntimeException e){/* none */}
+        return l;
     }
     /** trips.jsonl becomes keep (oldest first), through a temp file; the list follows (newest first). */
     private boolean rewrite(List<Trip> keep){
@@ -204,9 +216,11 @@ public final class DriveLog {
     public synchronized Trip car(Map<String,Object> m){
         Trip c=Trip.of(m);if(c==null||c.car<=0||c.km<MIN_KM)return null;
         for(Trip t:trips)if(t.car==c.car)return null;
+        List<long[]> gone=gone();for(long[] g:gone)if(g[2]==c.car)return null;
         Trip mine=null;
         if(cur!=null&&cur.start<=c.end+60000&&lastAt>=c.start)mine=finish();   // the drive under way is this one
         if(mine==null)for(Trip t:trips)if(t.car==0&&t.start<=c.end&&t.end>=c.start){mine=t;break;}
+        if(mine==null)for(long[] g:gone)if(g[2]==0&&g[0]<=c.end&&g[1]>=c.start)return null;   // deleted here before the car's own summary of it came
         List<Trip> keep=new ArrayList<Trip>(trips);
         if(mine!=null){mine.car=c.car;mine.end=Math.max(mine.end,c.end);mine.ms=c.ms;mine.km=c.km;mine.maxKmh=c.maxKmh;mine.fuelKm=c.fuelKm;mine.fuelL=c.fuelL;
             mine.maxBoost=c.maxBoost;mine.maxRpm=c.maxRpm;mine.maxCool=c.maxCool;mine.maxOil=c.maxOil;mine.launches=c.launches;mine.brakes=c.brakes;}

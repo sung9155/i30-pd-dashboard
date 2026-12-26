@@ -19,6 +19,12 @@ final class Places {
         /** The same place: its coordinates, or the words of a search. */
         String key(){return route?lat+","+lon:"?"+name;}
     }
+    /** 보낼 목적지 comes up once per run, not again at each reconnect; kept again (연결 시 보내기 pressed once more), again. */
+    static final class Once{
+        private String key;
+        void kept(){key=null;}
+        boolean first(Place p){if(p==null||p.key().equals(key))return false;key=p.key();return true;}
+    }
     /** Words for the navi to search itself (works offline), or null when empty. */
     static Place words(String q){String n=clean(q,100);return n.isEmpty()?null:new Place(false,n,"","","");}
     /** Upstream's text(): control and format characters to spaces, runs of spaces to one, at most n characters, trimmed. */

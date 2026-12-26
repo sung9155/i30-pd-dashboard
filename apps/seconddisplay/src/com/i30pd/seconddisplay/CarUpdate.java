@@ -89,6 +89,18 @@ final class CarUpdate {
     static boolean need(Kept k,Rel r){
         if(r==null)return false;if(k==null)return true;if(k.apkSha.equals(r.apkSha))return false;
         long have=BuildOrder.release(k.name),is=BuildOrder.release(r.title);return have<0||is<0||is>have;}
+    /** 받기 by itself rests for a bundle (its zip's sha256) that was stopped or failed: "sha until fails", kept in prefs. 취소: as
+     *  long as between two checks (every); a failure: 10 min, then twice as long each time, every at most. A tap does not ask. */
+    static final long RETRY_MS=600000;
+    static String rest(String was,String sha,boolean cancelled,long now,long every){
+        String[] p=was==null?new String[0]:was.split(" ");int n=1;
+        if(p.length==3&&p[0].equals(sha))try{n=Math.min(10,Integer.parseInt(p[2])+1);}catch(NumberFormatException e){/* the first */}
+        return sha+" "+(now+(cancelled?every:Math.min(every,RETRY_MS<<(n-1))))+" "+n;
+    }
+    static boolean rests(String was,String sha,long now,long every){
+        String[] p=was==null?new String[0]:was.split(" ");if(p.length!=3||!p[0].equals(sha))return false;
+        try{long left=Long.parseLong(p[1])-now;return left>0&&left<=every;}catch(NumberFormatException e){return false;}   // more than every: the clock was set back
+    }
     static List<Kept> shelf(String lines){List<Kept> l=new ArrayList<Kept>();if(lines!=null)for(String x:lines.split("\n")){Kept k=Kept.of(x.trim());if(k!=null)l.add(k);}return l;}
     static String lines(List<Kept> l){StringBuilder b=new StringBuilder();for(Kept k:l)b.append(k.line()).append('\n');return b.toString();}
     /** k onto the shelf, first (the same build again takes its old entry's place); what no longer has a place comes back:

@@ -29,6 +29,8 @@ public final class VirtualDyno {
     public static final float CDA=.66f,CRR=.012f,RHO=1.2f,G=9.81f,TYRE_R=.3175f;   // 225/45R17
     public static final int MASS_DEFAULT=1480,MASS_MIN=1000,MASS_MAX=2500,K_DEFAULT=100,K_MIN=70,K_MAX=130;
     static final int MAXPTS=600,KEEP=10;
+    /** Where the kept results are saved (pit_vehicle_ui). */
+    static final String KEY="dyno_results";
 
     /** 설정 (dyno_mass kg, dyno_k %, dyno_sheet), the car's and the phone's: what a result is shown with. */
     public static volatile int massKg=MASS_DEFAULT,kPct=K_DEFAULT;   // massKg 0: no weight known, a result reads "—"
@@ -161,6 +163,12 @@ public final class VirtualDyno {
             while(list.size()>KEEP){Result o=list.get(0);if(o.wall==pinned&&list.size()>1)o=list.get(1);list.remove(o);}version++;}
         public Result latest(){return list.isEmpty()?null:list.get(list.size()-1);}
         public Result pinned(){for(Result r:list)if(r.wall==pinned)return r;return null;}
+        /** Another list's results (encode) beside these, the newest KEEP; its 기준 only when there is none here. */
+        void merge(String other){
+            Saved o=new Saved();if(other==null||!o.decode(other))return;
+            if(pinned()==null)pinned=o.pinned()==null?0:o.pinned;   // before the adding: the 기준 is not the one dropped
+            for(Result r:o.list)add(r);
+        }
         public void remove(Result r){if(list.remove(r)){if(r.wall==pinned)pinned=0;version++;}}
         /** "1|pinned|res;res..." */
         public String encode(){StringBuilder b=new StringBuilder("1|").append(pinned).append('|');for(int i=0;i<list.size();i++){if(i>0)b.append(';');enc(b,list.get(i));}return b.toString();}

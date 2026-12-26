@@ -90,22 +90,23 @@ final class ArtFill {
         secs=sec;dur=ms;ask(k,ar,t,sec,car);
     }
     private volatile int secs;
+    private final ArtFind.Retry lyrRetry=new ArtFind.Retry(),artRetry=new ArtFind.Retry();
     /** The track's length in ms from the car, -1 unknown (a track change sends -1 for a moment): the iTunes length match. */
     private volatile long dur=-1;
     /** The network came back (MainActivity's netWatch): the track now asked again, what found nothing offline included. */
-    void again(){Map<String,Object> m=media;String k=key;if(m!=null&&!k.isEmpty()&&online())ask(k,artist,title,secs,carArt);}
+    void again(){if(online()){lyrRetry.clear();artRetry.clear();}Map<String,Object> m=media;String k=key;if(m!=null&&!k.isEmpty()&&online())ask(k,artist,title,secs,carArt);}
     /** The cover for the bar, and the art and lyrics for the car when it has none. */
     private void ask(final String k,final String ar,final String t,final int sec,final boolean car){
         // not before the car says the track's length (a track change sends dur -1 for a moment): without it any upload's synced
         // lyrics were taken, a 198 s one for a 277 s track off by a minute at the end, and a none was kept for good (12-11)
-        if(!carLy&&ArtFind.lyricsAskable(sec)&&!lsent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // lyrics: the car has none for it (it keeps 40 in memory)
+        if(!carLy&&ArtFind.lyricsAskable(sec)&&!lsent.contains(k)&&!lyrRetry.waits(k,android.os.SystemClock.uptimeMillis()))a.board.postDelayed(new Runnable(){public void run(){   // lyrics: the car has none for it (it keeps 40 in memory)
             if(!k.equals(key)||carLy||lsent.contains(k))return;lsent.add(k);
             later(new Runnable(){public void run(){giveLyrics(k,ar,t,sec);}});}},2000);
         later(new Runnable(){public void run(){fill(k,ar,t);}});
         if(!carInf&&!isent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // track info: after fill (the same search)
             if(!k.equals(key)||carInf||isent.contains(k))return;isent.add(k);
             later(new Runnable(){public void run(){giveInfo(k);}});}},2000);
-        if(!car&&!sent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // the car's own art may come a few seconds late (BT: its search)
+        if(!car&&!sent.contains(k)&&!artRetry.waits(k,android.os.SystemClock.uptimeMillis()))a.board.postDelayed(new Runnable(){public void run(){   // the car's own art may come a few seconds late (BT: its search)
             if(!k.equals(key)||carArt||sent.contains(k))return;sent.add(k);
             later(new Runnable(){public void run(){give(k,ar,t);}});}},6000);
     }
@@ -179,11 +180,13 @@ final class ArtFill {
         long ms=k.equals(key)?dur:-1;
         if(b==null&&!missed.contains(k))b=fetch(k,artist,title,true,ms,ms>0);
         if(b!=null)send("art",k,b);
+        else if(!missed.contains(k)&&!tried.contains(k)){artRetry.failed(k,android.os.SystemClock.uptimeMillis());sent.remove(k);}   // a timeout, not "none"
     }
     /** Lyrics for the car (ly:false): kept, or looked up when online; none found is kept too (NO_LYR), so it is asked once. */
     private void giveLyrics(String k,String artist,String title,int sec){
         byte[] b=kept(k);if(b==null&&!online()){lsent.remove(k);return;}   // offline: asked again when the network is back
         if(b==null)b=fetchLyrics(k,artist,title,sec);
+        if(b==null){lyrRetry.failed(k,android.os.SystemClock.uptimeMillis());lsent.remove(k);return;}   // a timeout, not "none"
         lyrics(k,b);if(b!=null&&b.length>2)send("lyr",k,b);
         else if(none(b))tell(ArtFind.noLyricsLine(k));   // LRCLIB has none: the car says 가사 없음 (an older car ignores it)
     }

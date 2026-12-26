@@ -530,12 +530,13 @@ public final class MainActivity extends Activity {
     }
     /** HUD 모드 off (a hold on the flipped board, Board.onLongPress): the phone as always again. */
     void hudOff(){prefs.edit().putBoolean("hud",false).apply();settingsChanged();toast("HUD 모드 끔");}
-    /** 화면 켜 두기: while the car talks, a replay runs, or within 5 min of the last line (or of the start); the engine off
+    /** 화면 켜 두기: while the car talks, a replay runs (not paused), or within 5 min of the last line (or of the start); the engine off
      *  and the phone left in its holder, the screen sleeps (review 2 보통 1: it stayed on all night). Checked each 30 s. */
-    static final long KEEP_MS=300000,DEAD_MS=5000,STALL_MS=10000;private final long startAt=SystemClock.uptimeMillis();
+    private volatile long carAt;   // the car's last line, or a replay last seen running (not lastAt: a paused replay feeds its moment again)
+    static final long DEAD_MS=5000,STALL_MS=10000;private final long startAt=SystemClock.uptimeMillis();
     private final Runnable keep=new Runnable(){public void run(){keepOn();offlineNote();tripDone(driveLog.tick(System.currentTimeMillis()));checkUpdate(false,false);board.removeCallbacks(this);board.postDelayed(this,30000);}};
-    void keepOn(){long now=SystemClock.uptimeMillis();
-        boolean on=prefs.getBoolean("keep_on",true)&&(link!=null||replayFile!=null||now-Math.max(lastAt,startAt)<KEEP_MS);
+    void keepOn(){long now=SystemClock.uptimeMillis();boolean playing=replayFile!=null&&!replayPaused;if(playing)carAt=now;   // paused or over: 5 min from here
+        boolean on=prefs.getBoolean("keep_on",true)&&ScreenRule.on(link!=null,playing,now-Math.max(carAt,startAt));
         if(on)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
     private boolean nightShown;
     /** 밤 모드: 자동 = the tail lamps when the car sends them, else 19:00 to 07:00. */
@@ -683,7 +684,7 @@ public final class MainActivity extends Activity {
             long at;try{at=Long.parseLong(frame.fields.get("at"));}catch(RuntimeException e){at=now;}   // a sender without "at": the phone's clock
             trail.add(at,now,val(9),val(10),val(Telemetry.BRAKE_SWITCH),val(Telemetry.STEERING),val(11),val(12));}
         if(frame.kind!=Frame.NONE){if(record&&lastAt<linkAt)runOnUiThread(heardNote);   // the first line on this link: 연결 중 → 연결됨 (owner 12-12)
-            if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;if(board!=null)board.wake();}
+            if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;if(record)carAt=now;lines++;if(board!=null)board.wake();}
     }
     /** The trips the car's engine tick counts (ClusterRenderer.trips), here from the latest state: until 1.11 nothing counted
      *  them on the phone (에코: its bottles empty, its fare 0). One post at a time. */
@@ -800,12 +801,12 @@ public final class MainActivity extends Activity {
                 if(ix!=null&&replaySeek.get()>=0){int i=ix.find(replaySeek.getAndSet(-1));r.close();
                     if(ix.labels(i)>=0){BufferedReader q=ReplaySeek.open(f,ix.labels(i));try{String l=q.readLine();if(l!=null)handle(l,false);}finally{q.close();}}
                     r=ReplaySeek.open(f,ix.offset(i));prev=-1;jump=true;replayAt=ix.time(i);traces.clear();peaks.jump();sought=true;continue;}   // the graphs' last minute was another moment
-                if((replayPaused||replayHold)&&!jump){long now=SystemClock.uptimeMillis();   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
-                    if(last!=null&&now-fedAt>=500){fedAt=now;handle(last,false);}SystemClock.sleep(30);continue;}
+                if(ScreenRule.held(replayPaused,replayHold,front)&&!jump){long now=SystemClock.uptimeMillis();   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
+                    if(front&&last!=null&&now-fedAt>=500){fedAt=now;handle(last,false);}SystemClock.sleep(front?30:300);continue;}
                 String l=r.readLine();if(l==null)return last!=null||sought;
                 long t=Recorder.time(l);
                 if(!jump){long d=t>0&&prev>0&&t>prev?Math.min(2000,(long)((t-prev)/replaySpeed)):t<0?(long)(100/replaySpeed):0,end=SystemClock.uptimeMillis()+d;
-                    for(long left=d;left>0&&alive&&replayFile==f&&replaySeek.get()<0&&!replayPaused&&!replayHold;left=end-SystemClock.uptimeMillis())SystemClock.sleep(Math.min(50,left));   // a seek or a pause cuts the wait
+                    for(long left=d;left>0&&alive&&replayFile==f&&replaySeek.get()<0&&!ScreenRule.held(replayPaused,replayHold,front);left=end-SystemClock.uptimeMillis())SystemClock.sleep(Math.min(50,left));   // a seek or a pause cuts the wait
                     if(replaySeek.get()>=0&&replayIdx!=null)continue;}   // the seek first: this line was before it
                 if(t>0){prev=t;replayAt=t;}
                 handle(l,false);
@@ -821,14 +822,14 @@ public final class MainActivity extends Activity {
         stopReplay();alarm.clear();replayFile=DEMO;replaySpeed=1;replaySeek.set(-1);replayAt=0;
         ReplaySeek loop=new ReplaySeek();loop.last=Math.round(DemoDrive.LOOP_S*1000);loop.n=1;replayIdx=loop;   // 재생 바: one loop the track
         replayer=new Thread("demo"){public void run(){DemoDrive d=new DemoDrive();handle(DemoDrive.labels(),false);double t=0;String l=null;long was=SystemClock.uptimeMillis(),fedAt=0;
-            for(long due=was;alive&&replayFile==DEMO;){long now=SystemClock.uptimeMillis(),sk=replaySeek.getAndSet(-1);boolean held=replayPaused||replayHold;
+            for(long due=was;alive&&replayFile==DEMO;){long now=SystemClock.uptimeMillis(),sk=replaySeek.getAndSet(-1);boolean held=ScreenRule.held(replayPaused,replayHold,front);
                 if(sk>=0){d=new DemoDrive();t=sk/1000.0;l=null;traces.clear();peaks.jump();}   // a seek: a new drive driven up to there (DemoDrive.line); the graphs' last minute was another moment
                 else if(!held)t+=(now-was)/1000.0*replaySpeed;
                 was=now;
                 if(l==null||!held){l=d.line(t);handle(l,false);fedAt=now;}
-                else if(now-fedAt>=500){handle(l,false);fedAt=now;}   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
+                else if(front&&now-fedAt>=500){handle(l,false);fedAt=now;}   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
                 replayAt=Math.round(t%DemoDrive.LOOP_S*1000);
-                due=Math.max(due+81,now);SystemClock.sleep(Math.max(0,due-SystemClock.uptimeMillis()));}}};   // the car's pace: one line a hscan chunk (81 ms, ~12 Hz); 2×..8× moves t faster; late (a busy phone), no burst to catch up
+                due=Math.max(due+(front?81:300),now);SystemClock.sleep(Math.max(0,due-SystemClock.uptimeMillis()));}}};   // the car's pace: one line a hscan chunk (81 ms, ~12 Hz); 2×..8× moves t faster; late (a busy phone), no burst to catch up
         replayer.start();replaySound.sync();
     }
     void stopReplay(){if(replayFile!=null)alarm.clear();replayFile=null;replayIdx=null;replayPaused=false;replayHold=false;Thread t=replayer;replayer=null;if(t!=null)t.interrupt();replaySound.sync();}
@@ -1778,12 +1779,14 @@ public final class MainActivity extends Activity {
         kind.setOnClickListener(new View.OnClickListener(){public void onClick(View v){dlg("모양").setItems(Pages.KIND_NAMES,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){look[0]=w;show.run();}}).show();}});
         snd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){dlg("경고음").setItems(beeps,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){beep[0]=w;show.run();}}).show();}});
         final List<Pages.Tile> ts=p.tiles;
+        final boolean[] kept={!fresh};
         dlg((fresh?"칸 추가":"칸 편집")+" · "+setName()+" 배치").setView(sv)
             .setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 t.key=chosen[0];t.kind=look[0];t.name=name.getText().toString().trim();t.min=dbl(min);t.max=dbl(max);t.hi=dbl(hi);t.lo=dbl(lo);t.sound=beep[0]>0;t.loop=beep[0]==2;alarm.clear();
-                if(t.key.isEmpty()&&t.kind!=Pages.GEAR)ts.remove(t);savePages();}})
+                kept[0]=true;if(t.key.isEmpty()&&t.kind!=Pages.GEAR)ts.remove(t);savePages();}})
             .setNeutralButton("칸 삭제",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){ts.remove(t);savePages();}})
-            .setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(fresh)ts.remove(t);}}).show();
+            .setNegativeButton("취소",null).show()
+            .setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface d){if(!kept[0]){ts.remove(t);board.invalidate();}}});   // 취소, the back key, a tap outside: no empty tile left (it comes after 확인's own tap)
         if(fresh&&t.key.isEmpty())key.performClick();
     }
     private static void num(EditText e,double v){e.setSingleLine();e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);if(!Double.isNaN(v))e.setText(Board.fmt(v));}

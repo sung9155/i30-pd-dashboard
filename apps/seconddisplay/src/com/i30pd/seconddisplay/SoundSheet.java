@@ -210,7 +210,7 @@ final class SoundSheet implements ApplyBar.Src {
         final android.app.Dialog dl=a.dlg("미리듣기").setView(box).setNegativeButton("닫기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){open();}}).show();
         dl.setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){player=null;}});
         start();
-        read.post(new Runnable(){public void run(){if(!dl.isShowing())return;
+        read.post(new Runnable(){public void run(){if(!dl.isShowing())return;if(!a.front){dl.dismiss();return;}   // the screen off or another app: silent, and no dialog left without its sound
             read.setText(String.format(Locale.US,"%s · %.0f rpm · %.0f km/h · %+.2f bar",pv.gear==0?"N":String.valueOf(pv.gear),pv.rpm,pv.kmh,pv.boost));read.postDelayed(this,100);}});
     }
     private void start(){
@@ -219,7 +219,7 @@ final class SoundSheet implements ApplyBar.Src {
     private void play(final Thread me){
         final Map<String,Object> set=playing;
         new EnginePlay(){
-            boolean on(){return player==me;}
+            boolean on(){return player==me&&a.front;}
             Map<String,Object> voice(){return set;}
             float level(){return loud();}
             void render(PhoneEngine en,Map<String,Object> v,short[] pcm){en.preview=true;pv.step(en.block/(double)en.rate);en.render(v,pv.rpm,pv.synthPedal(),pv.boost,pv.kmh,pv.synthGear(),pv.redline,true,pcm);}

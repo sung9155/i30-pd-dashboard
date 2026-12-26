@@ -46,6 +46,7 @@ public final class PhoneCar {
             public void plate(Runnable after) { }
             public boolean night() { return night; }
         }, samples, high);
+        view.setKeepScreenOn(false);   // the phone's 화면 켜 두기 decides (MainActivity.keepOn); the car's own page keeps it on, and here it did all night
         if (high) view.onSlow(slow);
     }
     /** The app's day / night (MainActivity.night: 설정's 낮/밤, the car's lamps, the clock), set by the board each second. */

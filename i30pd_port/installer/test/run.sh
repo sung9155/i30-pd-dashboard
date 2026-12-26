@@ -54,10 +54,12 @@ rm -f "$R/stable/"*.apk
 # 끝 안내가 잘리지 않는다: its quotes broke the line (Windows: a red error, the Factory Test keys gone)
 off_note(){ tr -d '\r\n ' < $F/out.txt | grep -q "계기판'시동때USB디버깅켜기'가꺼져있을때.*6500" && ! grep -q 'FullyQualifiedErrorId' $F/out.txt; }
 apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && off_note || fail "N1 the USB debugging note is whole"
+# $1 is nowhere in $LG, any case (Git Bash: grep -iF aborts, which '!' takes for a pass)
+clean(){ tr A-Z a-z < "$LG" | grep -aF -- "$(echo "$1" | tr A-Z a-z)" >/dev/null; [ $? = 1 ]; }
 # a stopped run's record: no user folder, no PC name, the rest there
 PC="$(hostname)"; PC="${PC%%.*}"; FAKE_PRODUCT="$PC" run "${A[@]}"
 if [ $WHO = win ]; then LG="$(ls -t "$(cygpath -u "$LOCALAPPDATA")"/i30pd-installer/install_*.log | head -1)"; ME="$USERNAME"; else LG="$(find "$F/home" -name 'install_*.log' | xargs ls -t | head -1)"; ME="$F/home"; fi
-[ "$(cat $F/rc)" != 0 ] && grep -q '^ERROR: ' "$LG" && grep -q 'FAKE123' "$LG" && ! grep -qiF -- "$PC" "$LG" && ! grep -qiF -- "$ME" "$LG" && grep -q '<PC>' "$LG" && grep -q '%USERPROFILE%\|~/' "$LG" || { cp "$LG" "$F/out.txt"; fail "N2 the record of a stopped run is masked"; }
+[ "$(cat $F/rc)" != 0 ] && grep -q '^ERROR: ' "$LG" && grep -q 'FAKE123' "$LG" && clean "$PC" && clean "$ME" && grep -q '<PC>' "$LG" && grep -q '%USERPROFILE%\|~/' "$LG" || { cp "$LG" "$F/out.txt"; fail "N2 the record of a stopped run is masked"; }
 if [ $WHO = win ]; then   # 이전 버전으로 (9번): what is kept is the last build that was replaced, whatever fails
   K="$F/tmp/i30pd-prev.apk"; IN="$F/inst/com.veloster.dashboard.apk"
   cp "$IN" "$F/a.bin"; apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && cmp -s "$K" "$F/a.bin" && [ ! -e "$F/tmp/i30pd-prev.new" ] || fail "N3 the replaced build is kept"

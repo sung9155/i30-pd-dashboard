@@ -59,7 +59,7 @@ public final class ReportPage extends ClusterKit {
     private float least(){return Math.max(W,H)<Math.min(W,H)*1.5f?11:13;}
     /** The size a value takes in a box w x h under its label, beside its unit (short ones as wide as 888: no jumping). */
     private float fit(float w,float h,String value,String unit){
-        float ls=Math.max(least(),Math.min(16,h*0.24f)),uw=unit.isEmpty()?0:width(unit,Math.max(11,ls*0.85f),Typeface.DEFAULT)+5;
+        float ls=Math.max(least(),Math.min(16,h*0.24f)),uw=unit.isEmpty()?0:width(unit,Math.max(Math.max(10,least()*.85f),ls*0.85f),Typeface.DEFAULT)+5;
         return Math.min(MOST,Math.min(h-ls-6,(w-uw)/Math.max(.01f,width(value.length()<4?"888":value,1,Typeface.DEFAULT_BOLD))));
     }
     /** A label over a value with its unit, the value as big as the box takes. */
@@ -67,7 +67,7 @@ public final class ReportPage extends ClusterKit {
     private void stat(Canvas c,float l,float t,float r,float b,String label,String value,String unit,int color,float most){
         float ls=Math.max(least(),Math.min(16,(b-t)*0.24f));
         fitText(c,t(label),l,t+ls,ls,r-l,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        float us=unit.isEmpty()?0:Math.max(11,ls*0.85f),uw=unit.isEmpty()?0:width(unit,us,Typeface.DEFAULT)+5,size=Math.max(10,Math.min(most,fit(r-l,b-t,value,unit)));
+        float us=unit.isEmpty()?0:Math.max(Math.max(10,least()*.85f),ls*0.85f),uw=unit.isEmpty()?0:width(unit,us,Typeface.DEFAULT)+5,size=Math.max(10,Math.min(most,fit(r-l,b-t,value,unit)));
         float y=Math.min(b-4,t+ls+4+Math.min(most,b-t-ls-6)*0.95f);   // under its label, not at the foot of a tall cell; a long value kept small by its width stands on its row's line
         bold(c,value,l,y,size,color,Paint.Align.LEFT);
         if(uw>0)text(c,unit,l+width(value,size,face(size,color))+5,y,us,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);

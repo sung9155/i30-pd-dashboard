@@ -721,7 +721,7 @@ public final class Pages {
             case 9:return new float[][][]{   // 레트로: the shift bar, speed · gear, the boost and TPMS panels, its four cells in two rows
                 {{1,8,52,788,42},{.55f,262,94,276,282},{1,8,94,254,282,536,94,262,282},{1,8,378,392,98},{1,400,378,396,98}}};
             case 10:return new float[][][]{   // 랠리: the shift bar, the gear, speed · boost, tyres · coolant, the bottom cells, the lamps
-                {{1,8,56,788,40},{.6f,266,98,268,262},{1,8,98,258,68,534,98,264,68},{1,8,166,258,194,534,166,264,194},{1,8,361,790,70},{1,8,433,790,42}},   // each box with its own frame (owner 12-12)
+                {{1,8,56,788,40},{.6f,266,98,268,262},{1,8,98,258,68,534,98,264,68},{1,8,166,258,194,534,166,264,194},{1,8,361,790,70},{1,8,433,394,42},{1,402,433,396,42}},   // each box with its own frame (owner 12-12)
                 {{1,8,56,788,40},{.6f,266,98,268,262},{1,8,98,258,68,534,98,264,68},{1,8,166,258,194,534,166,264,194},{1,8,361,392,70},{1,400,361,398,70},{1,8,433,394,42},{1,402,433,396,42}}};
             case 4:case 6:case 7:case 19:case 21:return new float[][][]{{{1,0,HEADER,800,1480}}};   // 퍼포먼스, 기록, 쇼, 엔진, 워프: one drawing for the area's height (fit, tall)
             case 12:return new float[][][]{   // 80년대: the speed bar, the digits (and the warning words), the rpm bar, the cells in two rows

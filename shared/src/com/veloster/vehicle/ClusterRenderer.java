@@ -243,8 +243,9 @@ public final class ClusterRenderer {
     }
     private void segGauge(Canvas c,float l,float rr,String name,String lo,String hi,float frac,int on){
         int n=10;float w=(rr-l)/n,lit=Float.isNaN(frac)?0:Math.max(0,Math.min(1,frac))*n;
-        if(sp()){text(c,name,l-8,112,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD,1,0);
-            text(c,lo,l,128,10,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD,1,0);text(c,hi,rr,128,10,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD,1,0);}
+        boolean low=NumText.least(11,l,112,NumText.LEAST_DP)>15;   // upright on the phone: the name between the two ends' letters, no room beside the bar
+        if(sp()){text(c,name,low?(l+rr)/2:l-8,low?129:112,11,MUTED,low?Paint.Align.CENTER:Paint.Align.RIGHT,Typeface.DEFAULT_BOLD,1,0);
+            text(c,lo,l,low?129:128,10,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD,1,0);text(c,hi,rr,low?129:128,10,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD,1,0);}
         for(int i=0;i<n;i++){boolean l2=i<lit;if(sp()&&!(l2&&lp()))fill(c,l+i*w+2,98,l+(i+1)*w-2,114,0xff1a2026);if(l2&&lp())fill(c,l+i*w+2,98,l+(i+1)*w-2,114,on);}   // still: every socket; live: the lit ones over them
     }
     // -- 디지털: a thin segment band across, 1000 marks over it --
@@ -335,8 +336,9 @@ public final class ClusterRenderer {
             if(layer==STILL)return;int keep=layer;layer=ALL;try{classicTile(c,r,sig,hero);}finally{layer=keep;}return;}
         if(sig==Tiles.TIRES){   // the four tyres in one tile: FL FR over RL RR, each coloured by its own pressure
             meter(c,l,t,rr,b,"TPMS","psi","",WHITE,Float.NaN,hero,false);boolean crit=false;
+            float up=!Float.isNaN(v(Telemetry.TIRE_TEMP_FL))?Math.max(0,NumText.least(10,l+20,b-6,NumText.LEAST_DP)-10):0;   // the phone's larger temperatures: the pressures move up from them
             for(int k=0;k<4;k++){float val=v(Telemetry.TPMS_FL+k);int lv=Tiles.level(Telemetry.TPMS_FL+k,val);crit|=lv==2;
-                val(c,fmt("%.0f",val),k%2==0?l+(rr-l)*0.40f:rr-10,t+(k<2?(lk>=4?58:62):lk>=4?94:104),28,lv==2?D():lv==1?AMBER:WHITE,Paint.Align.RIGHT);}
+                val(c,fmt("%.0f",val),k%2==0?l+(rr-l)*0.40f:rr-10,t+(k<2?(lk>=4?58:62):lk>=4?94:104)-up*(k<2?.5f:.9f),28,lv==2?D():lv==1?AMBER:WHITE,Paint.Align.RIGHT);}
             tyreTempRow(c,l,rr,lk>=4?b-10:b-4,lk>=4?MUTED:WHITE);
             if(crit)ThemeShapes.ring(c,p,l,t,rr,b);
             return;

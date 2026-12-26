@@ -466,8 +466,9 @@ final class Board extends View {
                 lookStart(note,port);PitRenderer.room(sh!=null?sh.ex:0,sh!=null?sh.ey:0,k);
                 neonSplit=nd&&own&&thumbK>=1;   // 네온 세로: the HUD bands from their own recording, not the road behind them (owner 12-12)
                 if(neonSplit){if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();neon.split(true);}
+                renderer(pg.screen).readable(ps,dp);
                 try{screen(pc,pg.screen,bw,bh,now);}
-                finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);PitRenderer.room(0,0);lookEnd(note);pic.end(pc);}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
+                finally{renderer(pg.screen).readable(null,0);com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);PitRenderer.room(0,0);lookEnd(note);pic.end(pc);}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
                 if(neonSplit){Canvas hc=hudPic.begin(bw,bh,c);try{neon.drawHud(hc,bw,bh);}finally{hudPic.end(hc);neon.split(false);}}
                 recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
@@ -482,7 +483,8 @@ final class Board extends View {
         if(cutBmp==null||cutBmp.getWidth()!=rw||cutBmp.getHeight()!=th){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(rw,th,android.graphics.Bitmap.Config.ARGB_8888);}
         com.veloster.vehicle.PitRenderer.tachoBare(own&&!page&&pg.screen==ClusterPicker.TACHO);com.veloster.vehicle.PitRenderer.tall(tall>480?tall:0);lookStart(note,port);PitRenderer.room(sh!=null?sh.ex:0,sh!=null?sh.ey:0,k);
         if(own&&!page&&pg.screen==ClusterPicker.TACHO)cutBmp.eraseColor(0);
-        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);PitRenderer.room(0,0);lookEnd(note);}
+        renderer(pg.screen).readable(ps,dp);
+        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{renderer(pg.screen).readable(null,0);com.veloster.vehicle.PitRenderer.tachoBare(false);com.veloster.vehicle.PitRenderer.tall(0);PitRenderer.room(0,0);lookEnd(note);}
         float[][] rd=own&&!page?Pages.rounds(pg.screen,sub):null;boolean one=own&&!page&&pg.screen==ClusterPicker.TACHO&&renderer(pg.screen).tachoGround(c,w,h,ps);
         for(float[] o:ps){if(one&&o[8]==0)continue;if(o[8]>0&&o[0]<0){card(c,o,pg.screen,w,now);continue;}int x0=Math.min(rw-1,Math.round(o[0]*k)),y0=Math.min(th-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
@@ -668,7 +670,7 @@ final class Board extends View {
             cardsView.dp=dp;cardsView.graphs(c,w,h,n,cardSig,pg.window,model(),now);return;}
         int[] g=Pages.gaugeGrid(w,h,dp,pg.dense);
         for(int i=0;i<g[0]*g[1];i++){cardSig[i]=Pages.cardValue(pg,i);cardLook[i]=Pages.cardLook(pg,i,g[0]);}
-        cardsView.gauges(c,w,h,g[0],g[1],cardSig,cardLook,model(),now);
+        cardsView.dp=dp;cardsView.gauges(c,w,h,g[0],g[1],cardSig,cardLook,model(),now);
     }
     /** The 게이지 / 그래프 card under a touch (the page shown, not editing), or -1. */
     private int cardAt(float x,float y){Pages.Page pg=a.current();return Pages.cards(pg)&&!listOpen?cardsView.hit(x,y-bar()):-1;}
@@ -692,7 +694,7 @@ final class Board extends View {
             if(!own)sig[n++]=s;}
         boolean taxi=pg.screen==ClusterPicker.TAXI;
         p.setColor(taxi?0xff14110e:com.veloster.vehicle.Theme.current().map(faced?0xff070b0e:0xff040506));if(pg.screen!=7)for(float[] b:bands)c.drawRect(b[0],b[1],b[0]+b[2],b[1]+b[3],p);   // the band under the tiles: the dashboard's background, not the stretched edge column
-        if(dial){cardsView.side(c,cells,sig,n,model(),now,pg.screen==7);return;}
+        if(dial){cardsView.dp=dp;cardsView.side(c,cells,sig,n,model(),now,pg.screen==7);return;}
         if(faced){for(int i=0;i<n;i++)face(c,cells.get(i),sig[i],Tiles.value(sig[i],q,null),pg.screen==7?.3f:0);return;}
         if(lay<0){for(int i=0;i<n;i++){float[] o=cells.get(i);c.save();c.translate(o[0],o[1]);c.scale(o[2],o[2]);spareCell.minLabel=11*dp/o[2];
                 if(taxi)spareCell.taxi(c,sig[i],Tiles.value(sig[i],q,null));else spareCell.draw(c,sig[i],Tiles.value(sig[i],q,null));c.restore();}return;}

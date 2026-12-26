@@ -194,7 +194,7 @@ public final class PhonePage extends ClusterKit {
     }
     /** One pedal in t..b: the name and value on a line, the bar under it (a short or narrow panel shrinks the text, never overlaps it; most: the largest both rows take). */
     private void pedal(Canvas c,String name,String value,float x,float w,float r,float t,float b,float f,int color,float most){
-        float h=b-t,s=Math.max(11,Math.min(Math.min(20,most),h*0.42f)),base=t+6+s,bt=Math.min(b-4,base+Math.max(4,h*0.1f));
+        float h=b-t,s=Math.max(Math.min(13,most),Math.min(Math.min(20,most),h*0.42f)),base=t+6+s,bt=Math.min(b-4,base+Math.max(4,h*0.1f));
         text(c,name,x,base,s,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         text(c,value,r-16,base,s*1.1f,TEXT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
         segbar(c,x,bt,x+w,b,f,30,color);
@@ -561,7 +561,7 @@ public final class PhonePage extends ClusterKit {
     private void lamp(Canvas c,float l,float t,float r,float b,float v,String off,String on,int hot){
         boolean lit=!Float.isNaN(v)&&v>0;
         round(c,l,t,r,b,6,lit?hot:PANEL2);outline(c,l,t,r,b,6,1,LINE);
-        String s=lit?on:off;float size=Math.min((b-t)*0.5f,(r-l-10)/Math.max(.01f,width(s,1,Typeface.DEFAULT_BOLD)));
+        String s=lit?on:off;float size=Math.min(Math.max(13,(b-t)*0.5f),(r-l-10)/Math.max(.01f,width(s,1,Typeface.DEFAULT_BOLD)));
         bold(c,s,(l+r)/2,(t+b)/2+size*0.36f,size,lit?BG:Float.isNaN(v)?TRACK:MUTED,Paint.Align.CENTER);
     }
     /** The G circle with the last 1.5 s as a fading trail, the total, 횡 · 종 and the yaw rate. Wide: the numbers beside
@@ -570,8 +570,8 @@ public final class PhonePage extends ClusterKit {
         panel(c,l,t,r,b,"G",0);
         float lat=v(11),lon=v(12),g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
         bold(c,fmt("%.2f",g),r-16,t+34,26,TEXT,Paint.Align.RIGHT);
-        boolean wide=r-l>(b-t)*1.3f;float rs=Math.max(13,Math.min(20,(wide?b-t:r-l)*0.075f)),cx,cy,R,nl,nr,ny;
-        if(wide){R=Math.max(8,Math.min((b-t-52)/2,(r-l)*0.22f));cx=l+16+R+8;cy=(t+40+b-8)/2;rs=Math.max(13,Math.min(26,(b-t)*0.11f));
+        boolean wide=r-l>(b-t)*1.3f;float rs=Math.max(15.5f,Math.min(20,(wide?b-t:r-l)*0.075f)),cx,cy,R,nl,nr,ny;
+        if(wide){R=Math.max(8,Math.min((b-t-52)/2,(r-l)*0.22f));cx=l+16+R+8;cy=(t+40+b-8)/2;rs=Math.max(15.5f,Math.min(26,(b-t)*0.11f));
             float room=r-16-(cx+R+24),bw=Math.min(room,rs*11);nl=cx+R+24+(room-bw)/2;nr=nl+bw;ny=cy-(rs+10)+rs*0.35f;}   // the numbers as one block in the middle of the room beside the circle
         else{float area=b-t-48-3*(rs+8);R=Math.max(8,Math.min((r-l-32)/2,area/2));cx=(l+r)/2;cy=t+44+R;nl=l+16;nr=r-16;ny=b-12-2*(rs+10);}
         ring(c,cx,cy,R,2,LINE);ring(c,cx,cy,R*0.5f,1.5f,LINE);line(c,cx-R,cy,cx+R,cy,1,LINE);line(c,cx,cy-R,cx,cy+R,1,LINE);
@@ -599,9 +599,9 @@ public final class PhonePage extends ClusterKit {
     /** One pedal column: the value on top, a segmented bar filling from the bottom, the name under it. */
     private void pedal(Canvas c,float l,float t,float r,float b,String name,String value,String unit,float f,int color,boolean lit,float vs,float ns){
         float w=r-l,vy=t+40+vs,ny=b-12;
-        float uw=unit==null?0:width(unit,vs*0.55f,Typeface.DEFAULT)+4,tw=width(value,vs,Typeface.DEFAULT_BOLD)+uw;
+        float us=Math.max(Math.min(10.4f,vs*.8f),vs*0.55f),uw=unit==null?0:width(unit,us,Typeface.DEFAULT)+4,tw=width(value,vs,Typeface.DEFAULT_BOLD)+uw;
         bold(c,value,(l+r)/2-tw/2,vy,vs,TEXT,Paint.Align.LEFT);
-        if(unit!=null)text(c,unit,(l+r)/2+tw/2,vy,vs*0.55f,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        if(unit!=null)text(c,unit,(l+r)/2+tw/2,vy,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         text(c,name,(l+r)/2,ny,ns,lit?color:MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         float bt=vy+10,bb=ny-ns-8,bw=Math.min(w,Math.max(24,w*0.7f)),bl=(l+r)/2-bw/2;
         int n=Math.max(6,Math.min(24,(int)((bb-bt)/10)));float sh=(bb-bt)/n;f=clamp(f,0,1);

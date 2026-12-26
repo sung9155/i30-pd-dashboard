@@ -71,7 +71,37 @@ public final class NumText {
         Cell c=cell(p);float t=0;for(int i=0;i<n;i++)t+=slot(c,p,s.charAt(i));
         return n==s.length()?t:t+p.measureText(s,n,s.length());
     }
+    // ---- the phone's smallest text (owner 12-26: read at arm's length). The car's screens are drawn there in pieces, each at its own
+    // scale, so a 13 px caption came out at 6 to 9 dp. Every renderer's words pass here: one that would be smaller is drawn at LEAST_DP.
+    // The car sets no pieces: nothing changes there.
+    /** dp: a capital of 1.2 mm on a Mi A1 (0.166 mm a dp), 6.8 arc minutes at 60 cm: read with an eyesight of 0.75. */
+    public static final float LEAST_DP=10;
+    /** {l, t, r, b, dp a car px} of each piece of the page being drawn, 5 numbers each; null: not on the phone. */
+    private static float[] pieces;
+    static void pieces(float[] p){pieces=p;}
+    static float[] pieces(){return pieces;}
+    /** The widest the next word may get (fitText's box), 0: no box. */
+    static float room;
+    /** A unit beside its number may be this small: read with the number, known by its place. */
+    public static final float UNIT_DP=8;
+    /** A value to be read while driving: a digit of 1.4 mm, 8.2 arc minutes at 60 cm. */
+    public static final float VALUE_DP=12;
+    private static final java.util.Set<String> UNITS=new java.util.HashSet<String>(java.util.Arrays.asList("rpm","RPM","km/h","KM/H","°C","°","%","bar","BAR","psi","V","v","°/s","Nm","N·m","PS","G","g","km","kPa","L/h","km/L","s","m"));
+    public static boolean unit(String s){return UNITS.contains(s.trim());}
+    /** size at (x, y), or the size that is dp there; where two pieces show it, on the larger one. */
+    static float least(float size,float x,float y,float dp){
+        float[] q=pieces;if(q==null)return size;float yy=y-size*.3f,k=0;
+        for(int i=0;i<q.length;i+=5)if(x>=q[i]-1&&x<=q[i+2]+1&&yy>=q[i+1]&&yy<=q[i+3])k=Math.max(k,q[i+4]);
+        return k>0?Math.max(size,dp/k):size;
+    }
     public static void draw(Canvas c,String s,float x,float y,Paint p){
+        if(pieces==null){put(c,s,x,y,p);return;}
+        float size=p.getTextSize(),z=least(size,x,y,unit(s)?UNIT_DP:LEAST_DP);
+        if(z>size&&room>0){float w=width(s,p);if(w>0)z=Math.max(size,Math.min(z,size*room/w));}
+        if(z<=size){put(c,s,x,y,p);return;}
+        p.setTextSize(z);try{put(c,s,x,y,p);}finally{p.setTextSize(size);}
+    }
+    private static void put(Canvas c,String s,float x,float y,Paint p){
         int n=run(s);if(n==0){c.drawText(s,x,y,p);return;}
         Cell k=cell(p);
         float t=0;boolean odd=false;

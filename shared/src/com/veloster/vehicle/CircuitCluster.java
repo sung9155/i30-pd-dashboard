@@ -119,15 +119,16 @@ final class CircuitCluster extends ClusterKit {
         round(c,L,150,R,196,6,0xff0b0d0e);
         bold(c,has?LapTimer.formatDelta(g):"±—",L+12,184,26,gc,Paint.Align.LEFT);
         float bx0=L+132,bx1=R-12,mid=(bx0+bx1)/2,half=(bx1-bx0)/2;
-        fill(c,bx0,171,bx1,175,LN);fill(c,mid-1,162,mid+1,184,MU);
-        if(has){float f=clamp(g/2000f,-1,1)*half;fill(c,Math.min(mid,mid+f),165,Math.max(mid,mid+f),181,gc);}
-        text(c,t("최고 랩 대비"),bx0,160,10,MU,Paint.Align.LEFT,Typeface.DEFAULT);
+        float nz=NumText.least(10,bx0,166,NumText.LEAST_DP),dn=(nz-10)*.9f;   // the phone's larger name: the bar under it moves down
+        fill(c,bx0,171+dn,bx1,175+dn,LN);fill(c,mid-1,162+dn,mid+1,184+dn,MU);
+        if(has){float f=clamp(g/2000f,-1,1)*half;fill(c,Math.min(mid,mid+f),165+dn,Math.max(mid,mid+f),181+dn,gc);}
+        text(c,t("최고 랩 대비"),bx0,160+dn*.7f,nz,MU,Paint.Align.LEFT,Typeface.DEFAULT);
         String[] k={"BEST","LAST",t("예상"),t("최고 구간 합")};
         long pred=has&&lap.best>0?lap.best+g:-1;
         String[] val={LapTimer.format(lap.best),LapTimer.format(lap.last),LapTimer.format(pred),LapTimer.format(LapLog.sum(run.sectorBest))};
         for(int i=0;i<(phone?3:4);i++){float y=phone?224+i*28:217+i*21;
             text(c,k[i],L,y,12,MU,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-            bold(c,val[i],R,y,phone?20:18,i==0||i==3?ACC:TX,Paint.Align.RIGHT);}
+            bold(c,val[i],R,y,phone?NumText.least(20,R,y,NumText.VALUE_DP):18,i==0||i==3?ACC:TX,Paint.Align.RIGHT);}
         driving(c);
         under(c);
     }

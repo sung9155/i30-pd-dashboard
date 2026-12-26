@@ -211,7 +211,7 @@ final class TrainCluster extends ClusterKit {
         float l=BX0+8,rr=BX1-8,b=y+BOX;
         if(sel>0){tint(acc,.16f*sel);r.set(l,y,rr,b);c.drawRoundRect(r,8,8,p);   // a light accent fill, the accent edge, the name in the accent
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(col(acc)&0xffffff|Math.round(255*sel)<<24);r.set(l+1,y+1,rr-1,b-1);c.drawRoundRect(r,8,8,p);
-            tint(acc,sel);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(13);p.setTextAlign(Paint.Align.LEFT);c.drawText(t(odd?"클러치 1 · 홀수":"클러치 2 · 짝수"),BX0+20,y+22,p);}
+            tint(acc,sel);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(13);p.setTextAlign(Paint.Align.LEFT);NumText.draw(c,t(odd?"클러치 1 · 홀수":"클러치 2 · 짝수"),BX0+20,y+22,p);}
         if(drives)bold(c,t("주행"),BX1-20,y+22,13,GRN,Paint.Align.RIGHT);
         else if(ready>0&&(ready%2==1)==odd)bold(c,t("대기 / Ready gear"),BX1-20,y+22,13,acc,Paint.Align.RIGHT);
         for(int i=0;i<4;i++){int g=odd?2*i+1:2*i+2;float x=gx(i);String lab=odd?ODD[i]:EVEN[i];boolean isR=!odd&&i==3;

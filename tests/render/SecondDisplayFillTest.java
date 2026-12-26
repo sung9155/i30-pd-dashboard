@@ -106,11 +106,12 @@ public final class SecondDisplayFillTest {
             m.tm(7,188,true,at);m.tm(0,6888,true,at);m.tm(8,4,true,at);m.tm(Telemetry.GEAR_SELECTOR,3,true,at);for(int i=0;i<4;i++)m.tm(Telemetry.TIRE_TEMP_FL+i,48,true,at);}
         int n=0,looks=0;
         for(int s:Pages.dashScreens()){if(s==ClusterPicker.GAUGES||s==ClusterPicker.GRAPHS||s==ClusterPicker.CAR3D||s==ClusterPicker.NEON_DRIVE)continue;   // the phone's own card grid, the 3D view, the whole-phone scene (NeonDriveTest)
+            for(int show=0;show<(s==ClusterPicker.CARAUDIO?4:1);show++){PitRenderer.audioShow(show);   // 카오디오: the phone's own displays
             int was=PitRenderer.look(s);for(int v=0;v<11;v++){PitRenderer.look(s,v);if(PitRenderer.look(s)!=v||s==ClusterPicker.ANALOG&&v>4||s==ClusterPicker.BOOST&&(v&1)!=0&&v!=1||(s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO)&&v>5||s==ClusterPicker.CASSETTE&&v>1)continue;looks++;
                 for(boolean port:new boolean[]{true,false}){if(port&&s==ClusterPicker.MUSIC)continue;   // 음악 upright: drawn in the phone's own shape (MusicPortraitTest)
                     String at=s+"_"+v+(port?" 세로":" 가로");boolean tall=port&&Pages.tall(s,800,1480)>480,scene=port?PitRenderer.pixelScreen(s):Pages.scene(s,v);draw(s,port,tall&&!Pages.whole(s)?Pages.tall(s,800,1480):480,0,0,port,null,0,m,t);List<Word> plain=new ArrayList<Word>(words);BufferedImage flat=pic;Taps flatKeys=keys;
                     if(!port&&!scene){int k=outside(Pages.drawn(s,v));if(k>0)bad(at+": "+k+" px drawn outside Pages.drawn");}
-                    if(System.getProperty("fill.out")!=null)try{javax.imageio.ImageIO.write(pic,"png",new java.io.File(System.getProperty("fill.out"),s+"_"+v+(port?"p":"l")+".png"));}catch(java.io.IOException e){throw new RuntimeException(e);}
+                    if(System.getProperty("fill.out")!=null)try{javax.imageio.ImageIO.write(pic,"png",new java.io.File(System.getProperty("fill.out"),s+"_"+v+(show>0?"s"+show:"")+(port?"p":"l")+".png"));}catch(java.io.IOException e){throw new RuntimeException(e);}
                     float least=99;String tiny="";
                     for(float[] q:SHAPES)for(boolean hide:new boolean[]{false,true}){float w=port?q[0]:q[1],h=(port?q[1]:q[0])-(hide?0:Pages.barDp(q[0]/q[2])*q[2]);n++;
                         Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=s;pg.rows=Pages.rowsFor(s,port);List<float[]> ps=Pages.placed(pg,w,h,q[2],v);String on=" on "+(int)w+" x "+(int)h;
@@ -132,7 +133,7 @@ public final class SecondDisplayFillTest {
                             if(!hide&&DRAWN.contains(q)&&g[0]>=.97f&&small(s,x.s,g[2]*x.size/q[2]))bad(at+": \""+x.s+"\" at "+Math.round(x.l)+","+Math.round(x.t)+" too small to read: "+g[2]*x.size/q[2]+" dp");
                             if(q[0]/q[2]>=360&&g[0]>=.97f&&g[2]*x.size/q[2]<least){least=g[2]*x.size/q[2];tiny="\""+x.s+"\""+on;}}}
                     if(table)System.out.printf(Locale.US,"%s: smallest word %.1f dp %s%n",at,least,tiny);if(least<MIN_DP)bad(at+": "+tiny+" "+least+" dp");}
-            }PitRenderer.look(s,was);}
+            }PitRenderer.look(s,was);}PitRenderer.audioShow(0);}
         int own=0;float[] was=CarEngine.stats.numbers();CarEngine.stats.maxG=CarEngine.stats.maxBoost=1.88f;CarEngine.stats.maxRpm=6888;
         for(String lang:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lang,lang);
             for(final int k:new int[]{PhonePage.DRIVE,PhonePage.PERF,PhonePage.STATUS,PhonePage.TELEMETRY,PhonePage.HUD,PhonePage.HUD_CRUISE})for(float[] q:SHAPES)for(boolean port:new boolean[]{true,false})for(boolean hide:new boolean[]{false,true}){

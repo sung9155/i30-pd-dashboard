@@ -76,9 +76,24 @@ public final class CarAudioTest {
         }finally{CarAudioCluster.async=false;}
         // ---- the phone: no knob, no "no signal"
         ClusterKit.phone=true;try{PitRenderer.look(A,0);PitRenderer p=page();p.audio.knob=false;p.audio.volume=-1;for(int d=0;d<D;d++){CarAudioCluster.deck=d;draw(p,at,song(at,"가",true));check(p.audio.dial()==null&&!p.audio.quiet,"phone deck "+d);}
-            check(p.lookStep(1)&&CarAudioCluster.deck==0&&p.lookControl(400,300),"beside the picture: the next deck");check(PitRenderer.audioKey()==PitRenderer.MISS,"no key");}finally{ClusterKit.phone=false;}
+            check(p.lookStep(1)&&CarAudioCluster.deck==0&&p.lookControl(400,300),"beside the picture: the next deck");check(PitRenderer.audioKey()==PitRenderer.MISS,"no key");phone(p,at);}finally{PitRenderer.room(0,0);ClusterKit.phone=false;}
         PitRenderer.look(A,0);
         System.out.println("CarAudioTest PASS "+n+" keys");
     }
+    /** The phone's own panels (CarAudioPhone), standing and lying, from a long phone to a 4:3 tablet: every key inside, a finger's size,
+     *  over no window, no dial and no other key, and it answers where it is drawn; no volume; the window tall enough for its scope. */
+    static void phone(PitRenderer p,long at){
+        for(int[] w:new int[][]{{536,715},{536,785},{536,858},{536,890},{536,1130},{536,1250},{800,428},{880,428},{980,428},{1060,428},{800,560}})for(int d=0;d<D;d++)for(int m=0;m<3;m++){
+            PitRenderer.room(w[0]-800,w[1]-428);CarAudioCluster.deck=d;CarAudioCluster.mode[d]=m;draw(p,at,song(at,"가",true));
+            CarAudioFace f=p.audio.shown();String s=w[0]+"x"+w[1]+" deck "+d+" display "+m;check(f instanceof CarAudioPhone&&f.fits(p.audio)&&f.dial==null,s+": the phone's own, no knob");
+            CarAudioPhone q=(CarAudioPhone)f;check(q.G[3]-q.G[1]>=90&&q.S[3]-q.S[1]>=(w[1]>w[0]?210:130)&&q.T[3]-q.T[1]>=88,s+": windows "+java.util.Arrays.toString(q.G)+java.util.Arrays.toString(q.T));
+            if(m==CarAudioFace.NEEDLE)for(int i=0;i<q.needles();i++){float[] g=q.meter(i);float[] arc=q.arc(g);check((arc[3]-33)*2*arc[0]/8*Math.PI/180>=17.5&&g[3]>=90&&g[0]>=q.G[0]-1&&g[0]+g[2]<=q.G[2]+1&&g[1]+g[3]<=q.G[3]+1,s+": needle "+i+" "+java.util.Arrays.toString(g));}
+            for(int k=0;k<8;k++){float[] b=f.box(k);check((b!=null)==(k<CarAudioFace.DOWN),s+": key "+k);if(b==null)continue;
+                check(b[0]>=4&&b[1]>=4&&b[2]<=w[0]-4&&b[3]<=w[1]-4&&b[2]-b[0]>=56&&b[3]-b[1]>=44,s+": key "+k+" "+java.util.Arrays.toString(b));
+                for(int[] g:new int[][]{q.T,q.S})check(b[2]<=g[0]||b[0]>=g[2]||b[3]<=g[1]||b[1]>=g[3],s+": key "+k+" over a window");
+                for(int j=0;j<k;j++){float[] o=f.box(j);check(b[2]<=o[0]||b[0]>=o[2]||b[3]<=o[1]||b[1]>=o[3],s+": keys "+j+" and "+k);}
+                float x=(b[0]+b[2])/2,y=52+(b[1]+b[3])/2;check(p.lookControl(x,y),s);int look=PitRenderer.look(A);boolean hit=p.clusterTap(x,y);int c=PitRenderer.audioKey();
+                check(hit&&(k<=CarAudioFace.NEXT?c==k-1&&PitRenderer.look(A)==look:c==PitRenderer.MISS&&PitRenderer.look(A)!=look),s+": key "+k+" answers");PitRenderer.look(A,look);}
+        }}
     static void settle(PitRenderer c)throws Exception{for(int i=0;i<200&&!c.audio.ready();i++)Thread.sleep(20);check(c.audio.ready(),"made in time");}
 }

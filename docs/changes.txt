@@ -1212,6 +1212,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.61] 2026-12-26
+카오디오 세로 · 가로: 데크 6종을 폰 모양으로 | Car audio: six decks in the phone's shape
+카오디오 창: 곡 · 속도 · 단수 · RPM · 페달 · 바늘 | Its window: track, speed, gear, RPM, pedal, needles
+세로에서 작던 글자를 크게 (F1 · 레이스 · 랠리 · 서킷 · G 원) | Small words larger upright: F1, Race, Rally, Circuit, G
+16:10 태블릿: RPM 화면의 겹친 글자 | 16:10 tablets: overlapping words on RPM
+
 [phone 2.60] 2026-12-26
 업데이트 화면의 차 아이콘: 차에서 고른 앱 아이콘 | Update page: the app icon picked in the car
 

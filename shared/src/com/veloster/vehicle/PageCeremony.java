@@ -195,7 +195,7 @@ final class PageCeremony {
                 for(int i=0;i<3;i++)rim(c,TripleCluster.X[i],TripleCluster.Y,TripleCluster.R0-1,90,270,delay(t,i*.07f),accent);
                 break;
             case ClusterPicker.CARAUDIO:{   // 카오디오: the deck's window
-                int[] g=CarAudioFace.scope(CarAudioCluster.deck);scan(c,g[0],52+g[1],g[2],52+g[3],t,accent);break;}
+                int[] g=ClusterKit.phone&&CarAudioPhone.scope!=null?CarAudioPhone.scope:CarAudioFace.scope(CarAudioCluster.deck);scan(c,g[0],52+g[1],g[2],52+g[3],t,accent);break;}
             case ClusterPicker.CLASSIC:case 9:   // 클래식 (its looks), 레트로
                 frame(c,t);
                 break;

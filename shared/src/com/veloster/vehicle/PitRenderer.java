@@ -283,6 +283,8 @@ public final class PitRenderer {
     public boolean lookStep(int dir){
         return symmetric&&(isCluster(page)&&clusterRenderer.step(page-PAGE_CLASSIC,dir)||page==PAGE_MANUAL&&mtSport.lookStep(dir)||page==PAGE_TACHO&&tacho.lookStep(dir)||more(page)!=null&&more(page).lookStep(dir));
     }
+    /** The open screen's own tab again: the next deck where the screen has decks (ClusterKit.tabAgain). */
+    boolean tabAgain(){ClusterKit k=isCluster(page)?clusterRenderer.kit(page-PAGE_CLASSIC):more(page);return symmetric&&k!=null&&k.tabAgain();}
     /** A tap at x, y (car body px) on the page on show is one of its own controls (the Λ, the taxi button), not a look step. */
     public boolean lookControl(float x,float y){
         return symmetric&&(isCluster(page)&&clusterRenderer.control(page-PAGE_CLASSIC,x,y)||page==PAGE_MANUAL&&mtSport.control(x,y)||more(page)!=null&&more(page).control(x,y));

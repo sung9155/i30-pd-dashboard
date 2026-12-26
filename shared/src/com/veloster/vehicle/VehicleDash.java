@@ -2845,6 +2845,7 @@ public final class VehicleDash extends View implements Runnable {
     private void selectTab(int id){
         int s=header.screenAt(id);   // a tap on a tab shows that screen; a long press on the strip opens the list
         if(s<0)return;
+        if(s==screen&&renderer.tabAgain()){lookSave();invalidate();return;}   // the open tab again: a screen with decks steps to the next (ClusterKit.tabAgain; from upstream 75510b80)
         screen=s;showCluster();invalidate();
     }
     private boolean overviewCovered(float y){return y>=347&&mediaState.notice(SystemClock.elapsedRealtime());}

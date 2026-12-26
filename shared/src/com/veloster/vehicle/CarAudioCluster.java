@@ -143,6 +143,7 @@ final class CarAudioCluster extends ClusterKit {
         lookBanner(c,CarAudioFace.NAMES[deck],deck,CarAudioFace.DECKS,lookUntil);
     }
     @Override boolean lookStep(int dir){if(lookArmed(this,now))deck=stepped(deck,dir,CarAudioFace.DECKS);lookUntil=now+1800;return true;}
+    @Override boolean tabAgain(){return lookStep(1);}   // as the 데크 key: driving, two taps
     @Override boolean control(float x,float y){return true;}   // the phone: a tap on the car's picture is its keys' only; beside it steps the deck
     @Override boolean tap(float x,float y){
         int k=shown().hit(x,y-52);if(k<0)return false;

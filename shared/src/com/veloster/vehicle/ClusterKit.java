@@ -112,6 +112,9 @@ abstract class ClusterKit {
     /** 모습 (owner 12-13): the next look (dir +1, the right half) or the previous one (-1, the left half), wrapping; false
      *  when the layout has no looks. The phone calls it for a tap beside its own controls (control). */
     boolean lookStep(int dir){return false;}
+    /** Its own tab tapped while it is open (VehicleDash.selectTab, which then keeps the looks): true when the screen used it.
+     *  A screen with decks steps to the next; the others do nothing, as before (from upstream 75510b80). */
+    boolean tabAgain(){return false;}
     /** True where a tap at x, y (car body px) is the layout's own control (a button, the Λ), not a look step. */
     boolean control(float x,float y){return false;}
     /** 화면 설명 (adb "ui", Taps): what tap() takes, from the same boxes and tests tap() uses; on request only. */

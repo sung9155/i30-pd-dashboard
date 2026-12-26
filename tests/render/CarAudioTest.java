@@ -59,6 +59,12 @@ public final class CarAudioTest {
         check(r.clusterTap(up[0]+20,up[1]+80)&&CarAudioCluster.consumeVolume()==1&&r.clusterTap(dn[0]+20,dn[1]+80)&&CarAudioCluster.consumeVolume()==-1&&CarAudioCluster.consumeVolume()==0,"파란 창's + and −: one step each");
         check(!r.clusterTap(400,220),"the window: nothing");
         PitRenderer.look(A,0);draw(r,at+60,song(at,"가",true));ClusterKit.driving=true;float[] dk=new CarAudioFace(1,0,0,false,false,true,false).box(CarAudioFace.DECK);r.clusterTap(dk[0]+9,60+dk[1]);check(CarAudioCluster.deck==0,"driving: the first tap only names it");r.clusterTap(dk[0]+9,60+dk[1]);check(CarAudioCluster.deck==1,"the second steps");ClusterKit.driving=false;
+        // ---- the open tab again (VehicleDash.selectTab): the next deck, each deck's display and light kept; driving: two taps
+        PitRenderer.look(A,all);draw(r,at+80,song(at,"가",true));for(int k=0;k<D;k++)check(r.tabAgain()&&CarAudioCluster.deck==k,"the open tab: deck "+k);check(PitRenderer.look(A)==all,"round to where it was, nothing else changed");
+        ClusterKit.driving=true;check(r.tabAgain()&&CarAudioCluster.deck==5&&r.tabAgain()&&CarAudioCluster.deck==0,"driving: the second tap");ClusterKit.driving=false;
+        String tab=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/VehicleDash.java")),"UTF-8");tab=tab.substring(tab.indexOf("private void selectTab("));
+        check(tab.indexOf("s==screen&&renderer.tabAgain()){lookSave()")>0&&tab.indexOf("tabAgain()")<tab.indexOf("showCluster()"),"only from the open tab, and saved");
+        PitRenderer other=page();for(int x:new int[]{ClusterPicker.BOOST,ClusterPicker.CLASSIC,ClusterPicker.NIGHT,ClusterPicker.MANUAL}){other.setPage(ClusterPicker.page(x));check(!other.tabAgain(),"a screen without decks: nothing "+x);}
         // ---- no signal, volume not known, no knob, no track
         for(int d=0;d<D;d++){CarAudioCluster.deck=d;long u=at+5000+d*3000;r.audio.volume=18;r.audio.spectrum=null;BufferedImage known=draw(r,u,song(u,"해안도로의 밤",true));check(r.audio.quiet&&!r.audio.barsOn&&r.audio.volText.equals("VOL 18"),"playing with nothing to measure: 신호 없음");
             r.audio.volume=-1;BufferedImage un=draw(r,u,song(u,"해안도로의 밤",true));check(r.audio.volText.equals("VOL —")&&differ(known,un)>40,"deck "+d+": the volume is not known");

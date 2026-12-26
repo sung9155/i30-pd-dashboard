@@ -3,8 +3,8 @@ package com.veloster.vehicle;
 /** Adjustable display advisory, NOT a measured optimal-shift map or ECU control. */
 public final class ShiftGuide {
     public static int clamp(int rpm,int min,int max) { return Math.max(min,Math.min(max,rpm/100*100)); }
-    /** The saved target inside the profile's range; 0 (never set) is the profile's default (diesel 4200, not 6000). */
-    public static int target(int saved,VehicleProfile p) { return saved<=0?p.shiftDefault:clamp(saved,p.shiftMin,p.shiftTop()); }
+    /** The saved target inside the profile's range; 0 (never set) is the profile's default (diesel 4200, not 6000), under a lower redline that redline. */
+    public static int target(int saved,VehicleProfile p) { return saved<=0?p.unknown(p.shiftDefault)?p.shiftDefault:Math.min(p.shiftDefault,p.shiftTop()):clamp(saved,p.shiftMin,p.shiftTop()); }
     /** One press of F1's − / + (rpm −100 / 100): from the target on screen, inside the detected powertrain's range (petrol 3000-6700, diesel 2100-4700). */
     public static int step(int saved,VehicleProfile p,int rpm) { return clamp(from(saved,p)+rpm,p.shiftMin,p.shiftTop()); }
     /** target(), the class's usual one while the car's own is not known ("—"): where a − / + starts from. */

@@ -76,10 +76,10 @@ public final class ObdSchedule {
     public long period(Poll p){return p.key==Telemetry.DID_TCU_GEARS&&gearsWanted()?FIRST_MS:diesel?p.every:p.petrolEvery;}
     /** 22 01A5 (the gear each 7DCT shaft has engaged) right after each 01A4 answer, about every FIRST_MS, while a 대기 단 is on show (the 파워트레인 screen, the float's
      *  대기 단 / 클러치 슬립 cells: they call wantGears each frame), else its own 60 s (owner 12-11). One TCU request more a second
-     *  only then, inside BUDGET. Wall clock (ObdLive's). */
-    private static volatile long gearsUntil;
-    public static void wantGears(){gearsUntil=System.currentTimeMillis()+3000;}
-    static boolean gearsWanted(){return System.currentTimeMillis()<gearsUntil||phones.get()>0;}
+     *  only then, inside BUDGET. On a clock of its own (nanoTime, nobody sets it): compared with nothing else. */
+    private static volatile long gearsUntil=Long.MIN_VALUE/2;
+    public static void wantGears(){gearsUntil=System.nanoTime()/1000000+3000;}
+    static boolean gearsWanted(){return System.nanoTime()/1000000<gearsUntil||phones.get()>0;}
     /** Phones showing a 대기 단 now (CarOutlet command "gears", owner 12-11): each says so when its page changes, and a phone
      *  whose link drops is let go (CarOutlet.stream). */
     private static final java.util.concurrent.atomic.AtomicInteger phones=new java.util.concurrent.atomic.AtomicInteger();
@@ -161,7 +161,7 @@ public final class ObdSchedule {
      *  resets the count). It mends a lost listener only: after a request too soon after ACC on (AccHold) nothing we do brings the
      *  replies back. */
     public static final int SILENT_MAX=15;private int silent;
-    /** When the requests stopped being answered (SILENT_MAX in a row, ObdLive), 0 while they are: the header's '—' 이유
+    /** When (elapsedRealtime) the requests stopped being answered (SILENT_MAX in a row, ObdLive), 0 while they are: the header's '—' 이유
      *  "OBD 응답 없음" (CarEngine.why) until a reply comes again. */
     public static volatile long deadAt;
     /** After each request: whether anything came back. True once SILENT_MAX in a row heard nothing (then counted afresh). */
@@ -228,7 +228,7 @@ public final class ObdSchedule {
             if(a!=null&&a.length>=3&&(a[0]&255)==0x7f&&(a[1]&255)==sid&&(a[2]&255)!=0x78)refused=a;}
         return refused;
     }
-    /** When a reply we did not ask for last came in (another tester on the diagnostic channel: a HUD, a DAG3, a scan tool):
+    /** elapsedRealtime (ObdLive's clock, as every time here but gearsUntil): when a reply we did not ask for last came in (another tester on the diagnostic channel: a HUD, a DAG3, a scan tool):
      *  the DCT cards say so while they have no value. */
     public static volatile long otherTesterAt=Long.MIN_VALUE/2;
     public static boolean otherTester(long now){return now-otherTesterAt<30000;}

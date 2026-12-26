@@ -30,6 +30,7 @@ public final class CarValuesTest {
             check(ShiftGuide.step(0,pet,100)==6100&&pet.redlineFrom()==6500&&VirtualDyno.step(-10)==1470,"unknown: − / + from the usual value");
             VehicleProfile.setRedline(6300);VirtualDyno.mass(1400);
             check(pet.redline==6300&&VirtualDyno.massKg==1400,"the user's");
+            check(pet.unknown(ShiftGuide.target(0,pet))&&ShiftGuide.target(6000,pet)==6000,"unknown, a redline set: still no shift point but the user's");
             car("pd_kr");check(pet.redline==6300&&VirtualDyno.massKg==1400,"the user's stays when the car's own moves");
             VehicleProfile.setRedline(0);VirtualDyno.mass(0);check(pet.redline==6500&&VirtualDyno.massKg==1480,"기본값: the car's own");
 

@@ -68,7 +68,7 @@ public final class Clock {
  public static final class Stop extends Error {}
  private static final class Ev implements Comparable<Ev>{final long t,n;final Runnable r;Ev(long t,long n,Runnable r){this.t=t;this.n=n;this.r=r;}public int compareTo(Ev o){return t!=o.t?Long.compare(t,o.t):Long.compare(n,o.n);}}
  private static final PriorityQueue<Ev> Q=new PriorityQueue<Ev>();private static long up,seq;public static long end=Long.MAX_VALUE;
- public static long up(){return up;} public static long now(){return 1700000000000L+up;}
+ public static long wall=1700000000000L;public static long up(){return up;} public static long now(){return wall+up;}
  public static void in(long ms,Runnable r){Q.add(new Ev(up+ms,seq++,r));} public static void at(long t,Runnable r){in(Math.max(0,t-up),r);}
  private static boolean event(long to){if(Q.isEmpty()||Q.peek().t>Math.min(to,end))return false;Ev e=Q.poll();up=Math.max(up,e.t);e.r.run();return true;}
  public static void sleep(long ms) throws InterruptedException {long to=up+Math.max(1,ms);while(event(to));up=Math.max(up,Math.min(to,end));if(up>=end)throw new Stop();}
@@ -188,6 +188,16 @@ public final class Start {
    Clock.sleep(on+3*S-Clock.up());read.run();}catch(Clock.Stop e){check(false,"never came back");}
   long first=m.first(0);check(!m.locked&&first>=on+12*S&&first<on+14*S,"first request "+(first-on)+" ms after ACC on");check(r.get(1).get(0).error==null,"the engine answered");}
 
+ /** The head unit's clock is put back on the way (by hand, by GPS), a reply under way too: the requests go on as they were, none waits
+  *  for the clock to catch up. Forward again: no burst. */
+ static void clock_back(){boot(1);acc(19*S,true,200);watch(75*S);
+  at(300*S+20,new Runnable(){public void run(){Clock.wall-=600*S;}});at(500*S+20,new Runnable(){public void run(){Clock.wall+=600*S;}});run(BOOT,700*S);
+  for(int k:new int[]{LOAD,OIL,CLUTCH,CAT,FUEL,TYRE})check(gap(k,280*S,700*S)<Telemetry.STALE_MS,String.format("%X stood %d ms",k,gap(k,280*S,700*S)));
+  int b=m.count(200*S,300*S,-1);for(long t=300*S;t<700*S;t+=100*S){int n=m.count(t,t+100*S,-1);check(Math.abs(n-b)<=b/10,"requests in 100 s: "+b+", then "+n);}}
+ /** ... while 고장코드 읽기 waits for an ECU that says nothing. */
+ static void clock_back_codes(){boot(1);m.power=true;Clock.end=3000*S;try{Clock.sleep(200*S);
+   Clock.in(60,new Runnable(){public void run(){Clock.wall-=600*S;}});m.locked=true;long t=Clock.up();DtcReader.readAll(null);check(Clock.up()-t<120*S,"the read took "+(Clock.up()-t)+" ms");}
+  catch(Clock.Stop e){check(false,"never came back");}catch(Exception e){throw new RuntimeException(e);}}
  /** A HUD beside us: the engine answers us too, so every value stays, not even dim (OLD_MS). */
  static void hud(){boot(1);acc(19*S,true,200);watch(75*S);m.tester(1,0,Long.MAX_VALUE);run(BOOT,900*S);
   for(int k:new int[]{LOAD,OIL,CAT,CLUTCH})check(gap(k,BOOT+15*S,900*S)<Telemetry.OLD_MS,String.format("%X stood %d ms",k,gap(k,BOOT+15*S,900*S)));
@@ -326,6 +336,15 @@ class WaysOutTests(unittest.TestCase):
         self.assertEqual(live.count("send(svc,"), 1)
         self.assertRegex(live, r"private byte\[\] askRaw\([^)]*\)\{\s+if\(held\(\)\)return null;")
         self.assertRegex(dtc, r"private byte\[\] ask\([^)]*\) throws Exception \{\s+while\(ObdLive\.held\(\)\)")
+
+    def test_no_wall_clock(self):
+        """The request schedule and its waits run on a clock nobody sets, and so does whoever compares a time with theirs."""
+        for name in ("ObdLive", "ObdSchedule", "DtcReader"):
+            self.assertNotIn("currentTimeMillis", (VEHICLE / (name + ".java")).read_text(encoding="utf-8"), name)
+        for path in [p for d in ("shared/src", "apps") for p in (ROOT / d).rglob("*.java")]:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if re.search(r"otherTester|deadAt|gearsUntil|ObdLive\.listening", line):
+                    self.assertNotIn("currentTimeMillis", line, path.name)
 
     def test_acc_is_heard_from_boot(self):
         """The stock ACC status is watched from the boot receiver (after its slot), not only once the car data starts at 90 s."""

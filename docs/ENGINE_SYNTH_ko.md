@@ -53,9 +53,9 @@ C를 고치면 `python scripts/build_native.py --ndk <android-ndk-r23c>`로 다�
 |---|---|
 | 실내에서 들리는 엔진 | 반차수 0.5~6차 열두 개(`body`), 가속 · 감속 값 따로 |
 | 기어 울음 | 단마다 다른 입력 기어 선(잇수 × 크랭크 회전)과 종감속 선(1 km/h마다 5 Hz)(`race`) |
-| 변속 크랙 · 기어 체결음 | 점화를 끊은 뒤 배기에서 터지는 소리, 기어가 물리는 쇳소리. 회전수와 페달이 높을수록 크다 |
+| 기어 체결음 | 기어가 물리는 쇳소리. 회전수와 페달이 높을수록 크다 |
 
-이 엔진에서만 보이는 줄 셋: `engine_sound_b_r6_crack`(기본 0) · `_whine`(65) · `_clack`(0). 0 = 없음, 0~100에 36 dB. 팝 빈도 기본은 0. 번호는 9(`SynthSet.RACE`)이고 앞의 번호와 줄 자리는 그대로다.
+이 엔진에서만 보이는 줄 둘: `engine_sound_b_r6_whine`(65) · `_clack`(0). 변속 크랙(`_crack`)은 메뉴에서 뺐다: 저장된 값이 있어도 0(합성 코드는 그대로). 0 = 없음, 0~100에 36 dB. 팝 빈도 기본은 0. 번호는 9(`SynthSet.RACE`)이고 앞의 번호와 줄 자리는 그대로다.
 차는 가진 트랙 엔진 수를 폰에 알리고(`engine_sound_b_engines`), 안 보내는 옛 차 앱에는 폰이 앞의 9개만 보여 준다.
 
 ## 끊김 (12-23)
@@ -70,7 +70,7 @@ C를 고치면 `python scripts/build_native.py --ndk <android-ndk-r23c>`로 다�
 | 켠 직후 | 앞을 무음으로 채우고 시작 |
 | 헤드유닛 전체가 바쁠 때 | 쉬는 CPU가 4 % 밑으로 10초면 22.05 kHz, 1분 동안 15 % 넘게 남으면 되돌림(`CpuWatch`). 부팅 3분 안에 켜도 22.05 kHz로 시작 |
 
-늦을 때마다 로그 `ring late N … since the last block A ms: ran R, waited for a CPU W, slept S`가 까닭을 말한다. W가 크면 다른 일에 밀린 것, S가 크면 GC나 잠금, R이 크면 계산.
+늦을 때마다 로그 `ring late N … since the last block A ms: ran R, waited for a CPU W, slept S; making it M ms (synth a, ring b, track c): ran R, waited W, slept S`가 까닭을 말한다. 앞은 기다린 동안, 뒤는 늦은 그 블록을 만든 동안(합성 · 링에 쓰기 · 트랙). W가 크면 다른 일에 밀린 것, S가 크면 GC나 잠금, R이 크면 계산.
 
 밖에서 부르는 쪽이 바뀐 것(12-23): `Out`에서 `loud` · `shelf`가 없어짐, `SynthRig.in`은 17칸 → 15칸(CUT은 합성기 저음, 0 = 자르지 않음), `conv_new`에 `sr` 추가, `kernel_neon.c` 없음. 32비트는 NEON이 있어야 하고(`-mfpu=neon`, 없으면 기존 소리) `fx.c`만 `-ffinite-math-only`로 빌드한다.
 

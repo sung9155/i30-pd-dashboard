@@ -49,12 +49,18 @@ public class SynthSetTest {
         for(int mode=0;mode<3;mode++){SynthSet.vals=with("engine_sound_kind",2,"engine_sound_b_mode",mode);int n=0;String three="";
             for(int r:rows()){SoundSettings.Row s=SettingsLayout.synth(SettingsLayout.SOUND,r);if(s==null)continue;check(s==SynthSet.BASS||s.key.startsWith("engine_sound_b_"),"B's only");if(s.kind==SoundSettings.RANGE)n++;if(s.key.endsWith("_loops")||s.key.endsWith("_grain")||s.key.endsWith("_rough"))three+=s.key.substring(15);}
             check(n==8&&three.equals(mode==0?"loops":mode==1?"grain":"rough"),"B mode "+mode+": "+n+" "+three);}
-        // the race car (owner 12-25): his values, its own three sliders for it alone, every place before it as it was
+        // the race car (owner 12-25): his values, its own two sliders for it alone, every place before it as it was
         {int[] r=with("engine_sound_kind",2,"engine_sound_b",9);double[] p=SynthSet.params(r);check(p[1]==9&&p[2]==0&&p[15]==0&&p[16]==0&&p[17]==.65&&p[18]==0&&p[4]==1&&p[8]==1&&p[9]==.35&&p[10]==1&&p[11]==2&&p[14]==1,"the owner's values: "+java.util.Arrays.toString(p));
-         check(SynthSet.POP_B[8].at==SynthSet.ROWS.length-6&&SynthSet.FIT_B[9].at==SynthSet.ROWS.length-5,"added at the end");
+         check(SynthSet.POP_B[8].at==SynthSet.ROWS.length-5&&SynthSet.FIT_B[9].at==SynthSet.ROWS.length-4,"added at the end");
          check(p.length==19&&java.util.regex.Pattern.compile("P_CRACK,P_WHINE,P_CLACK,P_N=P_A\\+15").matcher(new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth.h").toPath()),"UTF-8")).find(),"synth.h's order");
          for(int i=0;i<10;i++)for(SoundSettings.Row q:SynthSet.RACE_B){int[] t=with("engine_sound_kind",2,"engine_sound_b",i);List<SoundSettings.Row> all=new ArrayList<SoundSettings.Row>(java.util.Arrays.asList(SynthSet.main(t)));all.addAll(java.util.Arrays.asList(SynthSet.fine(t)));
-             check(all.contains(q)==(i==9)&&all.size()==(i==9?16:13)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q)==(i==9),"engine "+i+": "+q.key);}}
+             check(all.contains(q)==(i==9)&&all.size()==(i==9?15:13)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q)==(i==9),"engine "+i+": "+q.key);}}
+        // 변속 크랙 is no setting any more: no row, not the phone's to set, a stored or restored value plays nothing and changes nothing else
+        {String k="engine_sound_b_r6_crack";for(SoundSettings.Row q:SynthSet.ROWS)check(!q.key.equals(k)&&!q.name.equals("변속 크랙"),"no row: "+q.key);
+         check(SoundSettings.row(k)==null&&!CarOutlet.synced(k)&&SynthSet.RACE_B.length==2,"neither the settings nor the phone know it");
+         Map<String,Object> ui=new HashMap<String,Object>(),file=new HashMap<String,Object>(),sets=new HashMap<String,Object>();ui.put(k,100);ui.put("engine_sound_kind",2);ui.put("engine_sound_b",9);sets.put("pit_vehicle_ui",ui);file.put("settings",sets);
+         Map<String,Object> back=SettingsBackup.imported(file,new HashMap<String,Map<String,Object>>()).get("pit_vehicle_ui");check(back.get("engine_sound_kind").equals(2),"a backup restored");
+         double[] was=SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",9)),now=SynthSet.params(SynthSet.read(back));check(now[1]==9&&now[16]==0&&java.util.Arrays.equals(was,now),"restored with 100: none, all else the same: "+java.util.Arrays.toString(now));}
         // the texts as on the pages
         int[] b=with("engine_sound_kind",2);
         check(SynthSet.text(SoundSettings.row("engine_sound_b_pipe"),100,b).equals("1.70 m")&&SynthSet.text(SoundSettings.row("engine_sound_a_v8f_pipe"),18,b).equals("1.8 m")&&SynthSet.text(SoundSettings.row("engine_sound_b_muffler"),0,b).equals("직관")&&SynthSet.text(SoundSettings.row("engine_sound_b_muffler"),35,b).equals("39 %")&&SynthSet.text(SoundSettings.row("engine_sound_b_rough"),0,b).equals("없음"),"the pages' values");

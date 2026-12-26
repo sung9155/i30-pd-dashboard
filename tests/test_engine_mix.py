@@ -86,7 +86,7 @@ public class MicomAudioManager {
  public static final java.util.List<Integer> ends=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
  public static boolean allow=true,dropSettings,denyGroup,resetOnStart,badIdentity;
  public static int allocated=0x44,created,configured,startPosition=-9;
- public static volatile int audioMode=-1;public int getAudioMode(){return audioMode;}
+ public static volatile int audioMode=-1;public static volatile long slow;public int getAudioMode(){if(slow>0)try{Thread.sleep(slow);}catch(InterruptedException e){}return audioMode;}
  public static StreamTypeParameter state;
  public MicomAudioManager(android.content.Context c){}
  public int createStreamType(String owner,int channel,int type){
@@ -269,7 +269,7 @@ public class EngineMixRuntime {
    check(a.stream==12&&a.session==0&&MicomAudioManager.created==0,"radio: route 0, mode="+mode);
    check(android.util.Log.engineSource.contains("mode 2 (radio) session 0 -> route 0"),"logged: "+android.util.Log.engineSource);
    if(mode==SoundYield.OFF)check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"the alarm path");
-   MicomAudioManager.audioMode=9;SystemClock.now+=EngineSound.SOURCE_POLL_MS;a.next.release(100);
+   MicomAudioManager.audioMode=9;Thread.sleep(100);a.next.release(100);
    AudioTrack b=track(2);check(b!=a,"a new track");block(b);check(audible(heard(b))||mode!=SoundYield.OFF,"plays on the source's session");
    check(b.stream==3&&b.session==11,"USB: music stream on session 11, mode="+mode);
    check(a.stopped&&a.released&&!a.flushed&&endsSilent(a),"the old track faded out to silence, then stopped");
@@ -277,7 +277,7 @@ public class EngineMixRuntime {
    check(android.util.Log.engineStart.contains("session 11"),"start logged: "+android.util.Log.engineStart);
    if(mode==SoundYield.OFF)check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==0x41&&MicomAudioManager.starts.size()==1,"route 0's path closed, nothing opened for USB");
    next(b,50);check(AudioTrack.tracks.size()==2,"same source: no swap");
-   MicomAudioManager.audioMode=2;SystemClock.now+=EngineSound.SOURCE_POLL_MS;b.next.release(100);
+   MicomAudioManager.audioMode=2;Thread.sleep(100);b.next.release(100);
    AudioTrack c=track(3);block(c);next(c,50);
    check(c.stream==12&&c.session==0&&b.released,"radio: back to route 0, mode="+mode);
    closed(sound,c);
@@ -296,7 +296,18 @@ public class EngineMixRuntime {
   check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused (the ring, no stream tried): route 0 (front)");
   check(!EngineSound.ringRefused,"a refused session is not the ring's fault");
   closed(sound,t);
+  slowSource();
   ring();
+ }
+ /** The source's question takes 700 ms (system_server collecting its garbage): the sound goes on without a pause, and the change is still followed. */
+ static void slowSource()throws Exception{
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=2;EngineSound sound=sound();
+  sound.play(0);AudioTrack t=track(1);block(t);MicomAudioManager.slow=700;long most=0,end=System.nanoTime()+1600000000L;int n=0;
+  while(System.nanoTime()<end){SystemClock.now+=50;long t0=System.nanoTime();next(t,100);most=Math.max(most,(System.nanoTime()-t0)/1000000);n++;Thread.sleep(5);}
+  check(most<350,"the longest wait for a block while the source is asked: "+most+" ms");
+  MicomAudioManager.audioMode=9;Thread.sleep(1600);t.next.release(100);AudioTrack b=track(2);MicomAudioManager.slow=0;
+  check(b!=t&&b.session==11,"the change followed");closed(sound,b);
+  System.out.println("slow source: "+n+" blocks, the longest wait "+most+" ms");
  }
  /** 자동 on a source's session: a static track looping over RING (the mixer never waits for it, so the music never stops
   *  with it), filled ahead of the play position, the tone (SourceTone) never past its ceiling; a ring that never moves or is
@@ -663,6 +674,7 @@ public class EngineMixRuntime {
   sound.play(-1);cases++;
  }
  public static void main(String[] args)throws Exception{
+  EngineSound.SOURCE_POLL_MS=20;
   try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
@@ -688,13 +700,13 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch')]
+                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-Dvn.assets=' + str(ROOT / 'apps/dashboard/assets'), '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 52 engine mix cases', result.stdout)
+            self.assertIn('PASS 53 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

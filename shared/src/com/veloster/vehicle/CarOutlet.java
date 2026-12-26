@@ -181,15 +181,19 @@ public final class CarOutlet {
     public interface ArtSource{byte[] jpeg(String key);}
     public static volatile ArtSource artSource;
     static final int ART_PART=2048;static final long ART_GAP_MS=150,ART_ACK_MS=3000;
+    /** While our engine sound plays (EngineSynth.playing: its audio threads in this process) the phone's picture is made this long after it was
+     *  asked for: a song change already reads and decodes the screen's own, and both at once collected garbage for a third of a
+     *  second, in which the sound had a gap. Well inside the phone's 8 s before it looks elsewhere (ArtFill.ASK_WAIT_MS). */
+    static final long ART_LATER_MS=2500;
     private static final byte[] ART_NONE=new byte[0];
     private static final java.util.concurrent.ExecutorService ARTPREP=java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory(){
         public Thread newThread(Runnable r){Thread t=new Thread(r,"car-outlet-art");t.setDaemon(true);return t;}});
     /** The art job of one phone: what it asked last, the art being made or sent, where the sending is. */
-    public static final class ArtOut{String ask;int askLen;boolean making;String key;byte[] art;int off,len;boolean waiting;long next,due;}
+    public static final class ArtOut{String ask;int askLen;boolean making;String key;byte[] art;int off,len;boolean waiting;long next,due,since=-1;}
     /** {"cmd":"artreq","k","len"}: what the phone wants next (the phone app's 가짜 차 runs the same steps). */
     public static void artAsk(ArtOut a,String line){
         String k=artKey(line);if(k==null)return;java.util.regex.Matcher n=java.util.regex.Pattern.compile("\"len\"\\s*:\\s*(\\d{1,9})").matcher(line);
-        synchronized(a){a.ask=k;a.askLen=n.find()?Integer.parseInt(n.group(1)):0;}
+        synchronized(a){a.since=-1;a.ask=k;a.askLen=n.find()?Integer.parseInt(n.group(1)):0;}
     }
     private static String artKey(String line){
         try{Object k=SettingsBackup.parseJson(line).get("k");return k instanceof String&&!((String)k).isEmpty()?(String)k:null;}catch(RuntimeException e){return null;}
@@ -198,7 +202,8 @@ public final class CarOutlet {
      *  (a part, none, same), or null. */
     public static String artStep(final ArtOut a,long now){
         synchronized(a){
-            if(a.ask!=null&&!a.making){final String k=a.ask;final int len=a.askLen;a.ask=null;a.making=true;a.art=null;a.waiting=false;
+            if(a.ask!=null&&!a.making){a.art=null;a.waiting=false;if(a.since<0)a.since=now;if(EngineSynth.playing.get()>0&&now-a.since<ART_LATER_MS)return null;
+                final String k=a.ask;final int len=a.askLen;a.ask=null;a.making=true;
                 try{ARTPREP.execute(new Runnable(){public void run(){byte[] b=null;
                     try{ArtSource s=artSource;b=s==null?null:s.jpeg(k);}catch(RuntimeException|OutOfMemoryError e){b=null;}
                     synchronized(a){a.making=false;if(a.ask!=null)return;   // asked for another meanwhile: that one next

@@ -18,7 +18,7 @@ public final class SynthSet {
         B_ABOUT={"자연흡기","터보","트윈터보","자연흡기","자연흡기","자연흡기","자연흡기","자연흡기","자연흡기","직렬 6기통"};
     public static String about(int kind,int e){return kind==A?A_ABOUT[e]:kind==B?B_ABOUT[e]:"";}
     private static final String[] A_ID={"i4t","b4","i6","v8x","v8f","v10","v12","vt"},B_ID={"i4","b4t","i6t","f6","v8x","v8f","v10","v12","r2","r6"};
-    /** The race car among B's (its own three sliders), and the key by which a phone knows how many of B's engines the car has
+    /** The race car among B's (its own two sliders), and the key by which a phone knows how many of B's engines the car has
      *  (CarOutlet.config; an older car sends none: the first 9). */
     public static final int RACE=9;public static final String COUNT="engine_sound_b_engines";
     /** The pages open on the flat-plane V8. */
@@ -46,8 +46,9 @@ public final class SynthSet {
     public static final SoundSettings.Row KIND=c("engine_sound_kind","소리 종류",KINDS,OLD),ENGINE_A=c("engine_sound_a","엔진",A_ENGINES,A_FIRST),ENGINE_B=c("engine_sound_b","엔진",B_ENGINES,B_FIRST);
     static final SoundSettings.Row[][] SL_A=new SoundSettings.Row[8][];
     static final SoundSettings.Row[] SL_B=new SoundSettings.Row[7],FIT_A=new SoundSettings.Row[8],FIT_B=new SoundSettings.Row[B_ENGINES.length],POP_B=new SoundSettings.Row[B_ENGINES.length],
-        /** The race car's own: 0 none, 100 the most, 36 dB between; the defaults are the owner's (12-25). */
-        RACE_B={r("engine_sound_b_r6_crack","변속 크랙",0,100,5,0),r("engine_sound_b_r6_whine","기어 울음",0,100,5,65),r("engine_sound_b_r6_clack","기어 체결음",0,100,5,0)};
+        /** The race car's own: 0 none, 100 the most, 36 dB between. Its shift crack (engine_sound_b_r6_crack) is no setting any
+         *  more: a stored or restored one is not read, the synthesizer always gets 0 (params). */
+        RACE_B={r("engine_sound_b_r6_whine","기어 울음",0,100,5,65),r("engine_sound_b_r6_clack","기어 체결음",0,100,5,0)};
     static final SoundSettings.Row VIEW_A=c("engine_sound_a_view","듣는 위치",new String[]{"배기구 뒤","운전석","터널"},0),
         MODE=c("engine_sound_b_mode","합성 방식",new String[]{"루프","그래뉼러","물리"},PHYS),LOOPS=r("engine_sound_b_loops","루프 수",2,12,1,6),GRAINS=r("engine_sound_b_grain","그레인 길이",1,12,1,4),
         VIEW_B=c("engine_sound_b_view","듣는 위치",new String[]{"추격","실내","배기구","트랙 옆"},0),SPACE=c("engine_sound_b_space","공간",new String[]{"무향","서킷","터널"},1),
@@ -84,13 +85,13 @@ public final class SynthSet {
     public static SoundSettings.Row[] main(int[] v){
         int k=v[KIND.at];if(k==OLD)return new SoundSettings.Row[0];SoundSettings.Row[] s=k==A?SL_A[v[ENGINE_A.at]]:SL_B;
         SoundSettings.Row[] l=k==A?new SoundSettings.Row[]{VIEW_A,s[6],s[7],s[8],s[5],s[4],s[1]}:new SoundSettings.Row[]{VIEW_B,s[0],s[1],s[2],s[3],POP_B[v[ENGINE_B.at]],s[5]};
-        if(k==B&&v[ENGINE_B.at]==RACE){l=java.util.Arrays.copyOf(l,9);l[7]=RACE_B[0];l[8]=RACE_B[1];}return l;}
+        if(k==B&&v[ENGINE_B.at]==RACE){l=java.util.Arrays.copyOf(l,8);l[7]=RACE_B[0];}return l;}
     /** 세부: the rest; of 루프 수 · 그레인 길이 · 연소 불규칙 only the one the 합성 방식 uses, as on the page. */
     public static SoundSettings.Row[] fine(int[] v){
         int k=v[KIND.at],m=v[MODE.at];if(k==OLD)return new SoundSettings.Row[0];
         if(k==A){int e=v[ENGINE_A.at];SoundSettings.Row[] s=SL_A[e];return new SoundSettings.Row[]{FIT_A[e],BASS,s[0],s[2],s[3]};}
         SoundSettings.Row[] l={SPACE,MODE,FIT_B[v[ENGINE_B.at]],BASS,SL_B[4],m==LOOP?LOOPS:m==GRAIN?GRAINS:SL_B[6]};
-        if(v[ENGINE_B.at]==RACE){l=java.util.Arrays.copyOf(l,7);l[6]=RACE_B[2];}return l;
+        if(v[ENGINE_B.at]==RACE){l=java.util.Arrays.copyOf(l,7);l[6]=RACE_B[1];}return l;
     }
     /** What 기본값으로 puts back: A = this engine's sliders and 회전수 (the listening place is for all engines), B = all but its engine (what is per engine: this one's), both 저음. */
     public static SoundSettings.Row[] resets(int[] v){
@@ -125,7 +126,7 @@ public final class SynthSet {
     static double[] params(int[] v){
         double[] p=new double[P_N];int k=v[KIND.at];p[0]=k==B?1:0;
         if(k==B){int e=v[ENGINE_B.at];p[1]=e;p[2]=v[FIT_B[e].at];p[3]=v[VIEW_B.at];for(int i=0;i<4;i++)p[4+i]=v[SL_B[i].at]/100.0;
-            p[8]=v[SL_B[4].at]/100.0;p[9]=v[SL_B[5].at]/100.0;p[10]=v[SL_B[6].at]/10.0;p[11]=v[MODE.at];p[12]=v[LOOPS.at];p[13]=v[GRAINS.at];p[14]=v[SPACE.at];p[15]=v[POP_B[e].at]/100.0;for(int i=0;i<3;i++)p[16+i]=v[RACE_B[i].at]/100.0;}
+            p[8]=v[SL_B[4].at]/100.0;p[9]=v[SL_B[5].at]/100.0;p[10]=v[SL_B[6].at]/10.0;p[11]=v[MODE.at];p[12]=v[LOOPS.at];p[13]=v[GRAINS.at];p[14]=v[SPACE.at];p[15]=v[POP_B[e].at]/100.0;p[16]=0;for(int i=0;i<2;i++)p[17+i]=v[RACE_B[i].at]/100.0;}   // 16: P_CRACK
         else{int e=v[ENGINE_A.at];p[1]=e;p[2]=v[FIT_A[e].at];p[3]=v[VIEW_A.at];p[4]=v[SL_A[e][0].at]/10.0;for(int i=1;i<9;i++)p[4+i]=v[SL_A[e][i].at]/100.0;}
         return p;
     }

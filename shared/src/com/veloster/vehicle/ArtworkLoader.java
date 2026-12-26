@@ -53,9 +53,10 @@ public final class ArtworkLoader {
                 String key=ArtCache.key(track.artist,track.title);ArtCache cache=ArtCache.shared;
                 stock=new Stock(context,track);byte[] bytes=stock.bytes;
                 if(!current(job))continue;
-                decoded=decode(bytes);stock.ok=decoded!=null;
+                decoded=decode(bytes);stock.ok=decoded!=null;int len=decoded==null?0:bytes.length;
                 if(decoded!=null&&track.artworkBytes==null&&cache!=null)cache.put(key,bytes);   // a file the stock app may overwrite (iPod, CarPlay, USB): kept by track
-                if(decoded==null&&cache!=null)decoded=decode(cache.get(key));   // none from the stock app (or unreadable): the one kept for this track
+                if(decoded==null&&cache!=null){byte[] kept=cache.get(key);decoded=decode(kept);len=kept==null?0:kept.length;}   // none from the stock app (or unreadable): the one kept for this track
+                if(decoded!=null)last=new Shown(key,len,decoded);
             }catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable");}
             catch(OutOfMemoryError e){if(stock!=null)stock.why="no memory";android.util.Log.i("VehicleDash","Album artwork exceeds decoder memory");}
             if(stock!=null)stock.tell(track,decoded!=null);
@@ -88,6 +89,12 @@ public final class ArtworkLoader {
         }
     }
     private static final int MAX=2*1024*1024;
+    /** The picture decoded last for a screen: the phone's copy of the same bytes is made from it, not from a second decoding. */
+    private static final class Shown{final String key;final int len;final WeakReference<Bitmap> art;
+        Shown(String k,int n,Bitmap b){key=k;len=n;art=new WeakReference<Bitmap>(b);}}
+    private static volatile Shown last;
+    /** The phone's picture and its JPEG, used again for every track (forPhone's one thread). */
+    private static Bitmap sheet;private static final ByteArrayOutputStream JPEG=new ByteArrayOutputStream(48*1024);
     private Bitmap decode(byte[] bytes){
         if(bytes==null || bytes.length==0 || bytes.length>2*1024*1024)return null;
         BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
@@ -107,22 +114,25 @@ public final class ArtworkLoader {
         long t0=android.os.SystemClock.uptimeMillis();ArtCache cache=ArtCache.shared;byte[] b=cache==null?null:cache.get(key);String from="kept";Stock stock=null;
         if(b==null&&t!=null&&key.equals(ArtCache.key(t.artist,t.title))){from="track";stock=new Stock(c,t);b=stock.bytes;}
         byte[] out=null;
-        try{out=small(b);}catch(OutOfMemoryError e){out=null;if(stock!=null)stock.why="no memory";}
+        try{out=small(b,key);}catch(OutOfMemoryError e){out=null;if(stock!=null)stock.why="no memory";}
         if(stock!=null){stock.ok=out!=null;stock.tell(t,stock.ok);}   // no screen, no loader: this is where an unreadable one is found
         android.util.Log.i("VehicleDash","Media art for the phone: "+(out==null?"none":out.length+" B from "+from)+" in "+(android.os.SystemClock.uptimeMillis()-t0)+" ms");
         return out;
     }
-    private static byte[] small(byte[] b){
+    private static byte[] small(byte[] b,String key){
         if(b==null||b.length==0||b.length>2*1024*1024)return null;
         BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(b,0,b.length,o);
         int w=o.outWidth,h=o.outHeight;if(w<=0||h<=0||w>8192||h>8192)return null;
         if(Math.max(w,h)<=PHONE_PX&&b[0]==(byte)0xff&&b[1]==(byte)0xd8)return b;   // a small JPEG: as it is
         o.inJustDecodeBounds=false;o.inSampleSize=1;while(Math.max(w,h)/(o.inSampleSize*2)>=PHONE_PX)o.inSampleSize*=2;
-        Bitmap d=BitmapFactory.decodeByteArray(b,0,b.length,o);if(d==null)return null;
+        Shown l=last;Bitmap d=l!=null&&l.len==b.length&&l.key.equals(key)?l.art.get():null;if(d!=null&&Math.max(d.getWidth(),d.getHeight())<Math.min(PHONE_PX,Math.max(w,h)))d=null;
+        boolean own=d==null;if(own)d=BitmapFactory.decodeByteArray(b,0,b.length,o);if(d==null)return null;   // not own: a screen may be drawing it, never recycled here
         float k=Math.min(1f,PHONE_PX/(float)Math.max(d.getWidth(),d.getHeight()));
-        Bitmap s=k<1f?Bitmap.createScaledBitmap(d,Math.max(1,Math.round(d.getWidth()*k)),Math.max(1,Math.round(d.getHeight()*k)),true):d;
-        try{ByteArrayOutputStream out=new ByteArrayOutputStream(32*1024);if(!s.compress(Bitmap.CompressFormat.JPEG,85,out))return null;return out.toByteArray();}
-        finally{if(s!=d)s.recycle();d.recycle();}
+        int sw=Math.max(1,Math.round(d.getWidth()*k)),sh=Math.max(1,Math.round(d.getHeight()*k));Bitmap s=d;
+        if(k<1f){if(sheet==null||sheet.getWidth()!=sw||sheet.getHeight()!=sh)sheet=Bitmap.createBitmap(sw,sh,Bitmap.Config.ARGB_8888);else sheet.eraseColor(0);
+            s=sheet;new android.graphics.Canvas(s).drawBitmap(d,null,new android.graphics.Rect(0,0,sw,sh),new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));}
+        try{JPEG.reset();return s.compress(Bitmap.CompressFormat.JPEG,85,JPEG)?JPEG.toByteArray():null;}
+        finally{if(own)d.recycle();}
     }
     private static byte[] read(Context context,String value)throws Exception{
         Uri uri=Uri.parse(value);
@@ -132,7 +142,7 @@ public final class ArtworkLoader {
         InputStream in=context.getContentResolver().openInputStream(uri);
         if(in==null)return null;
         try{
-            ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] block=new byte[8192];int count;
+            ByteArrayOutputStream out=new ByteArrayOutputStream(Math.max(8192,Math.min(MAX,in.available())));byte[] block=new byte[8192];int count;
             while((count=in.read(block))!=-1){out.write(block,0,count);if(out.size()>MAX)break;}   // over: decode refuses it
             return out.toByteArray();
         }finally{in.close();}

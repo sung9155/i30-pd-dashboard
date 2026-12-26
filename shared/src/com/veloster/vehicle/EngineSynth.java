@@ -192,6 +192,8 @@ public final class EngineSynth {
     static volatile long flameAt=Long.MIN_VALUE/2;
     /** True while EngineSound plays this synth audibly: its pops drive the flames, so PixelCluster skips its own. */
     static volatile boolean voiced;
+    /** The engine sound's audio threads in this process (EngineSound.run): heavy work that can wait does, while there is one (CarOutlet.ART_LATER_MS). */
+    static final java.util.concurrent.atomic.AtomicInteger playing=new java.util.concurrent.atomic.AtomicInteger();
     static final double FLAME_GAP=.5;
     private double flameHold;
     /** Latency compensation in seconds (0 = off). */

@@ -771,7 +771,7 @@ public final class VehicleDash extends View implements Runnable {
         if(newsDlg!=null&&moving){newsDlg.dismiss();newsDlg=null;}
         if(newsDlg instanceof QrReportWin)((QrReportWin)newsDlg).tick();
         if(guide!=null)guideTick(moving);
-        if(!newsArmed||guide!=null)return;
+        if(!newsArmed||guide!=null||newsDlg!=null&&newsDlg.isShowing())return;   // not over a window the user opened before the car spoke (QR 신고): once it is closed
         SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
         int at=FirstGuide.at(guideWait,!guideWait||p.getBoolean(SettingsBackup.ASKED,false),speed||park,moving);
         if(at==FirstGuide.HOLD)return;   // no speed and no P yet, or the 저장해 둔 설정 question first

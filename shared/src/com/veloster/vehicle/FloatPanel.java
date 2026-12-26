@@ -477,11 +477,16 @@ public final class FloatPanel {
     /** Judged once a second from the stock screen mode / illumination, the headlamps, then the clock; the first look is adopted at once (no night colours for 3 s after start). */
     public static void dayNight(Telemetry.Sample[] q,long now){
         if(dnPrimed&&now-dnAt<1000&&now>=dnAt)return;dnAt=now;
+        boolean raw=rawNight(q,now);
+        if(!dnPrimed){dnPrimed=true;DayNight.HOLD.night=raw;}else DayNight.HOLD.update(raw,now);}
+    /** The night the next frame will be drawn in, before any frame has judged it (마지막 화면: HOLD starts at night): judged as dayNight's first look, nothing kept. Main thread. */
+    static boolean nightAtStart(long now){return dnPrimed?DayNight.HOLD.night:rawNight(null,now);}
+    /** As the car says now; dnSource with it. */
+    private static boolean rawNight(Telemetry.Sample[] q,long now){
         Telemetry.Sample l=q!=null&&q.length>Telemetry.HEAD_LAMP?q[Telemetry.HEAD_LAMP]:null;int lamp=l!=null&&l.valid?(l.value>0?1:0):DayNight.UNKNOWN;
         java.util.Calendar cal=java.util.Calendar.getInstance();int phase=DayPhase.of(cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.HOUR_OF_DAY)*60+cal.get(java.util.Calendar.MINUTE));
         int dim=DayNight.oemDim,il=DayNight.oemIllum;boolean bench=now<DayNight.benchDayUntil,raw=!bench&&DayNight.rawNight(dim,il,lamp,phase);   // bright bench: day
-        if(!dnPrimed){dnPrimed=true;DayNight.HOLD.night=raw;}else DayNight.HOLD.update(raw,now);
-        dnSource=bench?"bench":DayNight.source(dim,il,lamp,phase);}
+        dnSource=bench?"bench":DayNight.source(dim,il,lamp,phase);return raw;}
     public static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
         dayNight(q,now);FloatMusic.frameStart();
         cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;tun=shape>OFF?TunnelAlert.shared().shown(now):TunnelAlert.NONE;int cc=camCell(shape,n);

@@ -67,7 +67,8 @@ final class RetroCluster extends ClusterKit {
         if(stale(glass,800,tall)||glassKey!=k){
             glass=recycle(glass);
             glass=RetroFascia.plate(ASSETS,style);
-            if(phone){Bitmap plate=glass;glass=sheet(800,tall,true);glass.eraseColor(RetroFascia.PLAIN);put(on(glass),plate,0,0,800,428);recycle(plate);}
+            if(phone||Example.on()){Bitmap plate=glass;   // the phone's px, a list preview's quarter (sheet): the 800 px plate was put there as it is, its corner on the whole glass
+                glass=sheet(800,tall,true);glass.eraseColor(RetroFascia.PLAIN);put(on(glass),plate,0,0,800,428);recycle(plate);}
             Canvas g=on(glass);
             g.translate(0,-52);
             RetroFascia.align(g,style);

@@ -75,7 +75,7 @@ function finish(ok, msg) {
   bannerLabel.textColor = ok ? $.NSColor.systemGreenColor : $.NSColor.systemRedColor;
   var launch = mode.indexOf('launch') === 0;   // 앱 띄우기: 짧게(설치 안 됨은 보낼 것 없음, USB 디버깅은 계속 쓰게 둔다)
   bannerLabel.stringValue = (ok ? '완료했습니다. ' + msg : launch && msg.indexOf('설치 안 됨') === 0 ? msg
-    : '중단했습니다: ' + msg + '\n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다.') +
+    : '중단했습니다: ' + msg + '\n' + (resultFile ? '[파일 보기]의 기록 파일을' : '기록 칸 내용을') + ' 보내 주시면 원인을 볼 수 있습니다.') +
     (mode === 'update' || mode === 'usb' || launch ? '' : '\n' + USB_OFF);
   idle(true);
   var smoke = getenv('VN_GUI_SMOKE');

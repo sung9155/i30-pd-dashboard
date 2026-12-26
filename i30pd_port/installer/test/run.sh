@@ -50,6 +50,26 @@ cp "$SRV"/*.apk "$R/stable/"; touch "$R/stable/dashboard-i30pd-platform.apk.bad"
 run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && grep -q 'SHA-256' $F/out.txt && ! grep -q 'pm install' $F/calls.log || fail "3b an APK that is not the release's stops"
 rm -f "$R/stable/dashboard-i30pd-platform.apk.bad"; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] || fail "3c the release's own APKs go on"
 rm -f "$R/stable/"*.apk
+# --- after an install (12-26)
+# 끝 안내가 잘리지 않는다: its quotes broke the line (Windows: a red error, the Factory Test keys gone)
+off_note(){ tr -d '\r\n ' < $F/out.txt | grep -q "계기판'시동때USB디버깅켜기'가꺼져있을때.*6500" && ! grep -q 'FullyQualifiedErrorId' $F/out.txt; }
+apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && off_note || fail "N1 the USB debugging note is whole"
+# a stopped run's record: no user folder, no PC name, the rest there
+PC="$(hostname)"; PC="${PC%%.*}"; FAKE_PRODUCT="$PC" run "${A[@]}"
+if [ $WHO = win ]; then LG="$(ls -t "$(cygpath -u "$LOCALAPPDATA")"/i30pd-installer/install_*.log | head -1)"; ME="$USERNAME"; else LG="$(find "$F/home" -name 'install_*.log' | xargs ls -t | head -1)"; ME="$F/home"; fi
+[ "$(cat $F/rc)" != 0 ] && grep -q '^ERROR: ' "$LG" && grep -q 'FAKE123' "$LG" && ! grep -qiF -- "$PC" "$LG" && ! grep -qiF -- "$ME" "$LG" && grep -q '<PC>' "$LG" && grep -q '%USERPROFILE%\|~/' "$LG" || { cp "$LG" "$F/out.txt"; fail "N2 the record of a stopped run is masked"; }
+if [ $WHO = win ]; then   # 이전 버전으로 (9번): what is kept is the last build that was replaced, whatever fails
+  K="$F/tmp/i30pd-prev.apk"; IN="$F/inst/com.veloster.dashboard.apk"
+  cp "$IN" "$F/a.bin"; apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && cmp -s "$K" "$F/a.bin" && [ ! -e "$F/tmp/i30pd-prev.new" ] || fail "N3 the replaced build is kept"
+  apks; FAKE_FAIL=INSTALL_FAILED_INVALID_APK run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && cmp -s "$K" "$F/a.bin" && [ ! -e "$F/tmp/i30pd-prev.new" ] || fail "N4 a failed install leaves the kept one"
+  FAKE_FULL=1 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && cmp -s "$K" "$F/a.bin" && [ ! -e "$F/tmp/i30pd-prev.new" ] || fail "N5 a copy cut short is never the kept one"
+  apks; FAKE_ROOM=1 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && cmp -s "$K" "$F/a.bin" || fail "N6 no room with the new copy: installed without it"
+  rm -f "$F/a.bin"
+  # 창: every button that starts something is off while one runs
+  for b in $(grep -oE '\$[a-z]+Btn = Btn' "$I/gui.ps1" | grep -oE '[a-z]+Btn'); do case $b in cancelBtn|fileBtn) ;; *) grep 'function Idle' "$I/gui.ps1" | grep -q "\$$b\b" || fail "N7 window: $b stays on during a run" ;; esac; done
+fi
+echo "OK[$WHO]: end note, masked record, kept build"
+# --- end
 # 앱 띄우기 (-Launch / --launch): the installed app's start activity only, nothing installed or removed
 if [ $WHO = win ]; then run -Launch dash; else run --launch dash; fi
 [ "$(cat $F/rc)" = 0 ] && grep -q 'shell am start -n com.veloster.dashboard/.DashboardActivity' $F/calls.log && ! grep -qE 'pm install|uninstall|push|service call' $F/calls.log   && grep -q '계기판 열림' $F/out.txt && grep -q "아이콘 다시: '내 앱'" $F/out.txt || fail "L1 launch the dashboard"

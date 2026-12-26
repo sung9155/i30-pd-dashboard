@@ -145,7 +145,7 @@ $Apps = @(
 )
 # -Launch: 띄울 앱의 시작 화면(두 앱 매니페스트의 MAIN/LAUNCHER). 계기판은 열리면 플로팅을 닫고(onResume) 나가면 켜 둔 플로팅을
 # 다시 띄운다(onPause FloatService.startIfOn) — 그냥 띄우면 플로팅 설정은 그대로다. 전체 메뉴 아이콘은 넣지 않는다(owner 12-05).
-$PrevTmp = '/data/local/tmp/i30pd-prev.apk'; $PrevCar = '/data/data/com.veloster.dashboard/files/bt-prev/prev.apk'
+$PrevTmp = '/data/local/tmp/i30pd-prev.apk'; $PrevNew = '/data/local/tmp/i30pd-prev.new'; $PrevCar = '/data/data/com.veloster.dashboard/files/bt-prev/prev.apk'
 $LaunchApps = @{ dash = @('com.veloster.dashboard', '.DashboardActivity', '계기판'); hub = @('com.veloster.carplayhub', '.HubActivity', "'내 앱'") }
 function LaunchArgs([string]$w){ $a = $LaunchApps[$w]; return @('shell', 'am', 'start', '-n', "$($a[0])/$($a[1])") }
 $script:adbExe = $null
@@ -175,7 +175,14 @@ $LogDir = Join-Path $env:LOCALAPPDATA 'i30pd-installer'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log = Join-Path $LogDir ("install_{0}.log" -f (Get-Date -Format yyyyMMdd_HHmmss))
 
-function Log($m){ Add-Content -LiteralPath $Log -Value $m -Encoding UTF8 }   # 기록 파일에만 (문제 제보용)
+# 기록 파일에 PC 사용자 폴더 이름과 PC 이름은 쓰지 않는다(보내 달라고 하는 파일). 나머지는 그대로: 원인을 찾는 데 쓴다.
+function MaskPc([string]$t){
+  if($env:USERPROFILE){ foreach($p in $env:USERPROFILE, $env:USERPROFILE.Replace('\','/')){ $t = $t -replace ('(?i)' + [regex]::Escape($p) + '(?![^\\/\s"''])'),'%USERPROFILE%' } }
+  $t = $t -replace '(?i)\b([A-Z]:[\\/]+Users[\\/]+)[^\\/\s"''<>|:*?]+(?=[\\/])','$1<사용자>'   # 짧은 이름(KIM~1)·다른 계정
+  if("$env:COMPUTERNAME".Length -ge 3){ $t = $t -replace ('(?i)(?<![A-Za-z0-9-])' + [regex]::Escape($env:COMPUTERNAME) + '(?![A-Za-z0-9-])'),'<PC>' }
+  return $t
+}
+function Log($m){ Add-Content -LiteralPath $Log -Value (MaskPc $m) -Encoding UTF8 }   # 기록 파일에만 (문제 제보용)
 function Note($m,[string]$c='Gray'){ Write-Host $m -ForegroundColor $c; Log $m }
 function Head($m){ $t = Get-Date -Format HH:mm:ss; Write-Host ''; if($Gui){ Write-Host "@@STEP $m" }; Write-Host "$m   [$t]" -ForegroundColor Cyan; Log "== $m == $t" }
 function Die($m,$code){
@@ -189,7 +196,7 @@ function Die($m,$code){
 function Done([string]$m = ''){ if($Gui){ Write-Host (("@@DONE ok $m").TrimEnd()) }; exit 0 }   # 창 설치기: 완료 칸에 $m
 function Cancel(){ Note '사용자 취소.' Yellow; if($Gui){ Write-Host '@@DONE fail 사용자 취소' }; exit 1 }
 function UsbOffNote(){
-  Note 'USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02' Gray
+  Note 'USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 ''시동 때 USB 디버깅 켜기''가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02' Gray
   Note "  (또는 '내 앱' → USB 디버깅 → OFF). 끄면 노트북 연결이 끊깁니다." Gray
 }
 # 진단 기록에서 사람을 가릴 수 있는 것: MAC 주소, 휴대폰 번호, 메일 주소, adb 기기 번호, 경로 속 Windows 사용자 이름.
@@ -208,7 +215,7 @@ function Ask($m){
   if($Yes){ return $true }; $r = Read-Host "$m [Y/n]"; return ($r -eq '' -or $r -match '^[Yy]') }
 function Adb([Parameter(ValueFromRemainingArguments=$true)]$a){
   $o = & $script:adbExe @a 2>&1 | Out-String
-  Add-Content -LiteralPath $Log -Value ("> adb " + ($a -join ' ') + "`n" + $o) -Encoding UTF8
+  Log ("> adb " + ($a -join ' ') + "`n" + $o)
   return $o
 }
 # 오래 걸릴 수 있는 adb(전송·설치)는 제한 시간 안에서 돌리고, 기다리는 동안 경과 초를 같은 줄에 찍는다:
@@ -754,7 +761,7 @@ function Wait($m,[string]$c='Gray'){
 function WaitEnd(){ if($script:waitMsg){ if(-not $Gui){ Write-Host '' }; $script:waitMsg = $null } }
 while(-not $serial){
   $dl = & $script:adbExe devices -l 2>&1 | Out-String
-  Add-Content -LiteralPath $Log -Value $dl -Encoding UTF8
+  Log $dl
   $pd = @(); $others = @()
   foreach($line in ($dl -split "`r?`n")){
     if($line -match '^(\S+)\s+device\b'){
@@ -1110,18 +1117,28 @@ foreach($app in $Apps){
     Note "$($app.name): 이미 같은 버전이 설치돼 있습니다 — 건너뜀" Green; continue
   }
   Note ("{0} ({1} KB)" -f $app.name, [math]::Round((Get-Item $apk).Length / 1KB)) White
-  if($app.pkg -eq 'com.veloster.dashboard' -and $pp -match '^/.+\.apk$'){   # 이전 버전으로: 바꾸기 전 계기판 하나 남김(9번)
-    AdbWait 60 '이전 버전 남기기' @('-s',$serial,'shell','cat',$pp,'>',$PrevTmp) | Out-Null }
   # 전송 중 1초마다 차에 쌓인 파일 크기를 읽어 진행 바로 (adb push는 화면이 아니면 진행을 찍지 않는다)
   $size = (Get-Item $apk).Length; $adbX = $script:adbExe; $sr = $serial
   $sent = { $l = [string](& $adbX -s $sr shell ls -l $remote 2>$null); if($l -match '\s(\d+)\s+\d{4}-\d\d-\d\d'){ [int]([int64]$Matches[1] * 100 / $size) } }.GetNewClosure()
   $o = AdbWait 60 '① 전송 (USB)' @('-s',$serial,'push',$apk,$remote) $sent
   if($null -eq $o){ Stuck "$($app.name) ① 전송" $pushHint }
   if($o -match 'error|failed|No such'){ Die "$($app.name) 전송 실패:`n$($o.Trim())" 1 }
+  # 이전 버전으로(9번): 바꾸기 전 계기판을 옆 이름으로 남기고, 설치가 된 뒤에만 먼저 남긴 것과 바꾼다. 잘린 복사(공간 부족)는 버린다.
+  $kept = $false
+  if($app.pkg -eq 'com.veloster.dashboard' -and $pp -match '^/.+\.apk$' -and (Test-Path $have)){
+    AdbWait 60 '이전 버전 남기기' @('-s',$serial,'shell',"cat $pp > $PrevNew") | Out-Null
+    $kept = ([string](Adb '-s' $serial 'shell' 'ls' '-l' $PrevNew)) -match "\s$((Get-Item $have).Length)\s+\d{4}-"
+    if(-not $kept){ AdbWait 15 '정리' @('-s',$serial,'shell','rm','-f',$PrevNew) | Out-Null; Note '이전 버전: 이번 것은 못 남김 (먼저 남긴 것은 그대로)' Gray }
+  }
   Bar '② 설치 (내비)' -1   # 창 설치기: 내비는 끝날 때까지 아무것도 알려 주지 않아 흐르는 막대
   $o = AdbWait 120 '② 설치 (내비)' @('-s',$serial,'shell','pm','install','-r',$remote)
   BarEnd
   if($null -eq $o){ Stuck "$($app.name) ② 설치" $pmHint }
+  if($kept -and $o -match 'INSUFFICIENT_STORAGE'){   # 공간 부족: 방금 남긴 것을 비우고 한 번 더
+    AdbWait 15 '정리' @('-s',$serial,'shell','rm','-f',$PrevNew) | Out-Null; $kept = $false
+    $o = AdbWait 120 '② 설치 (내비)' @('-s',$serial,'shell','pm','install','-r',$remote)
+    if($null -eq $o){ Stuck "$($app.name) ② 설치" $pmHint }
+  }
   # Only a signature clash is fixed by uninstalling; any other failure (storage full, ...) must not remove the working app.
   if($o -match 'INCONSISTENT_CERTIFICATES|UPDATE_INCOMPATIBLE'){
     Note "$($app.name): 기존에 다른 서명으로 설치돼 있습니다." Yellow
@@ -1134,6 +1151,7 @@ foreach($app in $Apps){
     }
   }
   AdbWait 15 '정리' @('-s',$serial,'shell','rm','-f',$remote) | Out-Null
+  if($kept){ $mv = $(if($o -match 'Success'){ @('mv',$PrevNew,$PrevTmp) } else { @('rm','-f',$PrevNew) }); AdbWait 15 '정리' (@('-s',$serial,'shell') + $mv) | Out-Null }
   if($o -match 'Success'){ Note "$($app.name) 설치 완료" Green }
   elseif($o -match 'VERSION_DOWNGRADE'){ Die "$($app.name) 설치 실패:`n$($o.Trim())`n정식으로 돌아가려면 [삭제] 뒤 설치" 1 }   # 테스트 → 정식: 내 앱 versionCode가 내려감(-d는 실차 확인 뒤, owner 12-12)
   else { Die "$($app.name) 설치 실패:`n$($o.Trim())" 1 }

@@ -161,13 +161,13 @@ $script:mode = ''; $script:openPath = $null
 $PS = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
 function Say([string]$m){ $log.AppendText($m + "`r`n") }
-function Idle([bool]$on){ foreach($b in $installBtn, $removeBtn, $diagBtn, $updateBtn, $fastBtn, $stockBtn, $usbBtn, $dashBtn, $hubBtn, $stable, $test){ $b.Enabled = $on }; $cancelBtn.Enabled = -not $on }
+function Idle([bool]$on){ foreach($b in $installBtn, $removeBtn, $diagBtn, $updateBtn, $fastBtn, $stockBtn, $usbBtn, $dashBtn, $hubBtn, $backBtn, $stable, $test){ $b.Enabled = $on }; $cancelBtn.Enabled = -not $on }
 function Finish([bool]$ok, [string]$msg){
   if($script:done){ return }; $script:done = $true
   $status.Text = ''; $script:waitMsg = $null; $bar.Visible = $false
   $banner.BackColor = $(if($ok){ [System.Drawing.Color]::FromArgb(210, 245, 220) } else { [System.Drawing.Color]::FromArgb(250, 215, 210) })
   $launch = $script:mode -like 'launch*'   # 앱 띄우기: 짧게(설치 안 됨은 고장이 아니라 보낼 것 없음, USB 디버깅은 계속 쓸 수 있게 둔다)
-  $banner.Text = $(if($ok){ "완료했습니다. $msg" } elseif($launch -and $msg -like '설치 안 됨*'){ $msg } else { "중단했습니다: $msg`n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다." }) +
+  $banner.Text = $(if($ok){ "완료했습니다. $msg" } elseif($launch -and $msg -like '설치 안 됨*'){ $msg } else { "중단했습니다: $msg`n$(if($script:file){ '[파일 보기]의 기록 파일을' } else { '기록 칸 내용을' }) 보내 주시면 원인을 볼 수 있습니다." }) +
     $(if($script:mode -ne 'update' -and $script:mode -ne 'usb' -and -not $launch){ "`n$UsbOff" } else { '' })
   $banner.Visible = $true
   Idle $true

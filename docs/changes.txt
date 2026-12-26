@@ -16,9 +16,9 @@
 [car v1.39.0] 2026-12-26
 고침: 배운 기어비가 앱을 다시 켜면 지워지던 것 | Fixed: learned gear ratios lost when the app restarted
 고침: 마지막 DPF 재생 · 서킷 랩이 옛 값으로 덮이던 것 | Fixed: last DPF regen and circuit laps put back to old ones
-고침: 플로팅 레트로 색이 청록으로 나오던 것 → 호박색 | Fixed: floating window, Retro color is amber again
-고침: 정비 → 상태에 고장코드 개수가 안 나오던 것 | Fixed: Service, Status says how many codes were found
-고침: 에코 원 / 분 · RPM · 휠 다이노 · 부스트 글자 | Fixed: hidden text on Eco, RPM, Wheel dyno and Boost
+고침: 정비 고장코드 개수 · 플로팅 레트로 색 · 에코 등 글자 | Fixed: Service code count, Retro float color, hidden text
+내 앱을 연 동안 플로팅 숨김, 파란 계기판 버튼 없앰 | Floating window hidden in My Apps, no blue button
+고침: 내 앱 홈에서 잘리던 앱 이름, 앱 칸은 더 크게 | Fixed: cut app names in My Apps, larger app tiles
 
 [car v1.38.0] 2026-12-25
 쏘나타 뉴 라이즈 · 그랜저 IG · 아반떼 AD 후기형 시험 | Trial: Sonata New Rise, Grandeur IG, Avante AD facelift

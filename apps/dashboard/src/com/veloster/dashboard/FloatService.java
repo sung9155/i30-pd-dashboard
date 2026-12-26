@@ -79,12 +79,25 @@ public final class FloatService extends Service implements Runnable {
     }
     /** The service is starting or up (the dashboard's onStop trims its screens then). */
     static volatile boolean wanted;
-    /** 내 앱 in front (T10, owner 12-19, HUB_FRONT from its onResume / onPause, heard only while this service runs: no process
-     *  woken for it): the window folds to a small pill until then (elapsedRealtime); 10 min at most, should 내 앱's 'gone'
-     *  never come. Still a way back: a tap opens the dashboard. */
-    static final String HUB_FRONT="com.veloster.dashboard.HUB_FRONT";private long hubFrontUntil;static final long HUB_FRONT_MS=600000;
+    /** 내 앱 in front (HUB_FRONT from its onResume / onPause, heard only while this service runs: no process woken for it): the window
+     *  is down until then (owner 12-26: no button in its place either). Its 'gone' may never come (내 앱 crashed or killed): once a
+     *  second its process is looked at (hubTop), and 10 min is the most. The sounds and the foreground hold go on. */
+    static final String HUB_FRONT="com.veloster.dashboard.HUB_FRONT";private long hubFrontUntil,hubSeenAt;static final long HUB_FRONT_MS=600000;
     private final android.content.BroadcastReceiver hubFront=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){
-        hubFrontUntil=i.getBooleanExtra("on",false)?android.os.SystemClock.elapsedRealtime()+HUB_FRONT_MS:0;FloatService.this.run();}};
+        hubFront(i.getBooleanExtra("on",false));FloatService.this.run();}};
+    private void hubFront(boolean on){hubSeenAt=android.os.SystemClock.elapsedRealtime();hubFrontUntil=on?hubSeenAt+HUB_FRONT_MS:0;}
+    /** 내 앱 is the app in front: 1 yes, 0 no, -1 not to be known (Android 5.1 and later list only our own process). */
+    private int hubTop(){
+        if(android.os.Build.VERSION.SDK_INT>=22)return -1;
+        try{for(android.app.ActivityManager.RunningAppProcessInfo a:((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getRunningAppProcesses())
+            if(HUB.equals(a.processName))return a.importance==android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND?1:0;
+            return 0;}catch(RuntimeException e){return -1;}
+    }
+    private boolean hubFront(long now){
+        if(now>=hubFrontUntil)return false;
+        if(now-hubSeenAt>=1000){hubSeenAt=now;if(hubTop()==0){hubFrontUntil=0;android.util.Log.i("VehicleDash","FLOAT: My Apps gone without a word");return false;}}
+        return true;
+    }
     static void stop(Context c){wanted=false;try{c.stopService(new Intent(c,FloatService.class));}catch(RuntimeException ignored){/* not running */}}
 
     public IBinder onBind(Intent intent){return null;}
@@ -97,6 +110,7 @@ public final class FloatService extends Service implements Runnable {
         if(hold==0||VehicleDataClient.held(FloatService.class))settle.run();   // handed over by the dashboard (startIfOn): no gap, values kept
         else{rush=firstDue=true;handler.post(slow);handler.postDelayed(settle,hold);if(bootHscan())VehicleDataClient.early(this);android.util.Log.i("VehicleDash","Float: boot rush, OBD in "+hold/1000+" s");}
         registerReceiver(hubFront,new android.content.IntentFilter(HUB_FRONT));
+        if(hubTop()==1)hubFront(true);   // opened from the dashboard: 내 앱 said so before this service was there to hear it
         VehicleDash.maintAttach(this);VehicleDash.recordsAttach(this);   // 기록실: circuit laps are kept with the window alone (GPS from settle)
     }
     /** The boot rush (BootQuiet): one tick a second, OBD not started yet; rpm, speed and coolant come already (boot_hscan). */
@@ -120,9 +134,9 @@ public final class FloatService extends Service implements Runnable {
         if(now0-hwCheckedAt>=2000){hwCheckedAt=now0;java.io.File sd=android.os.Environment.getExternalStorageDirectory();boolean want=!new java.io.File(sd,SW_FLAG).exists();if(want!=hw){hw=want;remove();}
             FloatPanel.glideOn=!new java.io.File(sd,"i30pd_float_noglide").exists();FloatPanel.layerOn=!new java.io.File(sd,"i30pd_float_nolayer").exists();}   // a new window with the other renderer
         int want=VehicleDash.rearCamera()||FloatPanel.shape==FloatPanel.OFF?-1:FloatPanel.shape*100+FloatPanel.count*10+FloatPanel.size+(FloatPanel.round()?1000:0)+(FloatPanel.musicStrip?10000:0)+(FloatPanel.powerStrip?20000:0)+FloatPanel.scale*100000;   // the round gauge has square cells, the 음악 띠 a taller window: their own
-        if(want<0&&scaler!=null)hideScaler();   // the camera, or 끔 from the phone
-        if(want>=0&&now0<hubFrontUntil)want=PILL;   // 내 앱 in front: the pill
-        if(want!=shown){remove();if(want==PILL)pill();else if(want>=0)add(FloatPanel.shape,FloatPanel.count,FloatPanel.size);}
+        if(want>=0&&hubFront(now0))want=UNDER_HUB;
+        if(want<0&&scaler!=null)hideScaler();   // the camera, 내 앱, or 끔 from the phone
+        if(want!=shown){remove();if(want==UNDER_HUB){shown=want;foreground(true);android.util.Log.i("VehicleDash","FLOAT hidden: My Apps in front");}else if(want>=0)add(FloatPanel.shape,FloatPanel.count,FloatPanel.size);}
         boolean music=panel!=null&&FloatPanel.musicShown();if(music!=musicOn){musicOn=music;VehicleDash.floatMusic(this,music);}
         if(music)FloatPanel.music(VehicleDash.floatTrack(),VehicleDash.floatArtwork());
         boolean flipped=lookChanged(now0);   // dusk, headlamps, the stock screen mode, 모드 색: the old look over the new one for 0.5 s (Crossfade)
@@ -130,10 +144,10 @@ public final class FloatService extends Service implements Runnable {
         String ds=FloatPanel.dnSource;if(ds!=null&&!ds.equals(mDnSource)){mDnSource=ds;android.util.Log.i("NDashboard","Float day/night source: "+ds+" night="+com.veloster.vehicle.DayNight.HOLD.night);}
         if(firstDue&&panel!=null){if(upAt==0)upAt=now0;
             if(!Float.isNaN(VehicleDash.now(0))){firstDue=false;android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"Float: first value %.1f s after boot (window %.1f s, boot_hscan %s)",now0/1000f,upAt/1000f,bootHscan()?"on":"off"));}}
-        VehicleDash.floatUp=panel!=null;   // the sounds, 정비 and 출력·토크 are CarEngine's tick (VehicleDash.engine), started with the client after the boot rush
+        boolean up=panel!=null||shown==UNDER_HUB;VehicleDash.floatUp=up;   // the sounds, 정비 and 출력·토크 are CarEngine's tick (VehicleDash.engine), started with the client after the boot rush
         {String mt=VehicleDash.maintReminder();if(mt!=null&&!DashboardActivity.resumed)maintPendingText=mt;   // 정비: the reminder over the navi,
          if(maintPendingText!=null&&!DashboardActivity.resumed&&!VehicleDash.rearCamera()){maintBanner(maintPendingText);maintPendingText=null;com.veloster.vehicle.PitRenderer.maintBanner=null;}}   // never over the camera
-        if(panel!=null){if(changed||FloatPanel.gliding(now0)||fade.running(now0)){panel.invalidate();if(changed)mInval++;}   // drawn only when it would look different: nothing to composite over the navi at a steady reading
+        if(up){if(panel!=null&&(changed||FloatPanel.gliding(now0)||fade.running(now0))){panel.invalidate();if(changed)mInval++;}   // drawn only when it would look different: nothing to composite over the navi at a steady reading
             long now=android.os.SystemClock.elapsedRealtime();
             if(rush){/* 내 앱 is woken at the end of the rush (its edge button too): a hide now would start its process in the boot queue */}
             else if(FloatPanel.hideButton&&(!hideSent||now-hideSentAt>=HIDE_REPEAT_MS)){hide(true);hideSentAt=now;}
@@ -146,21 +160,8 @@ public final class FloatService extends Service implements Runnable {
                 hw?1:0,mHwCanvas?1:0,FloatPanel.shape,FloatPanel.count,FloatPanel.size,FloatPanel.glideOn?1:0,FloatPanel.layerOn?1:0,FloatPanel.layerBuilds,FloatPanel.scale));
             mLogAt=now0;mTicks=0;mInval=0;mDraws=0;mDrawNs=0;mDrawMax=0;mTickNs=0;mTickMax=0;mGapMax=0;}
     }
-    /** The pill (내 앱 in front): '계기판' in a small rounded window in 내 앱's title row; a tap opens the dashboard. */
-    private static final int PILL=-2;
-    private void pill(){
-        android.widget.TextView t=new android.widget.TextView(this);t.setText(com.veloster.i18n.UiText.t("계기판"));t.setTextColor(0xffeef6fb);t.setTextSize(15);
-        t.setGravity(Gravity.CENTER);t.setBackground(rounded(0xe01c2a35,0));
-        t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){open(getPackageName(),"com.veloster.dashboard.DashboardActivity");}});
-        layout=new WindowManager.LayoutParams(110,40,WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
-        layout.gravity=Gravity.TOP|Gravity.LEFT;
-        // the empty middle of 내 앱's title row: not over its buttons (the window's own place sat on Language). y under the status
-        // bar, as 내 앱 is laid out (no FLAG_LAYOUT_IN_SCREEN): 12-19 car, y 36 on the whole screen put its top half under the 56 px bar
-        layout.x=(800-110)/2;layout.y=10;
-        try{windows.addView(t,layout);panel=t;shown=PILL;foreground(true);android.util.Log.i("VehicleDash","FLOAT pill: My Apps in front");}
-        catch(RuntimeException e){android.util.Log.w("VehicleDash","Floating pill refused",e);panel=null;shown=-1;}
-    }
+    /** 'shown' while 내 앱 is in front: no window. */
+    private static final int UNDER_HUB=-2;
     private void add(final int shape,final int n,final int size){
         final int w=FloatPanel.width(shape,n,size),h=FloatPanel.height(shape,n,size);final boolean rnd=FloatPanel.round();final String at=shape+"_"+n+"_"+size+(rnd?"_r":"");
         layout=new WindowManager.LayoutParams(w,h,WindowManager.LayoutParams.TYPE_PHONE,
@@ -270,7 +271,7 @@ public final class FloatService extends Service implements Runnable {
         t.setBackgroundColor(0xf00b0f12);t.setPadding(24,12,24,12);
         WindowManager.LayoutParams lp=new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
-        lp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;lp.y=8;   // under the status bar when the app in front has one (the pill's 12-19 fix)
+        lp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;lp.y=8;   // under the status bar when the app in front has one (12-19 car)
         final Runnable gone=new Runnable(){public void run(){if(maintView==t){try{windows.removeView(t);}catch(RuntimeException e){}maintView=null;}}};
         t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){gone.run();
             try{startActivity(new Intent(FloatService.this,DashboardActivity.class).putExtra("screen",com.veloster.vehicle.ClusterPicker.MAINT).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP));}catch(RuntimeException e){}}});

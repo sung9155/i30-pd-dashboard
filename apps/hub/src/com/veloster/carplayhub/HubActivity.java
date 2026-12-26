@@ -108,9 +108,9 @@ public final class HubActivity extends Activity {
         super.onPause();
     }
     protected void onDestroy(){QuickEntryService.unobserve(quickEntryStatus);if(bluetoothPanel!=null)bluetoothPanel.stop();super.onDestroy();}
-    /** T10 (owner 12-19): the dashboard's floating window folds to a small pill while this screen is up (FloatService.HUB_FRONT;
-     *  heard only while the window runs). */
-    private void front(boolean on){try{sendBroadcast(new Intent("com.veloster.dashboard.HUB_FRONT").setPackage("com.veloster.dashboard").putExtra("on",on));}catch(RuntimeException e){/* no dashboard */}}
+    /** The dashboard's floating window is down while a page of this app is up (FloatService.HUB_FRONT; heard only while it runs). */
+    private void front(boolean on){front(this,on);}
+    static void front(Context c,boolean on){try{c.sendBroadcast(new Intent("com.veloster.dashboard.HUB_FRONT").setPackage("com.veloster.dashboard").putExtra("on",on));}catch(RuntimeException e){/* no dashboard */}}
     private void showIntent(Intent intent) {
         String asked=intent.getStringExtra("page");
         page = "radio".equals(asked)||"usbab".equals(asked)||"brightness".equals(asked) ? asked : "apps";   // usbab: am start --es page usbab (the Pi), opening only
@@ -183,15 +183,27 @@ public final class HubActivity extends Activity {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(weight>0?0:-1,height,weight);p.topMargin=8;if(weight>0&&parent.getChildCount()>0)p.leftMargin=8;parent.addView(v,p);return v;}
     private void heading(LinearLayout parent,String text){
         TextView v=label(text,15,MUT,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.topMargin=10;parent.addView(v,p);}
-    /** An app tile: its own launcher icon (or a glyph: + 목록 편집, ··· 더 보기) over its name. */
-    private void appTile(LinearLayout row,android.graphics.drawable.Drawable icon,String name,Runnable action){
+    /** An app tile: its own launcher icon (or a glyph: + 목록 편집, ··· 더 보기) over its name, w px wide; big: the only row. A name
+     *  too wide takes two lines, then smaller type, and only then an ellipsis. */
+    private void appTile(LinearLayout row,int w,boolean big,android.graphics.drawable.Drawable icon,String name,Runnable action){
         LinearLayout t=new LinearLayout(this);t.setOrientation(1);t.setGravity(android.view.Gravity.CENTER);t.setBackgroundDrawable(look(CARD,0,10));tap(t,action);
-        if(icon!=null){android.widget.ImageView i=new android.widget.ImageView(this);i.setImageDrawable(icon);i.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-            t.addView(i,new LinearLayout.LayoutParams(40,40));}
-        else{TextView g=label(name.substring(0,1),30,MUT,false);g.setGravity(android.view.Gravity.CENTER);t.addView(g,new LinearLayout.LayoutParams(40,40));name=name.substring(1).trim();}
-        TextView l=label(name,12,MUT,false);l.setSingleLine(true);l.setEllipsize(android.text.TextUtils.TruncateAt.END);l.setGravity(android.view.Gravity.CENTER);l.setPadding(2,4,2,0);
+        String glyph=icon==null?name.substring(0,1):null;if(glyph!=null)name=name.substring(1).trim();
+        TextView l=label(name,big?14:12,MUT,false);boolean two=widest(l,name)>w-4&&name.indexOf(' ')>0;if(two){name=twoLines(l,name);l.setText(name);}
+        float text=big?14:two?10.5f:13;l.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,text);
+        if(big||two)l.setLines(2);else l.setSingleLine(true);   // big: both lines kept, the icons stand level
+        if(two&&!big)l.setLineSpacing(0,.84f);l.setIncludeFontPadding(false);l.setEllipsize(android.text.TextUtils.TruncateAt.END);l.setGravity(android.view.Gravity.CENTER_HORIZONTAL);l.setPadding(1,big?6:two?0:2,1,0);
+        while(text>9.5f&&widest(l,name)>w-4)l.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,text-=.5f);   // a long word (NAVIGATION)
+        int size=big?Math.min(52,w-14):two?23:32;
+        if(glyph==null){android.widget.ImageView i=new android.widget.ImageView(this);i.setImageDrawable(icon);i.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            t.addView(i,new LinearLayout.LayoutParams(size,size));}
+        else{TextView g=label(glyph,big?40:26,MUT,false);g.setGravity(android.view.Gravity.CENTER);g.setIncludeFontPadding(false);t.addView(g,new LinearLayout.LayoutParams(size,size));}
         t.addView(l,new LinearLayout.LayoutParams(-1,-2));
         cell(row,t);}
+    private static float widest(TextView l,String name){
+        float m=0;for(String s:name.split("\n"))m=Math.max(m,l.getPaint().measureText(s));return m;}
+    /** Broken at the space that leaves the shorter lines (Hangul would break inside a word). */
+    private static String twoLines(TextView l,String name){
+        String best=name;for(int i=name.indexOf(' ');i>0;i=name.indexOf(' ',i+1)){String s=name.substring(0,i)+"\n"+name.substring(i+1);if(widest(l,s)<widest(l,best))best=s;}return best;}
     /** The next row of a grid whose rows share its height (one screen, no scrolling, owner 12-18): a new row every 'across' cells. */
     private LinearLayout gridRow(LinearLayout grid,int across){
         LinearLayout last=grid.getChildCount()==0?null:(LinearLayout)grid.getChildAt(grid.getChildCount()-1);
@@ -249,18 +261,19 @@ public final class HubActivity extends Activity {
             if ((!ordinary && !pinned.contains(r.activityInfo.packageName)) || hidden.contains(r.activityInfo.packageName)) continue;
             shown.add(r);
         }
-        // apps: 2 rows of 4 sharing what is left between the 계기판 card and the tools; the last two are 기본앱 and 목록 편집.
+        // apps between the 계기판 card and the tools, the last two 기본앱 and 목록 편집: up to 4 tiles fill the height in one row (two rows
+        // left the lower one empty and cut the names, car 12-26), more in two rows of 3 or 4.
         // ponytail: more than 6 apps -> the 6th tile is 더 보기 (a list); a third row would make tiles under 48 px
         LinearLayout grid=new LinearLayout(this);grid.setOrientation(1);LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,0,1);gp.topMargin=8;content.addView(grid,gp);
-        int room=shown.size()>6?5:shown.size();
+        int room=shown.size()>6?5:shown.size(),tiles=room+(room<shown.size()?3:2),n=tiles<=4?tiles:(tiles+1)/2,w=(300-8*(n-1))/n;boolean big=tiles<=4;
         for(int i=0;i<room;i++){final ResolveInfo r=shown.get(i);
-            appTile(gridRow(grid,4),r.loadIcon(getPackageManager()),name(r),new Runnable(){public void run(){launch(r.activityInfo.packageName);}});}
+            appTile(gridRow(grid,n),w,big,r.loadIcon(getPackageManager()),name(r),new Runnable(){public void run(){launch(r.activityInfo.packageName);}});}
         if(room<shown.size()){final List<ResolveInfo> more=shown.subList(room,shown.size());
-            appTile(gridRow(grid,4),null,"… "+UiText.t("더 보기"),new Runnable(){public void run(){moreApps(more);}});}
+            appTile(gridRow(grid,n),w,big,null,"… "+UiText.t("더 보기"),new Runnable(){public void run(){moreApps(more);}});}
         android.graphics.drawable.Drawable sys;try{sys=getPackageManager().getApplicationIcon("com.android.settings");}catch(PackageManager.NameNotFoundException e){sys=getResources().getDrawable(android.R.drawable.sym_def_app_icon);}
-        appTile(gridRow(grid,4),sys,UiText.t("기본앱"),new Runnable(){public void run(){page="android";render();}});
-        appTile(gridRow(grid,4),null,"+ "+UiText.t("목록 편집"),new Runnable(){public void run(){editApps(all);}});
-        while(grid.getChildCount()<2||((LinearLayout)grid.getChildAt(grid.getChildCount()-1)).getChildCount()<4)cell(gridRow(grid,4),new View(this));   // keep the 4 columns and 2 rows
+        appTile(gridRow(grid,n),w,big,sys,UiText.t("기본앱"),new Runnable(){public void run(){page="android";render();}});
+        appTile(gridRow(grid,n),w,big,null,"+ "+UiText.t("목록 편집"),new Runnable(){public void run(){editApps(all);}});
+        while(((LinearLayout)grid.getChildAt(grid.getChildCount()-1)).getChildCount()<n)cell(gridRow(grid,n),new View(this));   // keep the columns
         LinearLayout tools=new LinearLayout(this);content.addView(tools);
         TextView usb=card(tools,UiText.t("USB 디버깅 / 내 앱 칸"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){usbDebug();}});
         usb.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){page="usbab";render();return true;}});   // hidden A/B test

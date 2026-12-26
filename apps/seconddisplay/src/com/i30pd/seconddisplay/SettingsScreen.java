@@ -83,7 +83,7 @@ final class SettingsScreen extends FrameLayout {
     void show(int g){
         keep();
         if(g==ENGINE)a.engine.ready();if(g>=0){group=g;list=false;}else list=true;
-        setVisibility(VISIBLE);a.board.setVisibility(INVISIBLE);build();   // the page under it stops drawing (its frame chain lives in onDraw) and comes back on close
+        setVisibility(VISIBLE);a.board.setVisibility(INVISIBLE);a.board.carCovered();build();   // the page under it stops drawing (its frame chain lives in onDraw) and comes back on close
     }
     /** Group g's rows are on the screen. */
     boolean at(int g){return open()&&group==g&&(land||!list);}
@@ -92,7 +92,7 @@ final class SettingsScreen extends FrameLayout {
         if(!open())return false;
         if(group==ENGINE&&!list){show(SOUND);return true;}
         if((!land||group==FLOAT)&&!list){keep();list=true;build();return true;}   // landscape 플로팅 alone (wide): back to the groups
-        keep();setVisibility(GONE);a.board.setVisibility(VISIBLE);return true;
+        keep();setVisibility(GONE);a.board.setVisibility(VISIBLE);a.board.carCovered();return true;
     }
     /** Colours changed (테마): everything again, same group and scroll. */
     void restyle(){if(open()){keep();build();}}

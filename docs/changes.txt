@@ -1269,8 +1269,8 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 [phone 2.66] 2026-12-26
 차 업데이트 받기: 취소하면 바로 다시 받지 않음 | Car update: a cancelled download stays cancelled
 기록 많은 차도 설정 백업 저장 | Settings backup also for a car with many records
-같은 목적지도 다시 "연결 시 보내기" 가능 | The same destination can be kept to send again
-지운 주행이 다시 나타나던 것 고침 | Deleted drives no longer come back
+목적지 다시 보내기 · 지운 주행이 다시 나타나던 것 고침 | Fixed: resending a destination, deleted drives back
+내 차 3D · 멈춘 기록 재생에서 밤새 켜지던 화면 고침 | 3D car, paused replay: the screen sleeps again
 주행 요약 알림 · 가사 · 앨범 그림이 안 나오던 것 고침 | Drive summary notification, lyrics, album art: fixed
 
 [phone 2.65] 2026-12-26

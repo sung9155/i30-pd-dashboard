@@ -608,10 +608,12 @@ final class Board extends View {
         if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++){android.view.SurfaceView s=surface(g.getChildAt(i));if(s!=null)return s;}}
         return null;}
     private final boolean carOk=com.veloster.car3d.PhoneCar.supported(getContext());
-    /** Its page shows and nothing of the board's goes over it (the page list, the off-screen shots). */
-    private boolean carWanted(){Pages.Page pg=a.current();return carOk&&!hud&&carFront&&!shooting&&!listOpen&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
+    /** Its page shows and nothing goes over it (the page list, 설정, the off-screen shots). */
+    private boolean carWanted(){Pages.Page pg=a.current();return carOk&&!hud&&carFront&&!shooting&&!listOpen&&!(a.screen!=null&&a.screen.open())&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
     /** The activity came to the front or left it: the GL surface runs only in front. */
     void carShown(boolean front){carFront=front;syncCar.run();}
+    /** 설정 opened or closed over the page: this view stops drawing then, so it is not seen in onDraw. */
+    void carCovered(){syncCar.run();}
     /** 안티 엘리어싱 or 3D 품질 changed: the view goes (its EGL config is fixed) and comes again with the new one when its page shows. */
     void carReset(){com.veloster.car3d.PhoneCar.forgetSamples();if(car!=null&&getParent() instanceof android.widget.FrameLayout){car.stop();((android.widget.FrameLayout)getParent()).removeView(car.view());((android.widget.FrameLayout)getParent()).removeView(carOver);car=null;carOver=null;}syncCar.run();}
     private final Runnable syncCar=new Runnable(){public void run(){

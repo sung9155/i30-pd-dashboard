@@ -35,6 +35,8 @@
                  android:enableOnBackInvokedCallback="false">
         <activity android:name="com.i30pd.seconddisplay.MainActivity" android:exported="true"
                   android:launchMode="singleTask" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+            <!-- 화면 방향 on a tablet or an open foldable: Android 16 ignores it there for targetSdk 36 without this (no use from targetSdk 37) -->
+            <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <!-- the start after a crash at the start: the report alone (문제 알리기) -->

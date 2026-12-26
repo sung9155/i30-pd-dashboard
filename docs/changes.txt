@@ -23,6 +23,13 @@
 엔진 사운드 트랙: 팝 빈도 기본값 200 % (레이스카 6기통만 0) | Engine sound, Track: pop rate default 200 % (Race I6: 0)
 직접 고른 팝 빈도는 그대로 | A pop rate you picked stays as it is
 
+[car v1.39.0] 2026-12-26
+고침: 배운 기어비가 앱을 다시 켜면 지워지던 것 | Fixed: learned gear ratios lost when the app restarted
+고침: 마지막 DPF 재생 · 서킷 랩이 옛 값으로 덮이던 것 | Fixed: last DPF regen and circuit laps put back to old ones
+고침: 정비 고장코드 개수 · 플로팅 레트로 색 · 에코 등 글자 | Fixed: Service code count, Retro float color, hidden text
+내 앱을 연 동안 플로팅 숨김, 파란 계기판 버튼 없앰 | Floating window hidden in My Apps, no blue button
+고침: 내 앱 홈에서 잘리던 앱 이름, 앱 칸은 더 크게 | Fixed: cut app names in My Apps, larger app tiles
+
 [car test-1226g] 2026-12-26
 내 앱을 연 동안 플로팅 숨김, 파란 계기판 버튼 없앰 | Floating window hidden in My Apps, no blue button
 고침: 내 앱 홈에서 잘리던 앱 이름, 앱 칸은 더 크게 | Fixed: cut app names in My Apps, larger app tiles
@@ -1344,6 +1351,13 @@ Android 6 ~ 8.1: 끊기던 계기판 화면 대부분 1초 30장 | Android 6 - 8
 
 [phone 2.40] 2026-12-24
 정식 2.39 내용 포함, 시험 중인 엔진음도 그대로 | All of 2.39; the engine sounds on trial stay
+
+[phone 2.39.5] 2026-12-26
+고침: 변속등이 늘 6000 rpm 기준이던 것 → 차 설정대로 | Fixed: shift lamps follow the car's shift target
+고침: Android 6 ~ 8.1에서 계기판이 끊기던 것 | Fixed: slow dash pages on Android 6 - 8.1
+34개 화면 새 배치: 빈자리 없이 크게, 작은 글자도 크게 | 34 screens rearranged: larger, small words too
+카오디오 세로: 데크 6종의 큰 표시창, 큰 버튼은 아래에 | Car audio upright: six decks, large window and keys
+음악 세로: 큰 가사 · 내 차 3D: 더 큰 차 | Music upright: large lyrics. My Car 3D: a larger car
 
 [phone 2.39.3] 2026-12-25
 문제 신고: 신고 번호(복사 가능)와 보낸 신고 목록 | Reports get a number to copy and a list

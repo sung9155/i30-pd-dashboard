@@ -220,7 +220,7 @@ final class CircuitCluster extends ClusterKit {
     /** The whole course, its start at the bottom and its end at the top, stamped once; the sector driven lit, the car. */
     private void overview(Canvas c,WindingTrack.Road r,double s){
         int sec=Double.isNaN(s)?-1:way.sector(s);
-        long k=key(key(key(key(1,way.road),way.dir),sec),System.identityHashCode(Theme.current()));
+        long k=key(key(key(key(key(1,way.road),way.dir),sec),System.identityHashCode(Theme.current())),Theme.modeAccent());
         if(stale(wayBmp,OV_R-ML,MB-MT-78)||wayKey!=k){drawWay(r,sec);wayKey=k;}
         put(c,wayBmp,ML,MT+58,OV_R-ML,MB-MT-78);
         if(Double.isNaN(s))return;
@@ -363,7 +363,7 @@ final class CircuitCluster extends ClusterKit {
     }
     /** The circuit's track and line (a stamped bitmap), the lap so far over it, and the car. */
     private void map(Canvas c){
-        if(stale(trackBmp,MR-ML,MB-MT)||bmpFor!=run.gen||bmpTheme!=Theme.current()||bmpRev!=lap.reverse())drawTrack();
+        if(stale(trackBmp,MR-ML,MB-MT)||bmpFor!=run.gen||bmpTheme!=Theme.current()||bmpMode!=Theme.modeAccent()||bmpRev!=lap.reverse())drawTrack();
         put(c,trackBmp,ML,MT,MR-ML,MB-MT);
         float[] b=lap.curPath();int bn=lap.curPoints();
         for(int i=1;i<bn;i++)line(c,sx(b[i*2-2]),sy(b[i*2-1]),sx(b[i*2]),sy(b[i*2+1]),3,ACC);
@@ -377,7 +377,7 @@ final class CircuitCluster extends ClusterKit {
      *  hundred strokes (KIC about 550), too many to repeat every frame on the head unit. */
     private Bitmap trackBmp;
     private int bmpFor=-1;
-    private Theme bmpTheme;
+    private Theme bmpTheme;private int bmpMode;
     private boolean bmpRev;
     /** The circuit's fixed view: its centre in metres, pixels per metre, and where the centre sits on screen. */
     private double vx,vy;
@@ -406,7 +406,7 @@ final class CircuitCluster extends ClusterKit {
             float gx=sx((p0[0]+p1[0])/2),gy=sy((p0[1]+p1[1])/2),ux=(float)(-dy/n),uy=(float)(-dx/n);   // across the track, screen y down
             line(bc,gx-ux*9,gy-uy*9,gx+ux*9,gy+uy*9,3,ACC);
             bold(bc,"S"+(k+1),gx+ux*20,gy+uy*20+4,11,ACC,Paint.Align.CENTER);}
-        bmpFor=run.gen;bmpTheme=Theme.current();bmpRev=lap.reverse();
+        bmpFor=run.gen;bmpTheme=Theme.current();bmpMode=Theme.modeAccent();bmpRev=lap.reverse();
     }
     /** What a tap at x, y takes: NAME, a row of the open list (ROW0 + r, r 0 = the nearest), OUTSIDE (the list open: closes
      *  it), RESET (the corner: twice in 3 s), MODE (서킷 | 와인딩), LAPS (랩 기록: open / close, the panel closes it too), or -1. */

@@ -68,6 +68,8 @@ if [ $WHO = win ]; then   # 이전 버전으로 (9번): what is kept is the last
   # 창: every button that starts something is off while one runs
   for b in $(grep -oE '\$[a-z]+Btn = Btn' "$I/gui.ps1" | grep -oE '[a-z]+Btn'); do case $b in cancelBtn|fileBtn) ;; *) grep 'function Idle' "$I/gui.ps1" | grep -q "\$$b\b" || fail "N7 window: $b stays on during a run" ;; esac; done
 fi
+# 테스트 → 정식: the menu and INSTALL.md say what the refusal and the FAQ say ([삭제] first)
+for f in "$I/install.ps1" "$I/설치.command" "$I/../../INSTALL.md"; do ! grep -q '정식으로 다시 설치하면\|다시 실행해 정식을 고르면' "$f" && grep -q '정식으로 돌아갈 때는 .*\[삭제\]한 뒤 정식' "$f" || fail "N8 the way back to 정식 ($f)"; done
 echo "OK[$WHO]: end note, masked record, kept build"
 # --- end
 # 앱 띄우기 (-Launch / --launch): the installed app's start activity only, nothing installed or removed

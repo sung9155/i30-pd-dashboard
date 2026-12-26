@@ -128,7 +128,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/SystemFonts.java",
                ROOT / "shared/src/com/veloster/vehicle/BundledFonts.java",
                ROOT / "shared/src/com/veloster/i18n/UiText.java",
-               ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java", ROOT / "shared/src/com/veloster/diagnostics/Report.java", ROOT / "shared/src/com/veloster/diagnostics/CarCrash.java",
+               ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java", ROOT / "shared/src/com/veloster/diagnostics/Report.java", ROOT / "shared/src/com/veloster/diagnostics/CarCrash.java", ROOT / "shared/src/com/veloster/diagnostics/Qr.java", ROOT / "shared/src/com/veloster/diagnostics/QrReport.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/BootQuiet.java", ROOT / "apps/dashboard/src/com/veloster/dashboard/OpenAtStart.java"]
     sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "UsbWatch", "RebootRequest", "QuickEntryPolicy", "BrightnessProfiles", "StatsResetPolicy", "StatsHeader", "SupportLog")]

@@ -330,8 +330,8 @@ public class EngineMixRuntime {
   int n=EngineSound.RING;EngineSound.Ring g=new EngineSound.Ring(n);short[] ones=new short[512];java.util.Arrays.fill(ones,(short)7);
   g.put(ones,512);check(g.ahead(0,512)==512,"512 ahead");
   check(g.ahead(300,512)==212&&g.pcm[299]==7&&g.pcm[300]==7,"played frames kept");
-  check(g.ahead(n+1000,512)==512&&g.late==1&&g.w==1512&&g.pcm[511]==7,"run past: late, write 512 ahead of it, the old sound kept");
-  g.put(ones,512);check(g.ahead(1100,512)==924&&g.late==1,"back on time");cases++;
+  check(g.ahead(n+1000,512)==1024&&g.late==1&&g.w==2024&&g.pcm[511]==7,"run past: late, write RESTART ahead of it, the old sound kept");
+  g.put(ones,512);check(g.ahead(1100,512)==1436&&g.late==1,"back on time");cases++;
   // the ring's seams (owner 12-22 "탁"): the track runs past our end into the sound of a loop ago, then we write again
   // ahead of it. With a glide, no step between neighbours bigger than a smooth signal makes; without, the full jump.
   EngineSound.lateOld=true;   // the hidden old way; the new one: late()
@@ -340,8 +340,8 @@ public class EngineMixRuntime {
       short[] hi=new short[512];java.util.Arrays.fill(hi,(short)20000);r.put(hi,512);   // our sound: high, ends at 512
       int step=0;for(int i=1;i<1024;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));   // the track plays on past 512
       check(fade==0?step==40000:step<=40000/88+1,"ring end step "+step+" fade "+fade);
-      r.ahead(1000,512);check(r.fresh,"late seen");r.put(hi,512);   // late: we write again from 1512, the track plays old to there
-      step=0;for(int i=1000;i<2100;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));
+      r.ahead(1000,512);check(r.fresh,"late seen");r.put(hi,512);   // late: we write again from 2024, the track plays old to there
+      step=0;for(int i=1000;i<2600;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));
       check(fade==0?step==40000:step<=40000/88+1,"ring resume step "+step+" fade "+fade);}
   EngineSound.ringFade=0;EngineSound.lateOld=false;cases++;
   // the hidden auto lead (engine_sound_lead_auto, owner 12-22): a late raises the lead x1.25 up to LEAD_MAX, each calm 10 s takes
@@ -362,7 +362,7 @@ public class EngineMixRuntime {
    
    // a synthesizer's ring (stereo, 1 s): the lead goes up by itself; away longer than the ring is a late whatever the position says
    EngineSound.Ring q=new EngineSound.Ring(EngineSound.SYNTH_RING*8,8,2);q.look(1000);q.w=2048*8;check(q.lead(1000)==2048&&q.ahead(0,4096)==2048*8&&q.late==0,"starts as the old sounds");
-   q.look(2000);q.ahead(0,4096);check(q.late==1&&q.lead(2000)==2560&&q.w==4096,"a second away, the head where it was: late, "+q.w);q.look(2050);q.ahead(800,4096);check(q.late==1,"once");cases++;}
+   q.look(2000);q.ahead(0,4096);check(q.late==1&&q.lead(2000)==2560&&q.w==8192,"a second away, the head where it was: late, "+q.w);q.look(2050);q.ahead(800,4096);check(q.late==1,"once");cases++;}
   // the position never moves: route 0 (front), not a stream on the session
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();

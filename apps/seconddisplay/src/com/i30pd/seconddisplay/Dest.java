@@ -19,7 +19,7 @@ final class Dest {
     private Dest(){}
     static final String RECENT="dest_recent",STARS="dest_stars",PENDING="dest_pending",AUTO="dest_auto";
     private static volatile String waiting;   // the id sent, until the car answers
-    private static String offered;   // the 보낼 목적지 offered at a connection: once per run, not again at each reconnect
+    private static final Places.Once offered=new Places.Once();   // the 보낼 목적지 offered at a connection: once per run, not again at each reconnect
 
     static List<Places.Place> stars(MainActivity a){return Places.load(a.prefs.getString(STARS,null),Places.STARS);}
     static List<Places.Place> recent(MainActivity a){return Places.load(a.prefs.getString(RECENT,null),Places.RECENT);}
@@ -176,13 +176,13 @@ final class Dest {
     /** 보내기: into 최근 at once (sent or kept), then to the car, or kept as 보낼 목적지 until it connects. */
     private static void go(MainActivity a,Places.Place p){
         put(a,RECENT,Places.front(recent(a),p,Places.RECENT));
-        if(a.link==null){List<Places.Place> one=new ArrayList<Places.Place>();one.add(p);put(a,PENDING,one);a.toast("연결 시 보내기");return;}
+        if(a.link==null){offered.kept();List<Places.Place> one=new ArrayList<Places.Place>();one.add(p);put(a,PENDING,one);a.toast("연결 시 보내기");return;}
         send(a,p);
     }
     /** The car connected (MainActivity.linkLoop, on the UI thread): 보낼 목적지 offered once, or sent by itself after 3 s (the
      *  car's first lines in, so it knows its speed: NaviDest takes stopped only). */
     static void linked(final MainActivity a){
-        final Places.Place p=pending(a);if(p==null||p.key().equals(offered))return;offered=p.key();
+        final Places.Place p=pending(a);if(!offered.first(p))return;
         if(a.prefs.getBoolean(AUTO,false)){a.board.postDelayed(new Runnable(){public void run(){Places.Place q=pending(a);if(q!=null&&a.link!=null)send(a,q);}},3000);return;}
         offer(a,p);
     }

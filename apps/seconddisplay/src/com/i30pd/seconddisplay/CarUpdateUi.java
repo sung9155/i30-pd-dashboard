@@ -111,10 +111,14 @@ final class CarUpdateUi {
      *  never offline. */
     void auto(){
         if(relFile!=null||!wifi())return;
-        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<(test()?AUTO_TEST_MS:AUTO_MS)&&(!CarUpdate.need(keptFor(rel),rel)||onCar(rel)))return;
+        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<every()&&(!CarUpdate.need(keptFor(rel),rel)||onCar(rel)||rests(rel)))return;
         check(false);
     }
 
+    private long every(){return test()?AUTO_TEST_MS:AUTO_MS;}
+    /** Stopped by the user or failed a while ago: not fetched by itself yet (12-26: 취소 came back within 30 s, a failure fetched
+     *  the whole bundle every 30 s). */
+    private boolean rests(CarUpdate.Rel r){return CarUpdate.rests(a.prefs.getString("car_rest",null),r.zipSha,System.currentTimeMillis(),every());}
     private void refresh(){a.runOnUiThread(new Runnable(){public void run(){if(a.screen!=null&&a.screen.open()&&a.screen.group==SettingsScreen.UPDATE)a.screen.refresh();}});}
     private final Runnable tick=new Runnable(){public void run(){refresh();if(busy())a.board.postDelayed(this,500);}};
     private void go(String what,Thread t){job=what;work=t;t.start();if(a.board!=null)a.board.post(tick);}
@@ -237,15 +241,17 @@ final class CarUpdateUi {
                 rel=got=r;a.prefs.edit().putString("car_rel",r.save()).putLong("car_rel_at",System.currentTimeMillis()).apply();}
             catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"car release: "+e);relState=manual?"확인 실패":null;}
             finally{relChecking=false;refresh();}
-            if(got!=null&&CarUpdate.need(keptFor(got),got)&&!onCar(got)&&(manual||wifi()))prefetch(got);}}.start();
+            if(got!=null&&CarUpdate.need(keptFor(got),got)&&!onCar(got)&&(manual||wifi()&&!rests(got)))prefetch(got);}}.start();
     }
     /** The bundle onto the phone, kept for sending without internet. */
     private void prefetch(final CarUpdate.Rel r){
         a.runOnUiThread(new Runnable(){public void run(){
             if(busy())return;up.stop=false;fetchCh=r.ch();
             go("fetch",new Thread("car-prefetch"){public void run(){
-                try{fetch(r);msg=null;}
-                catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"car bundle: "+e);msg=up.stop?"중지됨":a.online()?"받기 실패 · "+e.getMessage():offlineText();}
+                try{fetch(r);msg=null;a.prefs.edit().remove("car_rest").apply();}
+                catch(IOException|RuntimeException e){
+                    if(up.stop||a.online())a.prefs.edit().putString("car_rest",CarUpdate.rest(a.prefs.getString("car_rest",null),r.zipSha,up.stop,System.currentTimeMillis(),every())).apply();   // the network went: on as soon as it is back
+                    Log.i(MainActivity.TAG,"car bundle: "+e);msg=up.stop?"중지됨":a.online()?"받기 실패 · "+e.getMessage():offlineText();}
                 finally{refresh();}}});}});
     }
     /** The channel of the fetch under way. */

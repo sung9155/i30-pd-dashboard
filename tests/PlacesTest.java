@@ -55,6 +55,16 @@ public final class PlacesTest {
         String act=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/src/com/i30pd/seconddisplay/MainActivity.java")),"UTF-8");
         check(dest.contains("if(voice(a)){")&&dest.contains("else box.addView(q);")&&dest.contains("\"ko-KR\"")&&man.contains("android.speech.action.RECOGNIZE_SPEECH")
             &&act.contains("Dest.heard(this,res,data)")&&dest.contains("if(res!=android.app.Activity.RESULT_OK||data==null||q==null)return;"),"voice input: hidden without a recognizer, Korean, a failure quiet");
+        // 연결 시 보내기 (12-26: the same place kept again was never offered again until the app restarted)
+        Places.Once once=new Places.Once();Places.Place at=Places.photon(json).get(0);
+        check(!once.first(null)&&once.first(at)&&!once.first(at),"offered once, not at each reconnect");once.kept();check(once.first(at),"kept again: offered again");
+        check(dest.contains("if(a.link==null){offered.kept();")&&dest.contains("if(!offered.first(p))return;"),"Dest asks it");
+        // the ongoing link notification and the drive summary had one number (12-26): each wrote over the other
+        String link=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/src/com/i30pd/seconddisplay/LinkService.java")),"UTF-8");
+        java.util.regex.Matcher tn=java.util.regex.Pattern.compile("TRIP_NOTE=(\\d+);").matcher(act),ln=java.util.regex.Pattern.compile("startForeground\\((\\w+)").matcher(link);
+        check(tn.find()&&ln.find(),"both numbers found");String no=ln.group(1);
+        if(!no.matches("\\d+")){java.util.regex.Matcher c=java.util.regex.Pattern.compile("\\b"+no+"=(\\d+)").matcher(link);check(c.find(),"LinkService's number");no=c.group(1);}
+        check(!tn.group(1).equals(no)&&Integer.parseInt(tn.group(1))>2,"notification numbers differ: "+tn.group(1)+" "+no);
         System.out.println("PASS: PlacesTest");
     }
 }

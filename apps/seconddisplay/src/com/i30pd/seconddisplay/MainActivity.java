@@ -472,7 +472,7 @@ public final class MainActivity extends Activity {
         if(top==null)return;selTrip=top;
         if(System.currentTimeMillis()-top.end<DAY_MS)notifyTrip(top);
     }
-    static final String ACT_TRIP="com.i30pd.seconddisplay.TRIP";static final int TRIP_NOTE=3;   // 1 update, 2 StartReceiver (cancelled at each resume)
+    static final String ACT_TRIP="com.i30pd.seconddisplay.TRIP";static final int TRIP_NOTE=4;   // 1 update, 2 StartReceiver (cancelled at each resume), 3 LinkService: with its number the link's own notification wrote over the summary and took it along (12-26)
     /** 주행 요약's notification (replaced by the next); a tap opens the 리포트 page on that drive. */
     void notifyTrip(DriveLog.Trip t){
         try{Intent i=new Intent(this,MainActivity.class).setAction(ACT_TRIP).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -587,7 +587,7 @@ public final class MainActivity extends Activity {
             for(long h;alive&&(h=btCut.left(SystemClock.uptimeMillis()))>0;)SystemClock.sleep(Math.min(h,200));
             Transport.Link l=null;
             try{status="";
-                l=transport.open();peaks.link();linkAt=SystemClock.uptimeMillis();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
+                l=transport.open();carLine=BackupStore.OLD_LINE;peaks.link();linkAt=SystemClock.uptimeMillis();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
                 String back=btCut.back(SystemClock.uptimeMillis());if(back!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST bt back: linked "+back);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
@@ -628,7 +628,7 @@ public final class MainActivity extends Activity {
         // records, answers) is not this car now
         else switch(frame.kind){
             case Frame.LABELS:remote.labels(frame.labels());break;
-            case Frame.HELLO:RemoteState.torque(frame.torque);art.carSends("1".equals(frame.fields.get("artp")));break;   // the car sends its album art when asked
+            case Frame.HELLO:if(record)carLine=BackupStore.carLine(frame.fields.get("line"));RemoteState.torque(frame.torque);art.carSends("1".equals(frame.fields.get("artp")));break;   // the car sends its album art when asked
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
                 runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);phoneSound.settings();if(!test)prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
@@ -990,11 +990,14 @@ public final class MainActivity extends Activity {
                 startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),com.veloster.vehicle.PhoneText.tr("공유")));}
             catch(IOException e){toast("공유 실패");}}});
     }
+    /** The longest line this link's car takes (its hello). */
+    private volatile int carLine=BackupStore.OLD_LINE;
     /** 차에 복원: asked once more (the car's app restarts). */
     void restore(final File f){
         String json;try{json=com.veloster.vehicle.SettingsBackup.read(f);}catch(IOException e){toast("읽기 실패");return;}
         if(link==null){toast("차 연결 없음");return;}
         final String j=json;String why=BackupStore.check(j);if(why!=null){toast(why);return;}
+        if(!BackupStore.fits(j,carLine)){toast(carLine>BackupStore.OLD_LINE?"용량 초과":"용량 초과 · 차 앱 업데이트 필요");return;}
         dlg("차에 복원").setMessage(com.veloster.vehicle.PhoneText.tr("이 백업으로 차 설정 복원 · 정차 시 적용 · 앱 다시 시작")+"\n"+BackupStore.when(f))
             .setPositiveButton("복원",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 edits.restore(j,System.currentTimeMillis(),"설정 복원");saveEdits();if(link!=null)sendEdits();toast(link!=null?"전송됨 · 정차 시 적용":"연결 시 전송");if(screen!=null)screen.refresh();}})

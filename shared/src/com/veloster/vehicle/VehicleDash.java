@@ -1046,7 +1046,7 @@ public final class VehicleDash extends View implements Runnable {
     /** What changes, then the question; on yes the files are written and the app starts again (it read them at start). */
     private void usbImportAsk(java.util.Map<String,Object> json){
         final java.util.Map<String,java.util.Map<String,?>> cur=usbPrefs();
-        final java.util.Map<String,java.util.Map<String,Object>> after=SettingsBackup.imported(json,cur);
+        final java.util.Map<String,java.util.Map<String,Object>> after=BackupRecords.imported(json,cur);
         String what=SettingsBackup.changes(cur,after);
         if(what.isEmpty()){say(UiText.t("지금 설정과 같음"));return;}
         StringBuilder groups=new StringBuilder();for(String g:what.substring(0,what.lastIndexOf(" (")).split(", "))groups.append(groups.length()>0?", ":"").append(UiText.t(g));
@@ -1069,7 +1069,11 @@ public final class VehicleDash extends View implements Runnable {
                 if(o instanceof Integer)ed.putInt(e.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(e.getKey(),(Boolean)o);
                 else if(o instanceof Float)ed.putFloat(e.getKey(),(Float)o);else if(o instanceof Long)ed.putLong(e.getKey(),(Long)o);else ed.putString(e.getKey(),(String)o);}
             if(f.getKey().equals(SettingsBackup.PREFS))ed.putString(FirstGuide.KEY,FirstGuide.DONE);   // as backupRestore
-            ed.commit();}
+            ed.commit();
+            if(f.getKey().equals(SettingsBackup.PREFS)){   // the lists in memory too: without a view the app does not start again, and their next save would undo the file's
+                Object fuel=f.getValue().get(FuelCheck.KEY),dyno=f.getValue().get(DYNO_KEY);
+                if(fuel instanceof String)FuelCheck.shared().decode((String)fuel);
+                VirtualDyno.Saved sv=VirtualDyno.saved();if(dyno instanceof String)synchronized(sv){sv.decode((String)dyno);}}}
     }
     static java.util.Map<String,java.util.Map<String,?>> prefFiles(android.content.Context c){
         java.util.Map<String,java.util.Map<String,?>> all=new java.util.TreeMap<String,java.util.Map<String,?>>();
@@ -1783,7 +1787,7 @@ public final class VehicleDash extends View implements Runnable {
         public String backupJson(){String v="";try{v=engineCtx.getPackageManager().getPackageInfo(engineCtx.getPackageName(),0).versionName;}catch(Exception e){/* "" */}
             return SettingsBackup.toJson(v,new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date()),prefFiles(engineCtx));}
         public void restore(java.util.Map<String,Object> json){   // as the USB import: the files, then the app again (the answer goes out first)
-            importFiles(engineCtx,SettingsBackup.imported(json,prefFiles(engineCtx)));android.util.Log.i("VehicleDash","settings restore from the phone");
+            importFiles(engineCtx,BackupRecords.imported(json,prefFiles(engineCtx)));android.util.Log.i("VehicleDash","settings restore from the phone");
             final VehicleDash d=current.get();if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){d.restartApp();}},1500);}
         public void notice(String text){say(text);
             engineCtx.getSharedPreferences(SYNC_AT,0).edit().putString(NOTICE,text).apply();}   // shown again after the restart (maintAttach)
@@ -2122,7 +2126,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(v!=powerSent&&now-powerSentAt>=10000){powerSent=v;powerSentAt=now;CarOutlet.power(c.encode());}   // to the phone, at most every 10 s
     }
     // ---- 휠 다이노 (VirtualDyno): fed on the same tick; a result is saved at once (one in minutes at most) ----
-    static final String DYNO_KEY="dyno_results";
+    static final String DYNO_KEY=VirtualDyno.KEY;
     private static final VirtualDyno dyno=new VirtualDyno();
     private static void dynoTick(Telemetry.Sample[] s,long now,SharedPreferences p){
         Telemetry.Sample v=s[7];long at=v.valid&&v.age(now)<1000?now-v.age(now):now;   // the speed's own arrival: hscan comes in bursts

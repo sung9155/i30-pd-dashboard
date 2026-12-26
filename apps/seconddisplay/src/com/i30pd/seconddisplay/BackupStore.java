@@ -17,8 +17,14 @@ import java.util.TreeMap;
 public final class BackupStore {
     private BackupStore(){}
     static final String PREFIX="car_settings_";
-    /** The car's line carries at most 16 KB (CarOutlet.readLine): a backup bigger than that cannot go back in one edit. */
-    public static final int MAX_SEND=15000;
+    /** The longest line a car takes (bytes, CarOutlet.LINE_MAX) when its hello does not say: before 12-26 it dropped a longer one
+     *  without a word, and a restore is one line. Only for sending: a backup of any size is kept. */
+    public static final int OLD_LINE=16384;
+    /** The hello's "line" (null: an older car). */
+    public static int carLine(String hello){try{return Math.max(OLD_LINE,Integer.parseInt(hello));}catch(NumberFormatException e){return OLD_LINE;}}
+    /** Whether the restore of this backup fits a car's line of max bytes (100: the command around it). */
+    public static boolean fits(String json,int max){
+        try{return Edits.oneLine(json).getBytes("UTF-8").length+100<=max;}catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}}
     /** The backup in the car's answer ({"ack":"edit",..,"state":"backup",..,"backup":{..}}), its JSON as sent; else null. */
     public static String extract(String line){
         if(line==null||!line.startsWith("{\"ack\":\"edit\"")||!line.contains("\"state\":\"backup\""))return null;
@@ -26,11 +32,10 @@ public final class BackupStore {
         String j=line.substring(i+10,line.length()-1);
         return check(j)==null?j:null;
     }
-    /** Why this text cannot go back to the car (null: it can): JSON, a settings object the import takes, the size. */
+    /** Why this text cannot go back to the car (null: it can): JSON, a settings object the import takes. */
     public static String check(String json){
         try{Map<String,Object> m=SettingsBackup.parseJson(json);SettingsBackup.imported(m,new TreeMap<String,Map<String,?>>());}
         catch(RuntimeException e){return "형식 오류";}
-        if(Edits.oneLine(json).length()>MAX_SEND)return "용량 초과";
         return null;
     }
     public static String name(long wall){

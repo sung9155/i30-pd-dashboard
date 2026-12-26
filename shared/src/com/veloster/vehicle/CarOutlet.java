@@ -308,7 +308,7 @@ public final class CarOutlet {
         return b.append("}}").toString();
     }
     private static void str(StringBuilder b,String s){b.append('"');for(char c:s.toCharArray()){if(c=='"'||c=='\\')b.append('\\').append(c);else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}b.append('"');}
-    public static String hello(){return "{\"hello\":"+PROTO+",\"hz\":"+HZ+",\"torque\":"+Telemetry.torqueUnit+",\"keys\":"+Telemetry.LABELS.length+",\"artp\":1}";}   // artp: the car sends its album art when asked (artreq)
+    public static String hello(){return "{\"hello\":"+PROTO+",\"hz\":"+HZ+",\"torque\":"+Telemetry.torqueUnit+",\"keys\":"+Telemetry.LABELS.length+",\"artp\":1,\"line\":"+LINE_MAX+"}";}   // artp: the car sends its album art when asked (artreq)
     // ---- 폰 엔진음 (owner 12-23): a phone makes the engine sound and plays it over Bluetooth, the car's own rests meanwhile ----
     /** The phone says so again every 2 s; one that stops saying it (or goes: stream's finally) gives the car its sound back.
      *  Only in memory: the car's 엔진 사운드 settings are never written. */
@@ -362,11 +362,14 @@ public final class CarOutlet {
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }
-    /** readLine with a cap: a client's line over 16 KB is dropped whole ("", not a command), so a client that never sends
+    /** Longest line taken from a client (bytes), told in the hello ("line"): 64 KB since 12-26, for a settings backup with full
+     *  records coming back; a car without it takes 16 KB. */
+    public static final int LINE_MAX=65536;
+    /** readLine with a cap: a client's line over LINE_MAX is dropped whole ("", not a command), so a client that never sends
      *  a newline cannot grow the head unit's memory. null at the end of the stream. */
     public static String readLine(java.io.InputStream r,java.io.ByteArrayOutputStream b)throws IOException{
         b.reset();boolean over=false;int c;
-        while((c=r.read())>=0){if(c=='\n')return over?"":b.toString("UTF-8");if(c=='\r')continue;if(b.size()<16384)b.write(c);else over=true;}
+        while((c=r.read())>=0){if(c=='\n')return over?"":b.toString("UTF-8");if(c=='\r')continue;if(b.size()<LINE_MAX)b.write(c);else over=true;}
         return b.size()>0&&!over?b.toString("UTF-8"):null;
     }
     /** A client's lines, and the raw bytes after a bin line (BtUpdate: 바이너리 조각) handed over whole. Bytes, not a Reader:

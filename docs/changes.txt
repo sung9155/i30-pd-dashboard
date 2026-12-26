@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1226g] 2026-12-26
+내 앱을 연 동안 플로팅 숨김, 파란 계기판 버튼 없앰 | Floating window hidden in My Apps, no blue button
+고침: 내 앱 홈에서 잘리던 앱 이름, 앱 칸은 더 크게 | Fixed: cut app names in My Apps, larger app tiles
+고침: 폰에서 바꾼 카오디오 표시 · 조명을 거부하던 것 | Fixed: car audio display and light picked on the phone
+
 [car test-1226f] 2026-12-26
 카오디오: 데크마다 다른 표시 3가지, [표시]로 넘기기 | Car Audio: 3 displays of its own per deck, DISP key
 새 표시: 그물망 · 레벨 · 반원 · 파형 · 파도 · 큰 바늘 등 | New: mesh, level, arc, waveform, waves, one big needle

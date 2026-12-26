@@ -64,9 +64,11 @@ public final class UsbUpdateActivity extends Activity {
     }
 
     @Override protected void onResume() {
-        super.onResume();
+        super.onResume();HubActivity.front(this, true);
         if (fallbackNext >= 0 && state == HANDOFF && !staging) nextFallback();   // back from the system installer: the next app, or the result
     }
+
+    @Override protected void onPause() { HubActivity.front(this, false); super.onPause(); }
 
     @Override public void onBackPressed() { if (state != RUN) super.onBackPressed(); }   // not in the middle of an install
 

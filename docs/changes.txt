@@ -15,6 +15,7 @@
 
 [car test-1226l] 2026-12-26
 주행 모드 화면: 원래 화면 복귀, 빈 화면, 내 차 3D 고침 | Fixed: mode screens return, no empty page, work in My Car 3D
+레트로 화면: 영하 온도에 - 부호 표시 | Retro dials: temperatures below zero keep the minus
 
 [car test-1226k] 2026-12-26
 엔진 사운드 트랙: 변속음 추가, 기본 꺼짐 (실차 미확인) | Engine sound, Track: shift sound, off by default

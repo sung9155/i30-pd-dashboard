@@ -187,7 +187,7 @@ final class RetroCluster extends ClusterKit {
     private static final String[] WARN={"SHIFT","ABS","TCS OFF","ESC OFF","TPMS"};
     private final boolean[] warnOn=new boolean[WARN.length];
     private boolean[] warn(){warnOn[0]=shift();warnOn[1]=on(Telemetry.ABS);warnOn[2]=on(Telemetry.TCS);warnOn[3]=on(Telemetry.ESC);warnOn[4]=tpmsLow();return warnOn;}
-    private String power(){float x=v(Telemetry.POWER);return num(x,3);}
+    private String power(){float x=v(Telemetry.POWER);return num(Math.max(0,x),3);}
     /** Turn lamps lit this frame (Telemetry.TURN_LEFT / TURN_RIGHT). */
     private boolean turnL,turnR;
     /** Turn arrows: tips at lx (pointing left) and rx (pointing right); the unlit pair in the glass layer (ghost). */
@@ -206,10 +206,10 @@ final class RetroCluster extends ClusterKit {
     /** 냉간 한계: the segment (of n on the rpm scale) the limit falls on, -1 when none; each style paints that one in amber, in its own shape. */
     private int coldSeg(int n){float f=ColdRpm.at(rpmMax());return Float.isNaN(f)?-1:Math.max(0,Math.min(n-1,Math.round(f*n)-1));}
     private static final int COLD=ColdRpm.AMBER;
-    /** n characters, right-justified, clamped to n digits; dashes when unknown. */
+    /** n characters, right-justified, clamped to what fits them, the minus too (a cold start: -12); dashes when unknown. */
     private static String num(float x,int n){
         if(Float.isNaN(x)){char[] d=new char[n];java.util.Arrays.fill(d,'-');return new String(d);}
-        int k=Math.max(0,Math.round(x));int max=1;for(int i=0;i<n;i++)max*=10;if(k>=max)k=max-1;
+        int max=1;for(int i=0;i<n;i++)max*=10;int k=Math.max(1-max/10,Math.min(max-1,Math.round(x)));
         String s=Integer.toString(k);while(s.length()<n)s=" "+s;return s;
     }
     private static String oneDec(float x){

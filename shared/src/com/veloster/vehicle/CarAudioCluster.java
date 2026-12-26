@@ -125,8 +125,8 @@ final class CarAudioCluster extends ClusterKit {
         }
         barsOn=l!=null;quiet=playing&&!barsOn&&!phone;   // the phone gets no sound to measure: an empty window, not a fault
         if(barsOn)labels=l;else{db[0]=db[1]=Float.NaN;java.util.Arrays.fill(bars,0);java.util.Arrays.fill(caps,0);}
-        rms.follow(playing?DeckMotion.Scale.RMS.level(db[0]):0,dt);peak.follow(playing?DeckMotion.Scale.PEAK.level(db[1]):0,dt);
-        if(phone){car(dt);song();}else extra(dt);
+        if(phone){car(dt);song();}   // one target a frame: a second follow() pulls the needles between the two
+        else{rms.follow(playing?DeckMotion.Scale.RMS.level(db[0]):0,dt);peak.follow(playing?DeckMotion.Scale.PEAK.level(db[1]):0,dt);extra(dt);}
         int a=tenths(db[0]),b=tenths(db[1]);   // words only when their number changes
         if(a!=rmsShown){rmsShown=a;rmsText=decibel(a);rmsLong="RMS "+rmsText;}
         if(b!=peakShown){peakShown=b;peakText=decibel(b);peakLong="PEAK "+peakText;}

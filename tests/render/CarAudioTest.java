@@ -114,10 +114,21 @@ public final class CarAudioTest {
                     BufferedImage i=draw(p,at,ms.snapshot(at));check(p.audio.album.isEmpty()==((x&1)==0)&&p.audio.length.equals((x&4)!=0?"3:48":"")&&p.audio.left.equals((x&6)==6?"2:23":""),"album, length, left: "+x+" "+p.audio.album+"/"+p.audio.length+"/"+p.audio.left);
                     int[] g=f.G;seen.add(java.util.Arrays.hashCode(i.getRGB(g[0],g[1]+52,g[2]-g[0],g[3]-g[1],null,0,g[2]-g[0])));if(dump!=null)NAmpTest.write(i,dump,"phone_d"+d+"_"+x+".png");}
                 check(seen.size()==6,"each set of what is known, its own window; none of them the empty one: "+seen.size());}
-            check(p.lookStep(1)&&CarAudioCluster.deck==0&&p.lookControl(400,300),"beside the picture: the next deck");check(PitRenderer.audioKey()==PitRenderer.MISS,"no key");phone(p,at);}finally{PitRenderer.room(0,0);PitRenderer.audioShow(0);ClusterKit.phone=false;}
+            check(p.lookStep(1)&&CarAudioCluster.deck==0&&p.lookControl(400,300),"beside the picture: the next deck");check(PitRenderer.audioKey()==PitRenderer.MISS,"no key");phone(p,at);needles(at);}finally{PitRenderer.room(0,0);PitRenderer.audioShow(0);ClusterKit.phone=false;}
         PitRenderer.look(A,0);
         System.out.println("CarAudioTest PASS "+n+" keys");
     }
+    /** The phone's needles stand where their numbers say (12-26: 28 % low, pulled to 0 and back each frame): low, middle and top, rpm with
+     *  the throttle or the boost, two windows or the narrow one's single needle, at 13 to 120 frames a second. */
+    static void needles(long at){
+        CarAudioCluster.deck=CarAudioFace.WALNUT;PitRenderer.audioShow(3);   // 폰 표시: 바늘
+        for(int[] w:new int[][]{{536,858},{880,428},{536,715}})for(boolean turbo:new boolean[]{false,true})for(int hz:new int[]{13,60,90,120}){
+            PitRenderer.room(w[0]-800,w[1]-428);PitRenderer p=page();p.audio.knob=false;p.audio.volume=-1;Telemetry m=new Telemetry();long t=at+=60000;
+            for(float f:new float[]{.1f,.5f,1,.5f,.1f}){
+                for(long end=t+1500;t<end;t+=1000/hz){m.tm(0,f*8000,true,t);m.tm(9,f*100,true,t);if(turbo)m.tm(Telemetry.BOOST,f*2,true,t);NAmpTest.draw(p,m,t,song(t,"가",true));}
+                CarAudioCluster u=p.audio;float r=u.v(0)/u.prof.maxRpm,s=turbo?u.v(Telemetry.BOOST)/u.boostTop():u.v(9)/100;
+                check(r>f*.9f&&s>f*.9f&&Math.abs(u.rms.value()-r)<.005f&&Math.abs(u.peak.value()-s)<.005f,w[0]+"x"+w[1]+(turbo?" boost ":" throttle ")+hz+" Hz at "+f+": rpm "+r+" needle "+u.rms.value()+", second "+s+" needle "+u.peak.value());}
+        }}
     /** The phone's own panels (CarAudioPhone), standing and lying, from a long phone to a 4:3 tablet: every key inside, a finger's size,
      *  over no window, no dial and no other key, and it answers where it is drawn; no volume; the window tall enough for its scope. */
     static void phone(PitRenderer p,long at)throws Exception{

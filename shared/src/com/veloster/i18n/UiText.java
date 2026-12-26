@@ -1972,6 +1972,7 @@ public final class UiText {
         EN.put("앨범 바뀔 때","When the album changes");
         EN.put("앨범 아트","Album art");
         EN.put("앨범 아트·가사","Album art, lyrics");
+        EN.put("앨범 이름","Album name");
         EN.put("앰버","Amber");
         EN.put("앰버 나이트","Amber Night");
         EN.put("앰버 트리플","Amber triple");

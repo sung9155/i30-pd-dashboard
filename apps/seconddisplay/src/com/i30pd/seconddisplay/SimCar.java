@@ -152,7 +152,7 @@ final class SimCar {
                 for(Object[] a;(a=CarOutlet.lyrIn.poll())!=null;){simMedia.lyrics((String)a[0],(com.veloster.vehicle.Lrc)a[1]);android.util.Log.i("SimCar","lyrics in "+((com.veloster.vehicle.Lrc)a[1]).at.length+" lines");}
                 for(Object[] a;(a=CarOutlet.infIn.poll())!=null;){simMedia.info((String)a[0],(com.veloster.vehicle.MediaState.Info)a[1]);android.util.Log.i("SimCar","info in");}
                 int ti=(int)((now-t0)/40000%TRACKS.length);String[] tr=TRACKS[ti];   // a track every 40 s, over BT, no art of its own
-                if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,tr.length>2?Integer.parseInt(tr[2].trim())*1000:200000,false,android.os.SystemClock.elapsedRealtime());simMedia.playback(1,1);}
+                if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,tr.length>2?Integer.parseInt(tr[2].trim())*1000:200000,false,android.os.SystemClock.elapsedRealtime());if(tr.length>3)simMedia.album(1,tr[3]);simMedia.playback(1,1);}
                 String ml=simLine.next(simMedia.snapshot(android.os.SystemClock.elapsedRealtime()),carArt||simArt.contains(com.veloster.vehicle.ArtCache.key(tr[0],tr[1])),now);if(ml!=null)send(out,ml);}
             if(tripSeq!=ts){ts=tripSeq;String l=com.veloster.vehicle.TripSummary.outLine(kept);if(l!=null)send(out,l);}   // as CarOutlet: on connecting, then when one ends
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
@@ -169,9 +169,9 @@ final class SimCar {
         }
     }
     private static volatile String[][] TRACKS={{"Moonbird","Coastline Drive"},{"Blue Wiper","Lantern Rain"},{"Redline Club","Gear Four"}};
-    /** --es simtrack "artist|title[|seconds];...": real songs instead (LRCLIB wants the length within 3 s; default 200), the first playing now. */
+    /** --es simtrack "artist|title[|seconds[|album]];...": real songs instead (LRCLIB wants the length within 3 s; default 200), the first playing now. */
     static void tracks(String s){if(s==null||s.isEmpty())return;String[] p=s.split(";");String[][] t=new String[p.length][];
-        for(int i=0;i<p.length;i++){String[] x=p[i].split("\\|",3);t[i]=x.length<2?new String[]{"",x[0]}:x;}TRACKS=t;simTrack=-1;}
+        for(int i=0;i<p.length;i++){String[] x=p[i].split("\\|",4);t[i]=x.length<2?new String[]{"",x[0]}:x;}TRACKS=t;simTrack=-1;}
     private static final com.veloster.vehicle.MediaState simMedia=new com.veloster.vehicle.MediaState();
     private static final com.veloster.vehicle.MediaLine simLine=new com.veloster.vehicle.MediaLine();private static int simTrack=-1;
     private static final java.util.Set<String> simArt=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());

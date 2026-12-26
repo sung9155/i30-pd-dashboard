@@ -433,7 +433,7 @@ public final class VehicleDash extends View implements Runnable {
     private int drawFrames;
     private float lastFrameMs;   // the last frame alone (drawCost is smoothed): CarEngine.afterFrame
     private String drawStats(){
-        String s=drawFrames==0?"":String.format(java.util.Locale.US," draw avg %.1f max %.1f ms over %d frames (page %d%s)",drawNs/1e6/drawFrames,drawMaxNs/1e6,drawFrames,page,symmetric?"":", tab")+vsync.take();
+        String s=drawFrames==0?"":String.format(java.util.Locale.US," draw avg %.1f max %.1f ms over %d frames (page %d%s)",drawNs/1e6/drawFrames,drawMaxNs/1e6,drawFrames,page,symmetric?"":", tab")+vsync.take()+(symmetric?CarAudioCluster.logTag(page):"");
         drawNs=drawMaxNs=0;drawFrames=0;return s;
     }
     private long lastPolicyCheck;
@@ -1813,10 +1813,10 @@ public final class VehicleDash extends View implements Runnable {
         return ratioStore;}
     /** 넘긴 하위 페이지 (owner 12-13): every screen's look and tab in pit_vehicle_ui (settings backup, the phone's SYNC). */
     private void lookSave(){SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
-        for(int sc:PitRenderer.LOOK_SCREENS)e.putInt(PitRenderer.lookKey(sc),PitRenderer.look(sc));e.apply();}
+        for(int sc:PitRenderer.LOOK_SCREENS)e.putInt(PitRenderer.lookKey(sc),PitRenderer.look(sc));e.putInt(PitRenderer.AUDIO_OWN,PitRenderer.audioOwn());e.apply();}
     private static void lookLoad(SharedPreferences p){
         if(!p.getBoolean("taxi_look_v2",false))p.edit().putInt("taxi_look",0).putBoolean("taxi_look_v2",true).apply();   // an old 1 · 2 · 3 (기계식 · LED · 카드형, 12-13) is 기본, not Pro-1
-        for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,p.getInt(PitRenderer.lookKey(sc),0));}
+        for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,p.getInt(PitRenderer.lookKey(sc),0));PitRenderer.audioOwn(p.getInt(PitRenderer.AUDIO_OWN,0));}
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
     private static void speedCalLoad(SharedPreferences p){
         CarEngine.speedCalOn=p.getBoolean("speed_cal",false);

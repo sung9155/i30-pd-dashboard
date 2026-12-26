@@ -205,7 +205,7 @@
 
 | 줄 (tag `VehicleDash`) | 어디서 | 보는 것 | 지금 기준(2026-12-05) |
 |---|---|---|---|
-| `status` 또는 1분 전체 진단 줄 `... draw avg X max Y ms over N frames (page P[, tab]) steps a/b/c/d/e/f` | VehicleDash 5 s | 화면별 그리기 ms, fps = N/5, `steps`(12-22) = 프레임 사이가 화면 주기 1·2·3·4·5·6 이상인 횟수 | 가벼운 화면 28~29 fps, 레이스·클래식 14~16 |
+| `status` 또는 1분 전체 진단 줄 `... draw avg X max Y ms over N frames (page P[, tab]) steps a/b/c/d/e/f[ audio D/M]` | VehicleDash 5 s | 화면별 그리기 ms, fps = N/5, `steps`(12-22) = 프레임 사이가 화면 주기 1·2·3·4·5·6 이상인 횟수, `audio`(12-26) = 카오디오 데크 0~5 / 표시 번호(`CarAudioFace`: 3 그물망, 9 파도, 12 시간 무늬), 줄을 쓴 순간의 것 | 가벼운 화면 28~29 fps, 레이스·클래식 14~16 |
 | `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ... scale=` | FloatService 1 s | 플로팅 fps·다시 그림 비율, `scale` = 배율 % (12-09, 크기와 별개, 100이 예전과 같음) | 평균 17 fps, draw 8~12 ms |
 | `ENGINE tick_ms=avg/max ticks= main_ms=avg/max runs= errors=a/b sounds=x/y/z` | VehicleDash 1분 | 엔진 비용·오류·소리 횟수 | tick 평균 0.7~2.4 ms, 최대 ≤460 ms, errors 0/0 |
 | `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |

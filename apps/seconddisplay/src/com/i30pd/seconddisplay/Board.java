@@ -799,6 +799,7 @@ final class Board extends View {
             if(!r.clusterTap(m[0],m[1]))return false;
             if(s==ClusterPicker.CARAUDIO){int k=PitRenderer.audioKey();   // 카오디오's track keys: pressed on the car, as 음악's
                 if(k!=PitRenderer.MISS){if(a.link==null)a.toast("연결 끊김 · 전송 안 됨");else a.mediaKey(k);invalidate();return true;}}
+            if(PitRenderer.audioShowEdited()){if(!a.test)a.prefs.edit().putInt(PitRenderer.AUDIO_SHOW,PitRenderer.audioShow()).apply();recDirty=true;invalidate();return true;}   // its 표시: this phone's own, the car's stays
             if(s==ClusterPicker.MANUAL)lookSet("lambda_down_always",PitRenderer.lambdaDownAlways(),"람다 목표 항상");
             if(s==ClusterPicker.BOOST||s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO)lookKept(true,s);   // 부스트: its middle swaps the gauge and the graph
             return true;}

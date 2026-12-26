@@ -271,6 +271,17 @@ public final class PitRenderer {
             case ClusterPicker.NEON:return NeonCluster.validStyle(NeonCluster.style);case ClusterPicker.MANUAL:return LambdaCluster.validStyle(LambdaCluster.style);
             case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);case ClusterPicker.BOOST:return BoostCluster.validStyle(BoostCluster.style);case ClusterPicker.CIRCUIT:return CircuitCluster.style;case ClusterPicker.NAMP:return NAmpCluster.look();case ClusterPicker.CASSETTE:return CassetteCluster.look();case ClusterPicker.TRIPLE:return TripleCluster.validStyle(TripleCluster.style);case ClusterPicker.CARAUDIO:return CarAudioCluster.look();default:return 0;}
     }
+    /** 카오디오's displays of one deck only, kept as audio_own beside audio_look (put back after it): the car's own, not in CarOutlet.SYNC. */
+    public static final String AUDIO_OWN="audio_own";
+    public static int audioOwn(){return CarAudioCluster.own();}
+    public static void audioOwn(int v){CarAudioCluster.own(v);}
+    /** The phone's 표시 in 카오디오 (CarAudioCluster.PHONE): this phone's own, never sent. */
+    public static final String AUDIO_SHOW="audio_show";
+    public static int audioShow(){return CarAudioCluster.phoneShow;}
+    public static void audioShow(int v){CarAudioCluster.phoneShow=v<0||v>=CarAudioCluster.PHONE.length?0:v;}
+    /** The first start of a phone app with it: phone 2.61 showed audio_look's display, so one picked other than the deck's first stays. */
+    public static int audioShowFrom(Object look){return look instanceof Integer?CarAudioCluster.phoneFrom((Integer)look):0;}
+    public static boolean audioShowEdited(){boolean e=CarAudioCluster.showEdited;CarAudioCluster.showEdited=false;return e;}
     /** Puts back a kept look or tab (the car's settings at start, the phone's copy of them); out of range = the first. */
     public static void look(int s,int v){
         switch(s){case ClusterPicker.TACHO:TachoCluster.style=TachoCluster.validStyle(v);break;case ClusterPicker.RETRO8:RetroCluster.style=RetroCluster.validStyle(v);break;
@@ -1535,6 +1546,7 @@ public final class PitRenderer {
         if(s==ClusterPicker.ECO)h=ThumbDisk.mix(h,(EcoCluster.price(p)*1000L+EcoCluster.goal)*8+(EcoCluster.l100?1:0)+(EcoCluster.vsAvg?2:0)+(EcoCluster.coins?4:0));
         if(s==ClusterPicker.MANUAL)h=ThumbDisk.mix(h,(LambdaCluster.downAlways?1:0)+(LambdaCluster.FACE!=null?2:0));   // its font is read off the UI thread
         if(s==ClusterPicker.MUSIC)h=ThumbDisk.mix(h,(MusicCluster.full?1:0)+(AlbumColor.on?2:0)+MusicCluster.lyricSize*4);
+        if(s==ClusterPicker.CARAUDIO)h=ThumbDisk.mix(h,ClusterKit.phone?audioShow():audioOwn());
         if(pixelScreen(s))h=ThumbDisk.mix(h,Weather.skyId());
         if(s==ClusterPicker.OVERVIEW)h=ThumbDisk.mix(h,overviewShape(ov,p));
         return h;

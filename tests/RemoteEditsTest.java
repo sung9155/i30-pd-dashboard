@@ -25,7 +25,16 @@ public final class RemoteEditsTest {
     }
     static Map<String,Object> ack(String l){check(l!=null,"an answer");Map<String,Object> m=SettingsBackup.parseJson(l);check("edit".equals(m.get("ack")),"an edit answer: "+l);return m;}
     static String state(String l){return (String)ack(l).get("state");}
+    static int audio(Car car,int id,long at,int v){String l=RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":"+id+",\"at\":"+at+",\"key\":\"audio_look\",\"v\":"+v+"}",car);
+        check(l==null,"카오디오's pick is taken: "+l);RemoteEdits.tick(car);return (Integer)car.prefs.get("audio_look");}
     public static void main(String[] a){
+        // 카오디오 from any phone app (12-26): deck and lights go in, whatever the number's size; the displays stay the car's
+        {Car c=new Car();c.prefs.put("audio_look",0|1<<3|2<<15);c.prefs.put("audio_own",5);
+         check(audio(c,1,100,4|2<<3|4<<15)==(4|1<<3|6<<15),"the phone's deck and light, not its display: "+c.prefs.get("audio_look"));
+         check(audio(c,2,200,5|4<<18)==(5|1<<3|2<<15|4<<18)&&Integer.valueOf(5).equals(c.prefs.get("audio_own")),"a number past 20000 too; the decks' own displays untouched");
+         for(int v:new int[]{-1,1<<21,1<<26})check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":3,\"at\":300,\"key\":\"audio_look\",\"v\":"+v+"}",c)).equals("refused"),"out of range "+v);
+         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":4,\"at\":300,\"key\":\"audio_own\",\"v\":0}",c)).equals("refused"),"audio_own is not the phone's");
+         check(!RemoteEdits.line(c,CarOutlet.SYNC).contains("audio_own"),"nor sent to it");}
         com.veloster.i18n.UiText.configure("ko","ko");   // not the PC's language (an English CI runner read "Engine oil" for 엔진오일)
         StringBuilder deep=new StringBuilder("{\"cfg\":");for(int i=0;i<50000;i++)deep.append('[');
         try{SettingsBackup.parseJson(deep.toString());check(false,"too deep: refused");}catch(IllegalArgumentException e){/* refused, no StackOverflowError */}

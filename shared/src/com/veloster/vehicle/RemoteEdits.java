@@ -109,12 +109,16 @@ public final class RemoteEdits {
     static long maintAt(MaintItems.Store st,MaintItems.Id it){try{String s=st.get(atKey(it));return s==null||s.isEmpty()?0:Long.parseLong(s);}catch(NumberFormatException e){return 0;}}
 
     // ---- 설정 ----
+    /** The phone's audio_look over the car's: its deck (3 bits) and lights (the third of each deck's 3 bits), never a display
+     *  (it shows none, and its copy may be old). Here and not in CarAudioCluster: this file builds without the renderers. */
+    static int audioLook(int car,int phone){int shows=0;for(int i=3;i<21;i+=3)shows|=3<<i;return car&shows|phone&~shows;}
     private static String setting(int id,long at,String k,Object v,Car car){
         if(!editable(k))return ack(id,"refused",k,"폰 편집 불가");
         if(car.prefAt(k)>at)return ack(id,"older",k,"차 수정이 최신");
         Object cur=car.pref(k),val=v;
         if(val==null||val.getClass()!=type(k))return ack(id,"refused",k,"형식 오류");   // by the key, not the car's value: a key never set
         // took anything, and the dashboard's getInt then threw at every start
+        if(k.equals("audio_look")){int a=(Integer)val;if(a<0||a>>21!=0)return ack(id,"refused",k,"범위 밖");val=audioLook(cur instanceof Integer?(Integer)cur:0,a);}   // deck and lights; the displays stay the car's
         if(at>0&&car.prefAt(k)==at&&val.equals(cur))return ack(id,"applied",k,"");   // the same edit again (its answer was lost with
         // the link, the phone resent it): already in, not applied twice
         if((k.equals("theme")||k.startsWith("mode_theme_"))&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");

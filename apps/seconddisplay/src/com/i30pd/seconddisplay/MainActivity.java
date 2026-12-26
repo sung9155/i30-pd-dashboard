@@ -103,7 +103,8 @@ public final class MainActivity extends Activity {
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());
             File g=new File(getFilesDir(),"games"),fs[]=g.listFiles();if(fs!=null){for(File x:fs)x.delete();g.delete();}}}.start();   // the games' scores (the games left the app, owner 2026-12-09)
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
-        {String kept=prefs.getString("car_cfg",null);if(kept!=null){Frame f=new Frame();f.feed(kept);if(f.kind==Frame.CFG)cfg.merge(f.cfg,true);}}   // the last ones, while the head unit is away; before the pages, which are the car's (Pages.fit)
+        {String kept=prefs.getString("car_cfg",null);if(kept!=null){Frame f=new Frame();f.feed(kept);if(f.kind==Frame.CFG)cfg.merge(f.cfg,true);}
+            String as=com.veloster.vehicle.PitRenderer.AUDIO_SHOW;if(!prefs.contains(as))prefs.edit().putInt(as,com.veloster.vehicle.PitRenderer.audioShowFrom(cfg.car.get("audio_look"))).apply();com.veloster.vehicle.PitRenderer.audioShow(prefs.getInt(as,0));}   // the last ones, while the head unit is away; before the pages, which are the car's (Pages.fit)
         applyCfg();
         pages=loadPages();
         Intent in=getIntent();

@@ -13,6 +13,14 @@ class CarAudioFace extends ClusterKit {
     static final int BARS=0,MIRROR=1,NEEDLE=2,MODES=3;
     static final Paint.Align L=Paint.Align.LEFT,C=Paint.Align.CENTER,R=Paint.Align.RIGHT;
     static final Typeface B=Typeface.DEFAULT_BOLD,N=Typeface.DEFAULT;
+    // 데크별 표시: a deck's own ones, after the three every deck had
+    static final int MESH=3,LEVEL=4,DOTS=5,FAN=6,ARC=7,TRACE=8,SEA=9,ONE=10,TRIO=11,FALL=12,PILLAR=13,SONG=14;   // SONG: the phone's (CarAudioPhone)
+    /** What 1 · 2 of a deck stand for in audio_own. */
+    static final int[][] OWN={{MESH,LEVEL},{DOTS,FAN},{ARC,TRACE},{SEA},{ONE,TRIO},{FALL,PILLAR}};
+    /** What 표시 steps through. A kept one outside it stays on show until the key is pressed. */
+    static final int[][] CYCLE={{BARS,MESH,LEVEL},{BARS,DOTS,FAN},{BARS,ARC,TRACE},{BARS,MIRROR,SEA},{NEEDLE,ONE,TRIO},{BARS,FALL,PILLAR}};
+    private boolean dials(){return mode==NEEDLE||mode==ONE||mode==TRIO;}
+    private int count(){return mode==ONE?1:mode==TRIO?3:2;}
     /** Each deck's own light. */
     private static final int[] LAMP={0xff8fe6f2,0xfff1f4f6,0xffaee6ff,0xff0a1c4a,0xffbfe0ff,0xffff9a2e};
     /** The analyser's window {l,t,r,b} and its cells up a bar. */
@@ -28,7 +36,7 @@ class CarAudioFace extends ClusterKit {
     Bitmap panel;private Bitmap column;
     int lamp,faint;int ink;
     // the bars' and needles' places, worked out once
-    private final int[] g,left=new int[32];private final int bandW,rows,cellH,bottom;private final float[][] geo=new float[2][];
+    private final int[] g,left=new int[32];private final int bandW,rows,cellH,bottom;private final float[][] geo;
 
     /** UI thread (the theme's accent is read here). */
     CarAudioFace(long key,int deck,int mode,boolean night,boolean theme,boolean knob,boolean en){
@@ -37,7 +45,7 @@ class CarAudioFace extends ClusterKit {
         g=SCOPE[deck].clone();if(!knob){if(deck==TWIN)g[3]=388;if(deck==DIAL)g[3]=320;}
         bandW=(g[2]-g[0])/32;for(int i=0;i<32;i++)left[i]=g[0]+((g[2]-g[0])-32*bandW)/2+i*bandW;
         rows=ROWS[deck];bottom=g[3]-18;cellH=(bottom-g[1])/rows;   // the last 18 px are the frequencies
-        for(int i=0;i<2;i++)geo[i]=geo(i);
+        geo=new float[count()][];for(int i=0;i<geo.length;i++)geo[i]=geo(i);
     }
     static int[] scope(int deck){return SCOPE[deck];}
     /** The round track key's middle, its radius. */
@@ -45,7 +53,7 @@ class CarAudioFace extends ClusterKit {
     /** Still right for what the page draws now (the phone: its shape, the car's scales). */
     boolean fits(CarAudioCluster a){return true;}
     boolean baked(){return panel!=null;}
-    void drop(){panel=recycle(panel);column=recycle(column);super.trim();}
+    void drop(){panel=recycle(panel);column=recycle(column);dotLit=recycle(dotLit);super.trim();}
     @Override protected void draw(Canvas c){}   // drawn through live()
 
     void layout(){
@@ -216,8 +224,7 @@ class CarAudioFace extends ClusterKit {
         for(int[] k:keys)bakeKey(c,k);
         if(dial!=null)bakeKnob(c);if(pad!=null)bakePad(c);
         if(dial!=null){p.setStrokeCap(Paint.Cap.ROUND);tick(c,TICKS,deck==SILVER||deck==WALNUT?night?0x40ffffff:0x66000000:0x38ffffff);p.setStrokeCap(Paint.Cap.BUTT);}
-        if(mode==NEEDLE)for(int i=0;i<2;i++)face(c,i);else grid(c);
-        if(mode!=NEEDLE)makeColumn();
+        if(dials())for(int i=0;i<geo.length;i++)face(c,i);else if(mode<=MIRROR){grid(c);makeColumn();}else own(c);
         Bitmap b=opaqueBitmap(800,428);p.setColor(0xffffffff);new Canvas(b).drawBitmap(full,0,0,p);recycle(full);panel=b;
     }
     // ---- bars ----
@@ -249,39 +256,134 @@ class CarAudioFace extends ClusterKit {
     private static final DeckMotion.Scale[] MARKS={DeckMotion.Scale.RMS,DeckMotion.Scale.PEAK};
     private static final String[][] NUMBERS={{"-36","-30","-24","-18","-12","-6","0"},{"-36","-24","-12","-6","-3","-1","0"}};
     /** A tall window shows the needle's pivot, its value below; a low one has the pivot outside, name and value in its lower corners. */
-    private boolean tall(){return deck==TWIN||deck==DIAL||deck==AMBER;}
-    private float half(){return tall()?62:46;}
-    private float[] geo(int i){float w=(g[2]-g[0])/2f,h=g[3]-g[1],s=(float)Math.sin(Math.toRadians(half()));
+    private boolean tall(){return mode==NEEDLE&&(deck==TWIN||deck==DIAL||deck==AMBER);}
+    private float half(){return tall()?62:mode==ONE?38:46;}
+    private float[] geo(int i){float w=(g[2]-g[0])/(float)count(),h=g[3]-g[1],s=(float)Math.sin(Math.toRadians(half()));
+        if(mode==ONE)return new float[]{g[0]+w/2,g[1]+24+430,430};
         float q=tall()?Math.min((w/2-7)/s,h-46):Math.min((w/2-14)/s,h*1.08f);return new float[]{g[0]+w*(i+.5f),tall()?g[1]+(h-q-40)/2+q:g[1]+12+q,q};}
     int dialInk(){return deck==BLUE?lamp:deck==WALNUT?theme?lamp:0xffcfe5ff:deck==TWIN?0xfff1f4f6:lamp;}
     boolean reddish(){return theme&&((thAcc>>16)&255)>2*((thAcc>>8)&255);}
     int hot(){return reddish()?0xffffd24a:deck==BLUE?night?0xffff9c8c:0xff8e1030:0xffff5b3c;}
     private void face(Canvas c,int i){
         float[] q=geo[i];int col=dialInk();
-        if(deck==WALNUT){float x=q[0];p.setShader(new RadialGradient(x,g[3]+30,260,theme?alpha(shade(thAcc,.7f),190):0xd22f6fe0,0x00081a40,Shader.TileMode.CLAMP));p.setColor(0xff000000);float w=(g[2]-g[0])/2f;c.drawRect(x-w/2-8,g[1]-14,x+w/2+8,g[3]+10,p);p.setShader(null);}
+        if(deck==WALNUT&&(mode!=TRIO||i==0)){float x=mode==TRIO?(g[0]+g[2])/2f:q[0];p.setShader(new RadialGradient(x,g[3]+30,mode==NEEDLE?260:420,theme?alpha(shade(thAcc,.7f),190):0xd22f6fe0,0x00081a40,Shader.TileMode.CLAMP));p.setColor(0xff000000);float w=mode==NEEDLE?(g[2]-g[0])/2f:g[2]-g[0];c.drawRect(x-w/2-8,g[1]-14,x+w/2+8,g[3]+10,p);p.setShader(null);}
         r.set(q[0]-q[2],q[1]-q[2],q[0]+q[2],q[1]+q[2]);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(col);c.drawArc(r,-90-half(),2*half()*5/6f,false,p);
         p.setStrokeWidth(5);p.setColor(hot());c.drawArc(r,-90-half()+2*half()*5/6f,2*half()/6f,false,p);p.setStyle(Paint.Style.FILL);
-        for(int k=0;k<=30;k++){float a=-half()+2*half()*k/30f;boolean m=k%5==0;line(c,px(q[0],q[2],a),py(q[1],q[2],a),px(q[0],q[2]-(m?14:8),a),py(q[1],q[2]-(m?14:8),a),m?3:1.5f,k>=25?hot():col);}
+        for(int k=0;k<=30;k++){float a=-half()+2*half()*k/30f;boolean m=k%5==0;float z=mode==ONE?1.7f:1;line(c,px(q[0],q[2],a),py(q[1],q[2],a),px(q[0],q[2]-(m?14:8)*z,a),py(q[1],q[2]-(m?14:8)*z,a),(m?3:1.5f)*z,k>=25?hot():col);}
         for(int k=0;k<7;k++)number(c,i,k,q,false);
-        float w=(g[2]-g[0])/2f;
+        float w=(g[2]-g[0])/(float)count();
+        if(mode==ONE)return;if(mode==TRIO){text(c,part(i),q[0],g[3]-12,22,col,C,B);return;}
         if(!tall())text(c,i==0?"RMS":"PEAK",g[0]+w*i+16,g[3]-8,17,alpha(col,215),L,B);
     }
     private void number(Canvas c,int i,int k,float[] q,boolean over){
-        float a=-half()+2*half()*k/6f,d=q[2]-(q[2]>150?28:25),x=px(q[0],d,a),y=py(q[1],d,a),size=q[2]>150?17:15;String s=NUMBERS[i][k];
-        if(over)edge(c,s,x,y+size*.36f,size,4,deck==BLUE?theme?shade(thAcc,night?.33f:.95f):night?0xff092668:0xff3b92ec:0xff060a10,B);
+        if(mode==TRIO&&k%2==1)return;
+        float a=-half()+2*half()*k/6f,d=q[2]-(mode==ONE?46:q[2]>150?28:25),x=px(q[0],d,a),y=py(q[1],d,a),size=mode==ONE?26:q[2]>150?17:15;String s=mode==TRIO?PART[k/2]:NUMBERS[i][k];
+        if(over)edge(c,s,x,y+size*.36f,size,mode==ONE?6:4,deck==BLUE?theme?shade(thAcc,night?.33f:.95f):night?0xff092668:0xff3b92ec:0xff060a10,B);
         text(c,s,x,y+size*.36f,size,k>=5?hot():dialInk(),C,B);
     }
     private void needle(Canvas c,int i,CarAudioCluster a0){
-        float[] q=geo[i];float a=-half()+2*half()*(i==0?a0.rms:a0.peak).value(),e=q[2]-4;
+        float[] q=geo[i];float a=-half()+2*half()*(mode==TRIO?a0.part[i]:i==0?a0.rms:a0.peak).value(),e=q[2]-4;
         float dx=px(0,1,a),dy=py(0,1,a),foot=Math.max(0,(q[1]-(g[3]+(deck==WALNUT?8:0)))/-dy);
         int col=deck==BLUE?night?0xffffffff:0xff07143a:deck==AMBER?0xffffd9a8:0xffffffff;
         line(c,q[0]+dx*foot+2,q[1]+dy*foot+2,q[0]+dx*(e-2)+2,q[1]+dy*(e-2)+2,3.5f,0x66000000);
-        line(c,q[0]+dx*foot,q[1]+dy*foot,q[0]+dx*e,q[1]+dy*e,3.5f,col);
+        line(c,q[0]+dx*foot,q[1]+dy*foot,q[0]+dx*e,q[1]+dy*e,mode==ONE?5:3.5f,col);
         if(tall()){dot(c,q[0],q[1],9,shade(col,.55f));dot(c,q[0],q[1],5,col);}
         String s=tall()?i==0?a0.rmsLong:a0.peakLong:i==0?a0.rmsText:a0.peakText;
-        if(tall())text(c,s,q[0],q[1]+35,20,dialInk(),C,B);else text(c,s,g[0]+(g[2]-g[0])/2f*(i+1)-16,g[3]-8,17,dialInk(),R,B);
-        for(int k=0;k<7;k++){float b=-half()+2*half()*k/6f,d=q[2]-26;if(passes(dx,dy,2,px(0,d,b),py(0,d,b),12,8))number(c,i,k,q,true);}
+        if(mode==TRIO)dot(c,q[0],q[1],8,col);else if(mode==ONE){text(c,a0.rmsText,g[2]-14,g[3]-9,22,dialInk(),R,B);text(c,a0.peakText,g[0]+62,g[3]-9,16,hot(),L,B);dot(c,g[0]+8,g[3]-14,5,hot());text(c,"PEAK",g[0]+18,g[3]-9,15,hot(),L,B);if(a0.db[1]>-90){float m=-half()+2*half()*DeckMotion.Scale.RMS.level(a0.db[1]);dot(c,px(q[0],q[2]+10,m),py(q[1],q[2]+10,m),6,hot());}}else if(tall())text(c,s,q[0],q[1]+35,20,dialInk(),C,B);else text(c,s,g[0]+(g[2]-g[0])/2f*(i+1)-16,g[3]-8,17,dialInk(),R,B);
+        for(int k=0;k<7;k++){float b=-half()+2*half()*k/6f,d=q[2]-(mode==ONE?46:26);if(passes(dx,dy,2,px(0,d,b),py(0,d,b),mode==ONE?22:12,mode==ONE?12:8))number(c,i,k,q,true);}
     }
+
+    // ================ 데크별 표시 ================ what stands still is baked by own(), what moves is one or a few calls in ownLive()
+    private Bitmap dotLit;private final float[] ln=new float[4*512];
+    private static final String[] PART={"0","3","6","9"};
+    private String part(int i){return en?i==0?"LOW":i==1?"MID":"HIGH":i==0?"저음":i==1?"중음":"고음";}
+    private void lines(Canvas c,int n,float w,int color){if(n<=0)return;p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);p.setColor(color);c.drawLines(ln,0,n,p);p.setStyle(Paint.Style.FILL);}
+    private int seg(int n,float a,float b,float x,float y){ln[n]=a;ln[n+1]=b;ln[n+2]=x;ln[n+3]=y;return n+4;}
+    private void hz(Canvas c,CarAudioCluster a){if(a.labels!=null)for(int i=0;i<a.labels.length;i++)text(c,a.labels[i],left[i*5]+bandW/2f,g[3]-2,13,alpha(lamp,190),C,N);}
+    // 레벨 미터: 60 slanted cells a row
+    private static final int LV=60;private float lvX,lvW;private int lvH;
+    private float lvY(int i){return g[1]+(i==0?30:104);}
+    private void slant(Canvas c,float x0,float y0,boolean lit){for(int i=0;i<LV;i++){int col=i>=LV*5/6?0xffffb65c:lamp;line(c,x0+(i+.5f)*lvW-5,y0+lvH-1,x0+(i+.5f)*lvW+5,y0+1,lvW-4,lit?col:alpha(col,30));}}
+    // 부채 레벨
+    private static final int FN=22;private float fanX(int s,int i){return (g[0]+g[2])/2f+s*(34+i*7.8f);}private float fanY(){return (g[1]+bottom)/2f+4;}private float fanH(int i){return 7+i*3.1f;}
+    // 반원
+    private float arcR0=42,arcR1;private float arcY(){return g[3]-10;}private float arcA(int i){return -84+168f*i/31;}
+    // 세 기둥
+    private static final int PN=13;private int pW,pH;private int pillX(int k){return g[0]+(g[2]-g[0])/3*k+((g[2]-g[0])/3-pW)/2;}
+    private void pill(Canvas c,float x,float y,int j,boolean lit){int col=j>=PN-2?reddish()?0xffffd24a:0xffff4a22:lamp;p.setColor(lit?col:alpha(col,24));r.set(x,y+2,x+pW,y+pH-2);c.drawRoundRect(r,5,5,p);}
+    private void own(Canvas c){
+        int w=g[2]-g[0],h=g[3]-g[1];p.setStyle(Paint.Style.FILL);
+        switch(mode){
+            case MESH:{int Z=CarAudioCluster.ROWS,n=0;float st=w/(float)(30+Z);for(int z=0;z<Z;z++)n=seg(n,g[0]+z*st,bottom-1-z*5.6f,g[0]+(31+z)*st,bottom-1-z*5.6f);for(int i=0;i<32;i+=5)n=seg(n,g[0]+i*st,bottom-1,g[0]+(i+Z-1)*st,bottom-1-(Z-1)*5.6f);lines(c,n,1,alpha(lamp,40));break;}   // the floor
+            case FALL:{int bh=g[3]-20-g[1],n=0;fill(c,left[0],g[1],left[31]+bandW,g[1]+bh,0xff1c0f04);for(int i=0;i<=32;i++)n=seg(n,left[0]+i*bandW,g[1],left[0]+i*bandW,g[1]+bh);for(int j=0;j<=CarAudioCluster.FALLS;j++)n=seg(n,left[0],g[1]+j*bh/(float)CarAudioCluster.FALLS,left[31]+bandW,g[1]+j*bh/(float)CarAudioCluster.FALLS);lines(c,n,3,0xff0a0502);break;}
+            case LEVEL:lvW=w/(float)LV;lvX=g[0];lvH=38;for(int i=0;i<2;i++){slant(c,lvX,lvY(i),false);text(c,i==0?"RMS":"PEAK",g[0]+2,lvY(i)-8,17,lamp,L,B);}
+                {String[] n={"-36","-30","-24","-18","-12","-6","0 dB"};for(int k=0;k<7;k++)text(c,n[k],k==6?g[2]:g[0]+w*k/6f,g[3]-5,15,k>=5?0xffffb65c:alpha(lamp,210),k==0?L:k==6?R:C,B);}break;
+            case DOTS:for(int i=0;i<32;i++)for(int j=0;j<14;j++){p.setColor(alpha(lamp,34));c.drawCircle(left[i]+bandW/2f,dotY(j),2,p);}
+                column=bitmap(bandW,14*11);{Canvas k=new Canvas(column);for(int j=0;j<14;j++){p.setColor(alpha(lamp,150));k.drawCircle(bandW/2f,14*11-(j+.5f)*11,2.6f,p);}}
+                dotLit=bitmap(14,14);p.setColor(lamp);new Canvas(dotLit).drawCircle(7,7,5.4f,p);break;
+            case FAN:{int n=0;for(int s=-1;s<2;s+=2)for(int i=0;i<FN;i++)n=seg(n,fanX(s,i),fanY()-fanH(i),fanX(s,i),fanY()+fanH(i));lines(c,n,4.6f,alpha(lamp,36));
+                ring(c,(g[0]+g[2])/2f,fanY(),20,2,alpha(lamp,190));for(int k=1;k<4;k++)for(int s=-1;s<2;s+=2)text(c,new String[]{"","-24","-12","0"}[k],fanX(s,k*7),g[3]-1,14,alpha(lamp,200),C,B);break;}
+            case ARC:{arcR1=arcY()-g[1]-2;float x=(g[0]+g[2])/2f;int n=0;for(int i=0;i<32;i++)n=seg(n,px(x,arcR0,arcA(i)),py(arcY(),arcR0,arcA(i)),px(x,arcR1,arcA(i)),py(arcY(),arcR1,arcA(i)));lines(c,n,5,alpha(lamp,28));
+                r.set(x-arcR0+8,arcY()-arcR0+8,x+arcR0-8,arcY()+arcR0-8);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(alpha(lamp,150));c.drawArc(r,180,180,false,p);p.setStyle(Paint.Style.FILL);
+                text(c,"RMS",g[0]+4,g[1]+16,14,alpha(lamp,190),L,B);text(c,"PEAK",g[2]-4,g[1]+16,14,alpha(lamp,190),R,B);break;}
+            case TRACE:{float y=(g[1]+g[3])/2f;int n=0;for(int k=0;k<=8;k++)n=seg(n,g[0]+w*k/8f,g[1]+4,g[0]+w*k/8f,g[3]-4);for(int k=0;k<5;k++)n=seg(n,g[0],g[1]+4+(h-8)*k/4f,g[2],g[1]+4+(h-8)*k/4f);lines(c,n,1,alpha(lamp,34));line(c,g[0],y,g[2],y,1.5f,alpha(lamp,90));break;}
+            case PILLAR:pH=(g[3]-24-g[1])/PN;pW=(w/3)-34;for(int k=0;k<3;k++){for(int j=0;j<PN;j++)pill(c,pillX(k),g[3]-24-(j+1)*pH,j,false);text(c,part(k),pillX(k)+pW/2f,g[3]-1,18,lamp,C,B);}
+                column=bitmap(pW,pH*PN);{Canvas k=new Canvas(column);for(int j=0;j<PN;j++)pill(k,0,pH*(PN-1-j),j,true);}break;
+            default:
+        }
+    }
+    private float dotY(int j){return bottom-(j+.5f)*11;}
+    private void ownLive(Canvas c,CarAudioCluster a){
+        float mid=(g[0]+g[2])/2f;int w=g[2]-g[0],n=0;
+        switch(mode){
+            case MESH:mesh(c,a);if(a.labels!=null)for(int i=0;i<a.labels.length;i++)text(c,a.labels[i],g[0]+i*5*w/(31f+CarAudioCluster.ROWS-1)+(i==0?8:0),g[3]-1,13,alpha(lamp,190),C,N);break;
+            case LEVEL:for(int i=0;i<2;i++){int k=Math.round((i==0?a.rms:a.top).value()*LV);for(int u=0;u<2;u++){n=0;for(int j=u*LV*5/6;j<(u==0?Math.min(k,LV*5/6):k);j++)n=seg(n,lvX+(j+.5f)*lvW-5,lvY(i)+lvH-1,lvX+(j+.5f)*lvW+5,lvY(i)+1);lines(c,n,lvW-4,u==0?lamp:0xffffb65c);}
+                text(c,i==0?a.rmsText:a.peakText,g[2],lvY(i)-8,19,lamp,R,B);}break;
+            case DOTS:if(a.barsOn){for(int i=0;i<32;i++){int k=Math.min(13,Math.round(a.bars[i]*14)-1),q=Math.min(13,Math.round(a.caps[i]*14)-1);if(k<0)continue;
+                if(k>0)blit(c,column,0,(14-k)*11,bandW,k*11,left[i],bottom-k*11,left[i]+bandW,bottom);
+                float x=left[i]+bandW/2f,y=dotY(k);blit(c,dotLit,0,0,14,14,x-7,y-7,x+7,y+7);if(q>k){n=seg(n,x-3.5f,dotY(q),x+3.5f,dotY(q));}}
+                lines(c,n,3,lamp);hz(c,a);}break;
+            case FAN:{int lit=Math.round(a.rms.value()*FN),pk=Math.round(a.top.value()*FN)-1;
+                for(int s=-1;s<2;s+=2)for(int i=0;i<lit;i++)n=seg(n,fanX(s,i),fanY()-fanH(i),fanX(s,i),fanY()+fanH(i));lines(c,n,4.6f,lamp);
+                n=0;if(pk>=lit)for(int s=-1;s<2;s+=2)n=seg(n,fanX(s,pk),fanY()-fanH(pk),fanX(s,pk),fanY()+fanH(pk));lines(c,n,4.6f,hot());
+                float q=4+12*a.rms.value();dot(c,mid,fanY(),q,lamp);break;}
+            case ARC:if(a.barsOn){int m=0;
+                for(int i=0;i<32;i++){float b=arcR0+(arcR1-arcR0)*a.bars[i];n=seg(n,px(mid,arcR0,arcA(i)),py(arcY(),arcR0,arcA(i)),px(mid,b,arcA(i)),py(arcY(),b,arcA(i)));}lines(c,n,5,lamp);
+                n=0;for(int i=0;i<32;i++){float b=arcR0+(arcR1-arcR0)*a.caps[i];if(a.caps[i]>.02f)n=seg(n,px(mid,b-3,arcA(i)),py(arcY(),b-3,arcA(i)),px(mid,b,arcA(i)),py(arcY(),b,arcA(i)));}lines(c,n,5,0xffffffff);}
+                text(c,a.rmsText,g[0]+4,g[1]+37,18,lamp,L,B);text(c,a.peakText,g[2]-4,g[1]+37,18,lamp,R,B);break;
+            case TRACE:if(a.barsOn){float y=(g[1]+g[3])/2f,h=(g[3]-g[1])/2f-6,st=w/(float)(a.wave.length-1);
+                float[] v=a.wave;for(int i=1;i<v.length;i++)n=seg(n,g[0]+(i-1)*st,y-clamp(1.5f*v[i-1],-1,1)*h,g[0]+i*st,y-clamp(1.5f*v[i],-1,1)*h);lines(c,n,3,lamp);}break;
+            case SEA:sea(c,a);break;
+            case FALL:if(a.fall!=null){int bh=g[3]-20-g[1];blit(c,a.fall,0,0,32,CarAudioCluster.FALLS,left[0],g[1],left[31]+bandW,g[1]+bh);
+                float rh=bh/(float)CarAudioCluster.FALLS;for(int i=0;i<=32;i++)n=seg(n,left[0]+i*bandW,g[1],left[0]+i*bandW,g[1]+bh);for(int j=0;j<=CarAudioCluster.FALLS;j++)n=seg(n,left[0],g[1]+j*rh,left[31]+bandW,g[1]+j*rh);lines(c,n,3,0xff0a0502);hz(c,a);}break;
+            case PILLAR:for(int k=0;k<3;k++){int lit=Math.round(a.part[k].value()*PN);if(lit>0)blit(c,column,0,(PN-lit)*pH,pW,lit*pH,pillX(k),g[3]-24-lit*pH,pillX(k)+pW,g[3]-24);}break;
+            default:
+        }
+    }
+    /** 그물망: the last 11 readings, each a line a step up and to the right; a line hidden behind the nearer ones is not drawn. */
+    private void mesh(Canvas c,CarAudioCluster a){
+        int Z=CarAudioCluster.ROWS,cols=32+Z-1;float st=(g[2]-g[0])/(float)(cols-1),dy=5.6f,H=98,y0=bottom-1;java.util.Arrays.fill(hor,1e6f);
+        for(int z=0;z<a.rows;z++){float[] v=a.row(z),u=z+1<a.rows?a.row(z+1):null;float y=y0-z*dy;int n=0,m=0;
+            for(int i=0;i<32;i++)yy[i]=y-v[i]*H;
+            for(int i=1;i<32;i++){int k=i+z;boolean p0=yy[i-1]<=hor[k-1],p1=yy[i]<=hor[k];if(!p0&&!p1)continue;
+                float x0=g[0]+(k-1)*st,x1=g[0]+k*st,b0=yy[i-1],b1=yy[i];
+                if(p0!=p1){float d0=b0-hor[k-1],d1=b1-hor[k],t=Math.abs(hor[k-1])>1e5f||Math.abs(hor[k])>1e5f?p0?1:0:d0/(d0-d1);if(p0){x1=x0+(x1-x0)*t;b1=b0+(b1-b0)*t;}else{x0+=(x1-x0)*t;b0+=(b1-b0)*t;}}
+                n=seg(n,x0,b0,x1,b1);}
+            for(int i=0;i<32;i++)if(yy[i]<hor[i+z])hor[i+z]=yy[i];
+            lines(c,n,z==0?3:1.8f,alpha(lamp,z==0?255:210-14*z));
+            if(u!=null){n=0;for(int i=0;i<32;i+=1){int k=i+z+1;float y1=y-dy-u[i]*H;if(yy[i]>hor[i+z]+.01f||y1>hor[k])continue;n=seg(n,g[0]+(i+z)*st,yy[i],g[0]+k*st,y1);}lines(c,n,1,alpha(lamp,130-9*z));}
+        }
+    }
+    private final float[] hor=new float[32+CarAudioCluster.ROWS],yy=new float[32];
+    /** 파도: three waves of LCD columns, their heights the low, middle and high bands. */
+    private void sea(Canvas c,CarAudioCluster a){
+        int w=g[2]-g[0],N=84,cell=6;float cw=w/(float)N,b=g[3]-2,h=b-g[1]-4;double t=a.now/1000.;
+        for(int k=2;k>=0;k--){float v=a.part[k].value(),base=h*(k==0?.22f:k==1?.42f:.60f),amp=h*(k==0?.50f:k==1?.52f:.40f)*v;int n=0;
+            for(int i=0;i<N;i++){double q=i/(double)N*Math.PI*2;double s=.5+.5*Math.sin(q*(k==0?1.6:k==1?2.7:4.2)+t*(k==0?1.1:k==1?-1.5:2.1)+k*1.9);s=s*s;
+                float y=Math.round((base*(.35f+.65f*Math.min(1,v*2))+amp*(float)s)/cell)*cell;if(y>0)n=seg(n,g[0]+(i+.5f)*cw,b,g[0]+(i+.5f)*cw,b-y);wv[i]=b-y;}
+            lines(c,n,cw-1.5f,alpha(lamp,k==0?150:k==1?84:44));n=0;for(int i=0;i<N;i++)n=seg(n,g[0]+(i+.5f)*cw,wv[i],g[0]+(i+.5f)*cw,wv[i]+cell-1.5f);lines(c,n,cw-1.5f,alpha(lamp,k==0?255:k==1?190:120));}
+    }
+    private final float[] wv=new float[84];
     // ---- the knob's pointer and ring ----
     private static final int TICKS=28;private final float[] pts=new float[TICKS*4];
     private void tick(Canvas c,int n,int color){
@@ -323,7 +425,7 @@ class CarAudioFace extends ClusterKit {
     void live(Canvas c,CarAudioCluster a){
         now=a.now;boolean known=baked();
         if(known){p.setColor(0xffffffff);c.drawBitmap(panel,0,0,p);
-            if(mode==NEEDLE){needle(c,0,a);needle(c,1,a);}else if(a.barsOn||mode==MIRROR&&!a.quiet)bars(c,a);
+            if(dials()){for(int i=0;i<geo.length;i++)needle(c,i,a);}else if(mode>MIRROR)ownLive(c,a);else if(a.barsOn||mode==MIRROR&&!a.quiet)bars(c,a);
             if(a.quiet){String s=t("신호 없음");float w=width(s,20,B)+36,x=(g[0]+g[2])/2f,y=(g[1]+bottom)/2f;box(c,x-w/2,y-20,x+w/2,y+20,8,deck==BLUE?night?0xff092668:0xff3b92ec:0xff080a0c);text(c,s,x,y+7,20,ink,C,B);}
         }else flat(c);
         track(c,a);

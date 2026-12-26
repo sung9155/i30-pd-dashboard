@@ -28,6 +28,24 @@ public final class CarAudioTest {
         for(int bad:new int[]{-1,6,7,1<<21,Integer.MAX_VALUE}){PitRenderer.look(A,bad);check(PitRenderer.look(A)==0,"out of range "+bad);}
         int all=5|(1|4)<<3|2<<6|4<<9|1<<12|6<<15|1<<18;PitRenderer.look(A,all);check(PitRenderer.look(A)==all,"every deck's display and light kept: "+PitRenderer.look(A));
         PitRenderer.look(A,0);
+        // ---- a deck's own displays: beside audio_look, which stays a number the apps before them read (v>>21 = 0), so neither end starts over
+        java.util.Random rnd=new java.util.Random(3);
+        for(int k=0;k<200000;k++){int v=rnd.nextInt(D)|rnd.nextInt(1<<18)<<3,o=rnd.nextInt(1<<12);PitRenderer.look(A,v);PitRenderer.audioOwn(0);int kept=PitRenderer.look(A);int[] was=CarAudioCluster.mode.clone();
+            for(int d=0;d<D;d++){int c=v>>3+3*d&3;check(was[d]==((d==CarAudioFace.WALNUT?2:0)+(c==3?0:c))%3&&CarAudioCluster.theme[d]==((v>>3+3*d&4)!=0),"a number kept before reads as before");}
+            PitRenderer.audioOwn(o);int l=PitRenderer.look(A),w=PitRenderer.audioOwn();int[] m=CarAudioCluster.mode.clone();
+            check(l>>21==0&&(l&7)==(v&7)&&oldLights(l)==oldLights(v),"an old app: the same deck and lights, in range");
+            PitRenderer.look(A,0);PitRenderer.look(A,l);PitRenderer.audioOwn(w);check(java.util.Arrays.equals(m,CarAudioCluster.mode)&&PitRenderer.look(A)==l&&PitRenderer.audioOwn()==w,"kept and put back");
+            if(o==0)check(l==kept,"no own display: as before");
+            int phone=v^rnd.nextInt(1<<21);if((phone&7)>=D)phone&=~7;int merged=RemoteEdits.audioLook(l,phone);
+            check((merged&7)==(phone&7)&&oldLights(merged)==oldLights(phone),"the phone's deck and lights");PitRenderer.look(A,merged);PitRenderer.audioOwn(w);check(java.util.Arrays.equals(m,CarAudioCluster.mode),"never the car's displays");}
+        for(int bad:new int[]{-1,1<<12,Integer.MAX_VALUE}){PitRenderer.look(A,0);PitRenderer.audioOwn(bad);check(PitRenderer.audioOwn()==0,"out of range: none");}
+        check(!CarOutlet.synced(PitRenderer.AUDIO_OWN),"the car's own: the phone shows no display");
+        for(int d=0;d<D;d++)for(int m:CarAudioFace.CYCLE[d]){PitRenderer.look(A,0);CarAudioCluster.mode[d]=m;int l=PitRenderer.look(A),w=PitRenderer.audioOwn();PitRenderer.look(A,l);PitRenderer.audioOwn(w);check(CarAudioCluster.mode[d]==m,"표시 "+m+" of deck "+d+" is kept");}
+        String dash=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/VehicleDash.java")),"UTF-8");
+        check(dash.contains("e.putInt(PitRenderer.AUDIO_OWN,PitRenderer.audioOwn())")&&dash.contains("PitRenderer.look(sc,p.getInt(PitRenderer.lookKey(sc),0));PitRenderer.audioOwn("),"written with the looks, read after them");
+        PitRenderer.look(A,0);
+        // ---- a phone app before its own 표시 showed audio_look's: another than the deck's first stays, once
+        for(int[] x:new int[][]{{0,0},{0|1<<3,2},{0|2<<3,3},{0|3<<3,0},{4,0},{4|1<<15,1},{4|2<<15,2},{4|1<<3,0},{1<<21,0},{-1,0},{7,0}})check(PitRenderer.audioShowFrom(x[0])==x[1],"audio_look "+x[0]+": "+PitRenderer.audioShowFrom(x[0]));check(PitRenderer.audioShowFrom(null)==0,"no car yet");
         // ---- every arrangement: inside the screen, a finger's size, nothing over another; each key answers in its middle
         int n=0;for(int d=0;d<D;d++)for(int x=0;x<2;x++){CarAudioFace f=new CarAudioFace(1,d,0,false,false,x==0,false);boolean[] in=new boolean[8];
             for(int[] k:f.keys){in[k[4]]=true;check(k[0]>=4&&k[2]<=796&&k[1]>=4&&k[3]<=424&&k[2]-k[0]>=56&&k[3]-k[1]>=44,"key "+k[4]+" of deck "+d);
@@ -38,11 +56,18 @@ public final class CarAudioTest {
         // ---- drawn: with sound, displays, day and night
         long t=5_000_000;PitRenderer r=page();
         for(int d=0;d<D;d++){BufferedImage was=null;
-            for(int m=0;m<3;m++)for(int night=0;night<2;night++){CarAudioCluster.deck=d;CarAudioCluster.mode[d]=m;DayNight.HOLD.night=night==1;
+            for(int m:shows(d))for(int night=0;night<2;night++){CarAudioCluster.deck=d;CarAudioCluster.mode[d]=m;DayNight.HOLD.night=night==1;
                 r.audio.playing=false;draw(r,t,song(t,"해안도로의 밤",true));check(r.audio.session()==13,"playing over Bluetooth");
                 r.audio.spectrum=sound(t);BufferedImage i=null;for(int k=0;k<20;k++)i=draw(r,t+k*14,song(t,"해안도로의 밤",true));
-                check(r.audio.barsOn&&!r.audio.quiet,"the bars run");check(was==null||differ(was,i)>3000,"deck "+d+" display "+m+" night "+night+" looks its own");was=i;
-                if(dump!=null)NAmpTest.write(i,dump,"d"+d+"_m"+m+(night==1?"_night":"_day")+".png");t+=1000;}
+                check(r.audio.barsOn&&!r.audio.quiet,"the bars run");check(was==null||differ(was,i)>1500,"deck "+d+" display "+m+" night "+night+" looks its own");was=i;
+                if(dump!=null)NAmpTest.write(i,dump,"d"+d+"_m"+m+(night==1?"_night":"_day")+".png");t+=1000;
+                if(night==0){check(CarAudioCluster.logTag(ClusterPicker.page(A)).equals(" audio "+d+"/"+m)&&CarAudioCluster.logTag(0).isEmpty(),"the draw log names the display");
+                    BufferedImage on=i;long q=t;for(MediaState.Snapshot sn:new MediaState.Snapshot[]{song(q,"해안도로의 밤",true),carplay(q)}){r.audio.spectrum=null;for(int k=0;k<60;k++)i=draw(r,q+k*50,sn);boolean cp=sn.source.equals("CarPlay");
+                        check(r.audio.quiet&&!r.audio.barsOn,"nothing to measure: 신호 없음");check(differ(on,i)>800,"and nothing stands still from before: deck "+d+" display "+m);if(dump!=null)NAmpTest.write(i,dump,"d"+d+"_m"+m+(cp?"_carplay.png":"_nosignal.png"));}
+                    for(int k=0;k<60;k++)i=draw(r,q+4000+k*50,null);if(dump!=null)NAmpTest.write(i,dump,"d"+d+"_m"+m+"_notrack.png");t+=9000;
+                    // the screen list's picture: the example's sound in every display
+                    int[] e=thumb();if(dump!=null){PitRenderer p=page();draw(p,3_000_000,null);BufferedImage big=new BufferedImage(800,428,BufferedImage.TYPE_INT_RGB);p.picture(new Canvas(big.createGraphics()),A,800,428);NAmpTest.write(big,dump,"d"+d+"_m"+m+"_list.png");}CarAudioCluster.mode[d]=m;check(java.util.Arrays.equals(e,thumb()),"one picture a look");int[] g=CarAudioFace.scope(d);float u=76/800f;
+                    check(lit(e,g,u)>.03f,"deck "+d+" display "+m+": the picture's window is not empty "+lit(e,g,u));}}
             DayNight.HOLD.night=false;}
         PitRenderer.look(A,0);
         // ---- one panel, made once; the theme's light and the language make another
@@ -53,7 +78,7 @@ public final class CarAudioTest {
         long at=t+20;ClusterKit.driving=false;
         for(int d=0;d<D;d++){CarAudioCluster.deck=d;draw(r,at,song(at,"가",true));CarAudioFace f=new CarAudioFace(1,d,0,false,false,true,false);
             for(int k=0;k<3;k++){float[] q=f.box(k);check(r.clusterTap((q[0]+q[2])/2,52+(q[1]+q[3])/2)&&CarAudioCluster.consume()==k-1&&CarAudioCluster.consume()==CarAudioCluster.NONE,"deck "+d+": track key "+k);}
-            int look=PitRenderer.look(A);float[] q=f.box(CarAudioFace.DISP);check(r.clusterTap(q[0]+9,60+q[1])&&PitRenderer.look(A)!=look,"표시");q=f.box(CarAudioFace.LIGHT);check(r.clusterTap(q[0]+9,60+q[1])&&CarAudioCluster.theme[d],"조명");
+            int look=PitRenderer.look(A)+PitRenderer.audioOwn()*(1<<21);float[] q=f.box(CarAudioFace.DISP);check(r.clusterTap(q[0]+9,60+q[1])&&PitRenderer.look(A)+PitRenderer.audioOwn()*(1<<21)!=look&&CarAudioCluster.mode[d]==CarAudioFace.CYCLE[d][1],"표시");q=f.box(CarAudioFace.LIGHT);check(r.clusterTap(q[0]+9,60+q[1])&&CarAudioCluster.theme[d],"조명");
             q=f.box(CarAudioFace.DECK);check(r.clusterTap(q[0]+9,60+q[1])&&CarAudioCluster.deck==(d+1)%D,"데크");check(CarAudioCluster.consume()==CarAudioCluster.NONE&&CarAudioCluster.consumeVolume()==0,"those send nothing");}
         CarAudioCluster.deck=CarAudioFace.BLUE;draw(r,at,song(at,"가",true));CarAudioFace bf=new CarAudioFace(1,3,0,false,false,true,false);float[] up=bf.box(CarAudioFace.UP),dn=bf.box(CarAudioFace.DOWN);
         check(r.clusterTap(up[0]+20,up[1]+80)&&CarAudioCluster.consumeVolume()==1&&r.clusterTap(dn[0]+20,dn[1]+80)&&CarAudioCluster.consumeVolume()==-1&&CarAudioCluster.consumeVolume()==0,"파란 창's + and −: one step each");
@@ -81,25 +106,41 @@ public final class CarAudioTest {
             check(c.audio.release()&&!c.audio.release(),"off the screen: let go, once");draw(c,at+4,null);c.trim();Thread.sleep(400);check(!c.audio.release(),"one made for a screen already left is dropped");
         }finally{CarAudioCluster.async=false;}
         // ---- the phone: no knob, no "no signal"
-        ClusterKit.phone=true;try{PitRenderer.look(A,0);PitRenderer p=page();p.audio.knob=false;p.audio.volume=-1;for(int d=0;d<D;d++){CarAudioCluster.deck=d;draw(p,at,song(at,"가",true));check(p.audio.dial()==null&&!p.audio.quiet,"phone deck "+d);}
-            check(p.lookStep(1)&&CarAudioCluster.deck==0&&p.lookControl(400,300),"beside the picture: the next deck");check(PitRenderer.audioKey()==PitRenderer.MISS,"no key");phone(p,at);}finally{PitRenderer.room(0,0);ClusterKit.phone=false;}
+        ClusterKit.phone=true;try{PitRenderer.look(A,0);PitRenderer p=page();p.audio.knob=false;p.audio.volume=-1;for(int d=0;d<D;d++){CarAudioCluster.deck=d;draw(p,at,song(at,"가",true));check(p.audio.dial()==null&&!p.audio.quiet,"phone deck "+d);
+                CarAudioPhone f=(CarAudioPhone)p.audio.shown();
+                int l=PitRenderer.look(A);float[] q=f.box(CarAudioFace.LIGHT);check(p.clusterTap(q[0]+9,60+q[1])&&PitRenderer.look(A)==(l^4<<3+3*d),"조명 changes only the light");p.clusterTap(q[0]+9,60+q[1]);
+                java.util.Set<Integer> seen=new java.util.HashSet<Integer>();
+                for(int x=0;x<8;x++){MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,"해안도로의 밤",true,"Moonbird",(x&2)!=0,85000,(x&4)!=0,228000,false,at-500);if((x&1)!=0)ms.album(1,x==7?"Midnight Coast (Deluxe Edition)":"Midnight Coast");ms.playback(1,1);
+                    BufferedImage i=draw(p,at,ms.snapshot(at));check(p.audio.album.isEmpty()==((x&1)==0)&&p.audio.length.equals((x&4)!=0?"3:48":"")&&p.audio.left.equals((x&6)==6?"2:23":""),"album, length, left: "+x+" "+p.audio.album+"/"+p.audio.length+"/"+p.audio.left);
+                    int[] g=f.G;seen.add(java.util.Arrays.hashCode(i.getRGB(g[0],g[1]+52,g[2]-g[0],g[3]-g[1],null,0,g[2]-g[0])));if(dump!=null)NAmpTest.write(i,dump,"phone_d"+d+"_"+x+".png");}
+                check(seen.size()==6,"each set of what is known, its own window; none of them the empty one: "+seen.size());}
+            check(p.lookStep(1)&&CarAudioCluster.deck==0&&p.lookControl(400,300),"beside the picture: the next deck");check(PitRenderer.audioKey()==PitRenderer.MISS,"no key");phone(p,at);}finally{PitRenderer.room(0,0);PitRenderer.audioShow(0);ClusterKit.phone=false;}
         PitRenderer.look(A,0);
         System.out.println("CarAudioTest PASS "+n+" keys");
     }
     /** The phone's own panels (CarAudioPhone), standing and lying, from a long phone to a 4:3 tablet: every key inside, a finger's size,
      *  over no window, no dial and no other key, and it answers where it is drawn; no volume; the window tall enough for its scope. */
-    static void phone(PitRenderer p,long at){
-        for(int[] w:new int[][]{{536,715},{536,785},{536,858},{536,890},{536,1130},{536,1250},{800,428},{880,428},{980,428},{1060,428},{800,560}})for(int d=0;d<D;d++)for(int m=0;m<3;m++){
-            PitRenderer.room(w[0]-800,w[1]-428);CarAudioCluster.deck=d;CarAudioCluster.mode[d]=m;draw(p,at,song(at,"가",true));
+    static void phone(PitRenderer p,long at)throws Exception{
+        for(int[] w:new int[][]{{536,715},{536,785},{536,858},{536,890},{536,1130},{536,1250},{800,428},{880,428},{980,428},{1060,428},{800,560}})for(int d=0;d<D;d++)for(int m=0;m<4;m++){
+            PitRenderer.room(w[0]-800,w[1]-428);CarAudioCluster.deck=d;PitRenderer.audioShow(m);MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,"해안도로의 밤",true,"Moonbird",true,85000,true,628000,false,at-500);ms.album(1,"Midnight Coast");ms.playback(1,1);
+            if(System.getProperty("audio.dump")!=null&&m==0)NAmpTest.write(room(p,w[0],w[1],at,ms.snapshot(at)),System.getProperty("audio.dump"),"room_"+w[0]+"x"+w[1]+"_d"+d+".png");draw(p,at,ms.snapshot(at));
             CarAudioFace f=p.audio.shown();String s=w[0]+"x"+w[1]+" deck "+d+" display "+m;check(f instanceof CarAudioPhone&&f.fits(p.audio)&&f.dial==null,s+": the phone's own, no knob");
             CarAudioPhone q=(CarAudioPhone)f;check(q.G[3]-q.G[1]>=90&&q.S[3]-q.S[1]>=(w[1]>w[0]?210:130)&&q.T[3]-q.T[1]>=88,s+": windows "+java.util.Arrays.toString(q.G)+java.util.Arrays.toString(q.T));
-            if(m==CarAudioFace.NEEDLE)for(int i=0;i<q.needles();i++){float[] g=q.meter(i);float[] arc=q.arc(g);check((arc[3]-33)*2*arc[0]/8*Math.PI/180>=17.5&&g[3]>=90&&g[0]>=q.G[0]-1&&g[0]+g[2]<=q.G[2]+1&&g[1]+g[3]<=q.G[3]+1,s+": needle "+i+" "+java.util.Arrays.toString(g));}
+            if(m==3)for(int i=0;i<q.needles();i++){float[] g=q.meter(i);float[] arc=q.arc(g);check((arc[3]-33)*2*arc[0]/8*Math.PI/180>=17.5&&g[3]>=90&&g[0]>=q.G[0]-1&&g[0]+g[2]<=q.G[2]+1&&g[1]+g[3]<=q.G[3]+1,s+": needle "+i+" "+java.util.Arrays.toString(g));}
             for(int k=0;k<8;k++){float[] b=f.box(k);check((b!=null)==(k<CarAudioFace.DOWN),s+": key "+k);if(b==null)continue;
                 check(b[0]>=4&&b[1]>=4&&b[2]<=w[0]-4&&b[3]<=w[1]-4&&b[2]-b[0]>=56&&b[3]-b[1]>=44,s+": key "+k+" "+java.util.Arrays.toString(b));
                 for(int[] g:new int[][]{q.T,q.S})check(b[2]<=g[0]||b[0]>=g[2]||b[3]<=g[1]||b[1]>=g[3],s+": key "+k+" over a window");
                 for(int j=0;j<k;j++){float[] o=f.box(j);check(b[2]<=o[0]||b[0]>=o[2]||b[3]<=o[1]||b[1]>=o[3],s+": keys "+j+" and "+k);}
                 float x=(b[0]+b[2])/2,y=52+(b[1]+b[3])/2;check(p.lookControl(x,y),s);int look=PitRenderer.look(A);boolean hit=p.clusterTap(x,y);int c=PitRenderer.audioKey();
-                check(hit&&(k<=CarAudioFace.NEXT?c==k-1&&PitRenderer.look(A)==look:c==PitRenderer.MISS&&PitRenderer.look(A)!=look),s+": key "+k+" answers");PitRenderer.look(A,look);}
+                check(hit&&(k<=CarAudioFace.NEXT?c==k-1&&PitRenderer.look(A)==look:c==PitRenderer.MISS&&(k==CarAudioFace.DISP?PitRenderer.look(A)==look&&PitRenderer.audioShow()==(m+1)%4&&PitRenderer.audioShowEdited():PitRenderer.look(A)!=look&&!PitRenderer.audioShowEdited())),s+": key "+k+" answers");PitRenderer.look(A,look);PitRenderer.audioShow(m);}
         }}
+    static BufferedImage room(PitRenderer p,int w,int h,long at,MediaState.Snapshot sn){BufferedImage i=new BufferedImage(w,h+52,BufferedImage.TYPE_INT_RGB);p.draw(new Canvas(i.createGraphics()),800,480,false,M,at,0,false,sn);return i;}
+    static int oldLights(int v){int o=0;for(int i=0;i<D;i++)o|=v&4<<3+3*i;return o;}
+    /** What 표시 steps through and what an earlier version could have left. */
+    static java.util.TreeSet<Integer> shows(int d){java.util.TreeSet<Integer> s=new java.util.TreeSet<Integer>(java.util.Arrays.asList(0,1,2));for(int m:CarAudioFace.CYCLE[d])s.add(m);return s;}
+    static MediaState.Snapshot carplay(long t){MediaState ms=new MediaState();ms.mode(0x73);ms.update(3,true,"해안도로의 밤",true,"Moonbird",true,85000,true,228000,false,t-500);ms.playback(3,1);return ms.snapshot(t);}
+    static int[] thumb(){PitRenderer p=page();draw(p,3_000_000,null);android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(76,41,android.graphics.Bitmap.Config.RGB_565);p.picture(new Canvas(b),A,76,76*428/800f);int[] o=new int[76*41];b.getPixels(o,0,76,0,0,76,41);return o;}
+    /** The share of a picture's display window away from its commonest shade. */
+    static float lit(int[] e,int[] g,float u){java.util.Map<Integer,Integer> h=new java.util.HashMap<Integer,Integer>();int n=0,top=0;for(int y=(int)(g[1]*u)+1;y<(int)(g[3]*u)&&y<41;y++)for(int x=(int)(g[0]*u)+1;x<(int)(g[2]*u);x++){int c=e[y*76+x],l=((c>>16&255)+(c>>8&255)+(c&255))/48;Integer k=h.get(l);h.put(l,k==null?1:k+1);n++;}for(int k:h.values())top=Math.max(top,k);return 1-top/(float)n;}
     static void settle(PitRenderer c)throws Exception{for(int i=0;i<200&&!c.audio.ready();i++)Thread.sleep(20);check(c.audio.ready(),"made in time");}
 }

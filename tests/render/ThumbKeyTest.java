@@ -63,6 +63,7 @@ public final class ThumbKeyTest {
         add("redline",new Set(){public void to(boolean on){VehicleProfile.setRedline(on?5500:0);}});
         for(int i=0;i<PitRenderer.LOOK_SCREENS.length;i++)for(int v=1;v<14;v++){int s=PitRenderer.LOOK_SCREENS[i];PitRenderer.look(s,v);boolean own=PitRenderer.look(s)==v;PitRenderer.look(s,0);
             if(own&&(v<4||v==13))add(PitRenderer.lookKey(s),look(s,v));}
+        add(PitRenderer.AUDIO_OWN,new Set(){public void to(boolean on){PitRenderer.look(ClusterPicker.CARAUDIO,0);PitRenderer.audioOwn(on?1:0);}});
         add("eco_coins",new Set(){public void to(boolean on){EcoCluster.coins=on;}});
         add("eco_coins eco_price",new Set(){public void to(boolean on){EcoCluster.coins=on;EcoCluster.prices[0]=on?2000:0;}});
         add("lambda_down_always",new Set(){public void to(boolean on){LambdaCluster.downAlways=on;}});
@@ -123,7 +124,7 @@ public final class ThumbKeyTest {
         for(int base=0;base<2;base++){   // on every screen's first look, then on its second (coins, 전체 화면, 휠 다이노)
             base(base==1);final int[][] was=shots();final long[] k0=keys();
             for(int i=0;i<sets.size();i++){String nm=names.get(i);
-                if(base==1&&(nm.endsWith("_look")||nm.endsWith("_style")||nm.contains("coins")||nm.equals("power_view")||nm.equals("maint_tab")||nm.equals("cassette_needles")||nm.equals("music_full")))continue;   // the base itself
+                if(base==1&&(nm.endsWith("_look")||nm.endsWith("_style")||nm.contains("coins")||nm.equals("power_view")||nm.equals("maint_tab")||nm.equals("cassette_needles")||nm.equals("music_full")||nm.equals(PitRenderer.AUDIO_OWN)))continue;   // the base itself
                 sets.get(i).to(true);car();int[][] p=shots();long[] k=keys();sets.get(i).to(false);if(base==1)PitRenderer.look(ClusterPicker.POWER,4);car();check(Arrays.equals(k0,keys()),nm+" not put back");
                 int n=0;String one="";for(int s=0;s<N;s++)if(!Arrays.equals(was[s],p[s])){n++;one=ClusterPicker.NAMES[s];if(k[s]==k0[s]&&k[N]==k0[N])miss.append("\n  ").append(nm).append(" -> ").append(ClusterPicker.NAMES[s]);}
                 table.append(base==0?"":"2: ").append(nm).append(" | ").append(n).append(n==1?" ("+one+")":"").append(k[N]!=k0[N]?" | look":" | screen").append('\n');

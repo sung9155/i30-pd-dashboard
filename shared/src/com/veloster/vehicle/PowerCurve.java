@@ -101,6 +101,8 @@ public final class PowerCurve {
         public final float[] lit=new float[N],tint=new float[N];public boolean shown;public int pct;
         public float lit(float rpm){int i=binOf(rpm);return i<0?1:lit[i];}
         public float tint(float rpm){int i=binOf(rpm);return i<0?0:tint[i];}
+        /** Its values, the same number in every run. */
+        int key(){return (java.util.Arrays.hashCode(lit)*31+java.util.Arrays.hashCode(tint))*31+pct*2+(shown?1:0);}
         boolean same(Shade o){return o!=null&&o.shown==shown&&o.pct==pct&&java.util.Arrays.equals(o.lit,lit)&&java.util.Arrays.equals(o.tint,tint);}
     }
     private Shade shade;private int shV=Integer.MIN_VALUE,shC;private float shR;

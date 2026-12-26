@@ -180,7 +180,7 @@ public final class TileDraw {
     /** The dashboard's own text for state values (gear, TCS ON/OFF, ...), else the number. */
     public static String text(int idx,double v){
         if(idx>=0){String s=Telemetry.label(idx,(float)v);if(s!=null)return s;
-            if(idx==Telemetry.GRADE||idx==Telemetry.BAT_CURRENT)return com.veloster.vehicle.Tiles.text(idx,(float)v);   // signed, as on the car
+            if(idx==Telemetry.GRADE||idx==Telemetry.BAT_CURRENT||idx==Telemetry.ODOMETER)return com.veloster.vehicle.Tiles.text(idx,(float)v);   // signed, as on the car
             if(idx==Telemetry.TORQUE)return fmt0(Telemetry.torqueFormat(),v);   // power and torque whole (0.13 PS on the owner's phone, 12-23); kgf·m keeps one decimal, as on the car
             String u=Telemetry.UNITS[idx];if(idx==Telemetry.POWER||u.equals("rpm")||u.equals("km/h")||u.equals("%")||u.equals("km")||u.equals("°C"))return fmt0("%.0f",v);}
         return fmt(v);

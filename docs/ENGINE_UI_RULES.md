@@ -108,19 +108,21 @@
 - 왜: 레이스는 프레임당 ~250 호출 중 반이 안 바뀜.
 - 어기면: 키 빠짐 → 테마 바꿔도 옛 그림, trim 빠짐 → 메모리 누수.
 - 확인: 미리보기 전후 PNG 동일(6-2), `/sdcard/i30pd_nostill`로 실차 A/B.
+- 구운 층은 저장해 두고 다음에 열 때 읽는다(차만, `ThumbDisk.load·save`, `ClusterKit.stored·store`, 12-26): 앱 캐시 `faces/설치-모습/`에 화면마다 파일 하나(압축, 13화면 약 0.5 MB), 6모습까지, 앱을 새로 깔면 지운다. 화면을 여는 그 프레임에 자기 것만 읽고, 앱 시작·부팅 때 미리 읽거나 굽지 않는다(4-1). 저장본이 없으면 전처럼 그 프레임에 다 굽는다: 덜 그린 화면은 나오지 않는다.
+- 저장본 열쇠 = `lookKey`(폴더) + 화면 자기 열쇠. **열쇠에 `identityHashCode`처럼 실행마다 다른 값을 넣지 않는다.** 최고값·다이노 곡선처럼 이번 실행의 것이 든 층, 굽는 함수가 움직이는 부분의 자리까지 셈하는 화면(아날로그)은 저장하지 않는다. 확인: `FaceDiskTest`(모든 설정을 바꿔 가며 저장본 = 새로 그린 것).
 
 **3-4. 그리기 중 할당 금지, 비트맵은 재사용(`canvasBitmap`·`Crossfade`처럼 크기 바뀔 때만 새로).**
 - 왜: 4.2 Dalvik GC가 프레임을 멈춤. 12-04 할당 3.7 MB/분.
 - 확인: logcat `GC_FOR_ALLOC` 계기판 pid 빈도, `dalvikvm` freed/분 전후.
 
-**3-5. 화면 목록 미리보기는 프레임당 하나(`thumbBudget = 1`).** 미리보기 하나가 화면 하나를 통째로 그린다.
+**3-5. 화면 목록 미리보기는 프레임당 하나(`thumbBudget = 1`).** 미리보기 하나가 화면 하나를 통째로 그린다. 만드는 동안은 33 ms 뒤 다음 프레임(12-26, 전엔 100 ms), 300 ms 넘은 프레임 뒤에는 그만큼 쉰다(`afterFrame`).
 - 그린 미리보기는 저장해 두고 다시 쓴다(`ThumbDisk`, 차·폰 공용, owner 12-24): 앱 캐시 `thumbs/설치-모습/`에 화면마다 RGB 565 파일 하나(약 6 KB, 한 모습 약 230 KB). 차는 6모습(ECO·NORMAL·SPORT × 낮·밤), 폰은 3모습까지, 먼저 만든 것부터 지우고 앱을 새로 깔면 전부 지운다. 한 번 쓴 파일은 열쇠가 바뀔 때만 다시 쓴다.
 - 열쇠 = 그림을 바꾸는 모든 것. 모든 화면이 따르는 것은 `PitRenderer.lookKey`(테마·모드 색·차 색·번호판·언어·글꼴·낮밤·단위·RPM 표시 단위·차종·레드라인·변속 목표·토크 농담), 화면 하나만 따르는 것은 `screenKey`(고른 모습·탭·칸·에코·람다·음악·다이노·하늘·전체 조망 배치). **정지 화면의 모습을 바꾸는 설정을 새로 만들면 둘 중 하나와 `ThumbKeyTest`에 넣는다**(동기화되는 설정은 안 넣으면 시험이 멈춘다).
 - 미리보기에는 차 값을 쓰지 않는다: `Example`의 정해진 값·시각으로 `PitRenderer.picture`가 따로 그린다. 새 화면이 공용 저장소(기록·주행 합계·GPS…)를 직접 읽으면 `Example.on()`일 때 예시로 답하게 한다. NEW 표시는 넣지 않는다.
-- 파일은 `thumb-disk` 스레드에서만, 목록이 열릴 때부터 읽는다(부팅·앱 시작 때 읽거나 미리 그리지 않음, 4-1). 임시 파일에 쓴 뒤 이름을 바꾸고, 크기·합이 안 맞으면 버리고 새로 그린다. 저장본을 읽는 일은 프레임당 하나에 들지 않는다(첫 프레임에 모두 맡김). 12-24 K88 앱 새로 켠 뒤 첫 목록: 중앙 3956 → 189 ms, 가장 느림 4213 → 239 ms. 확인: `LIST previews shown N ms … files read R written W`.
+- 파일은 `thumb-disk` 스레드에서만, 목록이 열릴 때부터 읽는다(부팅·앱 시작 때 읽거나 미리 그리지 않음, 4-1). 임시 파일에 쓴 뒤 이름을 바꾸고, 크기·합이 안 맞으면 버리고 새로 그린다. 저장본을 읽는 일은 프레임당 하나에 들지 않는다(첫 프레임에 모두 맡김). 미리보기를 처음 만들 때는 얼굴도 1/4 크기로 굽는다(`ClusterKit.q`, 12-26). 12-24 K88 앱 새로 켠 뒤 첫 목록: 중앙 3956 → 189 ms, 가장 느림 4213 → 239 ms. 확인: `LIST previews shown N ms … files read R written W`.
 - 테마 칸 미리보기 셋은 저장하지 않는다(앱 켜고 한 번, 셋뿐). 플로팅 설정의 그림은 고른 모양 하나를 예시 값으로 바로 그려 저장할 것이 없다.
 - 에코의 길·차 그림(픽셀 계산, 4.2에서 몇 초)은 차에서 그리기가 굽지 않는다: `EcoCluster.ready()`가 `eco-road` 스레드에 맡기고, 그동안 목록의 에코 칸은 비워 두고 다음 미리보기로 넘어가며 에코 화면은 민무늬 길. 설정 동기화(`restyle`)로는 버리지 않고 안 보일 때(`trim`)만 버린다(12-21 앱 8초 멈춤). 만든 그림은 앱 캐시 `eco/`에 두고(3.7 MB, 차만) 다음부터는 읽기만 한다: 설치·글꼴·차 색이 같고 합이 맞을 때만, 아니면 지우고 새로 만든다. 확인: `EcoPreviewTest`.
-- 카오디오(41)의 앞판도 같은 방식이다: `CarAudioCluster.ready()`가 데크·표시·조명·낮밤·언어가 바뀔 때만 `car-audio-panel` 스레드에 한 장 맡기고, 끝날 때까지 전 앞판(처음이면 민무늬 판)을 그린다. 화면을 떠나면 `release()`로 놓는다. 음량(`VehicleVolume`, `car-audio-volume` 스레드)은 이 화면이 보일 때만 읽고, 손가락이 노브·−/+를 움직일 때만 한 단계씩 보낸다. `SettingsLayout.VOLUME_KNOB`을 끄면 노브 없는 배치로 나오고 서비스를 부르지 않는다(실차 확인 전에는 정식에서 false).
+- 카오디오(41)의 앞판도 같은 방식이다: `CarAudioCluster.ready()`가 데크·표시·조명·낮밤·언어가 바뀔 때만 `car-audio-panel` 스레드에 한 장 맡기고, 끝날 때까지 전 앞판을 그린다. 처음이라 앞판이 없으면 아무것도 그리지 않고 `VehicleDash.hold`가 바로 전 화면을 덮어 둔다(상단 바는 바로 바뀜, 8초까지): 손잡이·버튼 없는 판은 보이지 않는다(12-26). 화면을 떠나면 `release()`로 놓는다. 음량(`VehicleVolume`, `car-audio-volume` 스레드)은 이 화면이 보일 때만 읽고, 손가락이 노브·−/+를 움직일 때만 한 단계씩 보낸다. `SettingsLayout.VOLUME_KNOB`을 끄면 노브 없는 배치로 나오고 서비스를 부르지 않는다(실차 확인 전에는 정식에서 false).
 - 카세트(20)의 새 데크(`DeckFace`)도 같다: `CassetteCluster.ready()`가 데크·바늘·낮밤·건반·부스트 눈금이 바뀔 때만 `cassette-deck` 스레드에 맡기고(앞판·덮개·꺼진 칸·눌린 건반), 끝날 때까지 전 데크를 그린다. 덮개가 움직이는 동안만 `drawBitmapMesh` 한 번(6×10칸)이고 테이프 그림은 교체마다 한 장. 기본 데크가 아니면 기본 데크의 그림은 놓는다. 안 보이면 `trim()`. 폰은 늘 기본 데크.
 - 카세트의 테이프 소리(`TapeSound`)는 모든 소리 가운데 맨 뒤다: 자기 길에서는 알림(변속·과속·DPF)이 오면 끊고 비켜 주며(길은 연 채로), 엔진음에 섞는 길(`EngineSound`·`SoundLink`)에서는 빈 자리에만 들어가고 뒤에 온 알림이 갈아 낀다. 순정 음성(안내·통화)은 카세트가 보이고 설정이 켜진 동안만 듣고(`SoundYield`), 듣지 못하면 내지 않는다. 확인은 소리 없이: `test_tape_sound.py`·`test_engine_mix.py`.
 - 폰 ☷ 페이지 목록 미리보기도 같다(`Board.makeThumb`, owner 12-10): 보이는 칸만, 프레임당 하나, 손가락이 닿아 있거나 관성 스크롤 중이면 안 만듦, 미리보기 px로 바로 녹화(`thumbK`, 큰 화면을 그려 줄이지 않음), 네온 드라이브는 자기 스레드(`neonThumb`), `ThumbCache`(페이지 키·화면 크기, `lookKey`가 바뀌면 비움, 3 MB) + 위의 `ThumbDisk`. 목록이 열려 있으면 차 값이 와도 다시 그리지 않는다(목록 변화·1초 틱만).
@@ -240,13 +242,14 @@
 | `Media lyrics from the phone: N lines\|N plain lines\|none, shown/kept` | VehicleDash engineMain | 폰이 LRCLIB에서 찾아 보낸 시간 맞춘 가사(차는 곡 40개를 메모리에만). `none` = 폰이 찾아봤는데 없음(`{"cmd":"nolyr"}`) → 가사 칸에 흐린 "가사 없음 · LRCLIB"(12-11), 찾는 중·인터넷 없음은 아무것도 안 옴. `plain lines` = 길이 맞는 시간 가사가 없어 시간 없는 일반 가사(곡 길이에 고르게 펼침, 가사 칸 위·아래 탭으로 한 줄씩, 12-11 owner) | 가사 없는 곡마다 연결당 1번 |
 | `Media info from the phone: album true/false, year true/false, genre true/false, shown/kept` | VehicleDash engineMain | 폰이 iTunes 검색에서 받아 보낸 곡 정보(앨범·발매 연도·장르, 차는 곡 100개를 메모리에만). 순정 BT 앨범 이름이 있으면 그것이 먼저 | 곡 정보 없는 곡마다 연결당 1번 |
 | `TRIP acc <상태>[ (driving)]` | VehicleDash.accWatch (순정 `ACTION_ACC_STATUS_CHANGED`, sticky 첫 값은 안 찍음) | ACC 상태 바뀜: 0 켬, 6 ACC 꺼짐(지연), 7 꺼지기 직전, 255 꺼짐. 6 뒤 3분 0초에 7, 6초 뒤 255(8~11월 기록 9회) | 시동 켜고 끌 때마다 1번 |
-| `PEAKS went on, last read N s before` | VehicleDash engineMain (`PeakStore`, 12-25) | 앱이 주행 중 다시 시작돼 저장해 둔 최고값(출력·토크 포함)을 이어 감. N = 마지막 값 뒤 지난 초(600까지). 새로 시작하면 줄 없음 | 다시 시작될 때만 |
+| `PEAKS went on, last read N s before` | VehicleDash engineMain (`PeakStore`, 12-25) | 앱이 주행 중 다시 시작돼 저장해 둔 최고값(출력·토크, 기록 화면의 이번 주행 최고 포함)을 이어 감. N = 마지막 값 뒤 지난 초(600까지). 새로 시작하면 줄 없음 | 다시 시작될 때만 |
 | `TRIP end (acc off\|engine away): X km, N min, max V km/h, launches A, brakes B` | VehicleDash.tripEnd (engineMain·ACC) | 주행 요약이 만들어져 보관(최근 5개, prefs `trip_sum`)되고 폰으로 나감. 급가속 ≥ 10 km/h/s, 급제동 ≥ 11 km/h/s(1초 변화율, TripSummary) | 주행마다 1번(0.2 km 미만은 없음) |
 | `DYNO ok gear G rpm A-B peak P PS @ R grade X iat T` / `DYNO miss <구간 짧음\|휠 스핀\|경사> gear G rpm A-B grade X` | VehicleDash.dynoTick (engineMain, powerTick 25 ms) | 휠 다이노 풀가속(페달 90 %↑ · 2초 · 1,500 rpm↑) 하나가 끝남: 결과 저장·폰 전송, 또는 측정 안 됨 이유 | 풀가속마다 1번 |
 | `GRADE stop raw P % zero Z %` / `GRADE zero Z %` | VehicleDash.engineTick / 설정 단추 | 3.8초 넘게 멈췄을 때 종가속 센서만의 경사(영점 전)와 쓰는 영점 / 영점을 맞추거나 지움(0.00) | 정차마다, 1분에 1번까지 / 누를 때 |
 | `FUEL refuel A%->B% L L odo KM` | VehicleDash.fuelTick (maintTick 250 ms) | 연료 잔량(01 2F, 30 s)이 15 %↑ 두 번 연속 올라 주유 기록 생김. 이 뒤 몇 주행의 점화 시기(0x0c)를 주유 전 탱크와 칸별 비교 | 주유마다 1번 |
 | `WHY hscan\|obd\|none[ (was hscan\|obd, N s)]` | VehicleDash.engineMain | '—' 이유가 바뀜(`CarEngine.why`): 시작, 또는 끝과 그 길이. 설정 → 진단 → 연결 상태와 같은 기록(12-19) | 끊길 때마다 2줄 |
 | `DOWNS drive N, matched M, avg E rpm[, kept]` | VehicleDash.tripEnd (`TRIP end` 바로 뒤) | 이번 주행 다운시프트(LAST SHIFT의 REV) 횟수·±100 rpm 안·평균 오차. DCT의 REV는 기어 값이 바뀐 순간이 아니라 1.5초 안에 새 단 회전에 가장 가까이 간 값(기어 값이 먼저 바뀜, 12-19 0 % 원인). `kept` = 3회 이상이라 기록실 `다운시프트 맞춤`에 들어감(12-19 C3) | 주행마다 1번(다운시프트 있을 때) |
+| `FIRST screen N X ms (cpu C), header H, still S` | VehicleDash.onDraw | 화면을 바꾼 첫 프레임의 그리기 시간, 그 CPU, 상단 바, 안 움직이는 층(굽거나 저장본 읽기, 3-3) | 화면을 바꿀 때마다 1번 |
 | `LIST previews shown N ms, longest frame F ms, files read R written W` | VehicleDash.onDraw | 설정 → 화면 목록을 연 첫 프레임부터 미리보기가 모두 보일 때까지(3-5). R·W = 앱 시작 뒤 누적. 같은 모습이면 둘째 시작부터 W 0 | 목록에 그릴 것이 있을 때마다 1번 |
 | `SHOT shown\|skipped (other settings or size)\|off (i30pd_noshot)\|none kept in N ms` / `SHOT saved WxH screen S in D ms` / `SHOT none: settings\|screen S` / `SHOT no frame in 1.5 s: built anyway` / `LATER failed: <예외>` | VehicleDash.shotLoad (시작, 별도 스레드) · shotSave (onStop) | 마지막 화면(`LastShot`, 12-20): 멈출 때 그 화면을 값 없이('—'·시계 없음) RGB 565로 `files/last_shot`에 두고, 다음 시작 때 키(화면·동기화 설정·언어·빌드·낮밤)와 크기가 같으면 창 배경으로 먼저 보인 뒤 계기판을 만든다. `D` = 멈출 때 메인에서 그린 시간. 첫 onResume은 창이 붙기 전이라 그림의 첫 프레임 리스너는 창이 붙을 때 단다(4.2는 붙기 전 OnDrawListener를 버림: 이슈 #14 그림만 남고 계기판 안 생김). 1.5초 안에 프레임이 없거나 그 전에 다시 resume되면 바로 만든다(`built anyway`, 0이 정상). 첫 프레임 뒤 늦은 시작 하나가 실패해도 나머지는 돈다(`LATER failed`, 0이 정상) | 시작·멈춤마다 1번, K88 D ≈ 50 ms, 실차 확인 남음 |
 | `STALL main <ms> ms, kept` (tag `VNDiag`) | DiagnosticApplication 감시 스레드(2 s마다 메인에 묻기) | 메인 스레드가 6 s 넘게 응답 없음 → 멈춤 기록 1개(`files/diagnostics/car-<ms>.txt`, 메인 스택+자기 로그 15줄). 크래시도 같은 곳에 `앱 꺼짐` 기록. 최근 5개·30일, 폰 연결 때 `{"crash":1,..}` 한 줄로 넘김(오류 자동 첨부, 12-11) | 0이어야 함 |

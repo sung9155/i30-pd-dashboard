@@ -20,7 +20,7 @@ public final class ShowRenderer extends PlateKit {
     private int rz,yel;
     @Override protected void ink(){super.ink();dusk();rz=dusk(red,.25f);yel=dusk(YEL,.25f);}
     /** The curve's torque shade (RPM 바에 토크 농담) is in the still picture: a new Shade is a new picture. */
-    @Override protected int own(){return (acc*31+Float.floatToIntBits(boostTop()))*31+(PowerBand.onBars?System.identityHashCode(PowerCurve.shared().shade(prof.redline)):0);}
+    @Override protected int own(){return (acc*31+Float.floatToIntBits(boostTop()))*31+(PowerBand.onBars?PowerCurve.shared().shade(prof.redline).key():0);}
 
     // ---- the edge light, on the ground under the faces ----
     private final Shader[] side=new Shader[6];private int sideC;private float sideL,sideR,sideB;

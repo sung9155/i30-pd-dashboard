@@ -78,9 +78,9 @@ final class LambdaCluster extends ClusterKit {
         style=validStyle(style);tintKey=style==0?CYAN:0;   // look 0 tints round its cyan; the others take th() colours
         if(style==0)draw0(c);
         else{themeLook();prep();acc=th(CYAN,CYAN);lineC=th(LINE_,CYAN);dimC=th(DIM,CYAN);
-            String key=style+"/"+thAcc+"/"+ownPal+"/"+prof.maxRpm+"/"+prof.redline+"/"+mt+"/"+System.identityHashCode(FACE_BOLD)+"/"+Look.key();
-            if(stale(face,800,428)||!key.equals(faceKey)){face=recycle(face);face=sheet(800,428,true);Canvas fc=on(face);fc.translate(0,-52);
-                if(style==1)faceRound(fc);else faceBar(fc);faceKey=key;}
+            String key=style+"/"+thAcc+"/"+ownPal+"/"+prof.maxRpm+"/"+prof.redline+"/"+mt+"/"+(FACE_BOLD!=null)+"/"+Look.key();
+            if(stale(face,800,428)||!key.equals(faceKey)){face=recycle(face);face=sheet(800,428,true);faceKey=key;
+                if(!stored(face,"lambda"+style,key)){Canvas fc=on(face);fc.translate(0,-52);if(style==1)faceRound(fc);else faceBar(fc);store(face,"lambda"+style,key);}}
             put(c,face,0,52,800,428);
             if(style==1)drawRound(c);else drawBar(c);}
         lookDots(c,style,COUNT,474);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);

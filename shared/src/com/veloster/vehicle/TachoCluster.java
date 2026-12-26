@@ -143,7 +143,7 @@ final class TachoCluster extends ClusterKit {
         // every 500 ms; the old 1.4 MB picture is freed before the new one is made.
         spread=style==0&&(ex!=0||ey!=0);
         if(spread){fill(c,0,0,W+ex,H+ey,BG);c.save();c.translate(ex/2,0);face0(c,acc);c.restore();}   // a phone's shape: drawn, sharp at its px
-        else{if(stale(face,W,H)||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){face=recycle(face);face=buildFace(acc);faceKey=key;faceShade=shade;faceAt=now;}
+        else{if(stale(face,W,H)||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){boolean first=face==null;face=recycle(face);face=buildFace(acc,first?key+(shade==null?0:shade.key()):null);faceKey=key;faceShade=shade;faceAt=now;}
         put(c,face,0,0,W,H);}
         switch(style){case 1:drawRing(c);break;case 2:drawBar(c);break;case 3:drawN(c);break;case 4:drawGlass(c);break;default:draw0(c,acc);}
         if(noted){ovDot=style;ovDots=COUNT;if(now<bannerUntil)ovBand="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";}   // 폰 세로: over the board
@@ -262,12 +262,15 @@ final class TachoCluster extends ClusterKit {
 
     // ---- the still parts, drawn once ----
     @Override void trim(){super.trim();face=recycle(face);under=recycle(under);faceKey="";faceShade=null;}
-    private Bitmap buildFace(int acc){
+    /** kept: its key on the disk, null for one the curve is still changing. */
+    private Bitmap buildFace(int acc,String kept){
         // 16 bits where every face fills W x H first (from upstream 5dae7c40); N and glass build their glow from many faint
         // layers that 5-6-5 rounds away (the preview went flat), so those two stay 32-bit
-        Bitmap b=sheet(W,H,style!=3&&style!=4);Canvas c=on(b);
+        Bitmap b=sheet(W,H,style!=3&&style!=4);if(kept!=null&&stored(b,"tacho"+style,kept))return b;
+        Canvas c=on(b);
         switch(style){case 1:faceRing(c);break;case 2:faceBar(c);break;case 3:faceN(c);break;case 4:faceGlass(c);break;default:face0(c,acc);}
         if(!noted)pages(c);   // 폰 세로: the board's dots
+        if(kept!=null)store(b,"tacho"+style,kept);
         return b;
     }
     private void face0(Canvas c,int acc){

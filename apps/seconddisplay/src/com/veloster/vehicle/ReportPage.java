@@ -90,7 +90,7 @@ public final class ReportPage extends ClusterKit {
         int cols=r-l>(b-t)*1.3f?(cells>6?4:3):2,rows=(cells+cols-1)/cols;float x0=l+14,y0=t+40,cw=(r-l-28)/cols,ch=(b-12-y0)/rows;
         for(int i=0;i<cells;i++){float cl=x0+(i%cols)*cw,ct=y0+(i/cols)*ch,cr=i==cells-1?x0+cols*cw-10:cl+cw-10,cb=ct+ch-6;   // the last one takes the rest of its row
             switch(i){
-                case 0:stat(c,cl,ct,cr,cb,"주행거리",f("%,.0f",v[LastCar.ODO]),"km",ink);break;
+                case 0:stat(c,cl,ct,cr,cb,"주행거리",f("%,.0f",Math.floor(v[LastCar.ODO])),"km",ink);break;
                 case 1:stat(c,cl,ct,cr,cb,"연료",f("%.0f",v[LastCar.FUEL]),"%",warn(v[LastCar.FUEL]<15,old));break;
                 case 2:stat(c,cl,ct,cr,cb,"주행 가능",f("%.0f",v[LastCar.RANGE]),"km",warn(v[LastCar.RANGE]<50,old));break;
                 case 3:stat(c,cl,ct,cr,cb,"배터리",f("%.1f",v[LastCar.BAT]),"V",warn(v[LastCar.BAT]<12.2,old));break;

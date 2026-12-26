@@ -10,13 +10,35 @@ public final class PeakStoreTest {
     private static boolean is(int s,float v){float x=Peaks.value(s);return Float.isNaN(v)?Float.isNaN(x):Math.abs(x-v)<.01f;}
     private static PeakStore.Boot boot(final String id){return new PeakStore.Boot(){public String id(){return id;}};}
     /** A new process: nothing in memory, the store over the same file. */
-    private static PeakStore start(File f,String id,long now)throws Exception{fresh();PeakStore s=new PeakStore(f,boot(id),now);s.settle();return s;}
+    private static PeakStore start(File f,String id,long now)throws Exception{fresh();PeakStore s=new PeakStore(f,new DriveStats(),boot(id),now);s.settle();return s;}
     private static void fresh()throws Exception{Peaks.clear();java.lang.reflect.Field l=Telemetry.Peak.class.getDeclaredField("lastAt");l.setAccessible(true);
         l.setLong(Telemetry.POWER_PEAK,Long.MIN_VALUE);l.setLong(Telemetry.TORQUE_PEAK,Long.MIN_VALUE);}
     private static void drive(Telemetry m,PeakStore s,long t,float cool,float ps,float nm){
         for(int i=0;i<8;i++){long n=t+i*81;m.tm(2,cool,true,n);m.tm(7,100,true,n);m.tm(0,4000,true,n);m.tm(Telemetry.POWER,ps,true,n);m.tm(Telemetry.TORQUE,nm,true,n);
             Peaks.feed(m.snapshot(n),n);s.tick(n);}}
+    /** 기록 (owner 12-26): this drive's runs and peaks there go on under the same rule as Peaks. */
+    private static void records()throws Exception{
+        File dir=Files.createTempDirectory("records").toFile(),f=new File(dir,"peaks");long t=100000;
+        DriveStats d=new DriveStats();fresh();PeakStore s=new PeakStore(f,d,boot("A"),t);s.settle();
+        for(int i=0;i<=200;i++){long n=t+i*100;float v=Math.min(110,40+i*.5f);d.update(n,v,n,3000,.8f,.3f,.1f,n,90);feed(n);s.tick(n);}   // 60 -> 100 at 5 km/h a second
+        float run=d.best[1];check(Math.abs(run-8)<.1f&&d.maxSpeed==110,"a run of 8 s: "+run);
+        s.settle();long end=t+20000;   // killed without a word: a finished run is on the disk at once
+        d=new DriveStats();fresh();s=new PeakStore(f,d,boot("A"),end+5000);s.settle();check(d.best[1]==run&&d.last[1]==run,"60 -> 100 after a restart: "+d.best[1]);
+        for(int i=0;i<700;i++){long n=end+6000+i*100;d.update(n,50,n,1500,0,0,0,n,90);feed(n);s.tick(n);}s.settle();
+        check(d.maxSpeed>=100&&d.maxRpm==3000&&d.maxLat==.3f&&Float.isNaN(d.best[0]),"its peaks too: "+d.maxSpeed+" "+d.maxRpm);
+        end+=76000;
+        d=new DriveStats();fresh();d.update(end,120,end,1000,0,0,0,end,90);s=new PeakStore(f,d,boot("A"),end+10);s.settle();check(d.maxSpeed==120&&d.maxRpm==3000&&d.best[1]==run,"under what came in since: the higher stays");
+        d=new DriveStats();fresh();s=new PeakStore(f,d,boot("B"),end);s.settle();check(Float.isNaN(d.maxSpeed)&&Float.isNaN(d.best[1]),"another boot: a new drive");
+        d=new DriveStats();fresh();s=new PeakStore(f,d,boot("A"),end+Peaks.IDLE_MS+9000);s.settle();check(Float.isNaN(d.maxSpeed),"over ten minutes: a new drive");
+        d=new DriveStats();fresh();s=new PeakStore(f,d,boot("A"),end+Peaks.IDLE_MS-120000);s.settle();check(d.maxSpeed>=100,"eight minutes: goes on");
+        long n=end+20000+Peaks.IDLE_MS;d.update(n,30,n,900,0,0,0,n,90);check(d.maxSpeed==30&&Float.isNaN(d.best[1]),"but the first reading came after ten: a new drive");
+        d.update(n+100,31,n+100,900,0,0,0,n+100,90);n+=Peaks.IDLE_MS+5000;d.update(n,20,n,900,0,0,0,n,90);check(d.maxSpeed==20,"ten minutes without a reading in one run of the app: a new drive, as 전체 조망");
+        for(int i=0;i<700;i++){n+=1000;d.update(n,i==0?90:0,n,800,0,0,0,n,90);}check(d.maxSpeed==90,"standing with the engine on for eleven minutes is the same drive");
+        for(File x:dir.listFiles())x.delete();dir.delete();
+    }
+    private static void feed(long n){Telemetry m=new Telemetry();m.tm(2,90,true,n);Peaks.feed(m.snapshot(n),n);}
     public static void main(String[] a)throws Exception{
+        records();
         File dir=Files.createTempDirectory("peaks").toFile(),f=new File(dir,"peaks");long t=100000;
         PeakStore s=start(f,"A",t);Telemetry m=new Telemetry();
         Telemetry.speedScale=.95f;   // 실제 속도로 표시: kept as read, not scaled twice
@@ -49,7 +71,7 @@ public final class PeakStoreTest {
         Peaks.reset(2);drive(m,s,end+13000,81,10,10);s.settle();s=start(f,"A",end+14000);check(is(2,81)&&is(Telemetry.TORQUE,280),"MAX 지움: "+Peaks.kept());
         Peaks.clear();m=new Telemetry();drive(m,s,end+15000,75,10,10);s.settle();s=start(f,"A",end+16000);check(is(2,75)&&!(Peaks.value(Telemetry.TORQUE)>10),"최고값 지우기: "+Peaks.kept());
         Files.write(f.toPath(),good);fresh();final java.util.concurrent.CountDownLatch go=new java.util.concurrent.CountDownLatch(1);
-        s=new PeakStore(f,new PeakStore.Boot(){public String id(){try{go.await();}catch(InterruptedException e){}return "A";}},end+11000);
+        s=new PeakStore(f,new DriveStats(),new PeakStore.Boot(){public String id(){try{go.await();}catch(InterruptedException e){}return "A";}},end+11000);
         Peaks.clear();go.countDown();s.settle();check(is(2,Float.NaN),"cleared while the file was being read");
         Peaks.clear();Telemetry.speedScale=1;for(File x:dir.listFiles())x.delete();dir.delete();
         System.out.println("PASS: peaks kept over a restart (same boot, ten minutes, cleared, broken)");

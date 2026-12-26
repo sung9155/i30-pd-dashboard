@@ -611,7 +611,15 @@ public final class VehicleDash extends View implements Runnable {
     private final Runnable newSave=new Runnable(){public void run(){if(!NewMarks.dirty)return;NewMarks.dirty=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(NewMarks.KEY,NewMarks.state()).apply();}};
     /** The settings' screen list as moved (ClusterPicker.moveRow): the order, favourites and mask, the screens this car has not kept as they were. */
     private void listTo(int[] r){int[] was=order;order=ClusterPicker.orderOf(r,was);fav=ClusterPicker.favOf(r,order,was,fav);hidden=ClusterPicker.hiddenOf(r)|hidden&ClusterPicker.missing();}
+    /** Until when the screen before stays over a new one whose face is still being made (faceReady), and for which screen. */
+    private long heldUntil;private int heldFor;
+    private void hold(){
+        heldUntil=0;if(shownScreen<0||picker||ownView(shownScreen)||screen!=ClusterPicker.CARAUDIO&&screen!=ClusterPicker.CASSETTE||getWidth()<=0)return;
+        Canvas b=fade.begin(getWidth(),getHeight());if(b==null)return;
+        fadeOld.draw(b);heldUntil=SystemClock.elapsedRealtime()+8000;heldFor=screen;   // the page is still the one before: applyScreen comes next
+    }
     private void showCluster(){
+        if(screen!=shownScreen)hold();
         applyScreen();FloatPanel.screen=screen;
         if(ownView(screen)&&shownScreen!=screen&&shownScreen>=0&&!ownView(shownScreen))overlayBack=shownScreen;
         // 진입 연출 (owner 12-14, upstream PageCeremony): once, on arriving from another screen here; not under the list or the
@@ -655,6 +663,7 @@ public final class VehicleDash extends View implements Runnable {
         applySound();
         fonts(a);
         ShiftBeep.loadCassette(a);ClusterKit.ASSETS=a.getApplicationContext().getAssets();
+        if(PitRenderer.layerDisk==null)PitRenderer.layerDisk=new ThumbDisk(new java.io.File(a.getCacheDir(),"faces"),String.valueOf(shotBuild(a)),6);   // the screens' baked faces: read at a screen's first frame, none ahead
         if(PitRenderer.thumbDisk==null){PitRenderer.thumbDisk=new ThumbDisk(new java.io.File(a.getCacheDir(),"thumbs"),String.valueOf(shotBuild(a)),6);   // 화면 list's previews; no file touched until the list opens (4-1). 6: ECO · NORMAL · SPORT, day and night
             PitRenderer.thumbWake=new Runnable(){public void run(){VehicleDash d=current.get();if(d!=null)d.postInvalidate();}};}
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
@@ -1562,7 +1571,7 @@ public final class VehicleDash extends View implements Runnable {
     private static PeakStore peakStore;
     private static void peakStore(android.content.Context c){
         if(peakStore!=null)return;
-        final PeakStore s=peakStore=new PeakStore(new java.io.File(c.getFilesDir(),"peaks"),new PeakStore.Boot(){public String id(){return FontManager.bootId();}},SystemClock.elapsedRealtime());
+        final PeakStore s=peakStore=new PeakStore(new java.io.File(c.getFilesDir(),"peaks"),CarEngine.stats,new PeakStore.Boot(){public String id(){return FontManager.bootId();}},SystemClock.elapsedRealtime());
         final Thread.UncaughtExceptionHandler was=Thread.getDefaultUncaughtExceptionHandler();
         if(was!=null)Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread t,Throwable e){try{s.last(300);}finally{was.uncaughtException(t,e);}}});
     }
@@ -1707,7 +1716,7 @@ public final class VehicleDash extends View implements Runnable {
         if(shown&&(d.newsArmed||d.newsDlg!=null||d.guide!=null))d.newsTick(st.samples);   // 처음 쓰는 법, 업데이트 내역: once after an update, the dashboard opened while stopped
         if(CarOutlet.peakClear){CarOutlet.peakClear=false;Peaks.clear();peaksAt=Long.MIN_VALUE/2;}   // the phone's 최고값 지우기
         Peaks.feed(st.samples,now);if(peakStore!=null){peakStore.tick(now);
-            if(peakStore.wentOn>=0){android.util.Log.i("VehicleDash","PEAKS went on, last read "+peakStore.wentOn/1000+" s before");peakStore.wentOn=-1;}}   // 최고값: 플로팅 and 전체 조망, whatever is on show; kept for a restart
+            if(peakStore.wentOn>=0){android.util.Log.i("VehicleDash","PEAKS went on, last read "+peakStore.wentOn/1000+" s before");peakStore.wentOn=-1;}}   // 최고값: 플로팅, 전체 조망 and 기록, whatever is on show; kept for a restart
         if(CarOutlet.clients.get()==0){CarOutlet.peaks(null);peaksAt=Long.MIN_VALUE/2;}   // no phone: the next one gets the peaks as they are then, at once
         else if(now<peaksAt||now-peaksAt>=1000){peaksAt=now;CarOutlet.peaks(Peaks.line());}   // the phone's 최고값: looked at once a second, sent when one changed
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's line graphs go on while it is down (its own tick records them when up)
@@ -1909,8 +1918,8 @@ public final class VehicleDash extends View implements Runnable {
             if(!behindHidden()){blankDrawn=false;if(!same){invalidate();asked=true;}}
             else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it (CarEngine counts on)
             // the screen list and the settings stand still over a still page (settingsBackdrop): a touch redraws at once, a dragged
-            // row has its own tick; 1 a second keeps the clock and the status rows. Previews being made go at 10 a second.
-            if(picker)delay=renderer.previewsPending()?100:1000;
+            // row has its own tick; 1 a second keeps the clock and the status rows. Previews being made go on as soon as a frame is out (12-26: at 10 a second half the wait was idle; a stalled frame still waits its own length, afterFrame).
+            if(picker)delay=renderer.previewsPending()?33:1000;
             else if(graphs)delay=250;
             else if(symmetric&&page==PitRenderer.PAGE_PERFORMANCE&&lap.state()==LapTimer.RUNNING)delay=33;
             else if(symmetric&&page==PitRenderer.PAGE_ECO)delay=EcoCluster.animating||EcoCluster.holding?40:250;   // 25 frames a second while anything moves; still: 4
@@ -1978,9 +1987,13 @@ public final class VehicleDash extends View implements Runnable {
             if(settingsCat==SettingsLayout.NAVI&&pickSlot<0)naviRefresh(false);}   // the port can change under us (Factory Test, '내 앱')
         renderer.setLap(lap);
         renderer.setOverviewLayout(overviewLayout);
-        long drawStart=System.nanoTime();boolean oneOff=fadeCapture||switched||renderer.entering();if(!fadeCapture)switched=false;
+        boolean wait=heldUntil!=0&&!fadeCapture&&now<heldUntil&&!picker&&screen==heldFor&&!renderer.faceReady();   // asked before the draw: that one has it, or the screen before covers it
+        if(heldUntil!=0&&!fadeCapture&&!wait){heldUntil=0;fade.drop();}
+        long drawStart=System.nanoTime(),cpu=android.os.Debug.threadCpuTimeNanos();boolean first=switched&&!fadeCapture,oneOff=fadeCapture||switched||renderer.entering();if(!fadeCapture)switched=false;
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         long took=System.nanoTime()-drawStart;drawNs+=took;drawMaxNs=Math.max(drawMaxNs,took);drawFrames++;lastFrameMs=took/1e6f;
+        if(first)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"FIRST screen %d %.0f ms (cpu %.0f), header %.0f, still %.0f",screen,took/1e6,(android.os.Debug.threadCpuTimeNanos()-cpu)/1e6,renderer.tHead/1e6,renderer.tStill/1e6));   // a screen's first frame: what it made
+        if(wait){fade.over(c,getHeight()*52/480f);postInvalidateDelayed(30);}
         {CarEngine.CarState st=CarEngine.state;drawnLook=st==null?0:st.look;drawnAt=now;}
         // the page's own cost only (12-18 화면 전환 렉): the first frame of a new screen (its still layer and kept bitmaps baked), an
         // entrance's frames and a still re-bake raised drawCost, so a heavy page ran under its pace for some seconds after each switch
@@ -2148,7 +2161,7 @@ public final class VehicleDash extends View implements Runnable {
         if(lv.valid&&lv.age(now)<1000&&now-fuelLevelAt>=10000){fuelLevelAt=now;int n=f.refuels.size();long last=n==0?0:f.refuels.get(n-1).wall;
             f.level(lv.value,System.currentTimeMillis(),pv(s,Telemetry.ODOMETER));
             int m=f.refuels.size();if(m>0&&f.refuels.get(m-1).wall!=last){refuel=true;FuelCheck.Refuel r=f.refuels.get(m-1);MaintenanceCluster.stale=true;
-                android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"FUEL refuel %.0f%%->%.0f%% %.1f L odo %.0f",r.from,r.to,r.litres,r.odo));}}
+                android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"FUEL refuel %.0f%%->%.0f%% %.1f L odo %.0f",r.from,r.to,r.litres,Telemetry.odoKm(r.odo)));}}
         Telemetry.Sample sp=s[Telemetry.SPARK];
         if(sp.valid&&sp.age(now)<300)f.spark(sp.value,pv(s,0),pv(s,Telemetry.ENGINE_LOAD),pv(s,2),pv(s,Telemetry.INTAKE));
         if(f.version()!=fuelSaved&&(refuel||now-fuelSavedAt>=60000||now<fuelSavedAt)){fuelSavedAt=now;fuelSaved=f.version();st.put(FuelCheck.KEY,f.encode());}

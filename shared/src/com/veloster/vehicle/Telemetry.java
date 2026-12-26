@@ -203,9 +203,12 @@ public final class Telemetry {
     public static final Peak POWER_PEAK=new Peak(POWER),TORQUE_PEAK=new Peak(TORQUE);
     /** The peak of a power or torque signal, null for any other. */
     public static Peak peak(int s){if(Example.on())return Example.peak(s);return s==POWER?POWER_PEAK:s==TORQUE?TORQUE_PEAK:null;}
-    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*(Example.on()?1:speedScale):signal==TORQUE?raw*torqueScale:signal==GRADE&&gradeUnit==1?Math.round(Math.toDegrees(Math.atan(raw/100))*2)/2f:raw;}
-    /** What the outlet sends: as shown, but 경사 always in %; a phone turns it into the unit the car's settings line says. */
-    static float outValue(int signal,float raw){return signal==GRADE?raw:displayValue(signal,raw);}
+    /** 주행거리 as every screen shows it: the whole km gone by, as the car's own meter (never rounded up). */
+    public static float odoKm(float km){return (float)Math.floor(km);}
+    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*(Example.on()?1:speedScale):signal==TORQUE?raw*torqueScale:signal==ODOMETER?odoKm(raw):signal==GRADE&&gradeUnit==1?Math.round(Math.toDegrees(Math.atan(raw/100))*2)/2f:raw;}
+    /** What the outlet sends: as shown, but 경사 always in % (a phone turns it into the unit the car's settings line says) and
+     *  주행거리 with its tenths (a drive's distance; the phone cuts them when it shows it). */
+    static float outValue(int signal,float raw){return signal==GRADE||signal==ODOMETER?raw:displayValue(signal,raw);}
     /** 경사 as shown, 설정 → 언어 · 단위 → 경사 단위: 0 % (the default), 1 ° (by 0.5). GRADE stays % inside. */
     public static final String[] GRADE_UNITS={"%","°"};
     public static volatile int gradeUnit;

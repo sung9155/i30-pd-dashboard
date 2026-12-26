@@ -113,6 +113,7 @@ final class ApexCluster extends ClusterKit {
     /** The dial's still parts, once per shift target, theme and language (410 x 428 at the body's top left). */
     private void buildPlate(int target,long key){
         plate=recycle(plate);plate=sheet(410,428,false);plateKey=key;
+        if(stored(plate,"apex",key))return;
         Canvas c=on(plate);c.translate(0,-52);
         p.setShader(new RadialGradient(X,Y,199,new int[]{col(0xff0a131f),col(0xff0d1a28),col(0xff142c40),col(0xff0b1523),col(INK)},new float[]{0,.53f,.76f,.94f,1},Shader.TileMode.CLAMP));
         p.setStyle(Paint.Style.FILL);c.drawCircle(X,Y,199,p);p.setShader(null);
@@ -135,6 +136,7 @@ final class ApexCluster extends ClusterKit {
         center(c,"km/h",X,298,17,MUTED,94);
         line(c,49,422,117,422,1.2f,EDGE);line(c,297,422,365,422,1.2f,EDGE);
         center(c,"RPM",X,457,14,MUTED,80);
+        store(plate,"apex",key);
     }
     private void dial(Canvas c){
         int target=shiftTarget;Theme th=Theme.current();

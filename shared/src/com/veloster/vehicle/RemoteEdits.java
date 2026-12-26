@@ -94,7 +94,7 @@ public final class RemoteEdits {
         if(carAt>at)return ack(id,"older",what,"차 수정이 최신");
         int km=i(m.get("km"),-1),date=i(m.get("date"),0),ek=i(m.get("every_km"),-1),em=i(m.get("every_mo"),-1),dot=i(m.get("dot"),0),today=car.today();
         if(km<-1||ek<-1||em<-1||dot<0||date<0)return ack(id,"refused",what,"음수 값");
-        if(MaintItems.kmAhead(km,car.odo()))return ack(id,"refused",what,String.format(Locale.US,"계기판(%2$,d km)보다 큼: %1$,d km",km,Math.round(car.odo())));
+        if(MaintItems.kmAhead(km,car.odo()))return ack(id,"refused",what,String.format(Locale.US,"계기판(%2$,d km)보다 큼: %1$,d km",km,(int)Telemetry.odoKm(car.odo())));
         if(date>0&&(MaintItems.parseDate(String.valueOf(date))!=date))return ack(id,"refused",what,"날짜 오류");
         if(date>today&&it!=MaintItems.Id.INSPECTION)return ack(id,"refused",what,"미래 날짜");   // 정기검사 is a due date
         if(dot>0&&MaintItems.dotAgeMonths(dot,today)<0)return ack(id,"refused",what,"DOT 오류 · 주·연 4자리");
@@ -147,7 +147,7 @@ public final class RemoteEdits {
     /** The car's records and change times for the phone (before it sends anything). */
     public static String line(Car car,String[] keys){
         StringBuilder b=new StringBuilder("{\"maint\":").append(MAINT);
-        float o=car.odo();if(!Float.isNaN(o)&&o>0)b.append(",\"odo\":").append(Math.round(o));
+        float o=car.odo();if(!Float.isNaN(o)&&o>0)b.append(",\"odo\":").append((int)Telemetry.odoKm(o));
         b.append(",\"today\":").append(car.today()).append(",\"items\":{");
         MaintItems.Store st=car.store();String sep="";
         for(MaintItems.Id it:MaintItems.Id.values()){MaintItems.Rec r=MaintItems.load(st,it);long a=maintAt(st,it);if(!r.any()&&r.dot<=0&&r.everyKm<0&&r.everyMo<0&&a==0)continue;

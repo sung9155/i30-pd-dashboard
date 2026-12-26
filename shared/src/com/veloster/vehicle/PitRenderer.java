@@ -77,6 +77,8 @@ public final class PitRenderer {
     /** The phone: the track key the last tap on 카오디오 pressed (-1, 0, 1), or MISS. */
     public static int audioKey(){int k=CarAudioCluster.consume();return k==CarAudioCluster.NONE?MISS:k;}
     public boolean audioShown(){return symmetric&&more(page)==audio;}
+    /** The page on show has its face: 카오디오's panel and 카세트's deck are made on a thread. UI thread. */
+    boolean faceReady(){return audioShown()?audio.ready()||audio.settled():page!=ClusterPicker.CASSETTE-ClusterPicker.F1||!symmetric||deck().ready();}
     /** 카세트 (20): its bars and music needles take the same capture (VehicleDash). */
     CassetteCluster deck(){return (CassetteCluster)clusterRenderer.kit(ClusterPicker.CASSETTE-ClusterPicker.CLASSIC);}
     /** The phone app: see ClusterKit.phone. */
@@ -427,6 +429,8 @@ public final class PitRenderer {
     public void enter(int s){if(!screenFx||ownView(s-ClusterPicker.F1))motion.cancelEntry();else motion.enter(s);}
     /** 화면 전환 효과 (owner 12-18, pit_vehicle_ui screen_fx, off by default since 12-18): off = the new screen at once, no entrance. */
     public static volatile boolean screenFx=false;
+    /** The last draw's parts (ns): the header strip, and the still layer when it was made. For VehicleDash's FIRST line. */
+    long tHead,tStill;
     /** The last draw baked a still layer (drawStill): a one-off cost VehicleDash leaves out of its frame pace (drawCost). */
     public boolean baked;
     public void cancelEntry(){motion.cancelEntry();}
@@ -457,7 +461,7 @@ public final class PitRenderer {
     private String value(int i){
         if(i==8){Telemetry.Sample sel=samples[Telemetry.GEAR_SELECTOR];return Telemetry.gearText(samples[8].valid?samples[8].value:Float.NaN,sel.valid?sel.value:Float.NaN,profile);}   // P / R / N like the other pages: a DCT's gear is not valid there
         if(i<0||i>=samples.length||!samples[i].valid)return "—";
-        if(i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT||i==Telemetry.BAT_TEMP)return Tiles.text(i,Telemetry.displayValue(i,samples[i].value));
+        if(i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT||i==Telemetry.BAT_TEMP||i==Telemetry.ODOMETER)return Tiles.text(i,Telemetry.displayValue(i,samples[i].value));
         return Telemetry.format(i==Telemetry.TORQUE?Telemetry.torqueFormat():i==0||i==7||i==Telemetry.POWER||(i>=Telemetry.TPMS_FL&&i<=Telemetry.BAT_SOC)||i==Telemetry.STEERING_SPEED?"%.0f":i==11||i==12?"%+.2f":i==13?"%+.1f":i==17||i==Telemetry.BAT_VOLTAGE?"%.2f":"%.1f",i==0?RpmText.step(samples[i].value):Telemetry.displayValue(i,samples[i].value));}
     private float numeric(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].valid?Telemetry.displayValue(i,samples[i].value):0;}
     private boolean changed(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].changed;}
@@ -483,13 +487,13 @@ public final class PitRenderer {
     /** 마지막 화면 (LastShot): this draw shows the page as it opens before any car value ('—'), for the next start's picture. */
     public boolean blank;
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
-        mediaPage=cluster && media;raceMedia=media;music=track;baked=false;
+        mediaPage=cluster && media;raceMedia=media;music=track;baked=false;tStill=0;
         frameTime=now;thModel=model;ClusterKit.clock12=clock12;Look.sync(DayNight.HOLD.night);   // B 밤: the car's night (judged by VehicleDash before its fade) or the 야간 theme
         // the engine's tick (CarEngine) took the snapshot and judged it; its last one up to CarEngine.STALE_MS; without one (host previews, the engine stopped) the judging alone
         CarEngine.CarState st=blank?CarEngine.judge(LastShot.blank(),model.profile(),target,now):CarEngine.fresh(now)?CarEngine.state:null;   // 마지막 화면: no car value (the trips not counted)
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}
         if(own.length!=st.samples.length)own=st.samples.clone();else System.arraycopy(st.samples,0,own,0,own.length);
-        samples=own;profile=st.profile;   // a copy (one array, every frame's): Glide below changes the rpm in it
+        samples=own;profile=st.profile;layerCar=profile;layerTarget=target;   // a copy (one array, every frame's): Glide below changes the rpm in it
         ClusterKit.snapAt=st.at;ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
@@ -548,16 +552,20 @@ public final class PitRenderer {
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
         if(which==3&&!ovEdit)keepPeaks(now);
         float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
-        int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
+        int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+Theme.current().id.hashCode();k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
         k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):which==3?overviewKey():which==4?gaugeRenderer.stillKey(gaugeLayout,profile):plated().stillKey(profile,samples,stats)*31+page);
         if(k==0)k=1;
         boolean lit=which==5&&page==PAGE_SHOW;   // its edge light lies under its faces: their ground stays clear
-        if(stillBmp==null||k!=stillKey){
-            stillBmp=canvasBitmap(stillBmp,width,height);Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
+        if(stillBmp==null||k!=stillKey){long t0=System.nanoTime();
+            stillBmp=canvasBitmap(stillBmp,width,height);
+            boolean disk=which!=3&&which!=4;String n="p"+page+"-"+look(page+ClusterPicker.F1);   // 전체 조망 has the peaks in it, 게이지 is edited: drawn
+            if(!disk||!ClusterKit.stored(stillBmp,n,k)){
+            Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
             if(!lit){cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);}
             boolean frozen=which==3&&ovEdit;   // 편집: the whole page with its veil and chips in the one bitmap, made again on each change
             layer(frozen?RaceRenderer.ALL:RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
-            stillKey=k;baked=true;
+            if(disk)ClusterKit.store(stillBmp,n,k);}
+            stillKey=k;baked=true;tStill=System.nanoTime()-t0;
         }
         if(lit){showRenderer.layer=PlateKit.UNDER;showRenderer.draw(c,samples,stats,frameTime,profile);}
         // below the header only (2026-12-06): chrome() drew the header first, and the whole bitmap (its background) covered it
@@ -678,7 +686,7 @@ public final class PitRenderer {
         return Bitmap.createBitmap(w,h,config);
     }
     private void chrome(Canvas c,int width,int height,boolean cluster,boolean page){
-        int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(0xff111315);k=k*31+width;k=k*31+height;
+        int k=Theme.current().id.hashCode();k=k*31+T(BG);k=k*31+T(0xff111315);k=k*31+width;k=k*31+height;
         if(body==null||k!=bodyKey){
             body=canvasBitmap(body,width,height,Bitmap.Config.RGB_565);Canvas b=new Canvas(body);b.scale(width/800f,height/480f);
             b.drawColor(T(BG));if(ClusterKit.phone)b.drawColor(Look.mix(T(0xff111315),T(0xff030405),.6f));   // a phone: one plain ground, the gradient's steps showed where its pieces of the page meet
@@ -687,7 +695,7 @@ public final class PitRenderer {
             bodyKey=k;
         }
         if(page){cellRect.set(0,0,800,480);c.drawBitmap(body,null,cellRect,null);}   // under the settings: in their backdrop
-        paintHead(width,height,cluster);
+        long t0=System.nanoTime();paintHead(width,height,cluster);tHead=System.nanoTime()-t0;
         cellRect.set(0,0,800,52);c.drawBitmap(head,null,cellRect,null);
     }
     /** 내 차 is a GL view over this page (VehicleDash.syncOverlay), which hides the strip: its HUD draws this bitmap of it for a
@@ -1436,7 +1444,7 @@ public final class PitRenderer {
             box(c,L,ly-2,R,ly+1,BLUE);   // where it lands
             screenRow(c,dragRow,ord.length,ord[dragRow],dragY-rh/2,8,true);}
         c.restore();
-        for(int s:ord)if(thumbBudget<=0&&thumbDisk==null)break;else if(s>=0)thumb(s);   // every kept one asked for in the first frame; a frame with none to make makes the next one down the list (the list redraws 10 a second)
+        for(int s:ord)if(thumbBudget<=0&&thumbDisk==null)break;else if(s>=0)thumb(s);   // every kept one asked for in the first frame; a frame with none to make makes the next one down the list
         if(maker!=null&&!thumbsMissing(ord))maker=null;   // all there: the second renderer goes
         drawScrollHint(c,settingsScroll,SettingsLayout.maxScreenScroll());
         if(undoUntil>frameTime){float[] b=SettingsLayout.UNDO_BOX;   // 되돌리기 (VehicleDash.undoScreens)
@@ -1519,6 +1527,14 @@ public final class PitRenderer {
     // screens keep their own state (needles, runs, trips), and what each kept for its picture goes at once.
     /** The disk's previews (VehicleDash); null: the phone (its own list, Board) and the PC, drawn each run. */
     static volatile ThumbDisk thumbDisk;
+    /** The screens' baked faces (ClusterKit.stored); null: the phone and the PC, baked each visit. */
+    static volatile ThumbDisk layerDisk;static long layerLook;private static VehicleProfile layerCar;private static int layerTarget;
+    /** Its folder for the look on show; null: none kept, or a preview is being drawn. UI thread. */
+    static synchronized ThumbDisk layers(){
+        ThumbDisk d=layerDisk;if(d==null||layerCar==null||Example.on()||ClusterKit.phone)return null;
+        long l=lookKey(layerCar,layerTarget);if(l!=layerLook){layerLook=l;d.look(l);}
+        return d;
+    }
     /** Runs when the disk answered (any thread): the list draws again. */
     static volatile Runnable thumbWake;
     private final ThumbDisk.Ask[] thumbAsk=new ThumbDisk.Ask[ClusterPicker.COUNT];

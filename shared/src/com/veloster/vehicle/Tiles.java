@@ -128,7 +128,7 @@ public final class Tiles {
         if(s==0)v=RpmText.step(v);   // 설정 → 언어 · 단위 → RPM 숫자 단위
         if(s<TIRES){String w=Telemetry.label(s,v);if(w!=null)return w;}
         if(s==Telemetry.GRADE)return Telemetry.gradeText(v);
-        return Telemetry.format(fmt(s),v);
+        return Telemetry.format(fmt(s),s==Telemetry.ODOMETER?Telemetry.odoKm(v):v);
     }
     private static final float[] POW10={1,10,100,1000};
     /** A number that changes exactly when text(s, v) would (the digits shown), without building the string: the floating window's

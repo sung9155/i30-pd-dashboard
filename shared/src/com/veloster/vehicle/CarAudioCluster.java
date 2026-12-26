@@ -97,6 +97,8 @@ final class CarAudioCluster extends ClusterKit {
     }
     /** Off the screen: the panel goes (VehicleDash.run). True when there was one. */
     boolean release(){if(face==null&&plan==null&&!busy&&made==null)return false;trim();return true;}
+    /** The panel is there, or cannot be made (no memory). */
+    boolean settled(){return settled;}
     CarAudioFace shown(){if(face==null&&plan==null)ready();return face!=null?face:plan;}
     /** The knob for a finger ({x, y, r}, y of the screen), or null. */
     int[] dial(){int[] d=knob?shown().dial:null;return d==null?null:new int[]{d[0],d[1]+52,d[2]};}
@@ -186,7 +188,8 @@ final class CarAudioCluster extends ClusterKit {
     private static String decibel(int x){return x==NO_DB?"— dB":x==-9999?"−∞ dB":Fmt.f("%.1f dB",x/10f);}
 
     @Override protected void draw(Canvas c){
-        update();ready();
+        update();
+        if(!ready()&&!settled&&(face==null||!face.baked()))return;   // no panel yet: never one without its keys (VehicleDash keeps the screen before over it)
         c.save();c.translate(0,52);shown().live(c,this);c.restore();
         lookBanner(c,CarAudioFace.NAMES[deck],deck,CarAudioFace.DECKS,lookUntil);
     }

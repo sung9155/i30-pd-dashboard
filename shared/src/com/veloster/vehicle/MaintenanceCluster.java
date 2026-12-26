@@ -236,7 +236,7 @@ final class MaintenanceCluster extends ClusterKit {
         boolean ex=Example.on();MaintItems.Store s=ex?null:store;builtStore=s;float odo=v(Telemetry.ODOMETER);int today=ex?Example.TODAY:MaintItems.today(),first=MaintItems.firstRegDate(s);
         MaintLog.Usage u=ex?new MaintLog.Usage():MaintLog.sinceOil();
         MaintJudge.Mode md=MaintJudge.mode(s);MaintJudge.Verdict vd=MaintJudge.judge(md,u,odo);
-        odoText=Float.isNaN(odo)?"ODO —":Fmt.f("ODO %,d km",Math.round(odo));
+        odoText=Float.isNaN(odo)?"ODO —":Fmt.f("ODO %,d km",(int)odo);
         String used=t(vd.severe?"가혹":"일반");
         mode=t("교환 주기")+": "+used+(md==MaintJudge.Mode.AUTO?" ("+t("자동")+(vd.insufficient?" · "+t("근거 부족"):"")+")":"")+"  ›";
         List<MaintItems.Id> shown=MaintItems.shown(prof);

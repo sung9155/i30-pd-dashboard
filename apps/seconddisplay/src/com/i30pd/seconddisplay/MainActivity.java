@@ -941,7 +941,7 @@ public final class MainActivity extends Activity {
     private boolean maintAll;
     private void backupRows(List<String> items,List<Runnable> acts){
         float odo=edits.odo();
-        items.add("## "+com.veloster.vehicle.PhoneText.tr("정비 기록")+(Float.isNaN(odo)?"":String.format(Locale.US," · %,d km",Math.round(odo))));acts.add(null);
+        items.add("## "+com.veloster.vehicle.PhoneText.tr("정비 기록")+(Float.isNaN(odo)?"":String.format(Locale.US," · %,d km",(int)Telemetry.odoKm(odo))));acts.add(null);
         if(edits.car==null){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr(link!=null?"차 값 받는 중":"차 연결 없음 · 마지막 받은 값"));acts.add(null);}
         for(Edits.Edit e:edits.pending)if(!e.line.contains("\"key\":")){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("전송 대기")+": "+e.what+(e.waiting?" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용"):""));acts.add(null);}
         if(!edits.last.isEmpty()){items.add("마지막 적용 되돌리기: "+edits.lastName()+" · "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(edits.lastAt)));acts.add(new Runnable(){public void run(){undo();}});}   // 마지막 묶음 보관 (B2)
@@ -969,7 +969,7 @@ public final class MainActivity extends Activity {
         if(l.isEmpty()){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("주유 기록 없음 · 연료 15 %↑ 오르면 자동"));acts.add(null);return;}
         for(int i=l.size()-1;i>=0;i--){final com.veloster.vehicle.FuelCheck.Refuel r=l.get(i);final String key="fuel_station_"+r.wall,st=prefs.getString(key,"");
             StringBuilder b=new StringBuilder(new java.text.SimpleDateFormat("MM-dd",Locale.US).format(new java.util.Date(r.wall)));
-            if(!Float.isNaN(r.odo))b.append(String.format(Locale.US," · %,d km",Math.round(r.odo)));
+            if(!Float.isNaN(r.odo))b.append(String.format(Locale.US," · %,d km",(int)Telemetry.odoKm(r.odo)));
             if(r.litres>0)b.append(String.format(Locale.US," · %.0f L",r.litres));
             b.append(" · ").append(com.veloster.vehicle.PhoneText.tr(r.verdict));if(!st.isEmpty())b.append(" · ").append(st);
             items.add(b.toString());acts.add(new Runnable(){public void run(){text("주유소 · 비우면 없음",st,false,new Text(){public void done(String s){prefs.edit().putString(key,s).apply();if(screen!=null)screen.refresh();}});}});}
@@ -1112,7 +1112,7 @@ public final class MainActivity extends Activity {
         dlg(com.veloster.vehicle.MaintItems.label(it)).setView(box).setPositiveButton("저장",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             int k=num(km,-1),dt=date.getText().length()==0?0:com.veloster.vehicle.MaintItems.parseDate(date.getText().toString()),dd=dot==null?0:num(dot,0);
             if(date.getText().length()>0&&dt==0){toast("날짜 오류");return;}
-            if(com.veloster.vehicle.MaintItems.kmAhead(k,edits.odo())){toast(String.format(Locale.US,com.veloster.vehicle.PhoneText.tr("계기판(%2$,d km)보다 큼: %1$,d km"),k,Math.round(edits.odo())));return;}
+            if(com.veloster.vehicle.MaintItems.kmAhead(k,edits.odo())){toast(String.format(Locale.US,com.veloster.vehicle.PhoneText.tr("계기판(%2$,d km)보다 큼: %1$,d km"),k,(int)Telemetry.odoKm(edits.odo())));return;}
             if(dd>0&&com.veloster.vehicle.MaintItems.dotAgeMonths(dd,com.veloster.vehicle.MaintItems.today())<0){toast("DOT 오류 · 주·연 4자리");return;}
             if(k<0&&dt==0&&dd==0&&ek.getText().length()==0&&em.getText().length()==0){toast("변경 사항 없음");return;}
             edits.maint(it,k,dt,num(ek,-1),num(em,-1),dd,System.currentTimeMillis());saveEdits();if(link!=null)sendEdits();if(screen!=null)screen.refresh();}})

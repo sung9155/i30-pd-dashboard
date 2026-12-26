@@ -89,7 +89,7 @@ public final class ClusterRenderer {
     /** What the 클래식 still layer depends on besides the theme: the profile's gears and range, the tiles, the torque shading. */
     public int stillKey(VehicleProfile profile){
         int k=profile.trans.ordinal()*7+profile.fuel.ordinal();k=k*31+profile.topGear;k=k*31+Float.floatToIntBits(profile.maxRpm);k=k*31+Float.floatToIntBits(profile.redline);
-        k=k*31+(PowerBand.active(profile.redline)!=null?1:0);k=k*31+System.identityHashCode(Typeface.DEFAULT_BOLD);k=k*31+accent();
+        k=k*31+(PowerBand.active(profile.redline)!=null?1:0);k=k*31+(int)PitRenderer.fontKey();k=k*31+accent();
         for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++){int sig=Tiles.signal(Tiles.CLASSIC,i,profile);k=k*31+sig;if(sig>=0)k=k*31+Tiles.caption(sig).hashCode()+Tiles.unit(sig).hashCode();}
         int[] cs={BG,PANEL,LINE,TRACK,MUTED,WHITE};for(int x:cs)k=k*31+col(x);
         return (k*31+validClassic(classic))*31+(split?1:0)+(NewMarks.look(ClusterPicker.CLASSIC,4)?2:0)+(ClusterKit.noted?4:0);

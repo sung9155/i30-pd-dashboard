@@ -48,7 +48,7 @@ public final class RaceRenderer {
     private boolean lp(){return layer!=STILL;}
     /** What the still layer depends on besides the theme (PitRenderer adds it): the layout the profile and the tiles pick. */
     public int stillKey(VehicleProfile profile,boolean dctTemps){
-        int k=profile.trans.ordinal()*7+profile.fuel.ordinal();k=k*31+(dctTemps?1:0);k=k*31+System.identityHashCode(Typeface.DEFAULT);
+        int k=profile.trans.ordinal()*7+profile.fuel.ordinal();k=k*31+(dctTemps?1:0);k=k*31+(int)PitRenderer.fontKey();
         for(int i=0;i<Tiles.RECTS[Tiles.RACE].length;i++){int sig=Tiles.signal(Tiles.RACE,i,profile);k=k*31+sig;if(sig>=0)k=k*31+Tiles.caption(sig).hashCode()+Tiles.unit(sig).hashCode();}
         int[] col={PANEL,LINE,TRACK,MUTED,WHITE,BLUE,BG};for(int x:col)k=k*31+T(x);
         return k;

@@ -80,18 +80,28 @@ abstract class ClusterKit {
     static float px=1;
     // ---- What a page bakes once: in the car a px a car px, on the phone at px, so that a face drawn large keeps its figures
     // sharp (it was the car's 800 px stretched). w, h: its size in car px.
-    private static int z(float w){return phone?Math.max(1,Math.round(w*px)):(int)w;}
+    private static int z(float w){float q=q();return q!=1?Math.max(1,Math.round(w*q)):(int)w;}
+    /** A preview in the car's screen list (76 px wide) bakes at a quarter: 800 px of face for it took most of its time. */
+    private static float q(){return phone?px:Example.on()?.25f:1;}
     /** opaque: at half the memory, for a face whose whole rectangle is painted; on the phone in full colour (565 turned the dark cards greenish). */
     static Bitmap sheet(float w,float h,boolean opaque){return opaque&&!phone?opaqueBitmap(z(w),z(h)):bitmap(z(w),z(h));}
     /** Gone, or made for another size. */
     static boolean stale(Bitmap b,float w,float h){return b==null||b.isRecycled()||b.getWidth()!=z(w)||b.getHeight()!=z(h);}
     /** A canvas on it in car px. */
-    static Canvas on(Bitmap b){Canvas c=new Canvas(b);if(phone)c.scale(px,px);return c;}
+    static Canvas on(Bitmap b){Canvas c=new Canvas(b);float q=q();if(q!=1)c.scale(q,q);return c;}
     static void put(Canvas c,Bitmap b,float x,float y,float w,float h){
-        if(!phone){c.drawBitmap(b,x,y,null);return;}
+        if(q()==1){c.drawBitmap(b,x,y,null);return;}
         sheetAt.set(x,y,x+w,y+h);c.drawBitmap(b,null,sheetAt,sheetPaint);
     }
     private static final RectF sheetAt=new RectF();private static final Paint sheetPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    // ---- the baked faces kept on the disk (12-26, car: ThumbDisk): the first frame of a screen baked its face again on every visit, most
+    // of its time. key: all the face follows that this run's own key holds; the look (PitRenderer.lookKey) is the folder. A face that
+    // follows a count or an object of this run (the peaks, the dyno's curves) is not kept, nor one whose drawing also works out what
+    // the live part needs (아날로그's numbers): FaceDiskTest compares the two.
+    static boolean stored(Bitmap b,String name,long key){ThumbDisk d=PitRenderer.layers();return d!=null&&d.load(name,key,b);}
+    static void store(Bitmap b,String name,long key){ThumbDisk d=PitRenderer.layers();if(d!=null)d.save(name,key,b);}
+    static boolean stored(Bitmap b,String name,String key){return stored(b,name,ThumbDisk.mix(1,key));}
+    static void store(Bitmap b,String name,String key){store(b,name,ThumbDisk.mix(1,key));}
     void body(Canvas c){c.clipRect(-PixelCluster.extL*4,52,800+Math.max(0,ex)+PixelCluster.extR*4,480+ey+PixelCluster.extB*4);}   // past the car's screen on a phone lying down (Board.pixelDash)
     /** One frame, without data, into a throwaway bitmap on a background thread (VehicleDash): the first frame on screen then
      *  finds this screen's cached art made and its code warm (아케이드 froze 1.3-1.8 s, 신스웨이브 0.5 s on first sight in the
@@ -261,11 +271,14 @@ abstract class ClusterKit {
     /** Puts the still part down: from the kept bitmap, or drawn (/sdcard/i30pd_nostill). */
     protected final void still(Canvas c,long k){
         if(!PitRenderer.stillOn){stillPart(c);return;}
+        long own=k;
         k=key(key(key(k,System.identityHashCode(Theme.current())),Theme.modeAccent()),Look.key());
         if(phone)k=key(key(key(k,ex),ey),(overlay?1:0)|(noted?2:0));
         float w=800+ex,h=428+ey;boolean made=!stale(kStill,w,h);
         if(!made||k!=kStillKey){if(!made){kStill=recycle(kStill);kStill=sheet(w,h,false);}
-            kStill.eraseColor(0);Canvas b=on(kStill);b.translate(0,-52);stillPart(b);kStillKey=k;bakes++;}
+            String n=getClass().getSimpleName();kStill.eraseColor(0);
+            if(!stored(kStill,n,own)){Canvas b=on(kStill);b.translate(0,-52);stillPart(b);bakes++;store(kStill,n,own);}
+            kStillKey=k;}
         put(c,kStill,0,52,w,h);
     }
     /** Frees a let-go bitmap's pixels now rather than at the next collections (a bitmap waits for its finalizer: on the

@@ -236,9 +236,12 @@ final class NAmpCluster extends ClusterKit {
         else{if(stale(face,800,428)){
             // The dashboard draws its own 52 px header. Store only the area we blit.
             face=recycle(face);face=sheet(800,428,true);
-            Canvas fixed=on(face);
-            fixed.translate(0,-52);
-            printFace(fixed);
+            if(!stored(face,"namp","")){
+                Canvas fixed=on(face);
+                fixed.translate(0,-52);
+                printFace(fixed);
+                store(face,"namp","");
+            }
         }
         put(c,face,0,52,800,428);}
         player(c);

@@ -42,7 +42,7 @@ abstract class PlateKit extends ClusterKit {
     }
     /** What every ground depends on besides the theme (PitRenderer.drawStill adds that), then each screen's own. */
     protected int stillKey(VehicleProfile v){
-        int k=v.trans.ordinal();k=k*31+Float.floatToIntBits(v.maxRpm);k=k*31+Float.floatToIntBits(v.redline);k=k*31+System.identityHashCode(Typeface.DEFAULT);
+        int k=v.trans.ordinal();k=k*31+Float.floatToIntBits(v.maxRpm);k=k*31+Float.floatToIntBits(v.redline);k=k*31+(int)PitRenderer.fontKey();
         return k*31+com.veloster.i18n.UiText.language().hashCode();
     }
     /** The same with what a ground follows besides the profile (own: 쇼, 엔진), read from the samples and stats about to be drawn. */

@@ -179,8 +179,11 @@ final class TaxiCluster extends ClusterKit {
         // one button, labelled by state: start (vacant), end (hired), or a note while an ended trip still rolls
         // A raised meter key: dark recess, shadow lip, face, a highlight along the top edge, and a lamp in the state's colour.
         key(c,34,kt,kr,kb,hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작"),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
-        fitText(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),kr+14,(kt+kb)/2-5,infoZ,infoW,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
-        fitText(c,words()[1],kr+14,(kt+kb)/2+19,infoZ,infoW,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);   // English ran under the radio panel
+        String night=words()[1];float ix=kr+14,iy=(kt+kb)/2;int dot=night.indexOf(" · ");
+        boolean three=dot>0&&NumText.pieces()!=null&&width(night,NumText.least(infoZ,ix,iy,NumText.LEAST_DP),Typeface.DEFAULT)>infoW;   // the phone: too long for one line at a size to read
+        fitText(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),ix,iy-(three?17:5),infoZ,infoW,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
+        if(three)fitText(c,night.substring(dot+3),ix,iy+27,infoZ,infoW,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
+        fitText(c,three?night.substring(0,dot):night,ix,iy+(three?5:19),infoZ,infoW,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);   // English ran under the radio panel
         b=true;try{if(ended){float k=Math.min((b0-t0-8)/402,(r0-l0-2)/246);c.save();if(phoneShape()){round(c,l0,t0,r0,b0,14,0xff1d1d20);c.translate((l0+r0)/2,(t0+b0)/2);c.scale(k,k);c.translate(-661,-258);}receipt(c,total,v);c.restore();}else radio(c);}finally{b=false;}   // the right panel (음악 · 영수증) in B, the meter as before B (owner 12-19 item 366)
         lookDots(c,style,COUNT,476);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);   // 모습: the halves (owner 12-14)
     }
@@ -237,7 +240,8 @@ final class TaxiCluster extends ClusterKit {
         else for(int i=0;i<lines.length;i++)bold(c,lines[i],x0,y+i*row,big,has?AMB:ALT,Paint.Align.LEFT);
         firm=false;
         float ay=y+(lines.length-1)*row+26;
-        if(!has)fitText(c,who,x0,ay,16,lw,ALT,Paint.Align.LEFT,Typeface.DEFAULT);   // a hint stands still
+        if(!has&&NumText.pieces()!=null){float z=NumText.least(16,x0,ay,NumText.LEAST_DP);String[] ws=wrap(who,z,lw);for(int i=0;i<ws.length;i++)fitText(c,ws[i],x0,ay+i*(z+5),z,lw,ALT,Paint.Align.LEFT,Typeface.DEFAULT);}
+        else if(!has)fitText(c,who,x0,ay,16,lw,ALT,Paint.Align.LEFT,Typeface.DEFAULT);   // a hint stands still
         else if(artist)marquee(c,who,x0,ay,lw,16,ALT,Typeface.DEFAULT,38);
         if(has&&music.hasProgress()){   // position and duration both known
             long pos=Math.min(music.durationMs,music.positionMs+(playing?music.timeAgeMs:0));

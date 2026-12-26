@@ -305,7 +305,7 @@ abstract class ClusterKit {
     protected float width(String str,float size,Typeface face){p.setTypeface(face(size,face));p.setTextSize(size);return widths.width(str,p);}   // as wide as text() draws it
     /** text(), shrunk to fit width w (an English label longer than the Korean one stays inside its box). */
     protected void fitText(Canvas c,String str,float x,float y,float size,float w,int color,Paint.Align align,Typeface face){
-        float tw=width(str,size,face);text(c,str,x,y,tw>w?Math.max(8,size*w/tw):size,color,align,face);
+        float tw=width(str,size,face);NumText.room=w;try{text(c,str,x,y,tw>w?Math.max(8,size*w/tw):size,color,align,face);}finally{NumText.room=0;}
     }
     /** One line at x/baseline y inside width w; wider than that it flows (looping, with a gap) instead of ending in …. */
     protected void marquee(Canvas c,String str,float x,float y,float w,float size,int color,Typeface face,float pxPerSec){

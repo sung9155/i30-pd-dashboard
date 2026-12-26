@@ -38,7 +38,7 @@ public final class PerformanceRenderer extends PlateKit {
     private void tempsGround(Canvas c){
         float y=port?375:365;   // 폰 세로: a lower card, the names 10 nearer their numbers
         float u=w();if(mt()){name(c,"클러치 페달",252+.3f*u,y,14+.01f*u,acc,LEFT);rr(c,252+.3f*u,442,350+.45f*u,448,3,trk);}
-        for(int i=0;i<temps();i++){float x=28+step()*i;name(c,TN[i],x,y,14+.01f*u,acc,LEFT);tempGround(c,i,x,x+step()-14);}
+        for(int i=0;i<temps();i++){float x=28+step()*i;if(port)fitText(c,t(TN[i]),x,y,14+.01f*u,step()-8,acc,LEFT,BOLD);else name(c,TN[i],x,y,14+.01f*u,acc,LEFT);tempGround(c,i,x,x+step()-14);}
     }
     private void lapGround(Canvas c){
         float u=w();name(c,"랩 타이머",394,365,14+.01f*u,acc,LEFT);rect(c,611+.3f*u,353,612+.3f*u,455,line);for(int i=0;i<3;i++)name(c,LN[i],627+.3f*u,378+35*i,14+.01f*u,mut,LEFT);

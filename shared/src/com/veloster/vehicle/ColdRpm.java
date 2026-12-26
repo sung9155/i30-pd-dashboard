@@ -77,7 +77,7 @@ public final class ColdRpm {
     private static float half(float deg){return Math.round(deg*2)/2f;}
     /** "냉간 3500" in amber at x, y (baseline). */
     public static void label(android.graphics.Canvas c,float x,float y,float size,android.graphics.Paint.Align a){
-        int k=shown;if(k<=0)return;
+        int k=shown;if(k<=0)return;size=NumText.least(size,x,y,NumText.LEAST_DP);
         Ink.P.setStyle(android.graphics.Paint.Style.FILL);Ink.P.setColor(AMBER);Ink.P.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);Ink.P.setTextSize(size);Ink.P.setTextAlign(a);
         String w=com.veloster.i18n.UiText.t("냉간");
         if(k!=labelRpm||w!=labelWord){labelRpm=k;labelWord=w;labelText=w+" "+k;}   // made when it changes, not every frame

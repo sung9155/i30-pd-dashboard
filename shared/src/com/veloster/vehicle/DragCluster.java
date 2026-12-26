@@ -613,7 +613,7 @@ final class DragCluster extends ClusterKit {
     synchronized void drop(){loading=null;none=false;if(art!=null){art.free();art=null;}}
     private void picture(Canvas c,boolean pre,boolean staged){
         pic.setAlpha(255);r.set(0,52,268,480);c.drawBitmap(art.base,null,r,pic);
-        bold(c,"PRE-STAGE",134,76.5f,13,pre?TX:MU,C);bold(c,"STAGE",134,103.5f,13,staged?TX:MU,C);
+        bold(c,"PRE-STAGE",134,76.5f,13,pre?TX:MU,C);NumText.room=36;bold(c,"STAGE",134,103.5f,13,staged?TX:MU,C);NumText.room=0;   // between its two lamps
     }
     /** Lamp centres in upstream's native 268 x 428 artwork, translated below the dashboard strip. */
     private void lamps(Canvas c,boolean pre,boolean staged){

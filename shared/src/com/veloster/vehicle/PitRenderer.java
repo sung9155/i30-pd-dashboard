@@ -110,6 +110,17 @@ public final class PitRenderer {
     public static void room(float x,float y){ClusterKit.ex=x;ClusterKit.ey=y;}
     /** The same, with the px a car px that page is recorded at. */
     public static void room(float x,float y,float px){room(x,y);ClusterKit.px=px;}
+    private int textFor;
+    /** 폰 (Board), round a page's recording: its pieces (Pages.placed, screen px, d a dp), so that no word on it is smaller than NumText.LEAST_DP; null after it.
+     *  What the page keeps drawn is made again for other pieces. */
+    public void readable(java.util.List<float[]> ps,float d){
+        if(ps==null){NumText.pieces(null);return;}
+        float dy=0;if(symmetric)switch(page+ClusterPicker.F1){case ClusterPicker.ANALOG:case ClusterPicker.BOOST:case ClusterPicker.CARAUDIO:case ClusterPicker.NEON:case ClusterPicker.POWER:case ClusterPicker.TACHO:case ClusterPicker.TRAIN:dy=52;}   // they draw from y 0
+        int n=0;for(float[] o:ps)if(o[8]>0&&o[0]>=0)n++;float[] q=new float[5*n];n=0;
+        for(float[] o:ps)if(o[8]>0&&o[0]>=0){q[n++]=o[0];q[n++]=o[1]-dy;q[n++]=o[0]+o[2];q[n++]=o[1]+o[3]-dy;q[n++]=o[6]/o[2]/d;}
+        int k=java.util.Arrays.hashCode(q);if(k!=textFor){if(textFor!=0)trim();textFor=k;}
+        NumText.pieces(q);
+    }
     /** 폰 세로 (Board): while on, the look dots and name band are noted (ClusterKit.noted), not drawn; on starts empty. */
     public static void lookOverlay(boolean on){lookOverlay(on,on);}
     /** still: the still art is drawn as well, sharp at the phone's px, not taken from its 800 px bitmap (upright). */
@@ -1608,7 +1619,7 @@ public final class PitRenderer {
     private void fitted(Canvas c,String s,float x,float y,float size,float width,int color){
         paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
         float measured=widths.width(s,paint);
-        text(c,s,x,y,measured>width?size*width/measured:size,color,false);
+        NumText.room=width;try{text(c,s,x,y,measured>width?size*width/measured:size,color,false);}finally{NumText.room=0;}
     }
     /** Left-aligned numeric readout with a fixed digit cell, so a narrow 1 in the middle does not shift the other digits (no jitter). */
     private void fittedNumber(Canvas c,String s,float x,float y,float size,float width,int color){
@@ -2323,8 +2334,10 @@ public final class PitRenderer {
     private void drawCluster0(Canvas c){
         if(ClusterKit.phone)box(c,0,52,800,480+ClusterKit.ey,BG);   // one plain ground under a phone's pieces: the page's gradient showed where they meet
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
-        text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",20,83,11,cue.shift?RED:MUTED,true);
-        text(c,profile.rpmText(shiftTarget)+" rpm",690,83,11,MUTED,true);
+        float z=NumText.least(11,20,83,NumText.VALUE_DP);boolean tall=z>16;   // upright on the phone: the word alone, the number over its unit
+        text(c,cue.shift?"SHIFT ↑":tall?"SHIFT":"SHIFT / LED",20,tall?88:83,tall?cue.shift?z*.85f:z:z,cue.shift?RED:MUTED,true);
+        if(tall){paint.setTextAlign(Paint.Align.RIGHT);text(c,profile.rpmText(shiftTarget),782,84,z,WHITE,true);text(c,"rpm",782,101,z*.67f,MUTED,true);paint.setTextAlign(Paint.Align.LEFT);}
+        else text(c,profile.rpmText(shiftTarget)+" rpm",z>12?672:690,83,z,MUTED,true);
         int flash=cue.shift?((frameTime/390)%2==0?255:165):255;
         for(int i=0;i<15;i++){   // 3D 변속등 (upstream 2d191424): green, red, blue in fives, all blue-white to shift
             c.save();c.translate(152+i*33+6*(i/5),79);c.scale(.8f,.8f);

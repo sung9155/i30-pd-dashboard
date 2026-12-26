@@ -21,12 +21,15 @@ public final class PhoneCards {
     /** cols x rows gauges over w x h: sig[i] the value, look[i] 0 원형 1 막대 2 숫자. */
     public void gauges(Canvas c,int w,int h,int cols,int rows,int[] sig,int[] look,Telemetry model,long now){
         ground(c,w,h);begin(model,now);
-        float cw=w/(float)cols,ch=h/(float)rows,k=Math.min(cw/CELL_W,ch/CELL_H);int n=cols*rows;
+        float cw=w/(float)cols,ch=h/(float)rows,k=Math.min(cw/CELL_W,ch/CELL_H);int n=cols*rows;read(k);
         for(int i=0;i<n;i++){float x=(i%cols)*cw,y=(i/cols)*ch;   // each card fills its place: the same gap on every phone
             c.save();c.translate(x+4*k,y+4*k);c.scale(k,k);gauges.card(c,i,sig[i],look[i],cw/k-8,ch/k-8);c.restore();
             float[] r=rect(i);r[0]=x;r[1]=y;r[2]=x+cw;r[3]=y+ch;}
+        read(0);
         while(rects.size()>n)rects.remove(rects.size()-1);
     }
+    /** No word of a card drawn k px a unit is smaller than read at arm's length (NumText); 0: done. */
+    private void read(float k){NumText.pieces(k>0?new float[]{-9999,-9999,9999,9999,k/dp}:null);}
     private void begin(Telemetry model,long now){
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;Telemetry.Sample[] s=st!=null?st.samples.clone():model.snapshot(now);
         Glide.rpm(s,st!=null?st.at:now,now);Glide.bars(s,st!=null?st.at:now,now);   // as PitRenderer.draw: needles and bars glide, numbers do not
@@ -36,11 +39,11 @@ public final class PhoneCards {
     /** n gauge cards filling {x, y, w, h} each (퍼포먼스 · 기록 · 쇼 가로's side band, Pages.sideFaces): the first round, the others their last minute; dusky: 쇼's step at night. */
     public void side(Canvas c,java.util.List<float[]> at,int[] sig,int n,Telemetry model,long now,boolean dusky){
         gauges.dusky=dusky;begin(model,now);
-        for(int i=0;i<n;i++){float[] o=at.get(i);float k=Math.min(o[2]/GaugeRenderer.CARD_W,o[3]/GaugeRenderer.CARD_H);c.save();c.translate(o[0],o[1]);c.scale(k,k);gauges.card(c,i,sig[i],i==0?0:2,o[2]/k,o[3]/k);c.restore();}
-        gauges.dusky=false;
+        for(int i=0;i<n;i++){float[] o=at.get(i);float k=Math.min(o[2]/GaugeRenderer.CARD_W,o[3]/GaugeRenderer.CARD_H);c.save();c.translate(o[0],o[1]);c.scale(k,k);read(k);gauges.card(c,i,sig[i],i==0?0:2,o[2]/k,o[3]/k);c.restore();}
+        gauges.dusky=false;read(0);
     }
     private final TimeStack stack=new TimeStack();
-    /** Phone px per dp (Board sets it): the portrait stack's text. */
+    /** Phone px per dp (Board sets it): the stack's text, and the least size of a word. */
     public float dp=2.75f;
     /** n graphs stacked over w x h, each over the last window ms (60000 or 300000) of the phone's own history. Portrait
      *  (owner 12-15, 시안 P3): one panel, the strips on one time axis, the ticks once at the bottom (TimeStack). */
@@ -50,11 +53,11 @@ public final class PhoneCards {
             for(int i=0;i<n;i++){float[] q=stack.rects.get(i),r=rect(i);System.arraycopy(q,0,r,0,4);}
             while(rects.size()>n)rects.remove(rects.size()-1);return;}
         float u=h/(n*ROW_H),lw=w/u;
-        c.save();c.scale(u,u);
+        c.save();c.scale(u,u);read(u);
         for(int i=0;i<n;i++){if(spans[i]==null)spans[i]=new GraphSpan();
             graphs.card(c,model,now,sig[i],window,6,i*ROW_H+3,lw-12,spans[i]);
             float[] r=rect(i);r[0]=0;r[1]=i*ROW_H*u;r[2]=w;r[3]=(i+1)*ROW_H*u;}
-        c.restore();
+        c.restore();read(0);
         while(rects.size()>n)rects.remove(rects.size()-1);
     }
     /** The card under (x, y) of the last draw, or -1. */

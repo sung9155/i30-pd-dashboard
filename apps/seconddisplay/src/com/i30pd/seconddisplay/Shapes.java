@@ -93,37 +93,37 @@ final class Shapes {
                     boost={10,229,291,88},cool={10,317,145,66},intake={156,317,145,66},thr={10,383,145,66},spark={156,383,145,66},gear={304,100,190,234},
                     g={304,334,190,115},speed={498,100,292,85},accel={498,185,292,44},tpms={498,229,292,88},steer={498,317,292,132},line={8,449,784,29},
                     lineL={8,449,392,29},lineR={400,449,392,29};
-                if(port)return at(i,down(lampsL,lampsR,bar,across(gear,down(boost,tpms,steer)),rpm,speed,across(g,down(across(clutch,brake),accel)),across(cool,intake,thr,spark),line),
+                if(port)return at(i,down(lampsL,lampsR,bar,across(gear,down(boost,tpms,steer)),rpm,speed,across(g,down(across(clutch,brake),accel)),across(cool,intake,thr,spark),lineL,lineR),
                     down(lampsL,lampsR,bar,across(gear,down(steer,g)),rpm,speed,across(down(cool,intake,thr,spark),down(across(clutch,brake),accel,boost,tpms)),lineL,lineR));
                 return at(i,down(lamps,bar,across(down(rpm,across(clutch,brake),tpms,boost),down(cool,intake,thr,spark),down(gear,g),down(speed,accel,steer)),line));}
             case 8:switch(sub){   // 클래식
                 case 0:{
-                    final float[] lamps={8,54,784,21},bar={8,75,784,53},centre={288,136,228,252},cool={10,133,125,127},intake={139,133,125,127},boost={10,261,125,127},
+                    final float[] lamps={8,54,784,21},lampA={10,54,392,18},lampB={400,54,392,18},bar={8,73,784,55},centre={288,136,228,252},cool={10,133,125,127},intake={139,133,125,127},boost={10,261,125,127},
                         accel={139,261,125,127},tpms={536,133,125,127},amb={665,133,125,127},fuel={536,261,125,127},clu={665,261,125,127},infoL={8,391,392,40},
                         infoR={400,391,392,40},lamps2L={8,432,392,43},lamps2R={400,432,392,43};
-                    if(port)return at(i,down(lamps,bar,across(centre,down(cool,intake,boost,accel)),across(tpms,amb,fuel,clu),infoL,infoR,lamps2L,lamps2R),
-                        down(lamps,bar,centre,across(cool,intake,tpms,amb),across(boost,accel,fuel,clu),infoL,infoR,lamps2L,lamps2R));
+                    if(port)return at(i,down(lampA,lampB,bar,across(centre,down(cool,intake,boost,accel)),across(tpms,amb,fuel,clu),infoL,infoR,lamps2L,lamps2R),
+                        down(lampA,lampB,bar,centre,across(cool,intake,tpms,amb),across(boost,accel,fuel,clu),infoL,infoR,lamps2L,lamps2R));
                     return at(i,down(lamps,bar,across(down(across(cool,intake,boost,accel),infoL,infoR,lamps2L,lamps2R),centre,down(across(tpms,amb),across(fuel,clu)))));}
                 case 1:{
-                    final float[] lamps={8,54,784,24},temp={14,86,244,44},mode={298,82,204,44},fuelbar={508,86,256,44},centre={271,134,258,256},cool={10,133,125,127},
+                    final float[] lamps={8,54,784,24},lampA={10,54,392,24},lampB={400,54,392,24},temp={14,86,244,44},mode={298,82,204,44},fuelbar={508,86,256,44},centre={271,134,258,256},cool={10,133,125,127},
                         intake={139,133,125,127},boost={10,261,125,127},accel={139,261,125,127},tpms={536,133,125,127},amb={665,133,125,127},fuel={536,261,125,127},
                         clu={665,261,125,127},infoL={8,391,392,40},infoR={400,391,392,40},lamps2L={8,432,392,43},lamps2R={400,432,392,43};
-                    if(port)return at(i,down(lamps,across(temp,mode,fuelbar),across(centre,down(cool,intake,boost,accel)),across(tpms,amb,fuel,clu),infoL,infoR,lamps2L,lamps2R),
-                        down(lamps,across(temp,mode,fuelbar),centre,across(cool,intake,tpms,amb),across(boost,accel,fuel,clu),infoL,infoR,lamps2L,lamps2R));
+                    if(port)return at(i,down(lampA,lampB,across(temp,mode,fuelbar),across(centre,down(cool,intake,boost,accel)),across(tpms,amb,fuel,clu),infoL,infoR,lamps2L,lamps2R),
+                        down(lampA,lampB,across(temp,mode,fuelbar),centre,across(cool,intake,tpms,amb),across(boost,accel,fuel,clu),infoL,infoR,lamps2L,lamps2R));
                     return at(i,down(lamps,across(temp,mode,fuelbar),across(down(across(cool,intake,boost,accel),infoL,infoR,lamps2L,lamps2R),centre,down(across(tpms,amb),across(fuel,clu)))));}
                 case 4:{
-                    final float[] lamps={8,54,784,24},temp={14,86,244,34},mode={326,86,146,34},fuelbar={540,86,244,34},centre={271,134,258,256},cool={10,133,125,127},
+                    final float[] lamps={8,54,784,24},lampA={10,54,392,24},lampB={400,54,392,24},temp={14,86,244,34},mode={326,86,146,34},fuelbar={540,86,244,34},centre={271,134,258,256},cool={10,133,125,127},
                         intake={139,133,125,127},boost={10,261,125,127},accel={139,261,125,127},tpms={536,133,125,127},amb={665,133,125,127},fuel={536,261,125,127},
                         clu={665,261,125,127},infoL={8,391,392,40},infoR={400,391,392,40},lamps2L={8,432,392,43},lamps2R={400,432,392,43};
-                    if(port)return at(i,down(lamps,across(temp,mode,fuelbar),across(centre,down(cool,intake,boost,accel)),across(tpms,amb,fuel,clu),infoL,infoR,lamps2L,lamps2R),
-                        down(lamps,across(temp,mode,fuelbar),centre,across(cool,intake,tpms,amb),across(boost,accel,fuel,clu),infoL,infoR,lamps2L,lamps2R));
+                    if(port)return at(i,down(lampA,lampB,across(temp,mode,fuelbar),across(centre,down(cool,intake,boost,accel)),across(tpms,amb,fuel,clu),infoL,infoR,lamps2L,lamps2R),
+                        down(lampA,lampB,across(temp,mode,fuelbar),centre,across(cool,intake,tpms,amb),across(boost,accel,fuel,clu),infoL,infoR,lamps2L,lamps2R));
                     return at(i,down(lamps,across(temp,mode,fuelbar),across(down(across(cool,intake,boost,accel),infoL,infoR,lamps2L,lamps2R),centre,down(across(tpms,amb),across(fuel,clu)))));}
                 case 3:{
-                    final float[] lamps={8,54,784,21},bar={4,75,792,46},centre={278,134,244,256},cool={10,133,125,127},intake={139,133,125,127},boost={10,261,125,127},
+                    final float[] lamps={8,54,784,21},lampA={10,54,392,18},lampB={400,54,392,18},bar={4,73,792,48},centre={278,134,244,256},cool={10,133,125,127},intake={139,133,125,127},boost={10,261,125,127},
                         accel={139,261,125,127},tpms={536,133,125,127},amb={665,133,125,127},fuel={536,261,125,127},clu={665,261,125,127},infoL={8,391,392,40},
                         infoR={400,391,392,40},lamps2L={8,432,392,43},lamps2R={400,432,392,43};
-                    if(port)return at(i,down(lamps,bar,across(centre,down(cool,intake,boost,accel)),across(tpms,amb,fuel,clu),infoL,infoR,lamps2L,lamps2R),
-                        down(lamps,bar,centre,across(cool,intake,tpms,amb),across(boost,accel,fuel,clu),infoL,infoR,lamps2L,lamps2R));
+                    if(port)return at(i,down(lampA,lampB,bar,across(centre,down(cool,intake,boost,accel)),across(tpms,amb,fuel,clu),infoL,infoR,lamps2L,lamps2R),
+                        down(lampA,lampB,bar,centre,across(cool,intake,tpms,amb),across(boost,accel,fuel,clu),infoL,infoR,lamps2L,lamps2R));
                     return at(i,down(lamps,bar,across(down(across(cool,intake,boost,accel),infoL,infoR,lamps2L,lamps2R),centre,down(across(tpms,amb),across(fuel,clu)))));}
                 default:return null;}
             case 9:{   // 레트로

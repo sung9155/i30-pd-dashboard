@@ -73,7 +73,7 @@ final class GCircleCluster extends ClusterKit {
         float k=Telemetry.pinG(a,o,1),x=CX+a*k*R,y=CY+o*k*R;dot(c,x,y,4,PEAK);bold(c,s,x+dx,y+dy,14,PEAK,al);   // a peak past 1 g sits on the rim, its label still reads the value
     }
     private void bar(Canvas c,float y,String label,float f,String txt,int color,boolean centre){
-        float x0=490,len=300+ex,mid=x0+len/2;bold(c,label,x0,y,13*z,MU,Paint.Align.LEFT);bold(c,txt,x0+len,y,15*z,TX,Paint.Align.RIGHT);
+        float x0=490,len=300+ex,mid=x0+len/2;bold(c,label,x0,y,13*z,MU,Paint.Align.LEFT);bold(c,txt,x0+len,y,NumText.least(15*z,x0+len,y,NumText.VALUE_DP),TX,Paint.Align.RIGHT);
         fill(c,x0,y+8,x0+len,y+18,0xff141c21);
         if(Float.isNaN(f))return;
         if(centre){float w=clamp(f,-1,1)*len/2;fill(c,mid+Math.min(0,w),y+8,mid+Math.max(0,w),y+18,color);fill(c,mid-1,y+5,mid+1,y+21,0xff3a4a54);}

@@ -24,7 +24,7 @@ public final class PhoneCardsRenderTest {
             float d=s[2];int w=(int)(turn==0?s[0]:s[1]),full=(int)(turn==0?s[1]:s[0]);int h=full-Math.round(Pages.barDp(Math.min(w,full)/d)*d);
             Pages.Page pg=new Pages.Page();pg.screen=kind==2?ClusterPicker.GRAPHS:ClusterPicker.GAUGES;pg.dense=kind==1;
             BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);Canvas c=new Canvas(img.createGraphics());
-            int[] sig=new int[Pages.MAX_GAUGES],look=new int[Pages.MAX_GAUGES];float cover,textDp;int count;String what=(turn==0?"port":"land")+"_"+(kind==0?"gauges":kind==1?"dense":"graphs")+"_"+w+"x"+h;
+            int[] sig=new int[Pages.MAX_GAUGES],look=new int[Pages.MAX_GAUGES];float cover,textDp;int count;pc.dp=d;final java.util.TreeSet<String> small=new java.util.TreeSet<String>();Canvas.textHook=(x,b)->{if(!x.trim().isEmpty()&&SecondDisplayFillTest.small(-1,x,b[3]/d))small.add(x+" "+b[3]/d);};String what=(turn==0?"port":"land")+"_"+(kind==0?"gauges":kind==1?"dense":"graphs")+"_"+w+"x"+h;
             if(kind==2){count=Pages.graphRows(h,Math.min(w,full));for(int i=0;i<count;i++)sig[i]=Pages.cardValue(pg,i);
                 pc.graphs(c,w,h,count,sig,pg.window,m,now);float u=h/(count*PhoneCards.ROW_H);cover=1;textDp=10*u/d;
                 check(count>=(turn==0?5:2)&&count<=Pages.MAX_GRAPHS,what+": "+count+" graphs");
@@ -35,6 +35,7 @@ public final class PhoneCardsRenderTest {
                 pc.gauges(c,w,h,g[0],g[1],sig,look,m,now);float k=Math.min(w/(float)g[0]/PhoneCards.CELL_W,h/(float)g[1]/PhoneCards.CELL_H);
                 cover=count*PhoneCards.CELL_W*PhoneCards.CELL_H*k*k/(w*(float)h);textDp=10*k/d;
                 check(GaugeRenderer.CARD_W*k/d>=(pg.dense?113:150),what+": a gauge "+GaugeRenderer.CARD_W*k/d+" dp wide");}
+            Canvas.textHook=null;check(small.isEmpty()||Math.min(w,full)/d<360,what+": too small to read, dp: "+small);
             check(pc.rects.size()==count,what+": a place for each card");
             for(int i=0;i<count;i++){float[] r=pc.rects.get(i);check(r[0]>=-0.5f&&r[1]>=-0.5f&&r[2]<=w+0.5f&&r[3]<=h+0.5f,what+": card "+i+" inside");
                 check(pc.hit((r[0]+r[2])/2,(r[1]+r[3])/2)==i,what+": card "+i+" is the one under its middle");}

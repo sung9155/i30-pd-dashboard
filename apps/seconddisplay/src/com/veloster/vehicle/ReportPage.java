@@ -55,17 +55,19 @@ public final class ReportPage extends ClusterKit {
     }
     /** The largest value: under B's thin digits (Look.VALUE), so the numbers on this page, each fitted to its box, are one weight. */
     private static final float MOST=Look.VALUE-1;
+    /** A label's least size: 10 dp on a phone (read at arm's length); a tablet's units are larger. */
+    private float least(){return Math.max(W,H)<Math.min(W,H)*1.5f?11:13;}
     /** The size a value takes in a box w x h under its label, beside its unit (short ones as wide as 888: no jumping). */
     private float fit(float w,float h,String value,String unit){
-        float ls=Math.max(11,Math.min(16,h*0.24f)),uw=unit.isEmpty()?0:width(unit,Math.max(10,ls*0.85f),Typeface.DEFAULT)+5;
+        float ls=Math.max(least(),Math.min(16,h*0.24f)),uw=unit.isEmpty()?0:width(unit,Math.max(11,ls*0.85f),Typeface.DEFAULT)+5;
         return Math.min(MOST,Math.min(h-ls-6,(w-uw)/Math.max(.01f,width(value.length()<4?"888":value,1,Typeface.DEFAULT_BOLD))));
     }
     /** A label over a value with its unit, the value as big as the box takes. */
     private void stat(Canvas c,float l,float t,float r,float b,String label,String value,String unit,int color){stat(c,l,t,r,b,label,value,unit,color,MOST);}
     private void stat(Canvas c,float l,float t,float r,float b,String label,String value,String unit,int color,float most){
-        float ls=Math.max(11,Math.min(16,(b-t)*0.24f));
+        float ls=Math.max(least(),Math.min(16,(b-t)*0.24f));
         fitText(c,t(label),l,t+ls,ls,r-l,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        float us=unit.isEmpty()?0:Math.max(10,ls*0.85f),uw=unit.isEmpty()?0:width(unit,us,Typeface.DEFAULT)+5,size=Math.max(10,Math.min(most,fit(r-l,b-t,value,unit)));
+        float us=unit.isEmpty()?0:Math.max(11,ls*0.85f),uw=unit.isEmpty()?0:width(unit,us,Typeface.DEFAULT)+5,size=Math.max(10,Math.min(most,fit(r-l,b-t,value,unit)));
         float y=Math.min(b-4,t+ls+4+Math.min(most,b-t-ls-6)*0.95f);   // under its label, not at the foot of a tall cell; a long value kept small by its width stands on its row's line
         bold(c,value,l,y,size,color,Paint.Align.LEFT);
         if(uw>0)text(c,unit,l+width(value,size,face(size,color))+5,y,us,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
@@ -99,7 +101,7 @@ public final class ReportPage extends ClusterKit {
     }
     private int warn(boolean bad,boolean old){return old?MUTED:bad?AMBER:TEXT;}
     private void tyres(Canvas c,float l,float t,float r,float b,double[] v,boolean old){
-        float ls=Math.max(11,Math.min(16,(b-t)*0.24f));
+        float ls=Math.max(least(),Math.min(16,(b-t)*0.24f));
         String tl=t("타이어");text(c,tl,l,t+ls,ls,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);   // the unit after the label: at the cell's right edge it read as the next cell's ('psi 정비', 12-12)
         text(c,Telemetry.UNITS[Telemetry.TPMS_FL],l+width(tl,ls,Typeface.DEFAULT)+6,t+ls,ls*0.85f,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         float y=t+ls+4,hh=Math.min((b-y)/2,50),s=Math.max(10,Math.min(hh*0.85f,(r-l)/2/Math.max(.01f,width("88",1,Typeface.DEFAULT_BOLD))*0.8f));

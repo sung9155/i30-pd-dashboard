@@ -15,7 +15,7 @@ public final class BootReceiver extends BroadcastReceiver {
         WAY_BACK_ASK="com.veloster.dashboard.WAY_BACK_ASK",   // = 내 앱 QuickEntryPolicy.WAY_BACK_ASK
         ICON_QUERY="com.veloster.dashboard.ICON_QUERY",   // = 내 앱 QuickEntryPolicy.ICON_QUERY
         OPEN="com.veloster.dashboard.OPEN_AT_START";   // our own alarm (openLater)
-    public void onReceive(Context context,Intent intent){
+    public void onReceive(Context context,Intent intent){com.veloster.vehicle.BtInstall.benchCar(context);
         if(intent!=null&&com.veloster.vehicle.UsbDebugControl.AT_BOOT_QUERY.equals(intent.getAction())){
             if(isOrderedBroadcast())setResultCode(context.getSharedPreferences("pit_vehicle_ui",0).getBoolean(USB_AT_BOOT,false)?1:0);
             return;}

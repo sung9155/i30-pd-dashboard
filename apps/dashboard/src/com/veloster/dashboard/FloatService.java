@@ -89,7 +89,7 @@ public final class FloatService extends Service implements Runnable {
 
     public IBinder onBind(Intent intent){return null;}
     public void onCreate(){
-        super.onCreate();FloatPanel.dayNightReset();
+        super.onCreate();com.veloster.vehicle.BtInstall.benchCar(this);FloatPanel.dayNightReset();
         windows=(WindowManager)getSystemService(Context.WINDOW_SERVICE);com.veloster.vehicle.FloatPanel.displayHz(windows.getDefaultDisplay().getRefreshRate());
         com.veloster.i18n.LanguageSettings.init(this);VehicleDash.fonts(this);wanted=true;
         alive=true;

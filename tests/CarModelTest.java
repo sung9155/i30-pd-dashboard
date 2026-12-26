@@ -94,7 +94,9 @@ public final class CarModelTest {
               for (int no : new int[] {Telemetry.DRIVE_MODE, Telemetry.AVG_FUEL, Telemetry.STEER_TORQUE, Telemetry.BOOST}) check(!g.sample(no, at0).valid, "IG: '—' " + no); }
             // no request and no root command on any 시험 or 기록만 car but the AD's way back (원래대로), and every way out asks the table
             for (String h : new String[] {"ad_kr", "js_kr", "lffl_kr", "adpe_kr", "adpe_kr2", "jsn_kr", "ig_kr", "ighev_kr", "", null}) check(!CarModel.of(h).asks() && CarModel.of(h).roots() == "ad_kr".equals(h), h + ": no requests, no root");
-            String[][] gate = {{"shared/src/com/veloster/vehicle/DtcReader.java", "if(!CarModel.current().asks())throw"}, {"shared/src/com/veloster/vehicle/ObdLive.java", "!\"pd_kr\".equals(android.os.Build.PRODUCT))return;"},
+            // the poller's gate is Build.PRODUCT itself unless a bench unit stands in for a car, which no head unit and no release can (UsbBundleTest, benchCar)
+            check(CarModel.bench == null, "no bench unless asked"); for (String h : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "ighev_kr", "", null}) check(CarModel.product(h) == h, h + ": the head unit's own product");
+            String[][] gate = {{"shared/src/com/veloster/vehicle/DtcReader.java", "if(!CarModel.current().asks())throw"}, {"shared/src/com/veloster/vehicle/ObdLive.java", "!\"pd_kr\".equals(CarModel.product(android.os.Build.PRODUCT)))return;"},
                 {"shared/src/com/veloster/vehicle/FontManager.java", "if(!CarModel.of(android.os.Build.PRODUCT).roots())throw"}, {"apps/dashboard/src/com/veloster/navipatch/NaviPatchService.java", "CarModel.of(android.os.Build.PRODUCT).asks()"},
                 {"apps/hub/src/com/veloster/carplayhub/StatsRepair.java", "if(!\"pd_kr\".equals(car)&&!\"ad_kr\".equals(car))return;"}};
             for (String[] g : gate) check(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(g[0])), "UTF-8").contains(g[1]), "the gate in " + g[0]);

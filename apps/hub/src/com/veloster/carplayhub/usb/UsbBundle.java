@@ -145,6 +145,12 @@ public final class UsbBundle {
         return null;
     }
 
+    /** The car a bench unit stands in for from the process's start (debug.i30pd.car, which only a shell can set; scripts/k88head.py),
+     *  or null: benchRefuse's rules, so never a release and never a head unit. */
+    public static String benchCar(String appName, String product, String said) {
+        return said != null && said.matches("[a-z0-9]+_kr") && benchRefuse(appName, product) == null ? said : null;
+    }
+
     /** An app worth installing over the one installed (versionCode and versionName; 0 = not installed is refused): a higher
      *  versionCode, or the same versionCode under another name. When both names are releases (v1.20.3) only a later one;
      *  a test build on either side is offered either way, the screen shows both names. A lower versionCode never: the

@@ -23,6 +23,14 @@ public final class BtInstall {
      *  Test builds only (a release's name, vX.Y.Z, refuses), never on pd_kr, in memory (a restart ends it), BENCH_MAX_MIN at most. */
     static volatile long benchUntil;static final int BENCH_MIN=30,BENCH_MAX_MIN=120;
     static boolean bench(){return benchUntil!=0&&android.os.SystemClock.elapsedRealtime()<benchUntil;}
+    /** 집 헤드유닛 (scripts/k88head.py): the car this bench unit is from the process's start, before CarModel.use; nothing on a
+     *  head unit or in a release (UsbBundle.benchCar). TEST `car` still changes it. */
+    public static void benchCar(Context c){
+        if(CarModel.bench!=null)return;
+        try{String said=(String)Class.forName("android.os.SystemProperties").getMethod("get",String.class,String.class).invoke(null,"debug.i30pd.car","");
+            if(!said.isEmpty())CarModel.bench=UsbBundle.benchCar(c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName,android.os.Build.PRODUCT,said);
+        }catch(Exception e){/* none */}
+    }
     /** "btup bench [MIN]" · "btup off" · "btup": the TEST line. */
     public static String test(Context c,String[] w){
         String how=w.length>1?w[1]:"",me=null;   // the name from c: app is null until the engine's first start

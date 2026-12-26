@@ -68,7 +68,7 @@ final class VehicleDataClient implements Runnable {
         run();VehicleDash.engine(context,true);}   // CarEngine's tick runs with the client, no sooner
     private boolean accepts(int token){return active&&token==generation&&(ignition||ignitionUnknown);}
     /** i30 PD has no BCM service: after the first miss, stop asking (the lookup runs on the UI thread). */
-    private boolean bcmAbsent(){return ignitionUnknown&&com.veloster.vehicle.CarModel.of(android.os.Build.PRODUCT).decodes();}   // ad_kr: the same image (CarModel)
+    private boolean bcmAbsent(){return ignitionUnknown&&com.veloster.vehicle.CarModel.of(com.veloster.vehicle.CarModel.product(android.os.Build.PRODUCT)).decodes();}   // ad_kr: the same image (CarModel)
     public synchronized void run(){
         if(!active)return;
         handler.removeCallbacks(this);   // one pending retry at most

@@ -13,7 +13,7 @@ public final class DashboardActivity extends Activity {
     /** 설정 → 내비: the navigation's OSDs on the dashboard while it is on screen (patched navigation), the next-turn card. */
     private NaviOsd naviOsd;private NaviHud naviHud;
     protected void onCreate(Bundle saved){
-        super.onCreate(saved);
+        super.onCreate(saved);com.veloster.vehicle.BtInstall.benchCar(this);
         // Opened from the icon, then by name without SINGLE_TOP (the installers, the stock menu): Android 4.2 takes that
         // for another activity and makes a second one on top. The one under it is the dashboard: this one leaves before it shows.
         if(live!=null&&!live.isFinishing()&&live.getTaskId()==getTaskId()){android.util.Log.i("VehicleDash","dashboard already open: back to it");finish();return;}

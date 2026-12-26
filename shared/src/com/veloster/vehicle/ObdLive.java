@@ -181,7 +181,7 @@ public final class ObdLive {
     }
 
     public void start(final Sink sink,final Gate gate){
-        if(running||!"pd_kr".equals(android.os.Build.PRODUCT))return;
+        if(running||!"pd_kr".equals(CarModel.product(android.os.Build.PRODUCT)))return;
         running=true;
         thread=new Thread(new Runnable(){public void run(){loop(sink,gate);}},"n-obd-poll");
         thread.setDaemon(true);thread.start();

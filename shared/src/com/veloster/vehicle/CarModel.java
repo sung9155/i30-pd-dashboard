@@ -119,10 +119,12 @@ public final class CarModel {
     private static volatile CarModel now = PD;   // host tests and the phone: the PD
     public static CarModel current() { return now; }
     /** The app sets it from Build.PRODUCT before reading any value (VehicleDash.loadFloat, HscanDataClient.start). */
-    public static void use(String product) { if (bench != null) product = bench; if (!now.product.equals(product)) now = of(product); }
+    public static void use(String product) { product = product(product); if (!now.product.equals(product)) now = of(product); }
 
     /** TEST `car js_kr` (docs/TEST_SHORTCUTS.md): a bench unit shows itself as this product; memory only, null = its own. */
     public static volatile String bench;
+    /** Build.PRODUCT, or the car a bench unit stands in for. */
+    public static String product(String build) { return bench != null ? bench : build; }
 
     /** This car's hscan slot as the PD's number (what the decoder and Telemetry know), -1 = not on the PD. */
     public int slot(int function) { return at == null ? function : function >= 0 && function < at.length ? at[function] : -1; }

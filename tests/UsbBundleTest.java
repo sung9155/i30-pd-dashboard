@@ -83,6 +83,15 @@ public class UsbBundleTest {
         check(UsbBundle.benchRefuse("v1.34.5", "trek2") != null && UsbBundle.benchRefuse("1.34.5", "trek2") != null, "bench: never a release");
         check(UsbBundle.benchRefuse("test-1219-52cf0279", "pd_kr") != null, "bench: never the head unit");
         check(UsbBundle.benchRefuse(null, "trek2") != null, "bench: unknown name refused");
+        // the car a bench unit stands in for (debug.i30pd.car): the same rules, whatever the property says
+        check("ig_kr".equals(UsbBundle.benchCar("test-1226a", "trek2", "ig_kr")), "bench car: a test build on a bench unit");
+        check(UsbBundle.benchCar("v1.39.0", "trek2", "pd_kr") == null && UsbBundle.benchCar("1.39.0", "trek2", "pd_kr") == null, "bench car: never a release");
+        for (String p : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr"}) check(UsbBundle.benchCar("test-1226a", p, "pd_kr") == null, "bench car: never on a head unit");
+        check(UsbBundle.benchCar("test-1226a", "trek2", "") == null && UsbBundle.benchCar("test-1226a", "trek2", null) == null && UsbBundle.benchCar(null, "trek2", "pd_kr") == null, "bench car: nothing said");
+        for (String f : new String[] {"shared/src/com/veloster/vehicle/BtInstall.java", "shared/src/com/veloster/vehicle/VehicleDash.java"}) {   // the only two that set it, both behind the refusal
+            String t = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(f)), "UTF-8");
+            int at = t.indexOf("CarModel.bench="); check(at > 0 && t.indexOf("CarModel.bench=", at + 15) < 0 && t.substring(Math.max(0, at - 700), at + 60).contains("UsbBundle.bench"), "bench car: set behind benchRefuse, " + f);
+        }
         String inst = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/hub/src/com/veloster/carplayhub/usb/UsbInstaller.java")), "UTF-8");
         check(inst.contains("if (!bench) b.checkDevice(") && inst.contains("UsbBundle.require(bench,"), "bench: UsbInstaller skips the head unit check only under bench");
         // the i30 PD build keeps versionCode between releases: the build name decides

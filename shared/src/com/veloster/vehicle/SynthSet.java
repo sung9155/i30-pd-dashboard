@@ -35,6 +35,12 @@ public final class SynthSet {
     private static final int[] BMIN={0,0,0,0,60,0,0},BMAX={160,160,160,160,170,90,30},BSTEP={5,5,5,5,5,5,1},BDEF={100,100,100,100,100,35,10};
     /** B's 팝 빈도 at the page's own rate, per engine (synth_b.c POPS; the race car: none, as the owner set it): its key, range and place as A's. */
     static final int[] BPOP={35,50,50,60,60,70,80,50,100,0};
+    /** The car's default instead: 200 % for all but the race car (0: set by hand without any). A stored value stays. */
+    private static int carPop(int e){return e==RACE?BPOP[e]:200;}
+    /** m with the page's own 팝 빈도 for every engine of B it has none for: the phone's own engine, and what a car from before carPop plays. */
+    public static void pagePops(java.util.Map<String,Object> m){for(int e=0;e<POP_B.length;e++)if(!m.containsKey(POP_B[e].key))m.put(POP_B[e].key,BPOP[e]);}
+    /** m with this car's own default where nothing is stored, so that any phone shows what plays. */
+    public static void carPops(java.util.Map<String,Object> m){for(SoundSettings.Row r:POP_B)if(!m.containsKey(r.key))m.put(r.key,r.def);}
     static final int LOOP=0,GRAIN=1,PHYS=2;
 
     public static final SoundSettings.Row KIND=c("engine_sound_kind","소리 종류",KINDS,OLD),ENGINE_A=c("engine_sound_a","엔진",A_ENGINES,A_FIRST),ENGINE_B=c("engine_sound_b","엔진",B_ENGINES,B_FIRST);
@@ -60,8 +66,8 @@ public final class SynthSet {
         l.add(MODE);l.add(LOOPS);l.add(GRAINS);l.add(VIEW_B);l.add(SPACE);
         for(int e=0;e<9;e++)l.add(FIT_B[e]=c("engine_sound_b_"+B_ID[e]+"_fit","회전수",fit,e==6?1:0));
         l.add(BASS);
-        for(int e=0;e<9;e++)l.add(POP_B[e]=r("engine_sound_b_"+B_ID[e]+"_"+AK[4],AN[4],AMIN[4],AMAX[4],1,BPOP[e]));
-        l.add(FIT_B[RACE]=c("engine_sound_b_r6_fit","회전수",fit,0));l.add(POP_B[RACE]=r("engine_sound_b_r6_pops",AN[4],AMIN[4],AMAX[4],1,BPOP[RACE]));for(SoundSettings.Row q:RACE_B)l.add(q);   // at the end: the places before stay
+        for(int e=0;e<9;e++)l.add(POP_B[e]=r("engine_sound_b_"+B_ID[e]+"_"+AK[4],AN[4],AMIN[4],AMAX[4],1,carPop(e)));
+        l.add(FIT_B[RACE]=c("engine_sound_b_r6_fit","회전수",fit,0));l.add(POP_B[RACE]=r("engine_sound_b_r6_pops",AN[4],AMIN[4],AMAX[4],1,carPop(RACE)));for(SoundSettings.Row q:RACE_B)l.add(q);   // at the end: the places before stay
         ROWS=l.toArray(new SoundSettings.Row[0]);for(int i=0;i<ROWS.length;i++)ROWS[i].at=i;
     }
     private static SoundSettings.Row c(String k,String n,String[] names,int def){return new SoundSettings.Row(k,n,SoundSettings.CHOICE,0,names.length-1,1,def,names,"");}

@@ -22,6 +22,7 @@ public final class RemoteConfig {
     public void merge(Map<String,Object> v,boolean full){
         if(full)car.clear();
         if(v!=null)for(Map.Entry<String,Object> e:v.entrySet())if(e.getValue()==null)car.remove(e.getKey());else car.put(e.getKey(),e.getValue());
+        if(car.containsKey(SynthSet.KIND.key))SynthSet.pagePops(car);   // a car from before its own 팝 빈도 default sends none: it plays the page's
     }
     /** The kept settings as one cfg line (CarOutlet's own format), for the app to save. */
     public String line(){return CarOutlet.cfgLine(car,null);}

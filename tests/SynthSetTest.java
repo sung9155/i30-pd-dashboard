@@ -21,9 +21,13 @@ public class SynthSetTest {
             for(int k=0;k<9;k++)check(Math.round(Double.parseDouble(d[k])*(k==0?10:100))==v[s[k].at],"engine "+e+" default "+k);e++;}
         check(e==8,"8 rows of defaults");
         c=new String(java.nio.file.Files.readAllBytes(new java.io.File(System.getProperty("vn.root","."),"shared/native/synth_b.c").toPath()),"UTF-8");
-        m=java.util.regex.Pattern.compile(" POPS\\[B_ENGINES\\]=\\{([^}]*)\\}").matcher(c);check(m.find(),"synth_b.c POPS");String[] pb=m.group(1).split(",");check(pb.length==10,"10 engines");pb[SynthSet.RACE]="0";   // the race car: none until asked for, C's value only the strength of one
+        m=java.util.regex.Pattern.compile(" POPS\\[B_ENGINES\\]=\\{([^}]*)\\}").matcher(c);check(m.find(),"synth_b.c POPS");String[] pb=m.group(1).split(",");check(pb.length==10,"10 engines");pb[SynthSet.RACE]="0";
+        // the car's own default: 200 % for nine, the race car none; what is stored stays, the old default too; a phone is told what plays, its own engine and an older car keep the page's
+        Map<String,Object> sent=new HashMap<String,Object>(),page=new HashMap<String,Object>();sent.put("engine_sound_b_i4_pops",35);page.put("engine_sound_b_i4_pops",120);SynthSet.carPops(sent);SynthSet.pagePops(page);
+        for(int i=0;i<10;i++){String k=SynthSet.POP_B[i].key;check(SynthSet.POP_B[i].def==(i==SynthSet.RACE?0:200)&&sent.get(k).equals(i==0?35:SynthSet.POP_B[i].def)&&page.get(k).equals(i==0?120:SynthSet.BPOP[i])&&SynthSet.BPOP[i]==Math.round(Double.parseDouble(pb[i])*100),"defaults, "+k);
+            check(with(k,35)[SynthSet.POP_B[i].at]==35,"stored: kept, "+k);pb[i]=String.valueOf(SynthSet.POP_B[i].def/100.0);}   // the race car: none until asked for, C's value only the strength of one
         for(int i=0;i<10;i++){SoundSettings.Row q=SynthSet.POP_B[i],o=SynthSet.SL_A[0][4];int[] t=with("engine_sound_kind",2,"engine_sound_b",i);
-            check(SynthSet.params(t)[15]==Double.parseDouble(pb[i])&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,0))[15]==0&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,200))[15]==2,"nothing saved: the page's own rate, "+q.key);
+            check(SynthSet.params(t)[15]==Double.parseDouble(pb[i])&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,0))[15]==0&&SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,q.key,200))[15]==2,"nothing saved: the car's default, "+q.key);
             check(q.name.equals(o.name)&&q.min==o.min&&q.max==o.max&&q.step==o.step&&java.util.Arrays.asList(SynthSet.main(t)).contains(q)&&java.util.Arrays.asList(SynthSet.resets(t)).contains(q),"as 로드's: "+q.key);
             check(SynthSet.params(with("engine_sound_kind",2,"engine_sound_b",i,SynthSet.POP_B[(i+1)%10].key,7))[15]==Double.parseDouble(pb[i]),"each engine its own");}
         Set<String> keys=new HashSet<String>();for(SoundSettings.Row r:SynthSet.ROWS){check(keys.add(r.key)&&r.key.startsWith("engine_sound_")&&SoundSettings.row(r.key)==r&&r.def>=r.min&&r.def<=r.max&&(r.max-r.min)%r.step==0&&(r.def-r.min)%r.step==0,r.key);

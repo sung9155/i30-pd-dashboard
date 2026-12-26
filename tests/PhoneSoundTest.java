@@ -27,7 +27,8 @@ public final class PhoneSoundTest {
         // the phone's own engine: 핫해치 4기통 at the page's values before a choice, all 18 and nothing of the old sounds, kept as text
         Draft d=new Draft(PhoneVoice.ROWS,false);int[] v=SynthSet.read(d.view(PhoneVoice.BASE));
         check(v[SynthSet.KIND.at]==SynthSet.A&&v[SynthSet.ENGINE_A.at]==0&&PhoneVoice.name(v).equals("핫해치 4기통"),"the first engine");
-        int[] def=SynthSet.read(null);for(SoundSettings.Row r:SynthSet.ROWS)check(r==SynthSet.KIND||r==SynthSet.ENGINE_A||v[r.at]==def[r.at],"the page's own value: "+r.key);
+        int[] def=SynthSet.read(null);for(SoundSettings.Row r:SynthSet.ROWS)check(r==SynthSet.KIND||r==SynthSet.ENGINE_A||v[r.at]==(PhoneVoice.BASE.containsKey(r.key)?(Integer)PhoneVoice.BASE.get(r.key):def[r.at])&&PhoneVoice.def(r)==v[r.at],"the page's own value: "+r.key);
+        check(v[SoundSettings.row("engine_sound_b_i4_pops").at]==35&&v[SoundSettings.row("engine_sound_b_v12_pops").at]==50&&v[SoundSettings.row("engine_sound_b_r2_pops").at]==100&&v[SoundSettings.row("engine_sound_b_r6_pops").at]==0,"팝 빈도 as the pages, not the car's 200 %");
         int n17=0;for(int k=1;k<=2;k++)for(int e=0;e<SynthSet.engine(k).names.length;e++,n17++){d.put(PhoneVoice.BASE,SynthSet.KIND,k);d.put(PhoneVoice.BASE,SynthSet.engine(k),e);
             Draft back=new Draft(PhoneVoice.ROWS,false);back.load(d.save());int[] w=SynthSet.read(back.view(PhoneVoice.BASE));
             check(w[SynthSet.KIND.at]==k&&w[SynthSet.engine(k).at]==e&&PhoneVoice.name(w).equals(SynthSet.engine(k).names[e]),"kept: "+k+" "+e);

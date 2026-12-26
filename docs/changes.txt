@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1226h] 2026-12-26
+엔진 사운드 트랙: 팝 빈도 기본값 200 % (레이스카 6기통만 0) | Engine sound, Track: pop rate default 200 % (Race I6: 0)
+직접 고른 팝 빈도는 그대로 | A pop rate you picked stays as it is
+
 [car test-1226g] 2026-12-26
 내 앱을 연 동안 플로팅 숨김, 파란 계기판 버튼 없앰 | Floating window hidden in My Apps, no blue button
 고침: 내 앱 홈에서 잘리던 앱 이름, 앱 칸은 더 크게 | Fixed: cut app names in My Apps, larger app tiles

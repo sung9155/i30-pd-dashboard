@@ -99,7 +99,7 @@ final class EnginePage {
                 .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진만의 조절 값":SettingsLayout.TRIAL_SOUNDS?"기존 엔진이 모두 같이 쓰는 조절 값":"모든 엔진이 같이 쓰는 조절 값")
                 .setPositiveButton("기본값으로",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
                     if(kind==SynthSet.OLD){for(SoundSettings.Row r:SoundSettings.ENGINE)if(SynthSet.oldOnly(r.key)&&!r.key.equals("engine_sound_engine"))s.put(r,r.def);}   // as the car's: also those this engine does not use
-                    else for(SoundSettings.Row r:phone?PhoneVoice.resets(v):java.util.Arrays.asList(SynthSet.resets(v)))s.put(r,r.def);
+                    else for(SoundSettings.Row r:phone?PhoneVoice.resets(v):java.util.Arrays.asList(SynthSet.resets(v)))s.put(r,phone?PhoneVoice.def(r):r.def);
                     a.screen.refresh();}})
                 .setNegativeButton("취소",null).show();}});
     }
@@ -113,7 +113,7 @@ final class EnginePage {
     }
     private Slide slide(final SoundSettings.Row r,Map<String,Object> d){
         int v=SoundSettings.get(d,r);final int[] all=SynthSet.read(d);final boolean steps=r.kind==SoundSettings.CHOICE;   // 저음: its steps, a Hz between two of them at the nearest
-        int def=r.def,x=v,lo=r.min,hi=r.max;if(steps){def=r.index(r.def);x=SettingsLayout.bassIndex(v);lo=0;hi=r.names.length-1;}
+        int def=phone?PhoneVoice.def(r):r.def,x=v,lo=r.min,hi=r.max;if(steps){def=r.index(r.def);x=SettingsLayout.bassIndex(v);lo=0;hi=r.names.length-1;}
         return new Slide(r.name,x,lo,hi,r.step,def,!phone&&v!=SoundSettings.get(sheet().car(),r)){
             String text(int y){return r.at>=0?SynthSet.shownText(r,y,all):tr(SoundSheet.value(r,steps?r.value(y):y));}
             void set(int y){sheet().put(r,steps?r.value(y):y);}};}

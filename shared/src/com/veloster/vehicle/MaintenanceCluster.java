@@ -303,7 +303,7 @@ final class MaintenanceCluster extends ClusterKit {
     }
     private static int num(String v){try{return v.length()==0?0:Integer.parseInt(v);}catch(NumberFormatException e){return 0;}}
     /** MaintJudge's reason ("짧은 주행 62 %") with its label in the screen's language. */
-    private static String reason(String r){for(String l:new String[]{"짧은 주행","공회전","저속 · 정체 평균","정지","고속","고부하"})if(r.startsWith(l))return t(l)+r.substring(l.length());return r;}
+    private static String reason(String r){for(String l:new String[]{"짧은 주행","공회전","저속 · 정체 평균","정지","고속","고부하"})if(r.startsWith(l))return t(l)+r.substring(l.length()).replace("회/km",t("회/km"));return r;}
     private static String pct(double a,double b){return b>0?(int)Math.floor(100*a/b)+" %":"—";}
     /** Most urgent first: past due, then amber with no bar (a record to check), then the least left, then nothing to count down. */
     private static float key(Row r){return r.state==PAST?-1+(Float.isNaN(r.fraction)?0:r.fraction):Float.isNaN(r.fraction)?(r.state==SOON?-0.001f:5):r.fraction;}

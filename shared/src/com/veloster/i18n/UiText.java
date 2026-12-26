@@ -47,7 +47,7 @@ public final class UiText {
         EN.put("'내 앱' 미설치","'My Apps' not installed");
         EN.put("'내 앱' 열기","Open 'My Apps'");
         EN.put("'내 앱' 열기 실패","Could not open 'My Apps'");
-        EN.put("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단에서 끄기","'USB debugging at start' is on · back on next start · turn off in Dashboard → Settings → Diagnostics");
+        EN.put("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단 → 개발자 항목에서 끄기","'USB debugging at start' is on · back on next start · turn off in Dashboard → Settings → Diagnostics → Developer items");
         EN.put("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 그 칸도 끄기","'USB debugging at start' is on · back on next start · turn that off too");
         EN.put("(단수)","(gear)");
         EN.put("(마지막 연결)","(last connection)");
@@ -219,6 +219,7 @@ public final class UiText {
         EN.put("DCT 홀수축 물린 단","DCT odd shaft gear");
         EN.put("DCT 홀수축 회전수","DCT odd shaft speed");
         EN.put("DOT 4자리 (주·연, 예 2324)","DOT 4 digits (week, year, e.g. 2324)");
+        EN.put("DOT 오류","DOT error");
         EN.put("DOT 확인 (주 01–53 + 연도 두 자리)","Check the DOT (week 01–53 + two-digit year)");
         EN.put("DPF (차압·온도·재생 묶음)","DPF (pressure · temperature · regeneration)");
         EN.put("DPF 막힘 (매연 축적)","DPF clogged (soot accumulation)");
@@ -313,14 +314,14 @@ public final class UiText {
         EN.put("USB 디버깅","USB debugging");
         EN.put("USB 디버깅 ","USB debugging ");
         EN.put("USB 디버깅 / 내 앱 칸","USB debug");
-        EN.put("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시","USB debugging OFF sent (Factory Test 0A 01 → 65 00 → 0A 02) · if the PC stays, restart the engine");
-        EN.put("USB 디버깅 ON 보냄(Factory Test와 같은 명령) · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)","USB debugging ON sent (as Factory Test) · connect the PC in a few seconds · a navi restart returns to normal USB (CarPlay)");
         EN.put("USB 디버깅 · 시동 안내 건너뛰기 · 블루투스 등","USB debugging · skip the start-up notice · Bluetooth and more");
         EN.put("USB 디버깅 · 시험 기록 · 곡선 지우기","USB debugging · test logs · clear curves");
         EN.put("USB 디버깅 끄기","Turn USB debugging off");
         EN.put("USB 디버깅 끄기 요청 완료","USB debugging off requested");
+        EN.put("USB 디버깅 끄는 중 · 안 끊기면 시동 다시","Turning USB debugging off · if the PC stays, restart the engine");
         EN.put("USB 디버깅 켜기","Turn USB debugging on");
         EN.put("USB 디버깅 켜기 요청 완료 · PC 연결은 따로 확인","USB debugging on requested · check the PC link yourself");
+        EN.put("USB 디버깅 켜는 중 · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)","Turning USB debugging on · connect the PC in a few seconds · a navigation restart returns to normal USB (CarPlay)");
         EN.put("USB 맨 위에 i30-update 폴더 · 다시 꽂기","i30-update folder at the USB root · plug in again");
         EN.put("USB 메모리 없음 (FAT32)","No USB stick found (FAT32)");
         EN.put("USB 메모리(FAT32) 없음 · 꽂고 다시","No writable USB stick (FAT32) · plug in and retry");
@@ -915,6 +916,7 @@ public final class UiText {
         EN.put("다른 앱","Another app");
         EN.put("다른 업데이트","Other update");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
+        EN.put("다른 파일","Different file");
         EN.put("다른 화면","Other screens");
         EN.put("다시 누르기","Tap again");
         EN.put("다시 보기: 설정 → 언어 · 단위","Again: Settings → Language & units");
@@ -979,6 +981,7 @@ public final class UiText {
         EN.put("대기압 센서 회로 낮음","Barometric sensor low");
         EN.put("대기압 센서 회로 높음","Barometric sensor high");
         EN.put("대낮","Daylight");
+        EN.put("대상 없음","No target");
         EN.put("대시보드 앱 삭제","Remove the dashboard apps");
         EN.put("대시보드 열기","Open the dashboard");
         EN.put("대전","Daejeon");
@@ -1207,6 +1210,8 @@ public final class UiText {
         EN.put("모든 엔진이 같이 쓰는 조절 값","Shared by all engines");
         EN.put("모든 화면","Every screen");
         EN.put("모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜","RPM numbers on every screen and floating · needles and bars unchanged · tap to change");
+        EN.put("모르는 테마","Unknown theme");
+        EN.put("모르는 항목","Unknown item");
         EN.put("모름","unknown");
         EN.put("모서리","Corners");
         EN.put("모양","Shape");
@@ -1244,6 +1249,7 @@ public final class UiText {
         EN.put("미드십 V8","Mid-engine V8");
         EN.put("미등","Position lamps");
         EN.put("미디어 소스 · 차에서 무음","Media source · silent in car");
+        EN.put("미래 날짜","Future date");
         EN.put("미러 접기","Fold mirrors");
         EN.put("미리 발을 떼면 더 아낍니다","Lift off earlier to save more");
         EN.put("미리 보내는 중","Sending ahead");
@@ -1425,6 +1431,8 @@ public final class UiText {
         EN.put("변속등 머리","Shift-light header");
         EN.put("변속음","Shift sound");
         EN.put("변속점","Shift at");
+        EN.put("보관본 손상","Saved version damaged");
+        EN.put("보관본 없음","No saved version");
         EN.put("보관본 이동 실패","Could not move the kept copy");
         EN.put("보내기","Send");
         EN.put("보내기 실패","Send failed");
@@ -1628,7 +1636,7 @@ public final class UiText {
         EN.put("색","Colour");
         EN.put("색감","Look");
         EN.put("색감 고르기","Choose a look");
-        EN.put("색이 진할수록 토크가 큼 · 파란 띠 = 최대 토크의 95 %↑ · 주황 띠 = 최대 출력의 95 %↑","Darker = more torque · bar = 95 %+ of peak torque · orange bar = 95 %+ of peak power");
+        EN.put("색이 진할수록 토크가 큼 · 위 띠 = 최대 토크의 95 %↑ · 아래 띠 = 최대 출력의 95 %↑","Darker = more torque · top bar = 95 %+ of max torque · bottom = 95 %+ of max power");
         EN.put("샤오미","Xiaomi");
         EN.put("샤오미: 보안 앱 → 자동 시작 허용","Xiaomi: Security app → allow Autostart");
         EN.put("샴페인","Champagne");
@@ -1691,6 +1699,7 @@ public final class UiText {
         EN.put("설치 허용 필요","Install permission needed");
         EN.put("설치 화면 열기 실패","Can't open the installer");
         EN.put("설치 화면에서 [설치]","Press [Install] on the install screen");
+        EN.put("설치 확인 실패","Install check failed");
         EN.put("설치 확인 실패 · 다른 파일","Install check failed · another file");
         EN.put("설치된 앱과 서명 다름 · 설치기로 다시 설치","Signature differs from the installed app · reinstall with the installer");
         EN.put("설치됨","Installed");
@@ -1769,7 +1778,7 @@ public final class UiText {
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
         EN.put("순정 글꼴 파일 없음: ","Factory font files are missing: ");
         EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1-2 min)");
-        EN.put("순정 내비 바뀜","Factory navigation changed");
+        EN.put("순정 내비 변경됨","Factory navigation changed");
         EN.put("순정 내비 사용 불가","Stock navi unavailable");
         EN.put("순정 내비 없음","No factory navigation");
         EN.put("순정 내비 파일 없음","No stock navi files");
@@ -2272,6 +2281,7 @@ public final class UiText {
         EN.put("요레이트","Yaw rate");
         EN.put("요레이트·횡가속도 센서 신호 이상","Yaw rate / lateral acceleration sensor signal fault");
         EN.put("요레이트·횡가속도 센서 전기 계통 이상","Yaw rate / lateral acceleration sensor electrical fault");
+        EN.put("요청 과다","Too many requests");
         EN.put("용량 초과","Too big");
         EN.put("우","Right");
         EN.put("우 방향지시등","Right turn signal");
@@ -2364,6 +2374,7 @@ public final class UiText {
         EN.put("은행나무숲 입구","Ginkgo forest");
         EN.put("음량","Volume");
         EN.put("음성 입력","Voice input");
+        EN.put("음수 값","Negative value");
         EN.put("음악","Music");
         EN.put("음악 띠","Music strip");
         EN.put("음악 스피커로 나올 때","On the music speakers");
@@ -2443,6 +2454,7 @@ public final class UiText {
         EN.put("이서윤체","LeeSeoyun");
         EN.put("이전","Previous");
         EN.put("이전 버전","Older version");
+        EN.put("이전 버전 설치 실패","Previous version install failed");
         EN.put("이전 버전으로","Previous version");
         EN.put("이전 시험 백업 남음 · 먼저 원상복구","Earlier test backup left · restore it first");
         EN.put("이전 최고","Previous best");
@@ -2717,6 +2729,7 @@ public final class UiText {
         EN.put("주기 km","Interval km");
         EN.put("주기 개월","Interval months");
         EN.put("주기 바꾸기","Change interval");
+        EN.put("주기 초과","Interval too long");
         EN.put("주변 기기 검색","Find nearby devices");
         EN.put("주변 기기 검색 · 기기를 페어링 모드로","Scan nearby · put the device in pairing mode");
         EN.put("주변 기기 검색 중","Searching for nearby devices");
@@ -2884,6 +2897,7 @@ public final class UiText {
         EN.put("차 값 받는 중","Receiving car values");
         EN.put("차 값 받음","Car values received");
         EN.put("차 값 없음","No car values");
+        EN.put("차 값 유지","Car value kept");
         EN.put("차 값 유지 · 차 수정이 최신","Car's value kept · its edit is newer");
         EN.put("차 대시보드","Car Dashboard");
         EN.put("차 등록 먼저","Pair the car first");
@@ -2899,6 +2913,7 @@ public final class UiText {
         EN.put("차 설정 전체 · 기록·정비 제외","All car settings · no records or service");
         EN.put("차 설정값으로 시작","Starting from the car's settings");
         EN.put("차 소리","Car sound");
+        EN.put("차 수정이 최신","Car's edit is newer");
         EN.put("차 스피커에서 짧은 소리 5번 · 음악 끄고 약 10초","5 short sounds from the car speakers · music off, about 10 s");
         EN.put("차 앱 버전","Car app version");
         EN.put("차 앱 업데이트","Car app update");
@@ -3423,6 +3438,7 @@ public final class UiText {
         EN.put("폰 연결됨","Phone linked");
         EN.put("폰 오류 기록","Phone error records");
         EN.put("폰 정비 기록: ","Phone service record: ");
+        EN.put("폰 편집 불가","Not editable on phone");
         EN.put("폰 화면","Phone page");
         EN.put("폰 화면 전환 효과","Phone screen transition");
         EN.put("폰에 있음 · 연결 시 보내기","On phone · sent when linked");
@@ -3536,6 +3552,7 @@ public final class UiText {
         EN.put("확정","Confirmed");
         EN.put("활성화 안 됨","Not activated");
         EN.put("회"," times");
+        EN.put("회/km","/km");
         EN.put("회로 간헐 불량","Circuit intermittent");
         EN.put("회전","Turn");
         EN.put("회전 · 카메라","Turns · cameras");

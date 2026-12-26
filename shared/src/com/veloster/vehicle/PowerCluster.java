@@ -263,7 +263,7 @@ final class PowerCluster extends ClusterKit {
     private void buildBand(Canvas c,int acc){
         float[] tq=tqCurve(false),psc=psCurve(false);float[] tp=PowerCurve.peak(tq),pp=PowerCurve.peak(psc);
         String ln=PowerBand.learning(prof.redline);bold(c,t("파워 밴드")+(ln==null?"":"  ·  "+ln),16,62,15,acc,Paint.Align.LEFT);   // the % only under 100 %
-        String note=t("색이 진할수록 토크가 큼 · 파란 띠 = 최대 토크의 95 %↑ · 주황 띠 = 최대 출력의 95 %↑");
+        String note=t("색이 진할수록 토크가 큼 · 위 띠 = 최대 토크의 95 %↑ · 아래 띠 = 최대 출력의 95 %↑");
         if(ey>0)text(c,note,16,H-6,Math.min(13,13*(W-32)/width(note,13,Typeface.DEFAULT)),MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         else text(c,note,W-16,62,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
         fill(c,BL-4,BY-4,BR+4,BY+BH+4,CELL);

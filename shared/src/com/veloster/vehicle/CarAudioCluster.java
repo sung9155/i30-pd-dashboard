@@ -55,15 +55,15 @@ final class CarAudioCluster extends ClusterKit {
         long h=deck|mode[deck]<<3|(theme[deck]?32:0)|(Look.night?64:0)|(k?128:0)|(en?256:0);
         return theme[deck]?h|(long)(thAcc&0xffffff)<<16:h;
     }
-    private CarAudioFace make(long w){return new CarAudioFace(w,(int)w&7,(int)w>>3&3,(w&64)!=0,(w&32)!=0,(w&128)!=0,(w&256)!=0);}
+    private CarAudioFace make(long w){return phone?new CarAudioPhone(w,(int)w&7,(int)w>>3&3,(w&64)!=0,(w&32)!=0,(w&256)!=0,this):new CarAudioFace(w,(int)w&7,(int)w>>3&3,(w&64)!=0,(w&32)!=0,(w&128)!=0,(w&256)!=0);}
     /** Has the wanted panel made if it is not; true when it is the one on show. The old one stays until then: one is kept. */
     boolean ready(){
         long w=want();
         synchronized(lock){
-            if(made!=null){if(made.key==w){if(face!=null)face.drop();face=made;}else made.drop();made=null;}
-            if(face!=null&&face.key==w){plan=null;return settled=true;}
+            if(made!=null){if(made.key==w&&made.fits(this)){if(face!=null)face.drop();face=made;}else made.drop();made=null;}
+            if(face!=null&&face.key==w&&face.fits(this)){plan=null;return settled=true;}
             settled=bad==w;
-            if(plan==null||plan.key!=w)plan=make(w);
+            if(plan==null||plan.key!=w||!plan.fits(this))plan=make(w);
             if(busy||bad==w)return false;
             busy=true;
         }
@@ -87,7 +87,7 @@ final class CarAudioCluster extends ClusterKit {
     }
     /** Off the screen: the panel goes (VehicleDash.run). True when there was one. */
     boolean release(){if(face==null&&plan==null&&!busy&&made==null)return false;trim();return true;}
-    private CarAudioFace shown(){if(face==null&&plan==null)ready();return face!=null?face:plan;}
+    CarAudioFace shown(){if(face==null&&plan==null)ready();return face!=null?face:plan;}
     /** The knob for a finger ({x, y, r}, y of the screen), or null. */
     int[] dial(){int[] d=knob?shown().dial:null;return d==null?null:new int[]{d[0],d[1]+52,d[2]};}
 
@@ -114,11 +114,25 @@ final class CarAudioCluster extends ClusterKit {
         barsOn=l!=null;quiet=playing&&!barsOn&&!phone;   // the phone gets no sound to measure: an empty window, not a fault
         if(barsOn)labels=l;else{db[0]=db[1]=Float.NaN;java.util.Arrays.fill(bars,0);java.util.Arrays.fill(caps,0);}
         rms.follow(playing?DeckMotion.Scale.RMS.level(db[0]):0,dt);peak.follow(playing?DeckMotion.Scale.PEAK.level(db[1]):0,dt);
+        if(phone)car(dt);
         int a=tenths(db[0]),b=tenths(db[1]);   // words only when their number changes
         if(a!=rmsShown){rmsShown=a;rmsText=decibel(a);rmsLong="RMS "+rmsText;}
         if(b!=peakShown){peakShown=b;peakText=decibel(b);peakLong="PEAK "+peakText;}
         if(volume!=volShown){if(volShown<0)turn=volume;volShown=volume;volNumber=volume<0?"—":Integer.toString(volume);volText="VOL "+volNumber;}
         if(volume<0)turn=0;else{turn=dt<0||dt>.3f?volume:turn+(volume-turn)*(1-(float)Math.exp(-dt/.056f));if(Math.abs(turn-volume)<.02f)turn=volume;}
+    }
+    // ---- the phone (CarAudioPhone): it hears no sound, so its window and needles show the car: rpm, the pedal's last seconds, boost
+    static final int TRACE=32;static final long STEP=100;
+    final float[] trace=new float[TRACE];private long traceAt;
+    /** The car sends a boost: the second needle's; without one the throttle's. */
+    boolean turbo;
+    private void car(float dt){
+        float b=v(Telemetry.BOOST),x=v(9);if(!Float.isNaN(b))turbo=true;
+        if(sample)System.arraycopy(BAR,0,trace,0,TRACE);
+        else if(traceAt==0||now-traceAt>TRACE*STEP||now<traceAt){java.util.Arrays.fill(trace,Float.isNaN(x)?0:clamp(x/100,0,1));traceAt=now;}
+        else while(now-traceAt>=STEP){traceAt+=STEP;System.arraycopy(trace,1,trace,0,TRACE-1);trace[TRACE-1]=Float.isNaN(x)?0:clamp(x/100,0,1);}
+        float r=v(0),second=turbo?b/boostTop():v(9)/100;
+        rms.follow(Float.isNaN(r)?0:r/prof.maxRpm,dt);peak.follow(Float.isNaN(second)?0:second,dt);
     }
     private static int tenths(float x){return Float.isNaN(x)?NO_DB:Float.isInfinite(x)?-9999:Math.round(x*10);}
     private static String decibel(int x){return x==NO_DB?"— dB":x==-9999?"−∞ dB":Fmt.f("%.1f dB",x/10f);}

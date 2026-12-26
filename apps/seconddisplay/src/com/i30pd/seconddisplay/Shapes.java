@@ -32,8 +32,10 @@ final class Shapes {
     private static float rx,ry;
     /** The page's width over its height while its arrangement is sought. */
     private static float as;
+    /** Drawn for any shape (MaintLayout, CarAudioPhone): no room is left under it. */
+    private static boolean shaped(int s){return s==ClusterPicker.MAINT||s==ClusterPicker.CARAUDIO;}
     private static Pile pile(Pages.Page pg,int sub,boolean port,int i,float e){
-        if(!port&&as<SQUARE&&pg.screen!=ClusterPicker.MAINT){rx=ry=0;return i>0?null:tablet(pg.screen,sub,e);}
+        if(!port&&as<SQUARE&&!shaped(pg.screen)){rx=ry=0;return i>0?null:tablet(pg.screen,sub,e);}
         rx=port?0:e;ry=port?e:0;return pile(pg.screen,sub,port,i,e);}
     /** Lying down, a screen squarer than this (a 4:3 or 3:2 tablet) has room under the car's page, which is as wide as it already. */
     private static final float SQUARE=1.6f;
@@ -67,7 +69,7 @@ final class Shapes {
             default:return 0;}}
     private static final int[] RETRO={0xff45ff8f,0xff3cf6c9,0xff5effb4,0xffff7b1c,0xff48ff98,0xff52ffa3,0xffffa31f,0xffd9ff3e,0xff4ff3d3};
     private static Shapes find(Pages.Page pg,float w,float h,float d,int sub){
-        boolean port=h>w;as=w/h;if(!port&&as<800/428f&&as>=SQUARE&&pg.screen!=ClusterPicker.MAINT)return null;   // about the car's shape: its page fills it
+        boolean port=h>w;as=w/h;if(!port&&as<800/428f&&as>=SQUARE&&!shaped(pg.screen))return null;   // about the car's shape: its page fills it
         float dots=Pages.dots(pg.screen)?Math.round(14*d):0;Shapes best=null;
         if(pile(pg,sub,port,0,0)==null)return null;
         // A new pile may cover a little less than the page's own placement; F1 upright more so, there its pedals' words are too small, and 카세트
@@ -313,6 +315,9 @@ final class Shapes {
             case 30:{   // 정비: its cards placed for the phone's shape (MaintLayout.shape): wider, on a squarer tablet taller, upright one over the other
                 if(!port){if(i==1){rx=0;ry=e;return down(new float[]{0,52,800,428+e});}return at(i,down(new float[]{0,52,800+e,428}));}
                 final float w=Math.max(400,660*as);rx=w-800;return at(i,down(new float[]{0,52,w,428+e}));}
+            case 41:   // 카오디오: a front panel of the phone's own shape (CarAudioPhone); on a squarer tablet lying down taller
+                if(port){rx=-264;ry=e;return at(i,down(new float[]{0,52,536,428+e}));}
+                if(i==1){rx=0;ry=e;return down(new float[]{0,52,800,428+e});}return at(i,down(new float[]{0,52,800+e,428}));
             case 40:   // 트리플 게이지: its cards wider; upright the first dial as wide as the page (a phone longer than 18:9 has it so already)
                 if(!port)return at(i,down(new float[]{0,52,800+e,428}));
                 if(as<.5f)return null;

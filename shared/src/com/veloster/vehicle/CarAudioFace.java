@@ -7,12 +7,12 @@ import android.graphics.*;
  *  into one 16-bit picture on a worker thread, live() draws the bars, needles, words and pointer over it on the UI thread.
  *  Coordinates are the body's (800 x 428, below the header). bake() must not use `path`, kept() or the shape memo: KeyPath's
  *  store belongs to the UI thread. */
-final class CarAudioFace extends ClusterKit {
+class CarAudioFace extends ClusterKit {
     static final int SILVER=0,TWIN=1,DIAL=2,BLUE=3,WALNUT=4,AMBER=5,DECKS=6;
     static final String[] NAMES={"은빛 2단","쌍둥이 노브","큰 다이얼","파란 창","월넛 쌍바늘","앰버 나이트"};
     static final int BARS=0,MIRROR=1,NEEDLE=2,MODES=3;
-    private static final Paint.Align L=Paint.Align.LEFT,C=Paint.Align.CENTER,R=Paint.Align.RIGHT;
-    private static final Typeface B=Typeface.DEFAULT_BOLD,N=Typeface.DEFAULT;
+    static final Paint.Align L=Paint.Align.LEFT,C=Paint.Align.CENTER,R=Paint.Align.RIGHT;
+    static final Typeface B=Typeface.DEFAULT_BOLD,N=Typeface.DEFAULT;
     /** Each deck's own light. */
     private static final int[] LAMP={0xff8fe6f2,0xfff1f4f6,0xffaee6ff,0xff0a1c4a,0xffbfe0ff,0xffff9a2e};
     /** The analyser's window {l,t,r,b} and its cells up a bar. */
@@ -20,11 +20,13 @@ final class CarAudioFace extends ClusterKit {
     private static final int[] ROWS={18,20,16,14,20,14};
     static final int PREV=0,PLAY=1,NEXT=2,DISP=3,LIGHT=4,DECK=5,DOWN=6,UP=7;
     final long key;final int deck,mode;final boolean night,theme,knob,en;
+    /** The marks and words on the keys, larger on the phone (CarAudioPhone). */
+    float mark=1;int word=20;
     int[][] keys;   // {l,t,r,b,id}
     int[] dial;     // the volume knob {x,y,r}, or null
-    private int[] pad;   // the round track key {x,y,r}
-    private Bitmap panel,column;
-    private int lamp,faint;int ink;
+    int[] pad;   // the round track key {x,y,r}
+    Bitmap panel;private Bitmap column;
+    int lamp,faint;int ink;
     // the bars' and needles' places, worked out once
     private final int[] g,left=new int[32];private final int bandW,rows,cellH,bottom;private final float[][] geo=new float[2][];
 
@@ -38,11 +40,15 @@ final class CarAudioFace extends ClusterKit {
         for(int i=0;i<2;i++)geo[i]=geo(i);
     }
     static int[] scope(int deck){return SCOPE[deck];}
+    /** The round track key's middle, its radius. */
+    int in(){return pad[2]>100?58:32;}
+    /** Still right for what the page draws now (the phone: its shape, the car's scales). */
+    boolean fits(CarAudioCluster a){return true;}
     boolean baked(){return panel!=null;}
     void drop(){panel=recycle(panel);column=recycle(column);super.trim();}
     @Override protected void draw(Canvas c){}   // drawn through live()
 
-    private void layout(){
+    void layout(){
         dial=null;pad=null;
         switch(deck){
             case SILVER:
@@ -68,16 +74,16 @@ final class CarAudioFace extends ClusterKit {
         }
     }
     // ---- materials ----
-    private static int shade(int c,float f){int o=c&0xff000000;for(int s=0;s<24;s+=8)o|=Math.min(255,Math.max(0,Math.round(((c>>s)&255)*f)))<<s;return o;}
-    private static int alpha(int c,int a){return c&0xffffff|a<<24;}
-    private final java.util.Random rnd=new java.util.Random(7);
-    private void grad(Canvas c,float l,float t,float rr,float b,float rad,int top,int bot){
+    static int shade(int c,float f){int o=c&0xff000000;for(int s=0;s<24;s+=8)o|=Math.min(255,Math.max(0,Math.round(((c>>s)&255)*f)))<<s;return o;}
+    static int alpha(int c,int a){return c&0xffffff|a<<24;}
+    final java.util.Random rnd=new java.util.Random(7);
+    void grad(Canvas c,float l,float t,float rr,float b,float rad,int top,int bot){
         p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,t,0,b,top,bot,Shader.TileMode.CLAMP));p.setColor(0xff000000);r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);p.setShader(null);
     }
-    private void box(Canvas c,float l,float t,float rr,float b,float rad,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);}
-    private void rim(Canvas c,float l,float t,float rr,float b,float rad,float w,int color){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);p.setColor(color);r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);p.setStyle(Paint.Style.FILL);}
+    void box(Canvas c,float l,float t,float rr,float b,float rad,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);}
+    void rim(Canvas c,float l,float t,float rr,float b,float rad,float w,int color){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);p.setColor(color);r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);p.setStyle(Paint.Style.FILL);}
     /** A plate: grain 0 matt, 1 brushed across. */
-    private void plate(Canvas c,float l,float t,float rr,float b,float rad,int color,int grain){
+    void plate(Canvas c,float l,float t,float rr,float b,float rad,int color,int grain){
         box(c,l-1,t,rr+1,b+3,rad+1,0x99000000);
         grad(c,l,t,rr,b,rad,shade(color,1.16f),shade(color,.80f));
         Path q=new Path();r.set(l,t,rr,b);q.addRoundRect(r,rad,rad,Path.Direction.CW);
@@ -89,12 +95,12 @@ final class CarAudioFace extends ClusterKit {
         p.setStrokeWidth(1.5f);p.setColor(night?0x30ffffff:0x90ffffff);c.drawLine(l+rad,t+1.5f,rr-rad,t+1.5f,p);
     }
     /** A sunk window. */
-    private void window(Canvas c,float l,float t,float rr,float b,float rad,int top,int bot,int bezel){
+    void window(Canvas c,float l,float t,float rr,float b,float rad,int top,int bot,int bezel){
         grad(c,l-6,t-6,rr+6,b+6,rad+5,shade(bezel,.45f),shade(bezel,1.25f));
         box(c,l-3,t-3,rr+3,b+3,rad+2,0xff050607);
         grad(c,l,t,rr,b,rad,top,bot);
     }
-    private void wood(Canvas c,int l,int t,int rr,int b){
+    void wood(Canvas c,int l,int t,int rr,int b){
         int w=rr-l,h=b-t;int[] px=new int[w*h];float f=night?.42f:1;
         for(int x=0;x<w;x++)for(int y=0;y<h;y++){
             double g=Math.sin((x+3.2*Math.sin(y*.013+l)+1.6*Math.sin(y*.041))*.95+Math.sin(y*.006)*3);
@@ -122,20 +128,20 @@ final class CarAudioFace extends ClusterKit {
         ring(c,x,y,q-10,1.5f,alpha(0xffffff,night?60:150));
         if(deck==DIAL){p.setColor(0xff08090b);c.drawCircle(x,y,62,p);p.setShader(new LinearGradient(0,y-58,0,y+58,0xff1b2026,0xff0a0c0f,Shader.TileMode.CLAMP));p.setColor(0xff000000);c.drawCircle(x,y,58,p);p.setShader(null);text(c,"VOL",x,y-26,16,shade(lampInk(),.85f),C,B);}
     }
-    private int lampInk(){return deck==BLUE?0xff8fc4ff:theme?thAcc:LAMP[deck];}
-    private void bakePad(Canvas c){
+    int lampInk(){return deck==BLUE?0xff8fc4ff:theme?thAcc:LAMP[deck];}
+    void bakePad(Canvas c){
         int x=pad[0],y=pad[1],q=pad[2];boolean big=q>100;
         int metal=night?big?0xff6f7478:0xff34373c:big?0xffd2d6da:0xff5b5f65;
         shadowDisc(c,x,y,q);p.setColor(0xff0b0c0e);c.drawCircle(x,y,q+2,p);
         metalDisc(c,x,y,q,metal);ring(c,x,y,q-1,1.5f,alpha(0xffffff,night?50:130));
-        float in=big?58:32;
+        float in=in();
         p.setColor(0xff08090a);c.drawCircle(x,y,in+3,p);
         p.setShader(new LinearGradient(0,y-in,0,y+in,night?0xff2a2e33:0xff3b4046,0xff14171a,Shader.TileMode.CLAMP));p.setColor(0xff000000);c.drawCircle(x,y,in,p);p.setShader(null);
         int k=night?lampInk():big?0xff16191c:0xffffffff;float o=(q+in)/2+1;
-        skip(c,x-o,y,big?17:11,-1,k);skip(c,x+o,y,big?17:11,1,k);
+        float sk=(big?17:11)*mark;skip(c,x-o,y,sk,-1,k);skip(c,x+o,y,sk,1,k);
     }
     // ---- keys ----
-    private void bakeKey(Canvas c,int[] k){
+    void bakeKey(Canvas c,int[] k){
         float l=k[0],t=k[1],rr=k[2],b=k[3],rad=deck==BLUE?Math.min(20,(rr-l)/2):deck==TWIN?(b-t)/2:deck==AMBER?6:8;
         boolean dark=deck==TWIN||deck==AMBER||deck==SILVER||deck==DIAL;boolean lit=deck==DIAL&&(knob?k[4]<=NEXT:true);
         int face=lit?theme?shade(thAcc,night?.42f:.6f):night?0xff1450b8:0xff2468dc:dark?night?0xff1d2023:0xff2c3034:deck==WALNUT?night?0xff5a5347:0xffe6dcc8:night?0xff555b61:0xffdde1e4;
@@ -147,9 +153,9 @@ final class CarAudioFace extends ClusterKit {
         int col=ink(k,lit,dark);
         if(k[4]==PLAY)return;   // play / pause is live()'s
         float x=(l+rr)/2,y=(t+b-5)/2;
-        if(k[4]==PREV||k[4]==NEXT){skip(c,x,y,Math.min(16,(rr-l)*.2f),k[4]==PREV?-1:1,col);return;}
+        if(k[4]==PREV||k[4]==NEXT){skip(c,x,y,Math.min(16*mark,(rr-l)*.2f),k[4]==PREV?-1:1,col);return;}
         if(k[4]==DOWN||k[4]==UP){p.setColor(col);r.set(x-13,y-2.5f,x+13,y+2.5f);c.drawRect(r.left,r.top,r.right,r.bottom,p);if(k[4]==UP)c.drawRect(x-2.5f,y-13,x+2.5f,y+13,p);return;}
-        String s=label(k[4],en);float size=20;p.setTypeface(B);while(size>13&&width(s,size,B)>rr-l-12)size--;
+        String s=label(k[4],en);float size=word;p.setTypeface(B);while(size>13&&width(s,size,B)>rr-l-12)size--;
         text(c,s,x,y+size*.36f,size,col,C,B);
         if(night&&(dark||lit)){p.setColor(alpha(col,60));c.drawRect(x-12,b-11,x+12,b-9,p);}
     }
@@ -160,10 +166,10 @@ final class CarAudioFace extends ClusterKit {
         for(int i=0;i<2;i++){float o=x+d*(i*s-s);q.moveTo(o,y-s*.8f);q.lineTo(o+d*s,y);q.lineTo(o,y+s*.8f);q.close();}
         c.drawPath(q,p);
     }
-    private void play(Canvas c,boolean playing){
+    void play(Canvas c,boolean playing){
         float x,y,s;int col;
-        if(pad!=null){x=pad[0];y=pad[1];s=pad[2]>100?24:14;col=lampInk();}
-        else{int[] k=null;for(int[] q:keys)if(q[4]==PLAY)k=q;x=(k[0]+k[2])/2f;y=(k[1]+k[3]-5)/2f;s=Math.min(22,(k[3]-k[1])*.26f);boolean dark=deck!=BLUE&&deck!=WALNUT;col=ink(k,deck==DIAL,dark);}
+        if(pad!=null){x=pad[0];y=pad[1];s=(pad[2]>100?24:14)*mark;col=lampInk();}
+        else{int[] k=null;for(int[] q:keys)if(q[4]==PLAY)k=q;x=(k[0]+k[2])/2f;y=(k[1]+k[3]-5)/2f;s=Math.min(22*mark,(k[3]-k[1])*.26f);boolean dark=deck!=BLUE&&deck!=WALNUT;col=ink(k,deck==DIAL,dark);}
         if(playing){fill(c,x-s*.7f,y-s*.85f,x-s*.2f,y+s*.85f,col);fill(c,x+s*.2f,y-s*.85f,x+s*.7f,y+s*.85f,col);}
         else{path.reset();path.moveTo(x-s*.6f,y-s*.9f);path.lineTo(x+s*.9f,y);path.lineTo(x-s*.6f,y+s*.9f);path.close();poly(c,col);}
     }
@@ -244,9 +250,9 @@ final class CarAudioFace extends ClusterKit {
     private float half(){return tall()?62:46;}
     private float[] geo(int i){float w=(g[2]-g[0])/2f,h=g[3]-g[1],s=(float)Math.sin(Math.toRadians(half()));
         float q=tall()?Math.min((w/2-7)/s,h-46):Math.min((w/2-14)/s,h*1.08f);return new float[]{g[0]+w*(i+.5f),tall()?g[1]+(h-q-40)/2+q:g[1]+12+q,q};}
-    private int dialInk(){return deck==BLUE?lamp:deck==WALNUT?theme?lamp:0xffcfe5ff:deck==TWIN?0xfff1f4f6:lamp;}
-    private boolean reddish(){return theme&&((thAcc>>16)&255)>2*((thAcc>>8)&255);}
-    private int hot(){return reddish()?0xffffd24a:deck==BLUE?night?0xffff9c8c:0xff8e1030:0xffff5b3c;}
+    int dialInk(){return deck==BLUE?lamp:deck==WALNUT?theme?lamp:0xffcfe5ff:deck==TWIN?0xfff1f4f6:lamp;}
+    boolean reddish(){return theme&&((thAcc>>16)&255)>2*((thAcc>>8)&255);}
+    int hot(){return reddish()?0xffffd24a:deck==BLUE?night?0xffff9c8c:0xff8e1030:0xffff5b3c;}
     private void face(Canvas c,int i){
         float[] q=geo[i];int col=dialInk();
         if(deck==WALNUT){float x=q[0];p.setShader(new RadialGradient(x,g[3]+30,260,theme?alpha(shade(thAcc,.7f),190):0xd22f6fe0,0x00081a40,Shader.TileMode.CLAMP));p.setColor(0xff000000);float w=(g[2]-g[0])/2f;c.drawRect(x-w/2-8,g[1]-14,x+w/2+8,g[3]+10,p);p.setShader(null);}
@@ -342,14 +348,14 @@ final class CarAudioFace extends ClusterKit {
     float[] box(int k){
         for(int[] q:keys)if(q[4]==k)return new float[]{q[0],q[1],q[2],q[3]-5,deck==TWIN?(q[3]-q[1])/2f:deck==BLUE?20:7};
         if(pad==null||k>NEXT)return null;
-        float x=pad[0],y=pad[1],q=pad[2],in=q>100?58:32;
+        float x=pad[0],y=pad[1],q=pad[2],in=in();
         return k==PLAY?new float[]{x-in,y-in,x+in,y+in,in}:k==PREV?new float[]{x-q,y-in,x-in-4,y+in,10}:new float[]{x+in+4,y-in,x+q,y+in,10};
     }
     /** The key under a finger (body px), or -1. */
     int hit(float x,float y){
         for(int[] q:keys)if(x>=q[0]-3&&x<=q[2]+3&&y>=q[1]-3&&y<=q[3]+3)return q[4];
         if(pad==null)return -1;
-        float dx=x-pad[0],dy=y-pad[1],d=dx*dx+dy*dy,q=pad[2]+6,in=pad[2]>100?60:34;
+        float dx=x-pad[0],dy=y-pad[1],d=dx*dx+dy*dy,q=pad[2]+6,in=in()+2;
         return d>q*q?-1:d<=in*in?PLAY:Math.abs(dy)>Math.abs(dx)*1.6f?-1:dx<0?PREV:NEXT;
     }
 }

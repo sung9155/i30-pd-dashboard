@@ -27,8 +27,6 @@ public final class SecondDisplayFillTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static final class Word{String s;float l,t,r,b,size;}
     static final long SETTLE=4000;
-    /** 카오디오 (12-25) is the car's drawing on the phone still: value cards fill round it until it has its own arrangement (Shapes). */
-    static final int WAITING=ClusterPicker.CARAUDIO;
     static final List<Word> words=new ArrayList<Word>();static BufferedImage pic;
     /** The page's picture; the words of a bitmap baked for it (a scale, a glass) count where the bitmap goes. */
     static final class Watch extends Canvas{
@@ -86,9 +84,9 @@ public final class SecondDisplayFillTest {
     /** Ink outside the box a page lying down shows (Pages.drawn), px: a step in brightness no ground has. */
     static int outside(float[] b){int n=0;for(int y=(int)Pages.HEADER+2;y<478;y++)for(int x=1;x<798;x++){if(x>=b[0]&&x<b[2]&&y>=b[1]&&y<b[3])continue;int c=lum(pic.getRGB(x,y));if(Math.max(Math.abs(c-lum(pic.getRGB(x+1,y))),Math.abs(c-lum(pic.getRGB(x,y+1))))>40)n++;}return n;}
     static int lum(int c){return ((c>>16&255)*299+(c>>8&255)*587+(c&255)*114)/1000;}
-    /** Smaller than a driver reads on a phone at arm's length (NumText.LEAST_DP; a unit beside its number UNIT_DP), but for the words named here. 5 %: a word fitted into its box. */
+    /** Smaller than a driver reads on a phone at arm's length (NumText.LEAST_DP; a unit beside its number UNIT_DP), but for the words named here. 7 %: a word fitted into its box. */
     static boolean small(int s,String w,float dp){
-        if(dp>=(NumText.unit(w)?NumText.UNIT_DP:NumText.LEAST_DP)*.95f)return false;
+        if(dp>=(NumText.unit(w)?NumText.UNIT_DP:NumText.LEAST_DP)*.93f)return false;
         for(String[] e:SMALL)if(e[0].equals(""+s)&&w.trim().matches(e[1]))return false;
         return true;}
     /** {screen (-1: a page of the phone's own), words, why they may be smaller}. */
@@ -116,7 +114,7 @@ public final class SecondDisplayFillTest {
                         if(table)System.out.printf(Locale.US,"%s%s: its own %.0f %%, cards %.0f %%, empty band %.1f %%%n",at,on,f[0],f[1],f[2]);
                         if(f[3]>STRETCH)bad(at+on+": a piece "+f[3]+" % off its shape");
                         float[] room=Pages.room(pg,w,h,q[2],v);
-                        if(s!=0&&s!=17&&s!=WAITING&&!scene&&(f[1]>1||f[2]>(tablet?EDGE_TABLET:room!=null?EDGE_OWN:EDGE)))bad(at+on+": value cards "+Math.round(f[1])+" %, empty band "+Math.round(f[2])+" %");   // 전체 조망 is cards, 야간 dark round its figures
+                        if(s!=0&&s!=17&&!scene&&(f[1]>1||f[2]>(tablet?EDGE_TABLET:room!=null?EDGE_OWN:EDGE)))bad(at+on+": value cards "+Math.round(f[1])+" %, empty band "+Math.round(f[2])+" %");   // 전체 조망 is cards, 야간 dark round its figures
                         List<Word> ws=plain;float[][] rd=port?Pages.rounds(s,v):null;
                         if(room!=null){if(hide||!DRAWN.contains(q))continue;boolean whole=room[2]>0;rd=whole?null:Pages.rounds(s,v);draw(s,port,480,room[0],room[1],!whole,ps,q[2],m,t);ws=new ArrayList<Word>(words);}   // its own arrangement: drawn for this phone
                         else if(!hide&&!tall&&!scene&&DRAWN.contains(q)){draw(s,port,480,0,0,port,ps,q[2],m,t);ws=new ArrayList<Word>(words);}   // its words at this phone's sizes

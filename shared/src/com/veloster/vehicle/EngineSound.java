@@ -114,6 +114,14 @@ final class EngineSound implements Runnable {
      *  CLICK_BLOCKS blocks (about 1 s) and over CLICK_MIN goes to the click record, logged by another thread. */
     static final double CLICK_RATIO=1.5;static final int CLICK_MIN=1000,CLICK_BLOCKS=22;
     static volatile boolean ringRefused;
+    /** 자동's ring stands: its place has not moved for STANDS_MS (the output went to sleep about a minute after the music paused, 12-22). Nothing
+     *  rendered then is heard, so route() says off (a beep takes its own track), one already given to us goes there too (pass), and a
+     *  stop or a source change closes at once instead of waiting for a fade that is never played. */
+    private volatile boolean stands;
+    static final long STANDS_MS=300;
+    /** A ring that never moved (started while the output slept): route 0 plays, and the silent ring is kept to see the output wake,
+     *  a new one every PROBE_MS (the output can leave an old track behind, STILL_REOPEN_MS). Rare: each is a buffer for the GC. */
+    static final long PROBE_MS=30000;
     /** How often 자동 reads the source (MicomAudioManager.getAudioMode: the service's mPreAudioMode, the mode the session gate follows): SourceWatch, never on the audio thread. */
     static volatile long SOURCE_POLL_MS=1000;   // (a test asks faster)
     /** Every output's start and end (owner 12-22, kernel sources report 1절, C457 tcc893x = our V141's): the main output 자동
@@ -156,10 +164,13 @@ final class EngineSound implements Runnable {
     /** A one-shot beep (ShiftBeep.pcmMix, already at EngineSynth.RATE, mono) mixed into the stream so a shift beep is
      *  heard over the engine sound: the car's single alarm path carries only one AudioTrack, so a second one is masked
      *  by this stream. One object per beep: a new beep can never be continued or cleared with the old one's position. */
-    static final class Beep{final short[] pcm;final float gain;final boolean tape;volatile boolean cut;int pos;Beep(short[] p,float g){this(p,g,false);}   // pos: the audio thread's alone
-        Beep(short[] p,float g,boolean t){pcm=p;gain=g;tape=t;}
+    static final class Beep{final short[] pcm;final float gain;final boolean tape;volatile boolean cut;int pos;final Own own;Beep(short[] p,float g){this(p,g,false);}   // pos: the audio thread's alone
+        Beep(short[] p,float g,boolean t){this(p,g,t,null);}
+        Beep(short[] p,float g,boolean t,Own o){pcm=p;gain=g;tape=t;own=o;}
         /** A cut one's last n samples, down to nothing. */
         Beep end(int n){short[] t=new short[n];for(int i=0;i<n&&pos+i<pcm.length;i++)t[i]=(short)(pcm[pos+i]*(n-i)/n);return new Beep(t,gain,true);}}
+    /** The same sound on its own track (ShiftBeep.send); false: that track is busy. */
+    interface Own{boolean ring();}
     final java.util.concurrent.atomic.AtomicReference<Beep> beep=new java.util.concurrent.atomic.AtomicReference<Beep>();
     /** The thread ended by itself (AudioTrack refused, a write error): route() says off, so a beep takes its own track,
      *  and play() tries again RETRY_MS on (soundTick calls it 20 times a second). */
@@ -175,10 +186,20 @@ final class EngineSound implements Runnable {
     private static EngineSound one;
     static synchronized EngineSound shared(Context c,Telemetry data){if(one==null)one=new EngineSound(c.getApplicationContext(),data);return one;}
     /** The route playing (-1 = off). */
-    synchronized int route(){SoundLink.Client l=link;if(l!=null&&l.live())return l.route();return dead||thread==null?-1:route;}   // no thread (a recording without its pack): off, so a beep takes its own track
+    synchronized int route(){SoundLink.Client l=link;if(l!=null&&l.live())return l.route();return dead||thread==null||stands?-1:route;}   // no thread (a recording without its pack): off, so a beep takes its own track
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}   // up to 200 %: EngineSynth drives the extra into the soft clip
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
-    void mixBeep(short[] pcm,float g){SoundLink.Client l=link;if(l!=null&&l.live()){l.beep(pcm,g);return;}beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g))));}
+    void mixBeep(short[] pcm,float g){mixBeep(pcm,g,null);}
+    /** own: how it rings by itself, should our output turn out to stand before any of it was heard. */
+    void mixBeep(short[] pcm,float g,Own own){SoundLink.Client l=link;if(l!=null&&l.live()){l.beep(pcm,g);return;}beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g)),false,own));}
+    /** The ring stands: a beep not begun goes to its own track now. One begun waits for o.still (should the output come back it goes on), then
+     *  goes there whole if none of it was played, else it is dropped: never late with the music, never twice. */
+    private void pass(Out o){
+        Beep b=beep.get();if(b==null||o.still==0&&(b.pos>0||b.own==null))return;
+        int L=o.ring.pcm.length;boolean unheard=b.pos<=(o.ring.w-o.ring.head+L)%L/o.ring.up;
+        if(b.own==null||!unheard||b.own.ring())beep.compareAndSet(b,null);
+        else if(b.pos>0)beep.compareAndSet(b,new Beep(b.pcm,b.gain,false,b.own));   // its track is busy: again on the next round
+    }
     /** A 카세트 tape sound (TapeSound): only where nothing else rides or an older one does; every mixBeep replaces it. False: not taken. */
     boolean mixTape(short[] pcm,float g){SoundLink.Client l=link;if(l!=null&&l.live())return l.tape(pcm,g);Beep b=beep.get();
         return (b==null||b.tape)&&beep.compareAndSet(b,new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g)),true));}
@@ -352,6 +373,8 @@ final class EngineSound implements Runnable {
             double c=4/(120.0*EngineSynth.RATE*up),x=least,at=(rpm+laid.rpmAt(rpm,x))/2*x*c;
             int m=(int)Math.ceil(Math.ceil(at-1e-6)/c/((rpm+laid.rpmAt(rpm,x))/2)-x);return least+Math.max(0,m<=blk?m/ch*ch:0);
         }
+        /** All of it to 0 while it stands: what was left of our sound (and a beep) must not come out when the output wakes. */
+        void mute(){java.util.Arrays.fill(pcm,(short)0);}
         private boolean auto(){return leadAuto||ch>1;}
         private int base(){return ch>1?Math.min(ringLead,LEAD_MAX):ringLead;}
         /** Before each ahead(): a synthesizer's ring is only 1 s, so a thread away longer than that shows in the clock, not in the position. */
@@ -498,7 +521,7 @@ final class EngineSound implements Runnable {
         int r=route,mode=yieldMode,pl=place==PLACE_AUTO?PLACE_AUTO:Math.max(0,Math.min(PLACE_POSITION.length-1,place));
         boolean follow=r==0&&pl==PLACE_AUTO;SourceWatch source=null;int sourceRead=0;
         if(r==0&&pl!=PLACE_FRONT&&!follow)r=MIX;   // 전체 · 뒤: our own channel with the speaker position
-        Out o=null;SynthRig rig=null;int tid=android.os.Process.myTid();CpuWatch cpu=new CpuWatch("/proc/self/task/"+tid+"/schedstat","/proc/stat");
+        Out o=null,probe=null;int probeMode=0;SynthRig rig=null;int tid=android.os.Process.myTid();CpuWatch cpu=new CpuWatch("/proc/self/task/"+tid+"/schedstat","/proc/stat");
         synthShed=cpu.shed=SystemClock.elapsedRealtime()<BOOT_MS;   // the head unit is still starting: light until a calm minute
         EngineSynth.playing.incrementAndGet();
         try{
@@ -548,25 +571,32 @@ final class EngineSound implements Runnable {
             while(true){
                 boolean stop=thread!=Thread.currentThread();
                 if((stop||swapR>=0)&&o.fadeOut<0)o.fadeOut=FADE_OUT;   // stopping or swapping: down to 0 first
+                if(stands&&o.fadeOut>0&&o.ring!=null&&place(o)==o.ring.head)o.fadeOut=0;   // the output stands: nothing to fade, and the ring would never take the fade
                 if(o.fadeOut==0){
-                    drain(o);
+                    if(!stands)drain(o);
                     if(stop||swapR<0)break;
-                    close(o,false);
-                    if(rig!=null&&hiRate!=synthRateNow()){rig.close();hiRate=synthRateNow();rig=SynthRig.open(family,hiRate,unit(r,hiRate));if(rig==null)break;}   // too slow at 44.1 kHz, or the hidden rate changed
+                    close(o,false);stands=false;
+                    if(rig!=null&&hiRate!=synthRateNow()){rig.close();hiRate=synthRateNow();rig=SynthRig.open(family,hiRate,unit(r,hiRate));flames=0;if(rig==null)break;}   // too slow at 44.1 kHz, or the hidden rate changed
                     Out n=open(swapR,mode,pl,swapS,min);if(n==null&&swapR==SRC)n=open(0,mode,pl,0,min);
                     swapR=-1;if(n==null)break;o=n;if(o.ring!=null)o.ring.clicks=clicks;if(rig!=null)hi=null;continue;}   // the new one starts with its silence and fade-in
                 if(source!=null&&swapR<0&&o.fadeOut<0&&source.reads!=sourceRead){   // 자동, once a reading: the source changed: this output fades out, then the new one opens
-                    sourceRead=source.reads;int ses2=ringRefused?0:sourceSession(source.mode),want=ses2>0?SRC:0;
+                    sourceRead=source.reads;
+                    if(probe!=null){long up=SystemClock.uptimeMillis();
+                        if(source.mode!=probeMode||place(probe)!=probe.ring.head){close(probe,false);probe=null;}   // another source, or the output woke: its ring again
+                        else if(up-probe.moved>=PROBE_MS){Out n=open(SRC,mode,pl,probe.session,min,false);close(probe,false);probe=n;if(n!=null&&n.ring==null){close(n,false);probe=null;}}}
+                    int ses2=ringRefused||probe!=null?0:sourceSession(source.mode),want=ses2>0?SRC:0;
                     if(want!=o.r||ses2!=o.session){swapR=want;swapS=ses2;}}
                 if(rig!=null&&swapR<0&&o.fadeOut<0&&hiRate!=synthRateNow()){swapR=o.r;swapS=o.session;}
                 if(rig==null&&o.ring!=null&&swapR<0&&o.fadeOut<0&&o.ring.up!=(ring44?UP44:1)){swapR=o.r;swapS=o.session;}   // engine_sound_ring44 changed: the same output at the other rate, over a fade
-                onMusic=o.r==SRC;final int blk=o.blk;
+                onMusic=o.r==SRC;final int blk=o.blk;if(o.ring==null)stands=false;
                 if(o.ring!=null){   // the ring: render only when its lead is short, else wait for the track to play some
                     int pos=place(o),up4=o.ring.up;long up=SystemClock.uptimeMillis();
+                    stands=pos==o.ring.head&&up-o.moved>STANDS_MS;if(stands)pass(o);
                     if(pos!=o.ring.head){if(o.still>0){android.util.Log.i("VehicleDash","Engine sound: the ring moves again after "+(up-o.still)+" ms"+(o.reopens>0?" (new track "+o.reopens+")":""));o.still=0;}o.moved=up;o.ran=true;}
                     else if(!o.ran&&up-o.moved>RING_STILL_MS){android.util.Log.w("VehicleDash","Engine sound: the ring never moved, route 0 instead");   // once it ran, a stop is the output's (the music paused): wait
-                        ringRefused=true;Out n=open(0,mode,pl,0,min);if(n!=null){Out old=o;o=n;close(old,true);}else o.moved=up;continue;}
-                    else if(o.ran&&o.still==0&&up-o.moved>RING_STILL_MS){o.still=o.moved;android.util.Log.w("VehicleDash","Engine sound: the ring stopped (the output's), waiting");}   // each stop and its end, with the time: the output's own stop/start is a candidate for the click (12-22, tcc893x kernel stops without a mute)
+                        Out n=open(0,mode,pl,0,min);if(n!=null){close(probe,false);probe=o;probeMode=source!=null?source.mode:0;o=n;stands=false;}else o.moved=up;continue;}
+                    else if(o.ran&&o.still==0&&up-o.moved>RING_STILL_MS){o.still=o.moved;android.util.Log.w("VehicleDash","Engine sound: the ring stopped (the output's), waiting");
+                        pass(o);o.ring.mute();o.track.write(o.ring.pcm,0,o.ring.pcm.length);o.frames=0;}   // each stop and its end, with the time: the output's own stop/start is a candidate for the click (12-22, tcc893x kernel stops without a mute)
                     else if(o.still>0&&up-Math.max(o.still,o.reopened)>=STILL_REOPEN_MS){   // still standing: maybe a track the output left behind, a new one (STILL_REOPEN_MS)
                         Out n=open(o.r,mode,pl,o.session,min,false);
                         if(n!=null&&n.ring!=null){n.ran=true;n.still=o.still;n.moved=o.moved;n.reopened=up;n.reopens=o.reopens+1;n.ring.clicks=clicks;Out old=o;o=n;close(old,false);
@@ -641,7 +671,8 @@ final class EngineSound implements Runnable {
                     long t1=android.os.Debug.threadCpuTimeNanos();double[] in=rig.in;
                     in[SynthRig.RPM]=revOn?rev.rpm:live?rpm.value:Double.NaN;in[SynthRig.PEDAL]=revOn?rev.pedal:pedal.valid?pedal.value/100.0:0;in[SynthRig.BOOST]=revOn?rev.boost:boost.valid?boost.value:Double.NaN;
                     in[SynthRig.SPEED]=!revOn&&speed.valid?speed.value:0;in[SynthRig.REDLINE]=prof.redline;in[SynthRig.LEAD]=lead;in[SynthRig.GEAR]=revOn?rev.gear:gear.valid?(int)gear.value:-1;
-                    in[SynthRig.DCT]=revOn||prof.trans==VehicleProfile.Trans.DCT?1:0;in[SynthRig.VOLUME]=vol;in[SynthRig.Y0]=y0;in[SynthRig.Y1]=y1;
+                    in[SynthRig.DCT]=revOn||prof.trans==VehicleProfile.Trans.DCT||prof.trans==VehicleProfile.Trans.AT?1:0;   // an automatic's gear number is the car's own too: 변속음 waits for the fall after it (a manual's is worked out, late)
+                    in[SynthRig.VOLUME]=vol;in[SynthRig.Y0]=y0;in[SynthRig.Y1]=y1;
                     in[SynthRig.CUT]=SynthSet.BASS_HZ[this.synth[SynthSet.BASS.at]];in[SynthRig.TONE]=o.r==SRC?1:0;
                     in[SynthRig.G0]=edge(o,0);in[SynthRig.G1]=edge(o,blk);if(o.fadeOut>=0)o.fadeOut=Math.max(0,o.fadeOut-blk);o.frames+=blk;
                     rig.set(this.synth,SystemClock.uptimeMillis());
@@ -682,7 +713,7 @@ final class EngineSound implements Runnable {
             }
         }catch(RuntimeException|java.io.IOException e){android.util.Log.e("VehicleDash","Engine sound stopped",e);}
         finally{
-            EngineSynth.playing.decrementAndGet();EngineSynth.voiced=false;pathType=-1;onMusic=false;cpu.close();synthShed=false;if(rig!=null)rig.close();
+            EngineSynth.playing.decrementAndGet();EngineSynth.voiced=false;pathType=-1;onMusic=false;stands=false;close(probe,false);cpu.close();synthShed=false;if(rig!=null)rig.close();
             if(thread==Thread.currentThread()){diedAt=SystemClock.uptimeMillis();dead=true;android.util.Log.w("VehicleDash","Engine sound: the thread ended by itself, again in "+RETRY_MS+" ms");}
             close(o,false);pathType=-1;
         }

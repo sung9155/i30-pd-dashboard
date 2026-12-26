@@ -66,9 +66,9 @@ final class ShiftBeep implements Runnable {
     /** Plays a beep at volume vol (0..1). onPath = the engine sound that holds the alarm path: the beep is then mixed
      *  into its stream, the one way it is heard over the engine sound (the single alarm path carries only one track).
      *  Otherwise the beep opens the alarm path itself on its own track. Does nothing (false) if its own-track beep is still playing. */
-    boolean play(EngineSound onPath,int sound,float vol){
-        int s=Math.max(0,Math.min(SOUNDS.length-1,sound));
-        if(onPath!=null){onPath.mixBeep(pcmMix(s),vol);return true;}
+    boolean play(EngineSound onPath,int sound,final float vol){
+        final int s=Math.max(0,Math.min(SOUNDS.length-1,sound));
+        if(onPath!=null){onPath.mixBeep(pcmMix(s),vol,new EngineSound.Own(){public boolean ring(){return play(null,s,vol);}});return true;}
         return send(pcm(s),vol,"shift-beep");
     }
     /** A coin hitting the road on the 에코 screen: 10, 100 or 500 won, light to heavy. Same paths as play(); a clink
@@ -145,9 +145,9 @@ final class ShiftBeep implements Runnable {
             DRAG_PCM[slot]=build(DRAG_NOTES[cue-1],mix?EngineSynth.RATE:RATE,mix?0:60);
         return DRAG_PCM[slot];
     }
-    boolean playDrag(EngineSound onPath,int cue,float volume){
+    boolean playDrag(EngineSound onPath,final int cue,final float volume){
         if(cue<1||cue>DRAG_NOTES.length||volume<=0)return true;
-        if(onPath!=null){onPath.mixBeep(dragPcm(cue,true),volume);return true;}
+        if(onPath!=null){onPath.mixBeep(dragPcm(cue,true),volume,new EngineSound.Own(){public boolean ring(){return playDrag(null,cue,volume);}});return true;}
         return send(dragPcm(cue,false),volume,"drag-light");
     }
 
@@ -184,9 +184,9 @@ final class ShiftBeep implements Runnable {
     }
     /** One ring of 과속 차임 sound `sound` on the same paths as playCoin(); false (not played) while the last own-track
      *  sound still plays, so the caller can try again on the next frame. */
-    boolean playChime(EngineSound onPath,int sound,float vol){
-        int s=Math.max(0,Math.min(CHIMES.length-1,sound));
-        if(onPath!=null){onPath.mixBeep(chimePcm(s,true),vol);return true;}
+    boolean playChime(EngineSound onPath,int sound,final float vol){
+        final int s=Math.max(0,Math.min(CHIMES.length-1,sound));
+        if(onPath!=null){onPath.mixBeep(chimePcm(s,true),vol,new EngineSound.Own(){public boolean ring(){return playChime(null,s,vol);}});return true;}
         return send(chimePcm(s,false),vol,"speed-chime");
     }
     /** Inharmonic partials (Hz, amplitude, decay ms) per coin, one strike per contact: the small

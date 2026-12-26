@@ -135,7 +135,7 @@ public class StreamTypeParameter {
  public static class Beep {public static final int MAX_VOL=300;public static float soft(float x){return Math.max(-1,Math.min(1,x));}}
 }''',
     'com/veloster/vehicle/VehicleProfile.java': '''package com.veloster.vehicle; public class VehicleProfile {
- public enum Trans {MT,DCT}public enum Fuel {PETROL,DIESEL}public float redline=6500;public Trans trans=Trans.DCT;public Fuel fuel=Fuel.PETROL;
+ public enum Trans {DCT,MT,AT,IVT}public enum Fuel {PETROL,DIESEL}public float redline=6500;public Trans trans=Trans.DCT;public Fuel fuel=Fuel.PETROL;
  private static final VehicleProfile[][] ALL=new VehicleProfile[16][16];   // one per kind, as the real of() (no new object per call)
  public static VehicleProfile of(Fuel f,Trans t){VehicleProfile p=ALL[f.ordinal()][t.ordinal()];if(p==null){p=new VehicleProfile();p.fuel=f;p.trans=t;ALL[f.ordinal()][t.ordinal()]=p;}return p;}
 }''',
@@ -367,9 +367,9 @@ public class EngineMixRuntime {
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();
   AudioTrack s2=track(2);block(s2);
-  check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==0&&s2.stream==12&&t.released&&EngineSound.ringRefused&&MicomAudioManager.starts.get(0)==0x41,"a ring that never moved: route 0");
+  check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==0&&s2.stream==12&&!t.released&&!EngineSound.ringRefused&&MicomAudioManager.starts.get(0)==0x41,"a ring that never moved: route 0, the silent ring kept to see the output wake");
   SystemClock.now+=60000;for(int k=0;k<4;k++)next(s2,50);
-  check(AudioTrack.tracks.size()==2,"and it stays there (no session track tried again)");
+  check(!s2.released&&!EngineSound.onMusic,"and it stays there while the output sleeps");
   closed(sound,s2);
   // it ran, then stops (the output's, e.g. the music paused): the same ring waits
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;sound=sound();

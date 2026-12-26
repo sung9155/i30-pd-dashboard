@@ -103,12 +103,14 @@ head_() { local t; t="$(date +%H:%M:%S)"; [ -n "$GUI" ] && printf '@@STEP %s
 ' "$1"; printf '\n\033[36m%s   [%s]\033[0m\n' "$1" "$t"; log "== $1 == $t"; }
 ok()   { printf '\033[32m%s\033[0m\n' "$1"; printf '%s\n' "$1" >> "$LOG"; }
 warn() { printf '\033[33m%s\033[0m\n' "$1"; printf '%s\n' "$1" >> "$LOG"; }
+# 기록 파일에서 PC 사용자 폴더 이름과 PC 이름을 가린다(보내 달라고 하는 파일). 나머지는 그대로: 원인을 찾는 데 쓴다.
+mask_log() { N="$(hostname 2>/dev/null)"; N="${N%%.*}" perl -pe 's/\Q$ENV{HOME}\E(?![^\/\s"\x27])/~/g if length $ENV{HOME} > 1; s{/(Users|home)/[^/\s"\x27]+(?=/)}{/$1/<사용자>}g; s/(?<![A-Za-z0-9-])\Q$ENV{N}\E(?![A-Za-z0-9-])/<PC>/gi if length $ENV{N} > 2' "$LOG" > "$LOG.m" 2>/dev/null && cat "$LOG.m" > "$LOG"; rm -f "$LOG.m"; }
 # finish <코드> [창 완료 칸에 쓸 말]
-finish() { if [ -n "$GUI" ]; then if [ "$1" = 0 ]; then printf '@@DONE ok%s
+finish() { mask_log; if [ -n "$GUI" ]; then if [ "$1" = 0 ]; then printf '@@DONE ok%s
 ' "${2:+ $2}"; else printf '@@DONE fail %s
 ' "${2:-사용자 취소}"; fi; exit "$1"; fi
           [ -z "$YES" ] && { echo; read -r -p '창을 닫으려면 Enter' _; }; exit "$1"; }
-die()  { printf '\n\033[31m%s\033[0m\n' "$1"; log "ERROR: $1"
+die()  { printf '\n\033[31m%s\033[0m\n' "$1"; log "ERROR: $1"; mask_log
          warn "기록 파일: $LOG"
          warn '문제를 알릴 때 이 기록 파일을 함께 보내 주세요.'
          [ -n "$GUI" ] && { printf '@@FILE %s
@@ -120,7 +122,7 @@ die()  { printf '\n\033[31m%s\033[0m\n' "$1"; log "ERROR: $1"
 ask()  { if [ -n "$GUI" ]; then printf '@@ASK %s
 ' "$1"; r=''; read -r r; log "$1 → $r"; case "$r" in [Yy]*) return 0 ;; *) return 1 ;; esac; fi
          [ -n "$YES" ] && return 0; read -r -p "$1 [Y/n] " r; case "$r" in ''|[Yy]*) return 0 ;; *) return 1 ;; esac; }
-usb_off() { note 'USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02'
+usb_off() { note "USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02"
             note "  (또는 '내 앱' → USB 디버깅 → OFF). 끄면 노트북 연결이 끊깁니다."; }
 # 진단 기록에서 사람을 가릴 수 있는 것: MAC 주소, 휴대폰 번호, 메일 주소, adb 기기 번호, 경로 속 사용자 이름($HOME). perl은 macOS·데비안 계열 기본, 바이트 단위(ASCII 패턴만이라 충분).
 mask() { S="$SERIAL" perl -pe 's/\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/<MAC>/g; s/(?<![\d.])(?:\+?82[-. ]?1|01)[016789][-. ]?\d{3,4}[-. ]?\d{4}(?![\d.])/<전화번호>/g;
@@ -330,7 +332,7 @@ if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ] && [ -z "$APK_BASE" ]; 
     if [ -n "$YES$GUI" ]; then CHANNEL=stable; else
       head_ '설치할 버전'
       note "  1) 정식 (권장)${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)} — 실차에서 확인된 버전"
-      note "  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)} — 새 기능, 아직 실차 검증 전. 문제가 있으면 정식으로 다시 설치하면 됩니다"
+      note "  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)} — 새 기능, 아직 실차 검증 전. 정식으로 돌아갈 때는 [삭제]한 뒤 정식 설치"
       note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다'
       note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)'
       note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다'

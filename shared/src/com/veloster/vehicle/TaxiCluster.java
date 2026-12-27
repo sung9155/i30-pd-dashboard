@@ -111,11 +111,35 @@ final class TaxiCluster extends ClusterKit {
         float v=s[7].valid?s[7].value:Float.NaN;   // the car's own speed: the fare distance is not GPS-calibrated
         long dt=last==0?0:now-last;last=now;
         if(hour<0||now-hourAt>=1000){hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);hourAt=now;place();}
+        if(held!=null){   // the kept trip: read and judged first, the drive meanwhile counted after
+            int k=keep.decide(System.currentTimeMillis(),now);
+            if(k==TaxiKeep.WAIT){held.add(new float[]{v,dt});return;}
+            if(k==TaxiKeep.RESUME){put(keep.meter);startZone=keep.startZone;flip=0;launchDue=false;}
+            java.util.List<float[]> h=held;held=null;for(float[] d:h)step(d[0],(long)d[1]);
+        }
+        step(v,dt);kept(false);
+    }
+    private void step(float v,long dt){
         float sur=sur();
         if(waitStop&&!Float.isNaN(v)&&v<=3)waitStop=false;
         if(launchDue){launchDue=false;if(!hired&&!waitStop)startTrip(sur);}   // after the hour and the area are read
         if(!hired&&!waitStop&&!Float.isNaN(v)&&v>3)startTrip(sur);
         if(dt>0&&dt<2000&&hired&&!Float.isNaN(v)){km+=v*dt/3600000f;tripSec+=dt/1000f;if(v<=15)slowSec+=dt/1000f;fare.add(v,dt/1000f,sur);}
+    }
+    // ---- 운행 이어 가기 (TaxiKeep): the car's meter only; null on a phone and in the previews ----
+    TaxiKeep keep;
+    /** The ticks (km/h, ms) since the start while TaxiKeep still waits for its file or the clock; null once decided. */
+    private java.util.List<float[]> held;
+    /** What the file holds: 0 nothing, 1 a running trip, 2 a receipt, -1 not known (an old one to delete). */
+    private int keptAs=-1;private long keptAt;
+    void keep(TaxiKeep k){keep=k;held=new java.util.ArrayList<float[]>();}
+    /** The file follows the meter: at every change, each EVERY_MS on a trip (its clock says when the unit went off), and when
+     *  asked for at once (ACC off, the engine stopping: a receipt's clock too). Vacant: none. Main thread. */
+    void kept(boolean atOnce){
+        if(keep==null||held!=null)return;
+        int as=hired?1:ended?2:0;
+        if(as==keptAs&&(as==0||!atOnce&&(as==2||now-keptAt<TaxiKeep.EVERY_MS&&now>=keptAt)))return;
+        keptAs=as;keptAt=now;if(as==0)keep.clear();else keep.save(System.currentTimeMillis(),startZone,line());
     }
     private void startTrip(float sur){
         if(zone>=0)tariff=TaxiTariff.of(TaxiZones.tariff(zone));
@@ -329,6 +353,7 @@ final class TaxiCluster extends ClusterKit {
         t.halves(400);}
     @Override boolean tap(float x,float y){
         if("button".equals(which(x,y))){
+            held=null;   // the driver's own start does not wait for a kept trip
             if(hired){hired=false;ended=true;waitStop=true;return true;}
             if(!waitStop)startTrip(sur());   // 운행 시작 by hand (also starts it parked)
             return true;
@@ -354,7 +379,11 @@ final class TaxiCluster extends ClusterKit {
     }
     /** A line's values (SettingsBackup.parseJson of line()) on the phone. Never ticks there: nothing is counted twice. */
     void restore(java.util.Map<String,Object> v){
-        remote=true;hired=b(v,"hired");ended=b(v,"ended");waitStop=b(v,"wait");outside=b(v,"out");gpsSeen=b(v,"gps");hour=(int)n(v,"hour",-1);
+        remote=true;gpsSeen=b(v,"gps");hour=(int)n(v,"hour",-1);put(v);
+    }
+    /** The trip itself: on the phone, and the car's own again (TaxiKeep). */
+    private void put(java.util.Map<String,Object> v){
+        hired=b(v,"hired");ended=b(v,"ended");waitStop=b(v,"wait");outside=b(v,"out");
         Object r=v.get("region");tariff=TaxiTariff.of(r instanceof String?(String)r:"서울");
         km=n(v,"km",0);tripSec=n(v,"trip",0);slowSec=n(v,"slow",0);
         fare.restore(tariff,n(v,"m",0),(int)n(v,"du",0),(int)n(v,"tu",0),(int)n(v,"dw",0),(int)n(v,"tw",0),n(v,"won",tariff.base));

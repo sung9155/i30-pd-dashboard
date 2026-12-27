@@ -67,20 +67,24 @@ final class PeakStore {
     private static float[] numbers(String s){String[] p=s.split(",");float[] n=new float[p.length];for(int i=0;i<n.length;i++)n[i]=Float.parseFloat(p[i]);return n;}
     private void write(final String l,final long at){io.execute(new Runnable(){public void run(){put(l,at);}});}
     private void put(String l,long at){
-        String b=boot+at+l;File t=new File(file.getPath()+".new");
-        try{FileOutputStream o=new FileOutputStream(t);
-            try{o.write((crc(b)+"\n"+boot+"\n"+at+"\n"+l).getBytes("UTF-8"));o.getFD().sync();}finally{o.close();}
-            if(!t.renameTo(file)){file.delete();t.renameTo(file);}   // Windows (the tests) does not rename over a file
-            writes++;}
-        catch(IOException e){file.delete();t.delete();}   // full: no old figures left that a clear took away
+        try{write(file,crc(boot+at+l)+"\n"+boot+"\n"+at+"\n"+l);writes++;}
+        catch(IOException e){/* write() left no old figures that a clear took away */}
     }
-    private static String read(File f){
+    /** The whole file at once: written beside it, then renamed over it. It cannot (full): no file is left. TaxiKeep's too. */
+    static void write(File file,String text)throws IOException{
+        File t=new File(file.getPath()+".new");
+        try{FileOutputStream o=new FileOutputStream(t);
+            try{o.write(text.getBytes("UTF-8"));o.getFD().sync();}finally{o.close();}
+            if(!t.renameTo(file)){file.delete();t.renameTo(file);}}   // Windows (the tests) does not rename over a file
+        catch(IOException e){file.delete();t.delete();throw e;}
+    }
+    static String read(File f){
         if(f.length()<=0||f.length()>8192)return null;
         try{FileInputStream i=new FileInputStream(f);
             try{byte[] b=new byte[(int)f.length()];int n=0;for(int k;n<b.length&&(k=i.read(b,n,b.length-n))>0;)n+=k;return new String(b,0,n,"UTF-8");}finally{i.close();}}
         catch(IOException e){return null;}
     }
-    private static String crc(String s){java.util.zip.CRC32 c=new java.util.zip.CRC32();byte[] b=s.getBytes(java.nio.charset.Charset.forName("UTF-8"));c.update(b,0,b.length);return Long.toHexString(c.getValue());}
+    static String crc(String s){java.util.zip.CRC32 c=new java.util.zip.CRC32();byte[] b=s.getBytes(java.nio.charset.Charset.forName("UTF-8"));c.update(b,0,b.length);return Long.toHexString(c.getValue());}
     /** For the test: everything asked for so far is done. */
     void settle()throws Exception{io.submit(new Runnable(){public void run(){}}).get(5,TimeUnit.SECONDS);}
 }

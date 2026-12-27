@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1227b] 2026-12-27
+택시: 내비를 1시간 안에 다시 켜면 요금 · 거리 · 시간 이어 가기 (원작) | Taxi: the trip goes on after under an hour off (upstream)
+꺼진 동안은 더하지 않음, 영수증도 그대로 | Time off not counted, the receipt stays too
+1시간이 지났으면 새 운행 | An hour or more off: a new trip
+
 [car test-1227a] 2026-12-27
 카세트 버튼 · 테이프 소리: 음악을 줄이지 않고 함께 (실차 미확인) (원작) | Cassette sounds mixed with the music (upstream)
 카세트 · 카오디오: 막대와 바늘 반응 빠르게 (원작) | Cassette and car audio: quicker bars and needles (upstream)

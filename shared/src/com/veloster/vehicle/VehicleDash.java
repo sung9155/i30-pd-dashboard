@@ -1499,7 +1499,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on)afterFirstFrame(ENGINE_LATER);
         if(!on)SpeedCamReader.set(false);
         if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
-        if(on)peakStore(engineCtx);else if(peakStore!=null)peakStore.save();
+        if(on)peakStore(engineCtx);else if(peakStore!=null){peakStore.save();ClusterRenderer.TAXI.kept(true);}
         inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);if(!on){cfgWatch(engineCtx,false);mediaStop();}
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
         if(on)vsyncOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_novsync").exists();   // in step with the display (VsyncPace) off
@@ -1576,15 +1576,16 @@ public final class VehicleDash extends View implements Runnable {
         accRx=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
             if(isInitialStickyBroadcast())return;int st=ObdLive.accOf(i);
             android.util.Log.i("VehicleDash","TRIP acc "+st+(TRIP.active()?" (driving)":""));
-            if((st==6||st==7||st==255)&&peakStore!=null)peakStore.save();
+            if((st==6||st==7||st==255)&&peakStore!=null){peakStore.save();ClusterRenderer.TAXI.kept(true);}
             if(st==6||st==7||st==255)tripEnd(TRIP.end(System.currentTimeMillis()),"acc off");}};
         try{c.registerReceiver(accRx,new android.content.IntentFilter(ObdLive.ACC_ACTION));}catch(RuntimeException e){android.util.Log.w("VehicleDash","TRIP acc: "+e);}
     }
     /** 최고값 이어 가기 (PeakStore): made at the car data's first start, for the process's life. */
-    private static PeakStore peakStore;
+    private static PeakStore peakStore;private static TaxiKeep taxiKeep;
     private static void peakStore(android.content.Context c){
         if(peakStore!=null)return;
         final PeakStore s=peakStore=new PeakStore(new java.io.File(c.getFilesDir(),"peaks"),CarEngine.stats,new PeakStore.Boot(){public String id(){return FontManager.bootId();}},SystemClock.elapsedRealtime());
+        ClusterRenderer.TAXI.keep(taxiKeep=new TaxiKeep(new java.io.File(c.getFilesDir(),"taxi"),new java.io.File(c.getApplicationInfo().sourceDir)));   // 택시 운행 이어 가기
         final Thread.UncaughtExceptionHandler was=Thread.getDefaultUncaughtExceptionHandler();
         if(was!=null)Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread t,Throwable e){try{s.last(300);}finally{was.uncaughtException(t,e);}}});
     }
@@ -1712,6 +1713,7 @@ public final class VehicleDash extends View implements Runnable {
              CarEngine.dpf.rang(System.currentTimeMillis());dpfUntil=now+ShiftBeep.CHIME_MS[DpfChime.START_SOUND];soundLog("dpf "+(k==DpfChime.START?"start":"end"),st,d,shown);}}
         if(CarEngine.chimeDue&&now>=dpfUntil&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
+        {String n=taxiKeep==null?null:taxiKeep.note;if(n!=null){taxiKeep.note=null;android.util.Log.i("VehicleDash",n);}}
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);dragOut();naviOut(now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림

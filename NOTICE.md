@@ -28,6 +28,10 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 후방 보기(`RearPip`·`RearBox`·`RearStock`)와 룸미러 버튼은 원작(reikop/veloster-n-dashboard, 커밋 679fa54c·97329c37·2144cb42, MIT)의 `RearPip`·`RearPipPolicy`·`RearPipInput`을 옮겨 고친 것입니다. 여는 조건(`RearGate`)과 카메라 반납 감시는 이 포크에서 더했습니다.
 
+## 사용자 기여 엔진 소리
+
+엔진 사운드의 **사용자 기여** 세 가지(`RaceVoice`)와 런치 소리(`LaunchWatch`)는 사용자가 보내 준 소리 묶음(이 레포의 v1.35.8에 대한 패치, MIT)의 생각을 바탕으로 이 포크에서 다시 썼습니다. 모두 계산으로 만드는 소리이고, 녹음이나 녹음 · 영상에서 잰 표는 넣지 않았습니다.
+
 ## 서킷 지도
 
 서킷 화면의 국내 서킷 6곳(인제 스피디움, 코리아 인터내셔널 서킷 풀코스·상설, 태백 스피드웨이, AMG 스피드웨이, 포천 레이스웨이) 트랙 선은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 자료이며 ODbL 1.0을 따릅니다. 이 자료로 만든 `shared/src/com/veloster/vehicle/CircuitData.java`(`scripts/circuits.py`로 생성)는 이 레포의 다른 파일과 달리 ODbL로 배포합니다. 인제의 출발선은 2025 슈퍼레이스 6라운드 공식 서킷맵에 표시된 컨트롤라인 위치를 OSM 트랙 위에 옮긴 것이고, 태백·AMG 스피드웨이는 사용자가 보내 준 서킷맵(태백 10번과 1번 사이 직선 가운데, AMG 17번과 1번 사이 직선)의 출발선을, KIC 풀코스는 OSM의 결승선 표시, 나머지는 피트 옆 직선 가운데로 추정한 위치입니다.

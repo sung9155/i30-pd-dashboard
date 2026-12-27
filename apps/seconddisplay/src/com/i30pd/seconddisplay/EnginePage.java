@@ -66,7 +66,7 @@ final class EnginePage {
                 s.put(er,er.value(i));if(fam!=kind)s.put(SynthSet.KIND,fam);a.screen.refresh();}}));   // the family and its engine at once; 끔 stays 끔
         }else if(tab==1)tune(it,ac,d,v,en);
         else if(phone)link(it,ac);else play(it,ac,d);
-        final boolean carOnly=!phone&&kind==SynthSet.OLD&&(en>=SettingsLayout.SOUND_SYNTH||old.index(en)<0);   // no recordings on the phone
+        final boolean carOnly=!phone&&kind==SynthSet.OLD&&(en>=SettingsLayout.SOUND_SYNTH&&!SettingsLayout.user(en)||old.index(en)<0);   // no recordings on the phone
         add(it,ac,new SettingsScreen.Card(SettingsScreen.FOOT){String key(){return "preview:"+phone+carOnly;}View view(Sheet look){return new PreviewBar(a,s,phone,carOnly);}});
         if(phone){
             add(it,ac,new SettingsScreen.Chips("폰 소리",new String[]{"끔","켬"},a.phoneSound.on()?1:0,false,new MainActivity.Pick(){public void picked(int i){
@@ -89,6 +89,7 @@ final class EnginePage {
             else for(SoundSettings.Row r:SynthSet.main(v))if(SynthSet.shift(r)&&!a.cfg.car.containsKey(r.key))main.remove(r);}   // a car app from before 변속음
         else{for(String k:new String[]{"engine_sound_exhaust","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov"})if(!SoundSettings.unused(k,en))main.add(SoundSettings.row(k));
             for(String k:new String[]{"engine_sound_hpf","engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"})if(!SoundSettings.unused(k,en))more.add(SoundSettings.row(k));
+            if(a.cfg.car.containsKey(SoundSettings.LAUNCH)&&!SoundSettings.unused(SoundSettings.LAUNCH,en))more.add(SoundSettings.row(SoundSettings.LAUNCH));
             more.add(SoundSettings.row("engine_sound_loud"));}
         if(main.isEmpty()){it.add("ⓘ "+tr("완성된 소리 · 스피커 설정만"));ac.add(null);for(SoundSettings.Row r:more)row(it,ac,r,d);return;}   // a recording, 차분한 순정+
         add(it,ac,new Fams("범위",SoundPane.FINE,null,fine,new MainActivity.Pick(){public void picked(int i){fine=i;a.screen.top();}}));

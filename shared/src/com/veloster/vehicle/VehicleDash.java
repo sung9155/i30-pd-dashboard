@@ -293,7 +293,7 @@ public final class VehicleDash extends View implements Runnable {
     // ---- 설정 → 엔진 사운드 (SoundPane's cells) ----
     private SoundPane.Cell[] soundCells(){renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);return SoundPane.cells(SynthSet.vals,soundEngine);}   // the renderer reads the same values as this tap
     private boolean soundPane(){return picker&&editing&&pickSlot<0&&SettingsLayout.spick<0&&floatEdit<0&&settingsCat==SettingsLayout.SOUND&&SettingsLayout.ENGINE_SOUND;}
-    private void soundOpen(){SettingsLayout.soundMyCar=EngineSound.myCarThere();SoundPane.open();}
+    private void soundOpen(){SettingsLayout.soundMyCar=EngineSound.myCarThere();SoundPane.open(soundEngine);}
     /** The engine sound as it is wanted now (kind, engine, output changed, or a preview began or ended). */
     private void soundPlay(){if(sound!=null)sound.play(soundWanted()?soundRoute:-1);}
     /** Cell c set to x (as PitRenderer.soundAt gives it): heard at once, saved with e (null: not yet, a finger on the bar). Only its own
@@ -310,6 +310,7 @@ public final class VehicleDash extends View implements Runnable {
             case SettingsLayout.SOUND_ROUTE:soundRoute=x;if(e!=null)e.putInt("engine_sound_route",x);break;
             case SettingsLayout.SOUND_EXHAUST:soundExhaust=Math.min(x,EngineSynth.exhausts()-1);if(e!=null)e.putInt("engine_sound_exhaust",soundExhaust);break;
             case SettingsLayout.SOUND_LOUD:EngineSound.loud=x==1;if(e!=null)e.putBoolean("engine_sound_loud",EngineSound.loud);break;
+            case SettingsLayout.SOUND_LAUNCH:EngineSound.launch=x==1;if(e!=null)e.putBoolean(SoundSettings.LAUNCH,EngineSound.launch);break;
             case SettingsLayout.SOUND_BASS:EngineSound.toneCut=SettingsLayout.BASS_HZ[x];EngineSound.bass=0;if(e!=null)e.putInt("engine_sound_hpf",SettingsLayout.BASS_HZ[x]).putInt("engine_sound_bass",0);break;   // the hidden 저음 더 moved the cut itself: off, so the step is what plays
             default:if(c.row<SettingsLayout.SOUND_VOLUME||c.row>SettingsLayout.SOUND_STEP_LAST)return;
                 int k=c.row-SettingsLayout.SOUND_VOLUME;soundVals[k]=x;if(e!=null)e.putInt(SOUND_KEYS[k],x);}
@@ -348,8 +349,8 @@ public final class VehicleDash extends View implements Runnable {
                 SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
                 if(kind==SynthSet.OLD){   // every shared one, also those this engine does not use; not 크기 and 지연 보정
                     for(int r=SettingsLayout.SOUND_MIX;r<=SettingsLayout.SOUND_STEP_LAST;r++)if(r!=SettingsLayout.SOUND_LEAD){int k=r-SettingsLayout.SOUND_VOLUME;soundVals[k]=SettingsLayout.SOUND_DEFAULT[k];e.putInt(SOUND_KEYS[k],soundVals[k]);}
-                    soundExhaust=0;EngineSound.loud=true;EngineSound.toneCut=SettingsLayout.BASS_DEFAULT;EngineSound.bass=0;
-                    e.putInt("engine_sound_exhaust",0).putBoolean("engine_sound_loud",true).putInt("engine_sound_hpf",SettingsLayout.BASS_DEFAULT).putInt("engine_sound_bass",0);applySound();}
+                    soundExhaust=0;EngineSound.loud=true;EngineSound.launch=false;EngineSound.toneCut=SettingsLayout.BASS_DEFAULT;EngineSound.bass=0;
+                    e.putInt("engine_sound_exhaust",0).putBoolean(SoundSettings.LAUNCH,false).putBoolean("engine_sound_loud",true).putInt("engine_sound_hpf",SettingsLayout.BASS_DEFAULT).putInt("engine_sound_bass",0);applySound();}
                 else for(SoundSettings.Row q:SynthSet.resets(SynthSet.vals))synthPut(q,q.def,e);
                 e.apply();soundPlay();invalidate();}})
             .setNegativeButton(UiText.t("취소"),null).show();
@@ -748,7 +749,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** 저음 · 음악 중 크게, and the hidden values (no menu, A/B over adb), for soundLoad and soundPrefs. */
     private static void soundTrials(SharedPreferences p){
-        EngineSound.loud=p.getBoolean("engine_sound_loud",true);
+        EngineSound.loud=p.getBoolean("engine_sound_loud",true);EngineSound.launch=p.getBoolean(SoundSettings.LAUNCH,false);
         EngineSound.ringLead=Math.max(256,Math.min(EngineSound.RING/2,p.getInt("engine_sound_lead",EngineSound.RING_AHEAD)));
         EngineSound.ringFade=Math.max(0,Math.min(40,p.getInt("engine_sound_fade",0)))*EngineSynth.RATE/1000;
         EngineSound.leadAuto=p.getBoolean("engine_sound_lead_auto",false);
@@ -2441,6 +2442,12 @@ public final class VehicleDash extends View implements Runnable {
                 testLog("TEST gc "+secs+" s");return;}
             if(verb.equals("synthbench")){   // the two synthesizers' CPU on this head unit (owner 12-23): into memory, no output is opened
                 if(moving){testLog("TEST refused synthbench: driving");return;}
+                if(w.length>1&&w[1].equalsIgnoreCase("java")){   // EngineSynth's engines, the 사용자 기여 ones among them
+                    new Thread(new Runnable(){public void run(){float[] f=new float[512];int[] es={0,3,8,20,21,22};
+                        for(int e:es){if(e>=20&&!SettingsLayout.user(e))continue;EngineSynth y=new EngineSynth(EngineSynth.RATE,EngineSynth.voice(e,0));long t=0;int n=0;
+                            for(int k=0;k<420;k++){int g=1+k/60%6;y.set(k%60<50?2000+k%60*85:3500,k%60<45?1:0,.8,g,true);if(k==40)t=android.os.Debug.threadCpuTimeNanos();y.render(f,0,512,.7);if(k>=40)n+=512;}
+                            testLog("TEST synthbench java "+SettingsLayout.engineName(e)+": "+(android.os.Debug.threadCpuTimeNanos()-t)/1000000*EngineSynth.RATE/n+" ms of CPU per s of sound");}
+                        testLog("TEST synthbench java done");}},"test-synth").start();return;}
                 if(!SynthRig.there()){testLog("TEST synthbench: no library here (the old sounds play)");return;}
                 final String only=w.length>1?w[1].toLowerCase(java.util.Locale.US):"all";final int rate=w.length>2&&w[2].equals("22050")?22050:44100;
                 if(!only.equals("a")&&!only.equals("b")&&!only.equals("all")){testLog("TEST synthbench [a|b|all] [22050]");return;}

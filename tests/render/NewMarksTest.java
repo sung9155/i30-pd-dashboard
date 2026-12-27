@@ -32,7 +32,7 @@ public final class NewMarksTest {
         SettingsLayout.TRIAL_SOUNDS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-2&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
         String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
-        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==13&&NewMarks.view(),"a test user on 1223q: only what came after it (1223r, 1224o, 1225c, 1225d, 1225n, 1225q, 1225t, 1226a, 1226e x2, 1227c, 1227e, 1227f), "+left());
+        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==14&&NewMarks.view(),"a test user on 1223q: only what came after it (1223r, 1224o, 1225c, 1225d, 1225n, 1225q, 1225t, 1226a, 1226e x2, 1227c, 1227e, 1227f, 1227g), "+left());
         car(null,true,"test-1230z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
         NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==5,"phone 2.18: 2.19, 2.24, 2.37, 2.58 and 2.69 only, "+left());
         NewMarks.load(null,true,"9.99",null,1000,DAY,true);check(!any(),"the newest phone build: none");
@@ -46,9 +46,9 @@ public final class NewMarksTest {
         car(known,true,"test-1223p",OLD);check(NewMarks.tab(TR)&&left()==1,"a line it did not know, later than the build it ran: marked");
 
         // ---- the list's own buttons (묶음 | 내 순서): ☷ until the list opens, the buttons while it is open that once
-        car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==10&&NewMarks.list()&&NewMarks.view()&&NewMarks.cat(SettingsLayout.PAINT)&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"an update to it: ☷ and the buttons, and the settings rows of 1225n, 1225q, 1225t, 1226a and 1226e, and the 카세트 decks, and 1227c, 1227e and 1227f");
+        car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==11&&NewMarks.list()&&NewMarks.view()&&NewMarks.cat(SettingsLayout.PAINT)&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"an update to it: ☷ and the buttons, and the settings rows of 1225n, 1225q, 1225t, 1226a and 1226e, and the 카세트 decks, and 1227c, 1227e, 1227f and 1227g");
         page(OV);check(NewMarks.view(),"a page: stays");NewMarks.tick(OV,0,true,false,-1,0);check(!NewMarks.list()&&NewMarks.view(),"the list open: on the buttons");
-        page(OV);check(!NewMarks.view()&&left()==9,"closed: gone, the settings rows stay");
+        page(OV);check(!NewMarks.view()&&left()==10,"closed: gone, the settings rows stay");
         // ---- opened
         car(null,true,"v1.35.8",OLD);
         check(NewMarks.tab(TR)&&NewMarks.tile(TR)&&NewMarks.tile(CL)&&!NewMarks.tab(CL)&&NewMarks.look(CL,4)&&!NewMarks.look(CL,0),"a new screen: tab and tile. A look: the tile and its dot, no tab");
@@ -64,7 +64,7 @@ public final class NewMarksTest {
         NewMarks.tick(OV,0,false,true,SettingsLayout.SOUND,0);check(!NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_TAPE)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_OPEN)&&!NewMarks.cat(SettingsLayout.SOUND),"left: the row that was drawn clears, one further down does not; 엔진 사운드 opened: cleared");
         car(null,true,"v1.35.8",OLD);
         for(int i=0;i<42;i++)NewMarks.tick(ClusterPicker.has(i)?i:OV,4,false,false,-1,0);PitRenderer.look(ClusterPicker.RETRO8,8);NewMarks.tick(ClusterPicker.RETRO8,8,false,false,-1,0);
-        for(int c=0;c<SettingsLayout.CATS.length;c++){NewMarks.tick(OV,0,false,true,c,0);for(int i=0;i<20;i++)NewMarks.row(c,i);}
+        for(int c=0;c<SettingsLayout.CATS.length;c++){NewMarks.tick(OV,0,false,true,c,0);for(int i=0;i<24;i++)NewMarks.row(c,i);}
         NewMarks.tick(OV,0,true,false,-1,0);NewMarks.tick(OV,0,false,false,-1,0);check(!any(),"everything opened: nothing left, "+NewMarks.state());
 
         // ---- what this owner cannot open lights no button

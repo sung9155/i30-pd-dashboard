@@ -113,7 +113,7 @@ public final class SynthSet {
     /** An 엔진 사운드 key only the old sounds use (their engine, exhaust, effect amounts and tone): not shown for a synthesizer. */
     public static boolean oldOnly(String key){
         for(int k=0;k<SoundSettings.SOUND_KEYS.length;k++)if(SoundSettings.SOUND_KEYS[k].equals(key))return !key.equals("engine_sound_volume")&&!key.equals("engine_sound_lead_ms");
-        return key.equals("engine_sound_engine")||key.equals("engine_sound_exhaust")||key.equals("engine_sound_hpf")||key.equals("engine_sound_loud");}
+        return key.equals("engine_sound_engine")||key.equals("engine_sound_exhaust")||key.equals("engine_sound_hpf")||key.equals("engine_sound_loud")||key.equals(SoundSettings.LAUNCH);}
     /** A RANGE row's value as its page writes it (v: all values, for B's length in metres). */
     public static String text(SoundSettings.Row r,int x,int[] v){
         if(r.kind==SoundSettings.CHOICE)return r.names[r.clamp(x)];

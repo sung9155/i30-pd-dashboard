@@ -90,6 +90,12 @@ final class EngineSound implements Runnable {
     static volatile double toneCut=SourceTone.CUT_HZ;
     /** 음악 중 크게 (engine_sound_loud): SourceTone.loud, live. */
     static volatile boolean loud=true;
+    /** Standing, on the parking brake, in N, an automatic, each value live (LaunchWatch.FRESH_MS). */
+    static boolean launchReady(VehicleProfile p,Val speed,Val park,Val selector,Val brake){
+        return p.trans!=VehicleProfile.Trans.MT&&live(speed)&&speed.value<.5f&&live(park)&&park.value>0&&live(selector)&&(int)selector.value==LaunchWatch.NEUTRAL&&live(brake);}
+    private static boolean live(Val v){return LaunchWatch.fresh(v.valid,v.ageMs);}
+    /** 런치 소리 (engine_sound_launch), live: LaunchWatch says when, only a 사용자 기여 engine plays it. */
+    static volatile boolean launch;
     /** 4기통 터보 · 물리 모델's PCM, read once per process (it took 0.3..0.8 s on the audio thread at every start); each thread plays its own copy. */
     private static volatile LoopEngine loopsPack;
     static final long RING_STILL_MS=1500;
@@ -567,7 +573,7 @@ final class EngineSound implements Runnable {
             Thread clog=new Thread(new Runnable(){public void run(){try{while(me.isAlive()){me.join(2000);clicks.log();String s=clicks.playedLine(SystemClock.uptimeMillis(),!me.isAlive(),where);if(s!=null)android.util.Log.i("VehicleDash",s);}}catch(InterruptedException e){/* ends */}}},"engine-sound-log");
             clog.setDaemon(true);clog.start();
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK],pcm4=new short[BLOCK*UP44];int flames=0;
-            Val rpm=new Val(),pedal=new Val(),boost=new Val(),selector=new Val(),gear=new Val(),speed=new Val();Smooth smoothing=new Smooth();
+            Val rpm=new Val(),pedal=new Val(),boost=new Val(),selector=new Val(),gear=new Val(),speed=new Val(),brake=new Val(),park=new Val();LaunchWatch watch=new LaunchWatch();Smooth smoothing=new Smooth();
             RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0,ringCost=0,lateLogged=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             short[] hi=null,hiBeep=null;Up4 beepUp=null;long slow=0;int slowMade=0;   // the rig's: a block of the output, the beep at its rate, its CPU for SLOW_CPU
@@ -629,6 +635,9 @@ final class EngineSound implements Runnable {
                 long t0=android.os.Debug.threadCpuTimeNanos();
                 double bs=bass;synth.bass=bs;if(o.tone!=null&&!flat)o.tone=tone(o.tone,bs);
                 synth.limiterVol=limiterVol;synth.crackVol=crackVol;synth.bubbleVol=bubbleVol;synth.popLen=popLen;synth.redline=prof.redline;
+                if(launch&&playing.race>=0){src.sample(Telemetry.BRAKE_SWITCH,now,brake);src.sample(Telemetry.PARK_BRAKE,now,park);
+                    synth.launch=watch.step(now,!revOn&&!revHeld&&live&&launchReady(prof,speed,park,selector,brake),brake.value>0);}
+                else synth.launch=watch.step(now,false,false);
                 if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true);
                 else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;
                     synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct);}

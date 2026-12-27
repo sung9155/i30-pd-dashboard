@@ -191,11 +191,13 @@ public final class SettingsLayout {
     /** 내비 → 지도 자주 그리기 (NAVI_MAP, NaviMapPatch): 차에서 CPU·끊김을 재기 전이라 정식(main)은 false — 줄이 빠지고, 저장된 켬도 무시되어
      *  패치는 전과 같음. beta·test는 true, 그래도 처음은 끔. */
     public static final boolean MAP_PACE=true;
+    /** 화면 옵션 → 후방 보기 (MODE_REAR, RearPip): i30 실차 확인 전이라 정식(main)은 false — 줄과 버튼이 빠지고 저장된 켬도 무시되어 카메라를 열 길이 없다. */
+    public static final boolean REAR_VIEW=true;
     /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). Grids.mode places them. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYR_COLOR=MODE_FIRST+3,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,
-        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1,MODE_TAXI=MODE_FX+1,MODE_TAPE=MODE_TAXI+1,MODE_TRIPLE=MODE_TAPE+1,MODE_OPEN=MODE_TRIPLE+1;   // MODE_OPEN: 시동 때 계기판 열기; MODE_FX: 화면 전환 효과 (owner 12-18); MODE_TAXI: 택시 미터 바로 시작 (upstream 89edaab9)
+        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1,MODE_TAXI=MODE_FX+1,MODE_TAPE=MODE_TAXI+1,MODE_TRIPLE=MODE_TAPE+1,MODE_OPEN=MODE_TRIPLE+1,MODE_REAR=MODE_OPEN+1;   // MODE_OPEN: 시동 때 계기판 열기; MODE_FX: 화면 전환 효과 (owner 12-18); MODE_TAXI: 택시 미터 바로 시작 (upstream 89edaab9)
     /** 화면 옵션 · 알림음 · 내비 on one page (owner 12-25): cells side by side, nothing scrolls. A row is {id, share of the width, id,
      *  share, ...}: a cell is as wide as its words and buttons need at their own size, in both languages (GridPaneTest). */
     public static final class Grid{
@@ -220,7 +222,7 @@ public final class SettingsLayout {
         /** 주행 모드 (모드 색 · 모드 화면, their three screens), 상단 바 (로고 · 날씨 · 시계 · 길안내), then the screens' own. */
         private static Grid mode(){
             int[][] r={{MODE_COLOR,3,MODE_SCREEN,3},{MODE_FIRST,2,MODE_FIRST+1,2,MODE_FIRST+2,2},{MODE_LOGO,4,MODE_WEATHER,2},NAVI_ON?new int[]{MODE_CLOCK,3,MODE_TBT,2,MODE_ICE,2}:new int[]{MODE_CLOCK,4,MODE_ICE,2},
-                {MODE_LYR_COLOR,3,MODE_TRIPLE,3},{MODE_FX,3,MODE_OPEN,3},{MODE_TAPE,3,MODE_TAXI,3},{MODE_TUNNEL,6}};
+                {MODE_LYR_COLOR,3,MODE_TRIPLE,3},{MODE_FX,3,MODE_OPEN,3},REAR_VIEW?new int[]{MODE_TAPE,5,MODE_TAXI,5,MODE_REAR,4}:new int[]{MODE_TAPE,3,MODE_TAXI,3},{MODE_TUNNEL,6}};
             return new Grid(BOTTOM,TunnelAlert.ENABLED?r:java.util.Arrays.copyOf(r,r.length-1));}   // 터널 내기 알림: 보류 (owner 12-16)
         /** The shift beep, the matched sounds, the chime; the three volumes and speeds with the effects' switches beside them. */
         private static Grid fx(boolean diesel){

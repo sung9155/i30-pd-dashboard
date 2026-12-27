@@ -24,6 +24,10 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 택시 미터기의 말(`TaxiHorse`)은 원작(reikop/veloster-n-dashboard, 커밋 09c83c9c)의 벡터를 옮긴 것입니다. 원작자가 사용자에게 받은 [중앙산전 Pro-1 작동 GIF](https://mblogthumb-phinf.pstatic.net/MjAyMTEyMDVfMTcx/MDAxNjM4NjgxMjcxMzQ0.EXwRQOAokCkHcuZ47A5JyNqVBYbP40VsGmgpnWn0goYg.DizY9FjHPc7jJZA6gMXqSOdP-y0LtNyNxH6nONiE7U4g.GIF.you_are_noob/KFASA.gif?type=w966)(SHA-256 `9c5c271324711989061f087e0afc78a96735e25aafc8efc4895a6e3ead3e4db6`)의 말 다섯 자세를 선으로 따라 그렸습니다. 이 레포에는 GIF나 거기서 잘라 낸 그림(원작의 `pro1.png`·`stride.png`)을 넣지 않았고, 앱이 선으로만 그립니다. 예전의 점 말(갤럽 영상에서 딴 48×28 점)은 지웠습니다.
 
+## 후방 보기
+
+후방 보기(`RearPip`·`RearBox`·`RearStock`)와 룸미러 버튼은 원작(reikop/veloster-n-dashboard, 커밋 679fa54c·97329c37·2144cb42, MIT)의 `RearPip`·`RearPipPolicy`·`RearPipInput`을 옮겨 고친 것입니다. 여는 조건(`RearGate`)과 카메라 반납 감시는 이 포크에서 더했습니다.
+
 ## 서킷 지도
 
 서킷 화면의 국내 서킷 6곳(인제 스피디움, 코리아 인터내셔널 서킷 풀코스·상설, 태백 스피드웨이, AMG 스피드웨이, 포천 레이스웨이) 트랙 선은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 자료이며 ODbL 1.0을 따릅니다. 이 자료로 만든 `shared/src/com/veloster/vehicle/CircuitData.java`(`scripts/circuits.py`로 생성)는 이 레포의 다른 파일과 달리 ODbL로 배포합니다. 인제의 출발선은 2025 슈퍼레이스 6라운드 공식 서킷맵에 표시된 컨트롤라인 위치를 OSM 트랙 위에 옮긴 것이고, 태백·AMG 스피드웨이는 사용자가 보내 준 서킷맵(태백 10번과 1번 사이 직선 가운데, AMG 17번과 1번 사이 직선)의 출발선을, KIC 풀코스는 OSM의 결승선 표시, 나머지는 피트 옆 직선 가운데로 추정한 위치입니다.

@@ -718,7 +718,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(gearOn?1:0)+(listOn?ClusterPicker.groups?6:2:0);if(listOn)k=k*31+UiText.t(HeaderTabs.VIEWS[1]).hashCode();k=k*31+time.hashCode();k=k*31+curTab;k=k*31+NewMarks.version;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(HeaderTabs.rearOn?rearOpen?2:1:0);k=k*31+(gearOn?1:0)+(listOn?ClusterPicker.groups?6:2:0);if(listOn)k=k*31+UiText.t(HeaderTabs.VIEWS[1]).hashCode();k=k*31+time.hashCode();k=k*31+curTab;k=k*31+NewMarks.version;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -736,7 +736,7 @@ public final class PitRenderer {
             if(header.moreLeft())arrow(h,HeaderTabs.LEFT+HeaderTabs.ARROW/2-1,-1);
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-HeaderTabs.ARROW/2+1,1);
             if(chip!=null)drawChip(h,chip);if(listOn)viewSwitch(h);
-            listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
+            if(HeaderTabs.rearOn)rearButton(h,rearOpen);listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
             if(!listOn&&NewMarks.list())NewMarks.draw(h,paint,HeaderTabs.LIST_L+HeaderTabs.GEAR_W+1,8f,1);if(!gearOn&&NewMarks.gear())NewMarks.draw(h,paint,HeaderTabs.GEAR_L+HeaderTabs.GEAR_W+1,8f,1);
             }finally{bBack(wasB);}
             headKey=k;headVersion++;
@@ -767,6 +767,18 @@ public final class PitRenderer {
         button(c,"",x,HeaderTabs.TOP,HeaderTabs.GEAR_W,HeaderTabs.H,on,BLUE);
         if(bOn){paint.setColor(T(ink));for(int i=0;i<9;i++)c.drawCircle(cx-7+(i%3)*7,cy-7+(i/3)*7,1.6f,paint);return;}   // B: nine fine dots (시안)
         for(int i=0;i<9;i++){float l=cx-10+(i%3)*8,t=cy-11+(i/3)*8;box(c,l,t,l+5,t+5,ink);}
+    }
+    /** 후방 보기's window is up (VehicleDash). */
+    boolean rearOpen;
+    /** 후방 보기 (HeaderTabs.REAR_L): a room mirror with the road's two lines in it; lit while the window is up. */
+    private void rearButton(Canvas c,boolean on){
+        float x=HeaderTabs.REAR_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;int ink=bOn?(on?DARK_INK:WHITE):on?BLUE:MUTED;float w=bOn?1.6f:2.4f;
+        button(c,"",x,HeaderTabs.TOP,HeaderTabs.GEAR_W,HeaderTabs.H,on,BLUE);
+        stroke(c,cx,cy-11,cx,cy-6,ink,w);
+        shape.reset();shape.moveTo(cx-11,cy-6);shape.lineTo(cx+11,cy-6);shape.quadTo(cx+15,cy-6,cx+14,cy-2);shape.lineTo(cx+12.5f,cy+6);shape.quadTo(cx+12,cy+9,cx+9,cy+9);
+        shape.lineTo(cx-9,cy+9);shape.quadTo(cx-12,cy+9,cx-12.5f,cy+6);shape.lineTo(cx-14,cy-2);shape.quadTo(cx-15,cy-6,cx-11,cy-6);shape.close();
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w);paint.setColor(T(ink));c.drawPath(shape.kept(),paint);paint.setStyle(Paint.Style.FILL);
+        stroke(c,cx-2,cy-1,cx-6,cy+5,ink,w);stroke(c,cx+2,cy-1,cx+6,cy+5,ink,w);
     }
     /** Home (HeaderTabs.HOME_L): the dashboard goes behind, as the 돌아가기 text button did. A house, not an arrow: it leaves
      *  for the stock screen, it does not step back inside the app. */
@@ -888,6 +900,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 띠";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
                     else if(i==SettingsLayout.MODE_OPEN){sel=openAtStart;name="시동 때 계기판 열기";sub="순정 홈일 때 한 번";value=sel?"켬":"끔";}   // owner 12-25
+                    else if(i==SettingsLayout.MODE_REAR){sel=HeaderTabs.rearOn;name="후방 보기";sub="상단 바 · 정차 중";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_TAPE){sel=CassetteCluster.tapeMotion;name="테이프 교체 움직임";sub="카세트 · 앨범 바뀔 때";value=sel?"켬":"끔";}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";value=SettingsLayout.TRIPLE_COLORS[Math.max(0,Math.min(3,look(ClusterPicker.TRIPLE)))];}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TAXI){sel=TaxiCluster.launchStart;name="택시 미터 바로 시작";sub="계기판 켜면 · 정차 중에도";value=sel?"켬":"끔";}   // upstream 89edaab9, off: on departure

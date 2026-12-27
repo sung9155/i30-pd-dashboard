@@ -244,6 +244,7 @@ EARLY = {
 "com/veloster/vehicle/ObdLive.java": """package com.veloster.vehicle; public class ObdLive { public interface Sink{void value(int k,byte[] d);} public interface Gate{boolean open();} public static final java.util.List<String> did=new java.util.ArrayList<String>();
  public static void watch(android.content.Context c){did.add("watch");} public void start(Sink s,Gate g){did.add("start");} public void stop(){did.add("stop");} }""",
 "com/veloster/vehicle/TmHscan.java": "package com.veloster.vehicle; public class TmHscan { public interface Sink{void value(int s,float v,boolean ok);} public interface Gate{boolean open();} public void start(Sink s,Gate g){} public void stop(){} }",
+"com/veloster/dashboard/RearPip.java": "package com.veloster.dashboard; final class RearPip { static void gear(int g){} static void stock(boolean on){} }",
 "com/veloster/vehicle/VehicleDash.java": """package com.veloster.vehicle; public class VehicleDash { public static volatile int records,clears;public static String engine="";
  public static void hscanPd(int c,int f,byte[] d,long at){records++;} public static void hscanArrived(){} public static void ignition(boolean on){clears++;} public static void engine(android.content.Context c,boolean on){engine+=on?"on ":"off ";}
  public static void rpm(byte[] b){} public static void gforce(byte[] b){} public static void temperatures(byte[] b){} public static void units(byte[] b){} public static void additional(byte[] b){} public static void wheels(byte[] b){}

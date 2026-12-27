@@ -21,17 +21,17 @@ public final class HeaderArrowTest {
         int[] order=ClusterPicker.defaultOrder();   // the screens the page can show without a layout first (0 is the overview; 1, 2 need one)
         int[] o=new int[order.length];int k=0;for(int s:order)if(s>2)o[k++]=s;o[k++]=0;o[k++]=1;o[k++]=2;
         String[] when={"first","last","middle after last"};
-        int rows=3*2*2*when.length,RH=52+16;
+        int rows=2*3*2*2*when.length,RH=52+16;
         BufferedImage sheet=new BufferedImage(800,rows*RH,BufferedImage.TYPE_INT_RGB);Graphics2D g=sheet.createGraphics();int row=0;
-        for(int logo=0;logo<3;logo++)for(String lang:new String[]{"ko","en"})for(int fav:new int[]{3,20}){
+        for(int rear=0;rear<2;rear++)for(int logo=0;logo<3;logo++)for(String lang:new String[]{"ko","en"})for(int fav:new int[]{3,20}){
             int[] bar=ClusterPicker.bar(o,0,fav);
             for(int wi=0;wi<when.length;wi++){
-                PitRenderer.headerLogo=logo>0;PitRenderer.headerLogoN=logo==2;UiText.configure(lang,lang);
+                HeaderTabs.rearOn=rear==1;PitRenderer.headerLogo=logo>0;PitRenderer.headerLogoN=logo==2;UiText.configure(lang,lang);
                 PitRenderer p=new PitRenderer();p.setOrder(o,0);p.setFav(fav);p.setSymmetric(true);
                 int[] seq=wi==0?new int[]{bar[0]}:wi==1?new int[]{bar[bar.length-1]}:new int[]{bar[bar.length-1],bar[bar.length/2]};
                 Bitmap s=null;long t=3_000_000;
                 for(int scr:seq){p.setPage(scr-ClusterPicker.F1);s=p.headerStrip(800,480,false,t+=100);}
-                String name=font+" "+(logo==0?"no logo":logo==1?"i30 PD":"N")+" "+lang+" "+bar.length+" tabs, "+when[wi];
+                String name=font+" "+(rear==1?"rear button, ":"")+(logo==0?"no logo":logo==1?"i30 PD":"N")+" "+lang+" "+bar.length+" tabs, "+when[wi];
                 int[] px=new int[800*52];s.getPixels(px,0,800,0,0,800,52);
                 BufferedImage strip=new BufferedImage(800,52,BufferedImage.TYPE_INT_RGB);strip.setRGB(0,0,800,52,px,0,800);
                 g.setColor(Color.DARK_GRAY);g.fillRect(0,row*RH,800,16);g.setColor(Color.WHITE);g.drawString(name,4,row*RH+12);

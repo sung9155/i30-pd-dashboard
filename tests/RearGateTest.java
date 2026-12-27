@@ -1,0 +1,55 @@
+package com.veloster.dashboard;
+
+/** 후방 보기: when the window may hold the camera (both MOVING values), what is known of the picture, and the window's place and gestures. */
+public final class RearGateTest {
+    static int checks;
+    static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
+    static final int U=RearGate.UNKNOWN;
+    static RearGate.Stock stock(int variant,int reverse,int front,int rear,int call){RearGate.Stock s=new RearGate.Stock();s.variant=variant;s.reverse=reverse;s.front=front;s.rear=rear;s.call=call;return s;}
+    static String at(boolean moving,float kmh,char lever){return RearGate.blocked(moving,stock(0,0,0,0,0),0,U,-1,kmh,lever);}
+    public static void main(String[] a){
+        check(!RearGate.MOVING,"for now standing still only");
+        // every stock answer, and not answered: only all-known, all-no and a single rear camera lets it through; the same moving or not
+        int[] three={U,0,1};
+        for(boolean moving:new boolean[]{false,true}){
+            for(int v:new int[]{U,0,1,2,3,7})for(int r:three)for(int f:three)for(int w:three)for(int c:three){
+                String no=RearGate.blocked(moving,stock(v,r,f,w,c),0,U,-1,0,'P');
+                check((no==null)==(v==0&&r==0&&f==0&&w==0&&c==0),"variant "+v+" reverse "+r+" front "+f+" rear "+w+" call "+c+": "+no);
+                if(r==1)check(no==RearGate.REVERSE,"reverse is named first");}
+            check(RearGate.blocked(moving,new RearGate.Stock(),0,U,-1,0,'P')!=null,"nothing answered: not opened");
+            // our own signals: R from the lever or the micom, any stock view, and the time the stock app keeps the camera after one
+            for(float kmh:new float[]{0,5,Float.NaN}){
+                check(RearGate.REVERSE==at(moving,kmh,'R'),"R on the lever");
+                check(RearGate.REVERSE==RearGate.blocked(moving,stock(0,0,0,0,0),0,7,-1,kmh,'P'),"R from the micom");}
+            for(int view=-1;view<8;view++)check((RearGate.blocked(moving,stock(0,0,0,0,0),view,0,-1,0,'P')==null)==(view==0),"stock view "+view);
+            for(long ago:new long[]{0,3000,3999})check(RearGate.SOON==RearGate.blocked(moving,stock(0,0,0,0,0),0,0,ago,0,'P'),"just after a stock view");
+            check(RearGate.blocked(moving,stock(0,0,0,0,0),0,0,4000,0,'P')==null,"and then again");
+        }
+        // standing still only: speed 0 known, and P or N
+        for(char l:new char[]{'P','N','D','R',0})for(float k:new float[]{0,0.5f,1,60,Float.NaN})
+            check((at(false,k,l)==null)==(k==0&&(l=='P'||l=='N')),"stopped only: "+k+" km/h, lever "+(int)l);
+        // moving too: any speed and gear but R, known or not
+        for(char l:new char[]{'P','N','D',0})for(float k:new float[]{0,1,60,Float.NaN})check(at(true,k,l)==null,"moving too: "+k+" km/h, lever "+(int)l);
+        check(RearGate.fresh(3099,100,0)&&!RearGate.fresh(3100,100,0),"no first frame in 3 s");
+        check(RearGate.fresh(9049,100,8200)&&!RearGate.fresh(9050,100,8200)&&!RearGate.fresh(8000,100,8200),"the picture stood still");
+        for(int[] s:new int[][]{{800,480},{1024,600},{480,320}})sizes(s[0],s[1]);
+        gestures();
+        System.out.println("PASS: "+checks+" rear view checks");
+    }
+    static void sizes(int w,int h){
+        RearBox b=new RearBox(w,h);float k=Math.min(w/800f,h/480f);
+        for(int i=0;i<7;i++){int video=Math.round(new int[]{280,360,480}[i%3]*k);
+            check(b.width-2*b.border==video&&b.height-b.bar-b.border==Math.round(video*.6f)&&b.sizeLabel().equals(i%3+1+" / 3"),"size "+i);
+            check(b.x==b.right&&b.y==b.bottom&&b.x+b.width<w&&b.y+b.height<h&&b.y>52*h/480,"in the corner, under the header");b.nextSize();}
+        b.down(100,100);check(b.move(-10000,-10000,8)&&!b.finishTap(),"a drag");
+        for(int i=0;i<3;i++){check(b.x==b.left&&b.y==b.top,"stays in its corner at every size");b.nextSize();}
+        b.down(0,0);b.move(57,46,8);b.finishTap();int x=b.x,y=b.y;for(int i=0;i<30;i++)b.nextSize();check(b.x==x&&b.y==y,"the sizes do not move a dragged window");
+    }
+    static void gestures(){
+        RearBox b=new RearBox(800,480);
+        b.down(50,50);check(!b.move(54,45,8)&&b.finishTap()&&!b.finishTap(),"a tap closes, once");
+        b.down(50,50);check(b.move(85,50,8)&&b.move(50,50,8)&&!b.finishTap(),"a drag back to its start is no tap");
+        b.down(50,50);b.cancel();check(!b.move(90,50,8)&&!b.finishTap(),"a second finger");
+        b.down(50,50);b.nextSize();check(!b.finishTap(),"a size step drops the tap");
+    }
+}

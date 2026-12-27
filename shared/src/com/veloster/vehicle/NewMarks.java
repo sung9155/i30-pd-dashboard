@@ -35,6 +35,7 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_REAR,         "1227e",null},   // 후방 보기
         {ROW ,SettingsLayout.NAVI,SettingsLayout.NAVI_MAP,          "1227c",null},   // 지도 자주 그리기
         {PART,ClusterPicker.CASSETTE,1,                             "1226e",null},   // 데크 5종
         {ROW ,SettingsLayout.FX,SettingsLayout.FX_TAPE,             "1226e",null},   // 테이프 소리
@@ -53,7 +54,6 @@ public final class NewMarks {
         {LOOK,ClusterPicker.RETRO8,8,                               "1223q","2.18"}, // VFD
         {ROW ,SettingsLayout.LANG,SettingsLayout.UNIT_GRADE,        "1223h",null},
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAPE,         "1223c",null},
-        {PART,ClusterPicker.CIRCUIT,0,                              "1222t",null},   // 와인딩
         {ROW ,SettingsLayout.FX,SettingsLayout.FX_DPF,              "1222n",null},
     };
     static final int MAX=20;

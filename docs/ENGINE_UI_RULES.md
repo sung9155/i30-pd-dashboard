@@ -177,10 +177,12 @@
 
 **4-4. 차 값을 브로드캐스트로 돌리지 않는다.** system_server 힙에 남는다(system_server 힙 비대 사례). 외부 출구는 `CarOutlet`(로컬 소켓, 기본 꺼짐).
 
+**4-5. 카메라는 순정 후방 화면이 먼저다(후방 보기).** 카메라를 여는 조건은 `RearGate` 한 곳에서만 정하고(`MOVING` = 주행 중에도), 모르는 신호는 막는다. 닫힐 때까지의 모든 길은 `RearPip.free`로 끝난다. 닫혀 있을 때는 스레드·타이머·서비스 물음이 없다. 확인: `RearGateTest`·`RearLeverTest`, K88에서 `pgs.isReverseStatus`·`onGearStatus`·`onRVMViewStatusChanged`.
+
 ## 5. 정식 · test
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
-**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND`·`TRIAL_SOUNDS`·`VOLUME_KNOB`·`TAPE_SOUND`·`MAP_PACE`, 폰 `CarUpdateUi.SPEED_PROBE` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1). `TRIAL_SOUNDS`(합성기·녹음·물리 모델·내 차 녹음·폰 엔진음, owner 12-24)는 build.py도 읽어 꺼져 있으면 음원과 .so를 APK에서 뺀다. 저장 값은 그대로 두고 정식에 있는 소리로 낸다(`TrialSoundsTest`).
+**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND`·`TRIAL_SOUNDS`·`VOLUME_KNOB`·`TAPE_SOUND`·`MAP_PACE`·`REAR_VIEW`, 폰 `CarUpdateUi.SPEED_PROBE` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1). `TRIAL_SOUNDS`(합성기·녹음·물리 모델·내 차 녹음·폰 엔진음, owner 12-24)는 build.py도 읽어 꺼져 있으면 음원과 .so를 APK에서 뺀다. 저장 값은 그대로 두고 정식에 있는 소리로 낸다(`TrialSoundsTest`).
 **5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·novsync·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작. 부팅·시동 직후에 읽는 것은 그때 `/sdcard`가 아직 안 붙어 있을 수 있어 앱 설정의 숨은 값으로(`obd_acc_wait`·`boot_hscan`, `TEST set …`).
 **5-4. 버전을 올릴 때 [`docs/changes.txt`](changes.txt)에 그 버전의 업데이트 내역을 같이 쓴다**(owner 12-09). 차 test·정식은 `[car …]`, 폰 앱은 `[phone …]` 묶음을 맨 위에, 1~5줄 `한국어 | English` 짧은 명사구, 사용자가 보는 것만. 형식은 그 파일 머리말.
 - 왜: 앱이 업데이트 뒤 한 번(차는 정차 때 계기판을 열 때, 폰은 첫 실행), 설정에서 최근 5개 버전을 이 파일로 보여 준다(APK 안 `assets/changes.txt`, 인터넷 없음).
@@ -227,6 +229,8 @@
 | `OPEN at start: in N s (boot\|acc on)` → `OPEN at start: opened\|left alone, <이유>, N.N s after boot` | BootReceiver | `시동 때 계기판 열기`(기본 꺼짐)의 알람과 결과. 판정은 `OpenAtStart`, 못 읽은 순정 값은 `<질문> not read` | 켰을 때만 시동마다 한 쌍. 계기판을 먼저 열면 둘째 줄 없음 |
 | `graphics threads back from the boot rush: N` | FloatService.rushOver | 부팅 양보 때 만들어진 그래픽 드라이버 스레드 N개를 보통 우선순위로 되돌림(4-1, 12-24) | 부팅 뒤 1번까지, 이미 보통이면 없음 |
 | `FLOAT long press: My Apps` | FloatService | 플로팅 0.7초 길게 눌러 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길) | 누를 때만 |
+| `REAR opened, camera +N ms` / `REAR first frame +N ms` → `REAR released +N ms: <이유>[ (stock T, now T)]` · `REAR not opened: <이유>` | RearPip | 후방 보기(기본 꺼짐). N = 닫으라는 신호부터 카메라가 풀릴 때까지, 놓은 뒤에 적음. `stock` = 순정 서비스가 적은 후진 시각 | `opened`마다 `released` 1번, N < 1000 |
+| `REAR camera not back, ending the app: <이유> N ms` | RearPip.guard | 카메라가 1초 안에 안 풀리거나 여는 데 3초를 넘어 앱을 스스로 끝냄(카메라 서비스가 거두어 감) | 0이어야 함 |
 | `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex> \| tcu 01A9: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7`·`01A9` 마지막 응답 전체(우리 요청이든 진단기 것이든). 01A9 = DCT 클러치 잔량 원시값 2바이트(12-22 확정, `100 − 바이트 × 100 ÷ 108`) | 01A7 30 s, 01A5 60 s, 01A6·01A9 300 s마다 갱신 |
 | `BTOUT connected <주소> in N ms, carplay on\|off\|unknown` / `BTOUT <이유> (after N ms), retry in S s, carplay ...` / `BTOUT carplay on\|off: next try within 5 s` · 폰(tag `SecondDisplay`) `CAR LINK <시각> [xN] <결과>, carplay ...` | CarBtOut (`LinkRetry`) | 폰 연결 시도와 그때 카플레이가 켜져 있었는지(12-24). 순정 `DiPOManager.getDiPOConnectStatus()`(4 = 켜짐)를 연결 스레드에서 시도할 때와 쉬는 동안 5초마다만 읽음, 연결 중에는 안 읽음, 못 읽으면 `unknown`. 카플레이가 켜지거나 끝나면 다음 시도를 5초 안으로 한 번(1분에 한 번까지), 그다음 다시 10·20·30초. 최근 결과 8개(주소·이름 없음)는 연결 때 폰으로 가서(`{"btlog":1,..}`) 문제 신고의 `차 연결 시도`에, 차 오류 기록의 `-- phone link --`에 들어감 | 시도마다 1번, 실차 확인 남음 |
 | `NAVI out on: {"navi":1,..}` / `NAVI out off` | VehicleDash.naviOut (폰이 출구를 읽을 때) | 폰 HUD로 내비 안내 줄을 보내기 시작·끝(첫 줄 전체: 회전 `t`·거리 `m`·남은 `dk`/`min`·카메라 `lim`/`cam`) | 안내 시작·끝, 카메라 구간 들고 날 때 |

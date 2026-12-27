@@ -107,12 +107,15 @@ final class VehicleDataClient implements Runnable {
         }catch(RuntimeException e){releaseNmode();log("NMode",e);}catch(LinkageError e){releaseNmode();log("NMode",e);}
         if(vehicle==null)try{
             vehicle=new VehicleInfoManager(context);
-            vlistener=new VehicleInfoListener(){public void onVehicleSpeedChanged(int speed){if(vlistener==this&&accepts(token))VehicleDash.speed(speed);}};
+            vlistener=new VehicleInfoListener(){public void onVehicleSpeedChanged(int speed){if(vlistener==this&&accepts(token))VehicleDash.speed(speed);}
+                public void onGearStatus(int gear){if(vlistener==this)RearPip.gear(gear);}};   // 후방 보기 gives the camera back at R
             vehicle.addListener(vlistener);
         }catch(RuntimeException e){releaseVehicle();log("speed",e);}catch(LinkageError e){releaseVehicle();log("speed",e);}
         if(rear==null)try{
             rear=new PgsManager(context);
-            rlistener=new PgsStatusListener(){public void onRVMViewStatusChanged(int view){if(rlistener==this&&accepts(token))VehicleDash.rearView(view);}};
+            rlistener=new PgsStatusListener(){public void onRVMViewStatusChanged(int view){if(rlistener!=this)return;RearPip.stock(view!=0);if(accepts(token))VehicleDash.rearView(view);}
+                public void onRearViewStatusChanged(boolean on){if(rlistener==this)RearPip.stock(on);}
+                public void onRearCameraReady(){if(rlistener==this){RearPip.stock(true);RearPip.stock(false);}}};   // an event, not a state
             rear.registerPgsStatusListener(rlistener);
         }catch(RuntimeException e){releaseRear();log("rear view",e);}catch(LinkageError e){releaseRear();log("rear view",e);}
         if(video==null)try{   // the stock screen mode and illumination: FloatPanel reads the two ints (events only, no polling)

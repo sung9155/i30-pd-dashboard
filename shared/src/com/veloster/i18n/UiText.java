@@ -1606,6 +1606,7 @@ public final class UiText {
         EN.put("산소센서 히터 회로 이상 (촉매 앞)","Oxygen sensor heater circuit malfunction (before catalyst)");
         EN.put("산화촉매 앞 배기 온도","Exhaust temperature before the catalyst");
         EN.put("상단 바","Top bar");
+        EN.put("상단 바 · 정차 중","Header, stopped");
         EN.put("상단 바 날씨","Top bar weather");
         EN.put("상단 바 로고","Top bar logo");
         EN.put("상단 바 안내","Guidance on the top bar");
@@ -1668,6 +1669,7 @@ public final class UiText {
         EN.put("설명 (선택)","Note (optional)");
         EN.put("설명 / Help","Help");
         EN.put("설정","Settings");
+        EN.put("설정 · 목록 닫고","Close the list or settings first");
         EN.put("설정 가져오기 (USB)","Import settings (USB)");
         EN.put("설정 내보내기 (USB)","Export settings (USB)");
         EN.put("설정 되돌리기","Restore settings");
@@ -1792,6 +1794,9 @@ public final class UiText {
         EN.put("순정 밝기 신호 없음 · 다시 누르기","No stock display signal · tap again");
         EN.put("순정 설정","Stock setting");
         EN.put("순정 설정에서 밝기 변경됨 · 상황별 밝기 꺼짐","Changed in the stock settings · switched off here");
+        EN.put("순정 카메라 사용 중","Stock camera view is on");
+        EN.put("순정 카메라 신호 없음","No stock camera signal");
+        EN.put("순정 카메라 정리 중","Stock camera is closing");
         EN.put("순정 홈일 때 한 번","Once, over stock home");
         EN.put("순정·이 앱 것이 아닌 글꼴 설정 · 안 바꿈","Font settings neither stock nor ours · left alone");
         EN.put("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]","Not a factory change · may cause problems, at your own risk · [Restore factory] before a navi or system update");
@@ -2100,6 +2105,7 @@ public final class UiText {
         EN.put("엔진오일 · 필터","Engine oil · filter");
         EN.put("엔진음","Engine sound");
         EN.put("엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐","Line on the rpm gauges while the engine is cold · oil first · gone at 80 °C");
+        EN.put("여는 중…","Opening…");
         EN.put("여러 실린더 / 무작위 실화 감지","Multiple cylinder / random misfire detected");
         EN.put("역대","All-time");
         EN.put("역대 최고","All-time");
@@ -2671,6 +2677,7 @@ public final class UiText {
         EN.put("정차 중에 · 여는 것만으론 무선 설정 안 바뀜","When parked · opening this changes nothing");
         EN.put("정차 중에만","Parked only");
         EN.put("정차 중에만 입력","Parked only");
+        EN.put("정차 후 P · N에서","Stop first, in P or N");
         EN.put("정차 후 다음 운행","Stop for next trip");
         EN.put("정차 후 설치","Install when stopped");
         EN.put("정차 후 차 화면에서 설치","Install on the car's screen at a stop");
@@ -2872,6 +2879,7 @@ public final class UiText {
         EN.put("지우기는 차가 멈춰 있을 때만 됩니다. 고장이 그대로면 코드는 다시 생깁니다. 에어백 코드는 정비소에서 지우세요.","Clearing works only while the car is standing. A fault that is still there sets its code again. Have airbag codes cleared at a workshop.");
         EN.put("지울 시험 기록 없음","No test records to clear");
         EN.put("지움","Cleared");
+        EN.put("지원 안 하는 카메라 구성","Camera setup not supported");
         EN.put("지웠습니다. 다시 조회합니다.","Cleared. Reading again.");
         EN.put("지하차도 옆 오른쪽","Right of underpass");
         EN.put("지하차도 옆 왼쪽","Left of underpass");
@@ -3280,7 +3288,7 @@ public final class UiText {
         EN.put("타코","Tacho");
         EN.put("태백 스피드웨이","Taebaek Speedway");
         EN.put("택시","Taxi");
-        EN.put("택시 미터 바로 시작","Start taxi meter at launch");
+        EN.put("택시 미터 바로 시작","Auto taxi meter");
         EN.put("택시 미터기","Taxi meter");
         EN.put("탭","Tap");
         EN.put("탭: 계속 · 길게: 초기화","Tap: resume · Hold: clear");
@@ -3320,7 +3328,7 @@ public final class UiText {
         EN.put("테마 또는 고정 색","Theme or a fixed colour");
         EN.put("테스트","Test");
         EN.put("테스트 버전 소리","Test version sound");
-        EN.put("테이프 교체 움직임","Tape change motion");
+        EN.put("테이프 교체 움직임","Tape motion");
         EN.put("테이프 소리","Tape sound");
         EN.put("텔레매틱스와 통신 끊김","Lost communication with telematics");
         EN.put("텔레메트리","Telemetry");
@@ -3331,6 +3339,7 @@ public final class UiText {
         EN.put("통과 속도","Trap speed");
         EN.put("통신 버스 꺼짐 (버스 오프)","Communication bus off");
         EN.put("통신 신호·메시지 이상","Communication signal / message fault");
+        EN.put("통화 중","On a call");
         EN.put("통화 중 · 쉼","In a call · silent");
         EN.put("통화는 늘 멈춤","Calls always stop it");
         EN.put("투명도","Opacity");
@@ -3578,8 +3587,11 @@ public final class UiText {
         EN.put("후드","Hood");
         EN.put("후드 열림","Hood open");
         EN.put("후면 추적","Rear chase");
+        EN.put("후방 보기","Rear view");
+        EN.put("후방 영상 없음","No rear picture");
         EN.put("후진","Reverse");
         EN.put("후진 기어비 불일치","Incorrect reverse gear ratio");
+        EN.put("후진 중 · 순정 화면","In reverse: stock view");
         EN.put("휠","Wheel");
         EN.put("휠 다이노","Wheel dyno");
         EN.put("휠 다이노 · 사람·짐 포함","Wheel dyno · with people, cargo");

@@ -222,6 +222,21 @@ public final class VehicleDash extends View implements Runnable {
                 }},"vn-reboot").start();}})
             .setNegativeButton(UiText.t("나중에"),null).show();
     }
+    // ---- 후방 보기 (RearPip): the header's mirror opens the window, then steps its size ----
+    private com.veloster.dashboard.RearPip rear;
+    private void rearTap(){
+        if(rear!=null){rear.nextSize();return;}
+        final com.veloster.dashboard.RearPip.Host host=new com.veloster.dashboard.RearPip.Host(){
+            public String blocked(com.veloster.dashboard.RearGate.Stock s){long t=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,t);
+                return com.veloster.dashboard.RearPip.blocked(s,DATA.rearView(),v.valid?v.value:Float.NaN,DATA.lever(t));}
+            public boolean covered(){return !resumed||picker||ownView(screen);}
+            public void say(String text){VehicleDash.say(text);}
+            public void released(){rear=null;renderer.rearOpen=false;invalidate();}};
+        String no=picker?"설정 · 목록 닫고":host.blocked(null);
+        if(no!=null){say(UiText.t(no));return;}
+        try{rear=new com.veloster.dashboard.RearPip(activity,host);renderer.rearOpen=true;invalidate();}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","REAR no window",e);say(UiText.t("후방 영상 없음"));}
+    }
     /** The back key: true when it left 내 차 / 네온 드라이브 or closed the open settings (the activity stays), false to let it go back as usual. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
         if(d.overlayUp()){d.exitOverlay.run();return true;}
@@ -959,6 +974,7 @@ public final class VehicleDash extends View implements Runnable {
         try{TunnelAlert.on=p.getBoolean("tunnel_alert",true);}catch(ClassCastException e){TunnelAlert.on=true;}   // 터널 내기 알림 (item 291)
         try{PitRenderer.screenFx=p.getBoolean("screen_fx",false);}catch(ClassCastException e){PitRenderer.screenFx=false;}   // 화면 전환 효과 (owner 12-18): read with these, at start and from the phone
         try{PitRenderer.openAtStart=p.getBoolean(com.veloster.dashboard.OpenAtStart.KEY,false);}catch(ClassCastException e){PitRenderer.openAtStart=false;}   // 시동 때 계기판 열기 (owner 12-25)
+        try{HeaderTabs.rearOn=SettingsLayout.REAR_VIEW&&p.getBoolean("rear_view",false);}catch(ClassCastException e){HeaderTabs.rearOn=false;}   // 후방 보기
         try{CarModel.iconPick=p.getString(CarModel.ICON_KEY,"");}catch(ClassCastException e){CarModel.iconPick="";}   // 앱 아이콘 (owner 12-25)
         try{CassetteCluster.tapeMotion=p.getBoolean("tape_motion",true);}catch(ClassCastException e){CassetteCluster.tapeMotion=true;}   // 테이프 교체 움직임 (owner 12-23)
         try{TaxiCluster.launchStart=p.getBoolean("taxi_launch",false);}catch(ClassCastException e){TaxiCluster.launchStart=false;}   // 택시 미터 바로 시작 (upstream 89edaab9)
@@ -2693,6 +2709,7 @@ public final class VehicleDash extends View implements Runnable {
             if(r>l)t.add("tab."+s,UiText.t(ClusterPicker.NAMES[s]),i==header.current()?"current":"",l,HeaderTabs.TOP,r,HeaderTabs.TOP+HeaderTabs.H,A|Taps.HOLD);}
         if(!list&&HeaderTabs.RIGHT<HeaderTabs.END)t.add("head.chip",UiText.t(renderer.wxHit(HeaderTabs.RIGHT+1,HeaderTabs.TOP+1)?"날씨":"길안내"),"",HeaderTabs.RIGHT,HeaderTabs.TOP,HeaderTabs.END,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.clock",UiText.t("시계"),renderer.clock12?"12h":"24h",HeaderClock.left(),HeaderTabs.TOP,HeaderClock.right(),HeaderTabs.TOP+HeaderTabs.H,Taps.HOLD);
+        if(HeaderTabs.rearOn)t.add("head.rear",UiText.t("후방 보기"),rear!=null?"open":"",HeaderTabs.REAR_L,HeaderTabs.TOP,HeaderTabs.REAR_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.list",UiText.t("화면 목록"),list?"open":"",HeaderTabs.LIST_L,HeaderTabs.TOP,HeaderTabs.LIST_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.gear",UiText.t("설정"),set?"open":"",HeaderTabs.GEAR_L,HeaderTabs.TOP,HeaderTabs.GEAR_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.home",UiText.t("돌아가기"),"",HeaderTabs.HOME_L,HeaderTabs.TOP,HeaderTabs.HOME_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
@@ -2968,6 +2985,7 @@ public final class VehicleDash extends View implements Runnable {
         if(musicHeld){musicHeld=false;invalidate();return true;}   // 가사 싱크 held: its steps are done
         if(tap&&!blocked&&!picker&&PitRenderer.maintBanner!=null&&PitRenderer.bannerMaint&&SystemClock.elapsedRealtime()<PitRenderer.maintBannerUntil&&y>=PitRenderer.BANNER_T&&y<=PitRenderer.BANNER_B&&downY>=PitRenderer.BANNER_T&&downY<=PitRenderer.BANNER_B){   // the 정비 reminder opens 정비
             PitRenderer.maintBannerUntil=0;PitRenderer.maintBanner=null;screen=ClusterPicker.MAINT;showCluster();invalidate();return true;}
+        if(tap&&!blocked&&HeaderTabs.rear(x,y)&&HeaderTabs.rear(downX,downY)){rearTap();return true;}
         if(tap&&!blocked&&HeaderTabs.list(x,y)&&HeaderTabs.list(downX,downY)){   // the list of every screen, again to close it (from the settings: they close)
             boolean open=!(picker&&!editing);if(picker&&editing)closeSettingsNow();
             picker=open;editing=false;if(open)showCluster();invalidate();return true;
@@ -3073,6 +3091,7 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_TUNNEL){TunnelAlert.on=!TunnelAlert.on;e.putBoolean("tunnel_alert",TunnelAlert.on);}
                     else if(i==SettingsLayout.MODE_TAXI){TaxiCluster.launchStart=!TaxiCluster.launchStart;e.putBoolean("taxi_launch",TaxiCluster.launchStart);}
                     else if(i==SettingsLayout.MODE_OPEN){PitRenderer.openAtStart=!PitRenderer.openAtStart;e.putBoolean(com.veloster.dashboard.OpenAtStart.KEY,PitRenderer.openAtStart);}   // owner 12-25
+                    else if(i==SettingsLayout.MODE_REAR){HeaderTabs.rearOn=!HeaderTabs.rearOn;e.putBoolean("rear_view",HeaderTabs.rearOn);}   // 후방 보기
                     else if(i==SettingsLayout.MODE_TAPE){CassetteCluster.tapeMotion=!CassetteCluster.tapeMotion;e.putBoolean("tape_motion",CassetteCluster.tapeMotion);}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){int n=SettingsLayout.TRIPLE_COLORS.length,sg=(PitRenderer.look(ClusterPicker.TRIPLE)+(cz==1?n-1:1))%n;
                         PitRenderer.look(ClusterPicker.TRIPLE,sg);e.putInt(PitRenderer.lookKey(ClusterPicker.TRIPLE),sg);}   // ‹ ›; the name steps on

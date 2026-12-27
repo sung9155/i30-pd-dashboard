@@ -762,6 +762,16 @@ public final class Telemetry {
         return s.toString();
     }
     public synchronized boolean rearCamera(){return rearView==1||rearView==3;}
+    /** The stock rear view's last event as it came (0: none). */
+    public synchronized int rearView(){return rearView;}
+    /** 후방 보기: the lever as 'P' 'R' 'N' 'D' (S too), 0 not known. A manual has no lever (its LVR12 slot stands at P): neutral only as
+     *  the gear shows it, so with the clutch up; the clutch pressed is not known. P counts only from a lever seen alive. */
+    public synchronized char lever(long now){
+        if(mtReverse||rearView==1||rearView==3)return 'R';
+        if(profile().trans==VehicleProfile.Trans.MT){Sample g=sample(8,now);return !g.valid?0:g.value==0?clutchLast==1?0:'N':g.value==14?'R':'D';}
+        Sample s=sample(GEAR_SELECTOR,now);
+        return !s.valid||!leverAlive?0:s.value==0?'P':s.value==1?'R':s.value==2?'N':'D';
+    }
     public synchronized void rearView(int view) {
         rearView=view;
         if(view==1 || view==3) { valid[8]=false;changed[8]=false; }

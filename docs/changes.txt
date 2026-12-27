@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1227e] 2026-12-27
+후방 보기: 상단 바 룸미러 버튼, 기본 꺼짐 (실차 미확인) (원작) | Rear view: mirror button, off by default (upstream)
+설정 → 화면 옵션, 정차 중 P · N에서만 열림 | Settings, Screen options; opens stopped in P or N
+버튼으로 크기 3단계, 끌어 옮기기, 눌러 닫기 | Three sizes by the button, drag to move, tap to close
+후진하면 바로 닫고 순정 후방 화면에 카메라를 돌려줌 | Reverse closes it and frees the camera for the stock view
+
 [car test-1227d] 2026-12-27
 카세트 · 블루투스: 다른 앨범이면 테이프 교체 (실차 미확인) (원작) | Cassette, Bluetooth: new tape for a new album (upstream)
 앨범명으로 바로, 없으면 표지를 5.5초까지 기다림 | By album name at once, else waits 5.5 s for the cover

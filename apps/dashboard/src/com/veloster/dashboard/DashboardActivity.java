@@ -67,7 +67,7 @@ public final class DashboardActivity extends Activity {
     @Override protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);setIntent(i);VehicleDash.openScreen(this,i.getIntExtra("screen",-1));}
     protected void onResume(){super.onResume();resumed=opened=true;FloatService.rushOver();/* opened during the boot rush (BootReceiver yields) */VehicleDataClient.hold(this,DashboardActivity.class,true);VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,false);FloatService.stop(this);if(built)resumeViews();else if(!asked){asked=true;firstFrame();}else build();}   // back before the picture's frame: built now (issue #14)
     private void resumeViews(){LanguageSettings.init(this);BootReceiver.openDone(this);VehicleDash.resumeStandalone(this);naviOsd.start();naviHud.start();}
-    protected void onPause(){resumed=false;if(built){naviOsd.stop();naviHud.stop();}VehicleDash.pauseStandalone(this);FloatService.startIfOn(this);if(com.veloster.vehicle.CarBtOut.chosen()!=null)VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,true);VehicleDataClient.hold(this,DashboardActivity.class,false);super.onPause();}
+    protected void onPause(){RearPip.leave();resumed=false;if(built){naviOsd.stop();naviHud.stop();}VehicleDash.pauseStandalone(this);FloatService.startIfOn(this);if(com.veloster.vehicle.CarBtOut.chosen()!=null)VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,true);VehicleDataClient.hold(this,DashboardActivity.class,false);super.onPause();}
     // B-1 (music_carplay_probe.md): a phone chosen for the Bluetooth outlet keeps the engine (and the outlet) running behind
     // CarPlay or any other app, the floating window on or off; the dashboard back on screen takes over (onResume). No service:
     // the process stays as long as Android keeps it (the window's foreground service, when on, keeps it surely).
@@ -75,7 +75,8 @@ public final class DashboardActivity extends Activity {
     // let go; also when Android says our UI is hidden or memory is short. Coming back draws them again once.
     protected void onStop(){VehicleDash.shotSave(this);VehicleDash.stopStandalone(this);super.onStop();android.util.Log.i("VehicleDash","dashboard stopped, floating "+(FloatService.wanted?"up":"off"));if(FloatService.wanted)VehicleDash.trimStandalone(this);}
     /** The back key closes the settings first (as 완료 does); otherwise the dashboard goes behind (as 돌아가기 does), not away. */
-    @Override public void onBackPressed(){if(!VehicleDash.closeSettings(this))moveTaskToBack(true);}
+    @Override public void onWindowFocusChanged(boolean on){super.onWindowFocusChanged(on);if(!on)RearPip.shut("focus");}
+    @Override public void onBackPressed(){if(!RearPip.shut("back")&&!VehicleDash.closeSettings(this))moveTaskToBack(true);}
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=TRIM_MEMORY_UI_HIDDEN&&!resumed)VehicleDash.trimStandalone(this);}
     private static DashboardActivity live;   // main thread only
     protected void onDestroy(){if(live!=this){super.onDestroy();return;}live=null;if(!resumed)VehicleDataClient.hold(this,DashboardActivity.class,false);super.onDestroy();}

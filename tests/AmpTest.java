@@ -56,7 +56,7 @@ public final class AmpTest {
         assert s.copy(levels,caps,wave,600)==96000&&caps[0]==0;
         s.accept(null,null,0,650);
         assert s.copy(levels,caps,wave,650)==0;
-        deck();
+        deck();fall();
         System.out.println("PASS AmpTest: iPod play order, spectrum bands and peaks, 카세트's peak hold");
     }
     static void close(float a,float b){assert Math.abs(a-b)<.0001f:a+" != "+b;}
@@ -75,4 +75,18 @@ public final class AmpTest {
         s.accept(fft,null,44100,1130);s.copyDeck(levels,caps,db,1130);assert Float.isNaN(db[0])&&Float.isNaN(db[1]);
         assert s.copyDeck(levels,caps,db,1431)==null;
     }
+    /** 카세트 · 카오디오: up at once, a full bar down in 96 ms, its cap 100 ms later in 180 (from upstream 11dfd9ee); N앰프 slower, as before. */
+    static void fall(){
+        for(int step:new int[]{12,25,50})for(boolean played:new boolean[]{false,true}){
+            AmpSpectrum d=new AmpSpectrum(13,played),n=new AmpSpectrum(13);
+            float[] v=new float[32],c=new float[32],x=new float[76];byte[] fft=new byte[1024];
+            d.accept(fft,null,44100,0);d.copy(v,c,x,0);assert v[0]==0;
+            fft[2]=fft[3]=127;d.accept(fft,null,44100,step);n.accept(fft,null,44100,step);d.copy(v,c,x,step);assert v[0]==1&&c[0]==1:"the first read shows it";
+            fft[2]=fft[3]=0;
+            for(int t=step;t<=700;t+=step){
+                d.accept(fft,null,44100,step+t);d.copy(v,c,x,step+t);close(v[0],Math.max(0,1-t/96f));close(c[0],t<=100?1:Math.max(v[0],1-(t-100)/180f));
+                n.accept(fft,null,44100,step+t);n.copy(v,c,x,step+t);close(v[0],Math.max(0,1-t*.0028f));if(t<230)assert c[0]==1;}
+        }
+    }
+    static final class AmpCaptureMs{static final int DECK=25;}
 }

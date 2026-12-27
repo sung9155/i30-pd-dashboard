@@ -66,6 +66,8 @@ public class AmpCaptureHarness {
         assert bars[0]>0&&wave[0]>.99f;
     }
     public static void main(String[] args)throws Exception{
+        final int D=AmpCapture.DECK_MS;
+        assert AmpCapture.deckWait(0)==D&&AmpCapture.deckWait(5)==D-5&&AmpCapture.deckWait(D)==2&&AmpCapture.deckWait(900)==2:"a stall is not caught up";
         AmpCapture worker=new AmpCapture();
         try{
             AmpSpectrum s=worker.select(AmpSpectrum.BLUETOOTH,true);
@@ -77,7 +79,7 @@ public class AmpCaptureHarness {
             assert Visualizer.attempts==3&&Visualizer.releaseCount==1&&Visualizer.disableCount==0;
             // 카세트 -> N앰프 -> 카세트: each its own capture, the level asked for before it runs and put back after
             AmpSpectrum amp=worker.select(13);
-            assert amp!=s&&!amp.asPlayed&&worker.select(13)==amp;
+            assert amp!=s&&!amp.asPlayed&&!amp.deck&&s.deck&&worker.select(13)==amp;
             awaitRate(amp,48000);
             assert Visualizer.scaling.toString().equals("P3N4"):Visualizer.scaling;
             awaitRate(worker.select(13,true),48000);

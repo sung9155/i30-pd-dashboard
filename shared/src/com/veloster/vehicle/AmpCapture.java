@@ -13,12 +13,18 @@ final class AmpCapture implements Runnable {
         return target.session==AmpSpectrum.BLUETOOTH?250:4000;
     }
 
-    AmpSpectrum select(int session){return select(session,false);}
+    /** How often 카세트 · 카오디오 are read; N앰프 AMP_MS. */
+    static final int DECK_MS=25,AMP_MS=50;
+    /** The wait until the next read of a deck, lateMs after this one was due: the reads and a late wake do not add up, and after a
+     *  stall it goes on from now instead of catching up (from upstream e3adaba9). */
+    static int deckWait(long lateMs){return (int)Math.max(2,DECK_MS-lateMs);}
+    AmpSpectrum select(int session){return select(session,false,false);}
+    AmpSpectrum select(int session,boolean asPlayed){return select(session,asPlayed,true);}
     /** asPlayed: the waveform at the level it plays, for 카세트's music needles (from upstream 576937e8). A change of it is a new
      *  capture with a new effect, so neither screen keeps the other's levels. */
-    synchronized AmpSpectrum select(int session,boolean asPlayed){
-        if(current==null?session!=0:current.session!=session||current.asPlayed!=asPlayed){
-            current=session==0?null:new AmpSpectrum(session,asPlayed);
+    private synchronized AmpSpectrum select(int session,boolean asPlayed,boolean deck){
+        if(current==null?session!=0:current.session!=session||current.asPlayed!=asPlayed||current.deck!=deck){
+            current=session==0?null:new AmpSpectrum(session,asPlayed,deck);
             notifyAll();
             if(worker==null&&current!=null){
                 worker=new Thread(this,"N-Amp FFT");
@@ -71,14 +77,17 @@ final class AmpCapture implements Runnable {
             }
             int hz=effect.getSamplingRate()/1000;
             if(hz<8000)throw new IllegalStateException();
-            int misses=0;
+            int misses=0;long due=SystemClock.elapsedRealtime();
             while(current==target){
                 if(effect.getFft(fft)==Visualizer.SUCCESS){
                     target.accept(fft,effect.getWaveForm(wave)==Visualizer.SUCCESS?wave:null,hz,SystemClock.elapsedRealtime());
                     misses=0;
                     retryMs=initialRetry(target);
                 }else if(++misses>=3)throw new IllegalStateException();
-                if(!waitFor(target,50))return;
+                int wait=AMP_MS;
+                if(target.deck&&misses==0){long now=SystemClock.elapsedRealtime();wait=deckWait(now-due);due=now+wait;}
+                else due=SystemClock.elapsedRealtime()+wait;
+                if(!waitFor(target,wait))return;
             }
         }finally{
             try{

@@ -63,7 +63,9 @@ public class TapeProbe {
  static int n(){return AudioTrack.tracks.size();}static AudioTrack last(){return AudioTrack.tracks.get(n()-1);}
  static void tick(int cue){CassetteCluster.tapeCue=cue;s.tick(true,C,null,b,.7f);}
  static void wait(int tracks)throws Exception{for(int i=0;i<400&&n()<tracks;i++)Thread.sleep(5);check(n()==tracks,tracks+" tracks, not "+n());for(int i=0;i<200&&!last().playing;i++)Thread.sleep(5);}
- static void quiet()throws Exception{for(int i=0;i<600&&MicomAudioManager.ends.size()<MicomAudioManager.starts.size();i++)Thread.sleep(5);Thread.sleep(20);SystemClock.now+=2000;}
+ /** The sound's thread has ended, however long a busy PC takes. */
+ static void idle()throws Exception{java.lang.reflect.Field f=ShiftBeep.class.getDeclaredField("busy");f.setAccessible(true);for(int i=0;i<1000&&f.getBoolean(b);i++)Thread.sleep(5);check(!f.getBoolean(b),"the path let go");}
+ static void quiet()throws Exception{for(int i=0;i<600&&MicomAudioManager.ends.size()<MicomAudioManager.starts.size();i++)Thread.sleep(5);idle();Thread.sleep(20);SystemClock.now+=2000;}
  static void listening(boolean on)throws Exception{for(int i=0;i<400&&heard()!=on;i++){s.tick(on,C,null,b,.7f);Thread.sleep(5);}Thread.sleep(30);check(heard()==on,"the voices listened for: "+on);}
  static boolean heard(){return !ServiceManager.listeners.isEmpty();}
  static final int MIX=0x44;static java.util.List<Integer> S=MicomAudioManager.starts,E=MicomAudioManager.ends;
@@ -98,7 +100,7 @@ public class TapeProbe {
   // the channel cannot be had, at any step: that sound is left out, the alarm path is not opened for it, and the next one tries again
   for(int f=0;f<4;f++){int s0=S.size(),e0=E.size(),hear=ServiceManager.listeners.size();
    MicomAudioManager.denyGroup=f==0;MicomAudioManager.allow=f!=1;MicomAudioManager.resetOnStart=f==2;ServiceManager.available=f!=3;
-   int m=n();b.playCassette(null,1,1);Thread.sleep(80);check(n()==m+1&&!last().playing&&last().released,"refused "+f+": silent");check(!S.subList(s0,S.size()).contains(0x41),"refused "+f+": no alarm path");check(ServiceManager.listeners.size()==hear,"refused "+f+": nobody left listening");
+   int m=n();b.playCassette(null,1,1);idle();check(n()==m+1&&!last().playing&&last().released,"refused "+f+": silent");check(!S.subList(s0,S.size()).contains(0x41),"refused "+f+": no alarm path");check(ServiceManager.listeners.size()==hear,"refused "+f+": nobody left listening");
    MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=false;MicomAudioManager.allow=ServiceManager.available=true;
    if(f==2){S.remove(S.size()-1);}
    check(S.size()==s0&&E.size()==e0,"refused "+f+": nothing of another's closed "+S+E);

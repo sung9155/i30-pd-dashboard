@@ -9,7 +9,7 @@ import android.content.SharedPreferences;
 /** 차 켜지면 자동 실행 (설정, off by default; i30pd_port/logs/2026-12-10/phone_autostart_probe.md): the head unit's
  *  CarBtOut tries this phone every 5 .. 30 s until the display listens, each try an ACL link to the car's address (prefs
  *  car_bt), sent to a manifest receiver on every Android (the implicit broadcast exceptions; 12+ with 근처 기기). AutoStart
- *  decides; Android 9 and older start the display at once, 10+ refuse an activity from the background (unless the car is a
+ *  decides, once a drive, whether the display is behind or gone; Android 9 and older start the display at once, 10+ refuse an activity from the background (unless the car is a
  *  companion device) so a full-screen notification goes too: screen off or locked, it opens the display; screen on, a
  *  heads-up to tap. The display then waits for the car's next try (MainActivity, BtTransport) as when opened by hand.
  *  Android 7 and older also on the charger (ACTION_POWER_CONNECTED, as before: 8+ never sends it to a manifest receiver).
@@ -21,14 +21,15 @@ public final class StartReceiver extends BroadcastReceiver {
         String a=i.getAction();SharedPreferences p=c.getSharedPreferences("sd",0);
         if(FAKE.equals(a)&&(c.getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)==0){android.util.Log.i(MainActivity.TAG,"AUTOSTART fake ignored (release build)");return;}
         if(a==null||!p.getBoolean("autostart",false))return;
-        if(Intent.ACTION_POWER_CONNECTED.equals(a)){start(c);return;}
+        AutoStart.State s=state(p);long now=System.currentTimeMillis();boolean shown=MainActivity.shown();
+        if(Intent.ACTION_POWER_CONNECTED.equals(a)){if(AutoStart.power(s,now,shown))start(c);return;}
         boolean up;
-        if(FAKE.equals(a))up=i.getBooleanExtra("up",true);
+        if(FAKE.equals(a)){up=i.getBooleanExtra("up",true);if(i.getBooleanExtra("drive",false))s=new AutoStart.State(0,0,0,false);}   // --ez drive true: a new drive without the 10 min
         else{up=BluetoothDevice.ACTION_ACL_CONNECTED.equals(a);if(!up&&!BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(a))return;
             BluetoothDevice d=i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);String car=p.getString("car_bt",null);
             if(d==null||car==null||!car.equalsIgnoreCase(d.getAddress()))return;}
-        AutoStart.State s=state(p);boolean go=AutoStart.car(s,System.currentTimeMillis(),up,MainActivity.up);save(p,s);
-        android.util.Log.i(MainActivity.TAG,"AUTOSTART "+(up?"car":"car gone")+(FAKE.equals(a)?" fake":"")+" open="+go+" up="+MainActivity.up+" api="+android.os.Build.VERSION.SDK_INT+" fsi="+fsi(c));
+        boolean go=AutoStart.car(s,now,up,shown);save(p,s);
+        android.util.Log.i(MainActivity.TAG,"AUTOSTART "+(up?"car":"car gone")+(FAKE.equals(a)?" fake":"")+" open="+go+" shown="+shown+" api="+android.os.Build.VERSION.SDK_INT+" fsi="+fsi(c));
         if(!go)return;
         if(android.os.Build.VERSION.SDK_INT>=29)note(c);
         start(c);
@@ -54,6 +55,6 @@ public final class StartReceiver extends BroadcastReceiver {
         if(android.os.Build.VERSION.SDK_INT<34)return true;
         try{return ((android.app.NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent();}catch(RuntimeException e){return false;}
     }
-    static AutoStart.State state(SharedPreferences p){return new AutoStart.State(p.getLong("as_seen",0),p.getLong("as_start",0),p.getLong("as_closed",0));}
-    static void save(SharedPreferences p,AutoStart.State s){p.edit().putLong("as_seen",s.seen).putLong("as_start",s.start).putLong("as_closed",s.closed).apply();}
+    static AutoStart.State state(SharedPreferences p){return new AutoStart.State(p.getLong("as_seen",0),p.getLong("as_start",0),p.getLong("as_closed",0),p.getBoolean("as_linked",false));}
+    static void save(SharedPreferences p,AutoStart.State s){p.edit().putLong("as_seen",s.seen).putLong("as_start",s.start).putLong("as_closed",s.done).putBoolean("as_linked",s.linked).apply();}
 }

@@ -75,8 +75,9 @@ public final class MainActivity extends Activity {
     DriveLog driveLog;LastCar lastCar=new LastCar();private long lastSaved;private volatile DriveLog.Trip selTrip;
     /** The lines come from the test path (local socket, --es feed): not this car's drives. */
     volatile boolean test;
-    /** A display is up (created, not destroyed): 차 켜지면 자동 실행 leaves it alone (StartReceiver, same process). */
-    static volatile boolean up;
+    /** On the screen (onStart .. onStop: not behind another app, nor with the screen off): 차 켜지면 자동 실행 leaves it alone (StartReceiver, same process). */
+    private volatile boolean visible;
+    static boolean shown(){MainActivity a=live;return a!=null&&a.visible;}
     /** Opened on 리포트 because no car was there (the page it left, each set): the car's first line goes back. */
     private int[] beforeReport;
     ToneGenerator tone;final TileAlarm alarm=new TileAlarm();
@@ -88,7 +89,7 @@ public final class MainActivity extends Activity {
         com.veloster.diagnostics.Report.install(ReportUi.dir(this),ReportUi.version(this));
         final int crashed=ReportUi.fresh(this);
         if(crashed==2){bare=true;startActivity(new Intent(this,ReportActivity.class));finish();return;}
-        up=true;live=this;com.veloster.vehicle.PitRenderer.onPhone();
+        live=this;com.veloster.vehicle.PitRenderer.onPhone();
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);newLoad();com.veloster.vehicle.PitRenderer.musicFull(prefs.getBoolean(com.veloster.vehicle.PitRenderer.MUSIC_FULL,false));edits.load(prefs.getString("edits",null));
@@ -416,6 +417,8 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else in both (go). */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");int n=in.getIntExtra("page",0);
         if("port".equals(o)||"land".equals(o))pageAt["port".equals(o)?1:0]=n;else pageAt[0]=pageAt[1]=n;}
+    @Override protected void onStart(){super.onStart();visible=true;}
+    @Override protected void onStop(){visible=false;super.onStop();}
     @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();ui.post(alarmShow);if(online())ReportUi.flush(this,false);
         if(link!=null&&!LinkService.on)linkNote(true);}   // refused in the background (Android 12+): again now the display shows   // shown: 차 켜지면 자동 실행's note goes
     @Override protected void onPause(){super.onPause();front=false;gearsSync();if(board!=null)board.carShown(false);ui.post(alarmShow);replaySound.sync();}   // 재생 엔진음 stops behind
@@ -512,7 +515,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){if(bare){super.onDestroy();return;}
         try{unregisterReceiver(battery);unregisterReceiver(btWatch);unregisterReceiver(netWatch);}catch(IllegalArgumentException e){/* never registered */}
         if(scanning)try{android.bluetooth.BluetoothAdapter.getDefaultAdapter().cancelDiscovery();}catch(RuntimeException e){/* gone */}   // a search left running slows the link
-        up=false;if(live==this)live=null;
+        if(live==this)live=null;
         if(isFinishing()&&!isChangingConfigurations()){AutoStart.State s=StartReceiver.state(prefs);   // closed by the user: not again in this drive (AutoStart)
             AutoStart.closed(s,System.currentTimeMillis(),link!=null||aclCar);StartReceiver.save(prefs,s);}
         ui.removeCallbacks(linkGone);ui.removeCallbacks(alarmShow);LinkService.hide(this);if(alarmNoted)LinkService.cancel(this);   // the display closed: the link with it

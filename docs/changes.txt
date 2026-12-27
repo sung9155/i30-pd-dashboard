@@ -1270,6 +1270,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.67] 2026-12-27
+차 켜지면 자동 실행: 앱이 뒤에 있어도 주행마다 한 번 열림 | Auto start: opens once a drive, also from behind
+스스로 닫거나 홈으로 나가면 그 주행에는 다시 안 열림 | Closed or left by you: not again in that drive
+
 [phone 2.66] 2026-12-26
 차 업데이트 받기: 취소하면 바로 다시 받지 않음 | Car update: a cancelled download stays cancelled
 기록 많은 차도 설정 백업 저장 · 설정 이름을 차와 같게 | Backup for cars with many records, names as in the car

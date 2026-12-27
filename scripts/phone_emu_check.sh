@@ -124,13 +124,15 @@ if [ -n "$TEST" ]; then
     adb shell am force-stop $P
 
     # 차 켜지면 자동 실행 (StartReceiver): the car's Bluetooth link faked (FAKE_CAR, test builds only; the emulator has no
-    # car), the display closed by the system (am kill: not the user, so it may open), then the screen on, off, and locked
+    # car), once a drive: on show, behind, or killed (am kill),
+    # then the screen on, off, and locked
     echo "== test build: 차 켜지면 자동 실행" | tee -a "$S"
     adb shell input keyevent 4; adb shell am force-stop $P; start "auto.0on" --ez autostart true
-    car(){   # <name>: the fake link, what the receiver said, what is on the screen, the notification
+    car(){   # <name> [--ez drive true: a new drive]: the fake link, what the receiver said, what is on the screen, the notification
+        local n="$1"; shift; set -- "$n" "$*"
         echo "  $1 before: $(adb shell dumpsys power | grep -m1 -o 'mWakefulness=[A-Za-z]*' | tr -d '
 ')" | tee -a "$S"
-        adb logcat -c; adb shell am broadcast -n $P/.StartReceiver -a com.i30pd.seconddisplay.FAKE_CAR > /dev/null; sleep 8
+        adb logcat -c; adb shell am broadcast -n $P/.StartReceiver -a com.i30pd.seconddisplay.FAKE_CAR $2 > /dev/null; sleep 8
         echo "  $1 receiver: $(adb logcat -d -s SecondDisplay:I | grep -m1 AUTOSTART | sed 's/^.*AUTOSTART/AUTOSTART/' | tr -d '
 ')" | tee -a "$S"
         echo "  $1 power: $(adb shell dumpsys power | grep -m1 -o 'mWakefulness=[A-Za-z]*' | tr -d '
@@ -142,11 +144,16 @@ if [ -n "$TEST" ]; then
 ' | grep -c .))" >> "$S"; }
     car "auto.1up"                                   # the display is up: left alone
     adb shell svc power stayon false; adb shell settings put global stay_on_while_plugged_in 0
-    gone; adb shell input keyevent 223; sleep 4; car "auto.2screen-off"   # screen off: the full-screen intent opens it
+    adb shell input keyevent 3; sleep 2; car "auto.1home"   # left by the home key in this drive: not again
+    D="--ez drive true"
+    car "auto.1behind" $D                            # alive behind the launcher, a new drive, screen on: the notification
+    adb shell am start -n $P/.MainActivity > /dev/null; sleep 4; adb shell input keyevent 223; sleep 4; car "auto.1behind-off" $D   # alive, screen off on it: opens
+    car "auto.1again"                                # the same drive again: left alone
+    gone; adb shell input keyevent 223; sleep 4; car "auto.2screen-off" $D   # screen off: the full-screen intent opens it
     gone; adb shell locksettings set-pin 1111 > /dev/null; adb shell input keyevent 223; sleep 2; adb shell input keyevent 224; sleep 3
-    car "auto.3locked"                               # PIN lock showing: over the lock screen
+    car "auto.3locked" $D                               # PIN lock showing: over the lock screen
     adb shell input keyevent 224; adb shell locksettings clear --old 1111 > /dev/null; adb shell wm dismiss-keyguard; sleep 2
-    gone; car "auto.4screen-on"                      # unlocked, screen on: a heads-up (the display at once only for a companion app)
+    gone; car "auto.4screen-on" $D                      # unlocked, screen on: a heads-up (the display at once only for a companion app)
     adb shell am force-stop $P; start "auto.5opened" --ez autostart true; adb shell input keyevent 4; sleep 3   # closed by the user (back)
     car "auto.6closed"                               # closed in this drive: not again
     adb shell svc power stayon true; adb shell input keyevent 224; adb shell wm dismiss-keyguard; adb shell input keyevent 3; sleep 2   # the installer's steps next: awake, unlocked

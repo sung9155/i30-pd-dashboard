@@ -50,6 +50,7 @@ public final class TaxiKeepTest {
         // 2. the power cut without a word: at most the last 10 s are missing; then the trip goes on counting as if never off
         Car a=trip();float sec=a.sec();a.off(20*MIN);
         Car b=new Car().run(60,.1f);check(b.hired()&&b.sec()>sec-10.2f&&b.sec()<=sec+.01f,"power cut: "+sec+" -> "+b.sec());
+        java.util.Calendar noon=sim.Clock.calendar();noon.add(java.util.Calendar.DATE,1);noon.set(java.util.Calendar.HOUR_OF_DAY,12);sim.Clock.at=noon.getTimeInMillis();   // no night rate starting between the two: the test ran at any hour (12-27, failed when started near noon)
         a=trip();a.t.kept(true);a.off(10*MIN);b=new Car();a.t.keep=null;a.run(0,.1f);a.run(60,400);b.run(0,.1f);b.run(60,400);
         check(Math.abs(a.fare()-b.fare())==0&&a.f("km").equals(b.f("km")),"the fraction of the next step is kept: "+a.line()+"\n"+b.line());
 

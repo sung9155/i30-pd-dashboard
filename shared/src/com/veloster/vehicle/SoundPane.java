@@ -114,9 +114,9 @@ public final class SoundPane {
                 else add(o,new Cell(NOTE,-1,TUNE,0,L,CHIP_T,R,CHIP_T+54,"배기 · 변속 소리 포함")).note="이 엔진에 맞춘 소리";
                 int i=0;
                 for(int r=SettingsLayout.SOUND_MIX;r<=SettingsLayout.SOUND_BOV;r++)if(!SettingsLayout.soundUnused(r,old))oldSlide(o,r,0,i++,CHIP_T+60);
-                bass(o,1,0,y);i=1;for(int r=SettingsLayout.SOUND_POP_LEN;r<=SettingsLayout.SOUND_BUBBLE;r++)if(!SettingsLayout.soundUnused(r,old))oldSlide(o,r,1,i++,y);
+                i=0;if(!SettingsLayout.soundUnused(SettingsLayout.SOUND_BASS,old))bass(o,1,i++,y);for(int r=SettingsLayout.SOUND_POP_LEN;r<=SettingsLayout.SOUND_BUBBLE;r++)if(!SettingsLayout.soundUnused(r,old))oldSlide(o,r,1,i++,y);
                 if(!SettingsLayout.soundUnused(SettingsLayout.SOUND_LAUNCH,old))add(o,half(SWITCH,SettingsLayout.SOUND_LAUNCH,1,i++,y,"런치 소리")).note="N · 주차 브레이크 · 브레이크 2번 + 2초";
-                loud(o,1,i,y);y+=3*(ROW+G);
+                if(!SettingsLayout.soundUnused(SettingsLayout.SOUND_LOUD,old))loud(o,1,i++,y);y+=3*(ROW+G);
             }else{int i=0;float h=SynthSet.main(v).length>7?54:ROW;   // 2.0 직렬 4기통 and the race car have more: four rows
                 for(SoundSettings.Row q:SynthSet.main(v))if(q.kind==SoundSettings.CHOICE)wide(o,q,q.names.length>3?76:84);else slide(o,q,0,i++,CHIP_T+60,h);
                 int c=0;

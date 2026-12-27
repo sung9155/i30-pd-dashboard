@@ -137,23 +137,30 @@ public final class SettingsLayout {
     /** 차분한 순정+ (ExhaustEngine, owner 12-22): after 내 차 녹음's 18, which is kept for it, as indexes are saved. */
     public static final int SOUND_CALM=19;
     public static final String CALM_NAME="차분한 순정+";
-    /** 사용자 기여 (owner 2026-12-27, from a user's sound patch; RaceVoice): engines USER_FIRST.., on trial. Not in SOUND_ENGINES nor in
+    /** 사용자 기여 (owner 2026-12-27, a user's own sounds as received; UserSynth): engines USER_FIRST.., on trial. Not in SOUND_ENGINES nor in
      *  engines(): the car lists them under a chip of their own (SoundPane.USER). */
-    public static final int USER_FIRST=RaceVoice.USER;
+    public static final int USER_FIRST=EngineSynth.USER,USER_V6=USER_FIRST+4;
     public static final String[] USER_NAMES={"2.0 터보 · 기어 울음","1.6 랠리 터보 · 촘촘한 팝","V8 트윈터보 · 감속 팝","2.0 자연흡기 · 이른 캠 전환","V6 트윈터보 · 굵은 저음"},USER_NOTES={"변속 때 점화컷","변속 · 감속 팝","단 내릴 때 블립","3100 rpm에서 음색 바뀜","가속할 때 두꺼워짐"};
     public static boolean user(int engine){return TRIAL_SOUNDS&&engine>=USER_FIRST&&engine<USER_FIRST+USER_NAMES.length;}
     /** The car's engine sheet: SOUND_ENGINES, 내 차 녹음 when its pack is there, 차분한 순정+. A tile's engine and an engine's tile. */
     public static int engines(){return (TRIAL_SOUNDS?SOUND_ENGINES.length+(soundMyCar?1:0):SOUND_SYNTH)+1;}
     public static int engineAt(int tile){return tile>=engines()-1?SOUND_CALM:tile;}
     public static String engineName(int i){return user(i)?USER_NAMES[i-USER_FIRST]:i==SOUND_CALM?CALM_NAME:i==SOUND_MYCAR?MYCAR_NAME:SOUND_ENGINES[i];}
-    public static boolean hasTurbo(int i){return i!=SOUND_CALM&&(user(i)?RaceVoice.ENGINES[i-USER_FIRST].whistle>0:i==SOUND_MYCAR||SOUND_HAS_TURBO[i]);}
+    public static boolean hasTurbo(int i){return i!=SOUND_CALM&&(user(i)?i==USER_FIRST||i==USER_FIRST+2:i==SOUND_MYCAR||SOUND_HAS_TURBO[i]);}
+    /** Which of the synth's rows the k-th 사용자 기여 engine follows, as it was made (UserSynth): the 1.6 and the V6 only 크기 and 엔진 비중. */
+    private static boolean userUses(int row,int k){switch(row){
+        case SOUND_EXHAUST:case SOUND_BASS:case SOUND_LOUD:return false;
+        case SOUND_POP:case SOUND_POP_LEN:case SOUND_LEAD:return k!=1&&k!=4;
+        case SOUND_TURBO:case SOUND_BOV:return k==0||k==2;
+        case SOUND_LIMITER:case SOUND_CRACK:case SOUND_BUBBLE:return k==3;
+        case SOUND_LAUNCH:return k<2;default:return true;}}
     /** Rows an old engine does not use. 차분한 순정+: its exhaust and bass are in the sound, and it has no whistle, blow-off, pops,
      *  limiter or added shift effects. A 녹음 (RecordedEngine.render) follows rpm, pedal and volume only: those, and 지연 보정
-     *  (owner 12-23). A 사용자 기여 engine has its own exhaust and shift, and only it a 런치 소리. An engine without a turbo: the whistle and the blow-off. Their saved values stay for the other engines. */
+     *  (owner 12-23). A 사용자 기여 engine has its own exhaust, bass and loudness, and each its own few settings (userUses); only two of them a 런치 소리. An engine without a turbo: the whistle and the blow-off. Their saved values stay for the other engines. */
     public static boolean soundUnused(int row,int engine){
         boolean calm=engine==SOUND_CALM,rec=engine>=SOUND_SYNTH&&engine<SOUND_LOOPS;
         return (calm||rec)&&(row==SOUND_EXHAUST||row>=SOUND_MIX&&row<=SOUND_BOV||row>=SOUND_POP_LEN&&row<=SOUND_BUBBLE)
-            ||row==SOUND_LAUNCH&&!user(engine)||user(engine)&&(row==SOUND_EXHAUST||row==SOUND_CRACK||row==SOUND_BUBBLE)
+            ||row==SOUND_LAUNCH&&!user(engine)||user(engine)&&!userUses(row,engine-USER_FIRST)
             ||calm&&row==SOUND_BASS||rec&&row==SOUND_LEAD||(row==SOUND_TURBO||row==SOUND_BOV)&&!hasTurbo(engine);}
     /** A saved engine_sound_engine as played and shown: 0..17 as before (out of range wraps as it always did), 18 only with its pack, 19, 20.. 사용자 기여. */
     public static int engine(int saved){if(!TRIAL_SOUNDS)return saved>=0&&saved<SOUND_SYNTH||saved==SOUND_CALM?saved:0;return user(saved)||saved>=0&&saved<SOUND_ENGINES.length||saved==SOUND_MYCAR&&soundMyCar||saved==SOUND_CALM?saved:Math.max(0,Math.min(SOUND_ENGINES.length-1,saved%SOUND_ENGINES.length));}

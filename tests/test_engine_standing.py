@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from test_engine_mix import STUBS
+from test_engine_mix import STUBS, USERS
 from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,7 +84,7 @@ class EngineStandingTests(unittest.TestCase):
                 src.append(p)
             src += [ROOT / 'shared/src/com/veloster/vehicle' / (n + '.java') for n in (
                 'EngineSound', 'ShiftBeep', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
-                'EngineSamplePack', 'LoopEngine', 'RaceVoice', 'LaunchWatch', 'ExhaustEngine', 'CpuWatch', 'RingTail', 'SourceWatch')]
+                'EngineSamplePack', 'LoopEngine', 'LaunchWatch', *USERS, 'ExhaustEngine', 'CpuWatch', 'RingTail', 'SourceWatch')]
             r = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', tmp, *map(str, src)], capture_output=True, text=True, errors='replace')
             self.assertEqual(r.returncode, 0, r.stderr)
             bad = []

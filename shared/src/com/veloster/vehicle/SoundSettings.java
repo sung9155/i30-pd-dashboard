@@ -51,7 +51,7 @@ public final class SoundSettings {
     public static boolean unused(String key,int engine){
         for(int k=0;k<SOUND_KEYS.length;k++)if(SOUND_KEYS[k].equals(key))return SettingsLayout.soundUnused(SettingsLayout.SOUND_VOLUME+k,engine);   // the whistle and blow-off of an engine without a turbo too (the phone showed them, 12-23)
         if(key.equals(LAUNCH))return SettingsLayout.soundUnused(SettingsLayout.SOUND_LAUNCH,engine);
-        return key.equals("engine_sound_exhaust")?SettingsLayout.soundUnused(SettingsLayout.SOUND_EXHAUST,engine):key.equals("engine_sound_hpf")&&SettingsLayout.soundUnused(SettingsLayout.SOUND_BASS,engine);}
+        return key.equals("engine_sound_exhaust")?SettingsLayout.soundUnused(SettingsLayout.SOUND_EXHAUST,engine):key.equals("engine_sound_loud")?SettingsLayout.soundUnused(SettingsLayout.SOUND_LOUD,engine):key.equals("engine_sound_hpf")&&SettingsLayout.soundUnused(SettingsLayout.SOUND_BASS,engine);}
     static{
         Row[] e=new Row[12+SOUND_KEYS.length];int n=0;
         e[n++]=b("engine_sound","엔진 사운드");e[n++]=b("float_sound","항상 (플로팅에서도)");

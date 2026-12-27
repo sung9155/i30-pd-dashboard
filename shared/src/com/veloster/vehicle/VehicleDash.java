@@ -2443,9 +2443,9 @@ public final class VehicleDash extends View implements Runnable {
             if(verb.equals("synthbench")){   // the two synthesizers' CPU on this head unit (owner 12-23): into memory, no output is opened
                 if(moving){testLog("TEST refused synthbench: driving");return;}
                 if(w.length>1&&w[1].equalsIgnoreCase("java")){   // EngineSynth's engines, the 사용자 기여 ones among them
-                    new Thread(new Runnable(){public void run(){float[] f=new float[512];int[] es={0,3,8,20,21,22,23,24};
+                    new Thread(new Runnable(){public void run(){float[] f=new float[512];int[] es={0,3,8,20,21,22,23,24};UserV6Load.prepare(c);SystemClock.sleep(1500);
                         for(int e:es){if(e>=20&&!SettingsLayout.user(e))continue;EngineSynth y=new EngineSynth(EngineSynth.RATE,EngineSynth.voice(e,0));long t=0;int n=0;
-                            for(int k=0;k<420;k++){int g=1+k/60%6;y.set(k%60<50?2000+k%60*85:3500,k%60<45?1:0,.8,g,true);if(k==40)t=android.os.Debug.threadCpuTimeNanos();y.render(f,0,512,.7);if(k>=40)n+=512;}
+                            for(int k=0;k<420;k++){int g=1+k/60%6;y.set(k%60<50?2000+k%60*85:3500,k%60<45?1:0,.8,g,true,40+k%60);if(k==40)t=android.os.Debug.threadCpuTimeNanos();y.render(f,0,512,.7);if(k>=40)n+=512;}
                             testLog("TEST synthbench java "+SettingsLayout.engineName(e)+": "+(android.os.Debug.threadCpuTimeNanos()-t)/1000000*EngineSynth.RATE/n+" ms of CPU per s of sound");}
                         testLog("TEST synthbench java done");}},"test-synth").start();return;}
                 if(!SynthRig.there()){testLog("TEST synthbench: no library here (the old sounds play)");return;}

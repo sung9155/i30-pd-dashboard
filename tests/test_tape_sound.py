@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-from test_engine_mix import STUBS
+from test_engine_mix import STUBS, USERS
 from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,7 +141,7 @@ class TapeSoundTest(unittest.TestCase):
                 sources.append(p)
             sources += [ROOT / 'shared/src' / V / (n + '.java') for n in (
                 'EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
-                'EngineSamplePack', 'LoopEngine', 'RaceVoice', 'LaunchWatch', 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch', 'ShiftBeep', 'TapeSound')]
+                'EngineSamplePack', 'LoopEngine', 'LaunchWatch', *USERS, 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch', 'ShiftBeep', 'TapeSound')]
             built = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(built.returncode, 0, built.stderr)
             ran = subprocess.run([java, '-Draw=' + str(ROOT / 'apps/dashboard/res/raw'), '-cp', str(root), 'com.veloster.vehicle.TapeProbe'],

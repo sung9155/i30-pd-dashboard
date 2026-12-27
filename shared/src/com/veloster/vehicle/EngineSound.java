@@ -94,7 +94,7 @@ final class EngineSound implements Runnable {
     static boolean launchReady(VehicleProfile p,Val speed,Val park,Val selector,Val brake){
         return p.trans!=VehicleProfile.Trans.MT&&live(speed)&&speed.value<.5f&&live(park)&&park.value>0&&live(selector)&&(int)selector.value==LaunchWatch.NEUTRAL&&live(brake);}
     private static boolean live(Val v){return LaunchWatch.fresh(v.valid,v.ageMs);}
-    /** 런치 소리 (engine_sound_launch), live: LaunchWatch says when, only a 사용자 기여 engine plays it. */
+    /** 런치 소리 (engine_sound_launch), live: LaunchWatch says when, only the 사용자 기여 engines that have one play it (EngineSynth.launches). */
     static volatile boolean launch;
     /** 4기통 터보 · 물리 모델's PCM, read once per process (it took 0.3..0.8 s on the audio thread at every start); each thread plays its own copy. */
     private static volatile LoopEngine loopsPack;
@@ -220,7 +220,7 @@ final class EngineSound implements Runnable {
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
     volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
     volatile int voiceEngine,voiceExhaust;   // what voice() was given, for SoundLink
-    void voice(int engine,int exhaust){voiceEngine=engine;voiceExhaust=exhaust;voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_CALM?CALM:engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
+    void voice(int engine,int exhaust){if(engine==SettingsLayout.USER_V6)UserV6Load.prepare(context);voiceEngine=engine;voiceExhaust=exhaust;voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_CALM?CALM:engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
     /** 녹음 엔진음 (from upstream 1662568e, RecordedEngine): the engines after the synth's in SettingsLayout.SOUND_ENGINES are the
      *  NEMESIS recordings (-1: the synth). A recording plays only from the pack the phone brought (EnginePackIn); without it,
      *  nothing (never the synth instead). Changing it or a new pack restarts the thread (play). */
@@ -573,7 +573,7 @@ final class EngineSound implements Runnable {
             Thread clog=new Thread(new Runnable(){public void run(){try{while(me.isAlive()){me.join(2000);clicks.log();String s=clicks.playedLine(SystemClock.uptimeMillis(),!me.isAlive(),where);if(s!=null)android.util.Log.i("VehicleDash",s);}}catch(InterruptedException e){/* ends */}}},"engine-sound-log");
             clog.setDaemon(true);clog.start();
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK],pcm4=new short[BLOCK*UP44];int flames=0;
-            Val rpm=new Val(),pedal=new Val(),boost=new Val(),selector=new Val(),gear=new Val(),speed=new Val(),brake=new Val(),park=new Val();LaunchWatch watch=new LaunchWatch();Smooth smoothing=new Smooth();
+            Val rpm=new Val(),pedal=new Val(),boost=new Val(),selector=new Val(),gear=new Val(),speed=new Val(),brake=new Val(),park=new Val();LaunchWatch watch=new LaunchWatch();UserLaunch launching=new UserLaunch();Smooth smoothing=new Smooth();
             RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0,ringCost=0,lateLogged=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             short[] hi=null,hiBeep=null;Up4 beepUp=null;long slow=0;int slowMade=0;   // the rig's: a block of the output, the beep at its rate, its CPU for SLOW_CPU
@@ -628,17 +628,23 @@ final class EngineSound implements Runnable {
                 boolean still=RevPreview.still(speed.valid,speed.ageMs,speed.value);
                 if(!still)RevPreview.held=false;
                 boolean revHeld=RevPreview.held&&volume>0;
-                if(revHeld&&!revOn){rev.reset();rev.rpm=live?Math.max(RevPreview.IDLE,rpm.value):RevPreview.IDLE;revOn=true;}
-                if(revOn){double sec=blk/(double)EngineSynth.RATE;rev.step(sec,revHeld&&rev.foot(sec),prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
-                revActive=revOn;
+                final boolean own=playing.user>0,cam=playing.user==UserSynth.CAMV;   // a 사용자 기여 engine: its values and its preview as it was made with them
+                if(revHeld&&!revOn){rev.reset();rev.rpm=live&&!cam?Math.max(RevPreview.IDLE,rpm.value):RevPreview.IDLE;revOn=true;}
+                if(revOn){double sec=blk/(double)EngineSynth.RATE;if(cam)rev.stepCam(sec,revHeld);else rev.step(sec,revHeld&&rev.foot(sec),own?UserSynth.maxRpm():prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
+                revActive=revOn;synth.demo=revOn;
                 float vol=volume*(float)SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
                 long t0=android.os.Debug.threadCpuTimeNanos();
                 double bs=bass;synth.bass=bs;if(o.tone!=null&&!flat)o.tone=tone(o.tone,bs);
                 synth.limiterVol=limiterVol;synth.crackVol=crackVol;synth.bubbleVol=bubbleVol;synth.popLen=popLen;synth.redline=prof.redline;
-                if(launch&&playing.race>=0){src.sample(Telemetry.BRAKE_SWITCH,now,brake);src.sample(Telemetry.PARK_BRAKE,now,park);
-                    synth.launch=watch.step(now,!revOn&&!revHeld&&live&&launchReady(prof,speed,park,selector,brake),brake.value>0);}
-                else synth.launch=watch.step(now,false,false);
-                if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true);
+                if(own){boolean ready=false;
+                    if(launch&&EngineSynth.launches(playing.user)){src.sample(Telemetry.BRAKE_SWITCH,now,brake);src.sample(Telemetry.PARK_BRAKE,now,park);
+                        ready=!revOn&&!revHeld&&live&&launchReady(prof,speed,park,selector,brake);}
+                    boolean foot=ready&&brake.value>0,on=watch.step(now,ready,foot);synth.launch(launching.step(on,ready&&!foot,pedal.valid&&pedal.ageMs<=1000?pedal.value/100.0:0));}
+                if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true,Math.max(0,(rev.rpm-RevPreview.IDLE)*.010));   // the speed: made up, for the gear whine to be heard
+                else if(own){boolean dct=prof.trans==VehicleProfile.Trans.DCT;int gr=gear.valid&&(cam||gear.ageMs<=1000)?(int)gear.value:-1,sel=selector.valid&&selector.ageMs<=1000?(int)selector.value:-1;
+                    if(EngineSynth.launches(playing.user)&&dct&&sel!=3&&sel!=4)gr=0;   // in N, P, R a DCT's number is the gear it holds ready, not one it drives in
+                    synth.set(live?rpm.value:Double.NaN,pedal.valid&&(cam||pedal.ageMs<=1000)?pedal.value/100.0:cam?0:Double.NaN,
+                        boost.valid&&(playing.user!=UserSynth.V8||boost.ageMs<=1000)?boost.value:0,gr,dct,speed.valid&&speed.ageMs<=1000?speed.value:Double.NaN);}
                 else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;
                     synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct);}
                 if(rig!=null){/* below, once the voices' yield is known */}
@@ -648,10 +654,12 @@ final class EngineSound implements Runnable {
                     calm.render(f,0,blk);}
                 else if(recorded!=null)recorded.render(f,0,blk,revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,vol);   // pitch = the real rpm
                 else{
-                    if(voice!=playing){playing=voice;synth.use(playing);}
+                    EngineSynth.Voice next=voice;boolean leave=next.user!=playing.user;   // to or from a 사용자 기여 engine: this one ends within the block, the next starts from silence
+                    if(next!=playing&&!leave){playing=next;synth.use(playing);}
                     synth.popRate=popRate;synth.turboVol=turboVol;synth.bovVol=bovVol;synth.lead=lead;synth.engineVol=engineMix;
-                    synth.render(f,0,blk,vol);}
-                double sm=calm!=null||rig!=null?0:smooth;if(sm>0||smoothing.w!=0||o.tone!=null&&o.tone.releaseMul!=1)smoothing.run(f,blk,synth.rpmForTest(),sm,o.tone);   // 공회전 부드럽게: below 1000 rpm only
+                    synth.render(f,0,blk,vol);
+                    if(leave){for(int i=0;i<blk;i++)f[i]*=1-(i+1)/(float)blk;playing=next;synth.use(playing);watch=new LaunchWatch();launching=new UserLaunch();revOn=false;}}
+                double sm=calm!=null||rig!=null||synth.finished()?0:smooth;if(sm>0||smoothing.w!=0||o.tone!=null&&o.tone.releaseMul!=1)smoothing.run(f,blk,synth.rpmForTest(),sm,o.tone);   // 공회전 부드럽게: below 1000 rpm only
                 cost+=android.os.Debug.threadCpuTimeNanos()-t0;
                 double y0=1,y1=1;int micom=o.micom;SoundYield yield=o.yield;Object router=o.router;EngineAudioRoute mix=o.mix;
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
@@ -704,7 +712,8 @@ final class EngineSound implements Runnable {
                 if(bm!=null){int bp=bm.pos;float bg=bm.gain;short[] bq=bm.pcm;
                     for(int i=0;i<blk&&bp<bq.length;i++,bp++){f[i]=ShiftGuide.Beep.soft(f[i]+(bq[bp]/32000f)*bg);}
                     bm.pos=bp;if(bp>=bq.length)beep.compareAndSet(bm,null);}
-                if(o.tone!=null)o.tone.process(f,0,blk);
+                boolean toned=o.tone!=null&&!(synth.finished()&&calm==null&&recorded==null);   // a 사용자 기여 engine is finished as it is: no drive, cut, make-up or ceiling
+                if(toned)o.tone.process(f,0,blk);
                 if(o.frames<START_SILENCE+FADE_IN||o.fadeOut>=0){   // START_SILENCE_MS: zeros, then up from 0; a stop: down to 0
                     for(int i=0;i<blk;i++){long m=o.frames+i;float g=m<START_SILENCE?0:Math.min(1,(m-START_SILENCE)/(float)FADE_IN);
                         if(o.fadeOut>=0)g*=Math.max(0,o.fadeOut-i)/(float)FADE_OUT;
@@ -715,7 +724,7 @@ final class EngineSound implements Runnable {
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
                 int w;
-                if(o.ring!=null){int len=o.ring.pcm.length;cpu.made(SystemClock.uptimeMillis());o.ring.rpm=calm!=null?calm.rpmNow():recorded==null?synth.rpmForTest():revOn?rev.rpm:live?rpm.value:0;long r0=android.os.Debug.threadCpuTimeNanos();o.ring.gain=o.tone!=null?o.tone.gain:null;
+                if(o.ring!=null){int len=o.ring.pcm.length;cpu.made(SystemClock.uptimeMillis());o.ring.rpm=calm!=null?calm.rpmNow():recorded==null?synth.heardRpm():revOn?rev.rpm:live?rpm.value:0;long r0=android.os.Debug.threadCpuTimeNanos();o.ring.gain=toned?o.tone.gain:null;
                     if(o.up4!=null){o.up4.run(f,blk,pcm4);o.ring.put(pcm4,blk*o.ring.up);}else o.ring.put(pcm,blk);
                     ringCost+=android.os.Debug.threadCpuTimeNanos()-r0;
                     cpu.put(SystemClock.uptimeMillis());w=o.track.write(o.ring.pcm,0,len);cpu.mark(SystemClock.uptimeMillis());

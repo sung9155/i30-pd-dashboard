@@ -187,6 +187,7 @@ def main():
         shutil.copytree(app / "neoncar", out / "assets" / "neoncar")   # 네온 드라이브's car (FineCar, scripts/neon_car_pack.py)
         shutil.copytree(app / "drag", out / "assets" / "drag")   # 드래그's start tree at 2x (DragCluster, scripts/drag_tree_pack.py)
         shutil.copytree(app / "dial3d", out / "assets" / "dial3d")   # 클래식 입체 at 2x (Dial3d, scripts/classic_dial_pack.py)
+        shutil.copytree(ROOT / "apps/dashboard/assets/sounds", out / "assets" / "sounds")   # 사용자 기여 V6 (UserV6Load)
         resources += ["-A", out / "assets"]
     # --version-name: the release's own name (v1.16.1, test-1120-abc1234) in place of the manifest's, so the installers and
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.
@@ -209,7 +210,7 @@ def main():
     target = out / (args.app + "-UNSIGNED.apk")
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
         for entry in source.infolist():
-            if trial or not entry.filename.startswith("assets/engineloops/"):   # 물리 모델
+            if trial or not entry.filename.startswith(("assets/engineloops/", "assets/sounds/")):   # 물리 모델, 사용자 기여 V6
                 archive.writestr(entry, source.read(entry))
         archive.write(dex, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
         for name, data in assets.items():

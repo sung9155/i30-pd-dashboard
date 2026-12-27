@@ -33,7 +33,7 @@ public final class PhoneEngine {
     public boolean render(Map<String,Object> v,double rpm,double pedal,double boost,double kmh,int gear,double redline,boolean dct,short[] pcm){
         if(v!=had){had=v;if(rig!=null)set=SynthSet.read(v);else if(preview)SoundSettings.apply(v,old);else SoundSettings.voice(v,old);
             if(preview)volume=SoundSettings.get(v,SoundSettings.row("engine_sound_volume"))/100.0;}
-        if(rig==null){old.redline=redline;old.set(rpm,pedal,Double.isNaN(boost)?0:boost,gear,dct);old.render(f,0,block,volume);
+        if(rig==null){old.redline=redline;old.set(rpm,pedal,Double.isNaN(boost)?0:boost,gear,dct,kmh);old.render(f,0,block,volume);
             for(int i=0;i<block;i++)pcm[i]=(short)Math.round(Math.max(-1,Math.min(1,f[i]))*32767);return true;}
         long t0=System.nanoTime();
         double[] in=rig.in;in[SynthRig.RPM]=rpm;in[SynthRig.PEDAL]=pedal;in[SynthRig.BOOST]=boost;in[SynthRig.SPEED]=kmh;in[SynthRig.REDLINE]=redline;in[SynthRig.LEAD]=preview?0:LEAD;

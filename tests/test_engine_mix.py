@@ -10,6 +10,7 @@ import unittest
 from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
+USERS = sorted(p.stem for p in (ROOT / 'shared/src/com/veloster/vehicle').glob('User*.java'))   # the 사용자 기여 engines
 STUBS = {
     'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}public static final int BIND_AUTO_CREATE=1,BIND_IMPORTANT=64;public boolean bindService(android.content.Intent i,ServiceConnection c,int f){return true;}public void unbindService(ServiceConnection c){}}',
     'android/content/ServiceConnection.java': 'package android.content; public interface ServiceConnection {void onServiceConnected(ComponentName n,android.os.IBinder b);void onServiceDisconnected(ComponentName n);}',
@@ -128,7 +129,7 @@ public class StreamTypeParameter {
  public void setSoundPriority(int p){priority=p;}public void setMuteMain(boolean m){muteMain=m;}
 }''',
     'android/os/Environment.java': 'package android.os; public class Environment {public static java.io.File getExternalStorageDirectory(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-sdcard");}}',
-    'com/veloster/vehicle/SettingsLayout.java': 'package com.veloster.vehicle; public class SettingsLayout {public static final int SOUND_MYCAR=18,SOUND_CALM=19;public static boolean TRIAL_SOUNDS=true;}',
+    'com/veloster/vehicle/SettingsLayout.java': 'package com.veloster.vehicle; public class SettingsLayout {public static final int SOUND_MYCAR=18,SOUND_CALM=19,USER_V6=24;public static boolean TRIAL_SOUNDS=true;}',
     'com/veloster/vehicle/SynthSet.java': 'package com.veloster.vehicle; public class SynthSet {public static final class Row {public int at;}static final int OLD=0,A=1,B=2,LOOP=0,PHYS=2;static final Row KIND=new Row();static final Row BASS=KIND;static final int[] BASS_HZ={0};static final Row[] ROWS={KIND};static final String[] B_ENGINES={};static int[] read(java.util.Map<String,?> m){return new int[1];}static Row engine(int k){return KIND;}static double[] params(int[] v){return new double[0];}}',   # 기존 소리: the old sounds only (tests/native and SynthSetTest have the new ones)
     'com/veloster/vehicle/EnginePackIn.java': 'package com.veloster.vehicle; public class EnginePackIn {public static volatile int gen;}',
     'com/veloster/vehicle/ShiftGuide.java': '''package com.veloster.vehicle; public class ShiftGuide {
@@ -680,6 +681,23 @@ public class EngineMixRuntime {
    v[k].ageMs=80;v[k].valid=false;check(!EngineSound.launchReady(dct,v[0],v[1],v[2],v[3]),"no value "+k);}
   reset();EngineSound.launch=true;EngineSound s=sound();s.voice(20,0);s.play(0);AudioTrack t=track(1);check(audible(heard(t)),"engine 20 plays");EngineSound.launch=false;closed(s,t);
  }
+ /** A 사용자 기여 engine leaves the app as UserSynth makes it, to the sample: on route 0 and on the music's output, where the other
+  *  engines get SourceTone. Whatever 저음, 음악 중 크게 and 공회전 부드럽게 say. */
+ static void userAsMade()throws Exception{
+  try(java.io.InputStream in=new java.io.FileInputStream(System.getProperty("vn.assets")+"/sounds/user_v6.bin")){UserV6.prepare(in);}
+  for(int e=20;e<25;e++)for(int mode=0;mode<2;mode++){
+   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=mode==0?EngineSound.PLACE_FRONT:EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;
+   EngineSound.toneCut=225;EngineSound.smooth=1;EngineSound.loud=mode==1;
+   EngineSound s=sound();s.voice(e,2);s.play(0);AudioTrack t=track(1);short[] got=new short[40*512];int n=0;
+   if(mode==0)for(short[] b=block(t);n<got.length;b=next(t,50)){System.arraycopy(b,0,got,n,b.length);n+=b.length;}
+   else{got=block(t);for(;n<30;n++)got=next(t,50);}   // the whole ring
+   EngineSynth y=new EngineSynth(EngineSynth.RATE,EngineSynth.voice(e,0));y.lead=.08;float[] f=new float[512];short[] want=new short[60*512];
+   for(int k=0;k<60;k++){y.set(2500,.4,.5,3,true,60);y.render(f,0,512,.7f);for(int i=0;i<512;i++)want[k*512+i]=(short)Math.round(f[i]*32000);}
+   int from=EngineSound.START_SILENCE+EngineSound.FADE_IN+10,len=mode==0?6000:3000;boolean found=false;   // the ring: a run of six blocks somewhere in it (this double's clock makes it late now and then, a seam)
+   for(int at=from;at<(mode==0?from+1:from+12000)&&!found;at+=512)for(int d=mode==0?from:0,to=mode==0?from+1:got.length;d<to&&!found;d++){int i=0;while(i<len&&got[(d+i)%got.length]==want[at+i])i++;found=i==len;}
+   check(found&&audible(java.util.Arrays.copyOfRange(want,from,from+len)),"engine "+e+" on "+(mode==0?"route 0":"the music's output")+": as it was made");closed(s,t);}
+  EngineSound.toneCut=150;EngineSound.smooth=0;EngineSound.loud=true;
+ }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
   reset();EngineSound sound=sound();sound.voice(EngineSynth.engines(),0);sound.play(0);Thread.sleep(100);
@@ -688,7 +706,7 @@ public class EngineMixRuntime {
  }
  public static void main(String[] args)throws Exception{
   EngineSound.SOURCE_POLL_MS=20;
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();launch();process();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();launch();userAsMade();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -713,13 +731,13 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'RaceVoice', 'LaunchWatch', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch')]
+                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'LaunchWatch', *USERS, 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-Dvn.assets=' + str(ROOT / 'apps/dashboard/assets'), '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 54 engine mix cases', result.stdout)
+            self.assertIn('PASS 64 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 # The phone app (seconddisplay) on a new Android emulator: does it install, start and stay up, what does the system say.
 # Runs on a GitHub runner (KVM; .github/workflows/phone-emu.yml): the owner's PC has no CPU virtualization, so API 34+
 # emulators do not run there (2026-12-09).
-# usage: phone_emu_check.sh <api, e.g. 36 or 37.0> <image, e.g. default> <out dir> <name=apk>...
+# usage: phone_emu_check.sh <api, e.g. 36 or 37.0> <image, e.g. google_apis (runs ARM apps; default does not)> <out dir> <name=apk>...
 # Each APK: uninstall, install, start, 12 s, screenshot + window + logcat; then for the last one (the build under test) the
 # permission prompt answered both ways, and with test=<apk> (debuggable) the crash record → next start notice.
 # installer=<apk>: the phone installer starts, 설치 without a car stops (3 min) and shows [기록 보내기].
@@ -52,6 +52,10 @@ PY
 fatal(){ adb logcat -d -v time > "$OUT/$1.logcat.txt" 2>&1
     grep -A14 "FATAL EXCEPTION" "$OUT/$1.logcat.txt" | grep -m1 -B2 -A12 "$P" > "$OUT/$1.fatal.txt" || true
     if [ -s "$OUT/$1.fatal.txt" ]; then echo "  $1: FATAL $(grep -m1 -E 'Exception|Error' "$OUT/$1.fatal.txt" | sed 's/^.*AndroidRuntime: //' | cut -c1-200)" | tee -a "$S"; else echo "  $1: no FATAL" | tee -a "$S"; fi; }
+# An install that fails makes the run red at the end (12-27: without the app every later step "passed").
+FAILED=0
+inst(){ local r; r="$(adb install "$@" 2>&1 | tr '\n' ' ' | tr -d '\r')"; echo "  install: $r" | tee -a "$S"
+    case "$r" in *Success*) ;; *) FAILED=1; echo "::error::install failed: ${*: -1} on $SYS: $r";; esac; }
 # A slow emulator: the launcher's own "isn't responding" box covers everything until [Wait].
 calm(){ tap "aerr_wait" || true; }
 start(){ calm; adb logcat -c; adb shell am start -n $P/.MainActivity "${@:2}" > "$OUT/$1.start.txt" 2>&1; sleep 12; look "$1"; fatal "$1"; }
@@ -64,7 +68,7 @@ for A in "$@"; do
     if [ "$N" = installer ]; then INST="$F"; continue; fi
     echo "== $N ($(basename "$F"))" | tee -a "$S"
     adb uninstall $P > /dev/null 2>&1
-    echo "  install: $(adb install "$F" 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
+    inst "$F"
     perms
     start "$N.1start"
     # What the phone's Settings → Apps → 권한 → 근처 기기 does: the way around for a version that stops at the start
@@ -99,7 +103,7 @@ fi
 if [ -n "$TEST" ]; then
     echo "== test build: crash record → next start" | tee -a "$S"
     adb uninstall $P > /dev/null 2>&1
-    echo "  install: $(adb install "$TEST" 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
+    inst "$TEST"
     adb shell pm grant $P android.permission.BLUETOOTH_CONNECT 2>/dev/null; adb shell pm grant $P android.permission.BLUETOOTH_SCAN 2>/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
     start "test.1crash" --ei crashtest 0
     echo "  records: $(adb shell run-as $P ls files/report 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
@@ -162,9 +166,7 @@ fi
 if [ -n "$INST" ] && [ -f "$INST" ]; then
     I=com.i30.installer
     echo "== phone installer" | tee -a "$S"
-    echo "  install: $(adb install -r "$INST" 2>&1 | tr '
-' ' ' | tr -d '
-')" | tee -a "$S"
+    inst -r "$INST"
     P=$I; adb logcat -c; adb shell am start -n $I/.MainActivity > /dev/null; sleep 12; look "installer.1start"; fatal "installer.1start"
     tap '^설치$'; for i in $(seq 20); do tap '^아니오$' && break; sleep 2; done   # 글꼴 팩도 넣을까요? → 아니오 (asked after the APKs are in)
     sleep 195   # no car: the wait for USB ends after 3 minutes
@@ -179,4 +181,5 @@ if [ -n "$INST" ] && [ -f "$INST" ]; then
     grep -o '글꼴 팩: [^"|]*' "$OUT/installer.4failed_ko.texts.txt" | head -3 | sed 's/^/    /' | tee -a "$S"
 fi
 adb emu kill > /dev/null 2>&1
+[ "$FAILED" = 0 ] || { echo "INSTALL FAILED" | tee -a "$S"; exit 1; }
 echo done | tee -a "$S"

@@ -15,12 +15,12 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix:
+      matrix:   # google_apis, not default: the app has ARM libraries only (libi30synth.so) and default x86_64 images refuse to install it
         include:
-          - { api: '34', image: default }
-          - { api: '35', image: default }
-          - { api: '36', image: default }
-          - { api: '37.0', image: default }
+          - { api: '34', image: google_apis }
+          - { api: '35', image: google_apis }
+          - { api: '36', image: google_apis }
+          - { api: '37.0', image: google_apis }
           - { api: '37.0', image: google_apis_ps16k }
     steps:
       - uses: actions/checkout@v5

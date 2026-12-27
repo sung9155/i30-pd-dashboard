@@ -141,6 +141,16 @@ def main():
         run("bridge-d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17", "--lib", sdk,
                           "--classpath", bridge / "stubs", "--output", bridge / "dex", *sorted((bridge / "classes").rglob("*.class"))])
         assets["assets/navipatch/bridge.dex"] = (bridge / "dex" / "classes.dex").read_bytes()
+        # VnMapPace (지도 자주 그리기) apart from the bridge: bridge.dex stays the same file, so a patch made without it is still
+        # reused and stays as it was. Only a patch asked for with it takes this one in.
+        for d in ("pace", "pace-dex"):
+            (bridge / d).mkdir()
+        run("pace-javac", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
+                           "-classpath", os.pathsep.join((str(sdk), str(bridge / "stubs"))), "-d", bridge / "pace",
+                           *sorted((bridge_root / "pace").rglob("*.java"))])
+        run("pace-d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17", "--lib", sdk,
+                        "--classpath", bridge / "stubs", "--output", bridge / "pace-dex", *sorted((bridge / "pace").rglob("*.class"))])
+        assets["assets/navipatch/pace.dex"] = (bridge / "pace-dex" / "classes.dex").read_bytes()
         # The commit's time (BuildOrder.built): versionCode stays the same between builds, so 폰으로 차 앱 업데이트 tells an older
         # build from a newer one by this. Left out when this is not a git checkout (such a build then counts as before 12-09).
         built = subprocess.run(["git", "log", "-1", "--format=%ct"], cwd=ROOT, capture_output=True, text=True).stdout.strip()

@@ -950,7 +950,7 @@ public final class PitRenderer {
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
                         value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
                         sel=n.state==2&&!n.busy;
-                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+naviDetail(n.detail):""):n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?(n.version>0&&n.latest>0?"v"+n.version+" → v"+n.latest+" · ":"")+UiText.t("알림 그대로 동작 · 업데이트로 새 기능"):n.state==5?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작";}
+                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+naviDetail(n.detail):""):n.state==2&&n.mapStale()?"지도 자주 그리기 바뀜 · [다시 설치] 필요":n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?(n.version>0&&n.latest>0?"v"+n.version+" → v"+n.latest+" · ":"")+UiText.t("알림 그대로 동작 · 업데이트로 새 기능"):n.state==5?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작";}
                     else if(i==SettingsLayout.NAVI_INSTALL){name=n.state==3?"패치 업데이트":patched?"다시 설치":"패치 설치";dim=n.busy||n.driving||n.state==0||!CarModel.current().asks();
                         sub=n.driving?"주행 중에는 설치할 수 없음 · 정차 후":"내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨";}
                     else if(i==SettingsLayout.NAVI_REMOVE){name="원래대로";dim=n.busy||!patched;sub="순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로";}
@@ -960,6 +960,8 @@ public final class PitRenderer {
                         sub="내 차 3D · 네온 드라이브 화면에";}
                     else if(i==SettingsLayout.NAVI_MINI){sel=n.mini&&n.hud;dim=!n.hud;name="앞길 지도";value=n.mini?"켬":"끔";sub="안내 카드에 앞길 모양 · 패치 필요";}
                     else if(i==SettingsLayout.NAVI_SAFETY){sel=n.safety&&n.hud;dim=!n.hud;name="제한속도 · 카메라";value=n.safety?"켬":"끔";sub="안내 카드에 · 패치 필요";}
+                    else if(i==SettingsLayout.NAVI_MAP){sel=n.map;dim=n.busy||n.state==0||!CarModel.current().asks();name="지도 자주 그리기";value=n.map?"켬":"끔";
+                        sub=n.mapStale()?n.map?"아직 적용 안 됨 · [다시 설치] 필요":"아직 적용 중 · [다시 설치]로 이것만 빠짐":!n.map?"순정 내비 전체 지도 · CPU 더 씀 · 패치 필요":!patched?"[패치 설치] 때 함께 적용 · CPU 더 씀":n.mapIn==2?"이 내비에는 쓸 수 없음 · 길안내 연동은 그대로":"전체 지도에 적용 중 · CPU 더 씀";}
                     else{name="투명도";sub="알림 · 안내 카드";seg=SettingsLayout.NAVI_ALPHA_NAMES;segSel=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha));}
                     break;}
                 case SettingsLayout.LINK:{WhyLog g=WhyLog.SHARED;int k=i-SettingsLayout.LINK_LOG;   // 진단 → 연결 상태: 지금, then the drops newest first (lines, not buttons)
@@ -1180,7 +1182,11 @@ public final class PitRenderer {
     /** NaviPatchService's detail, each ' · ' piece translated (paths and sizes pass through), cut to fit the row (Latin is narrower). */
     static String naviDetail(String d){StringBuilder b=new StringBuilder();for(String p:d.split(" · ")){if(b.length()>0)b.append(" · ");b.append(UiText.t(p));}
         int max="en".equals(UiText.language())?62:44;return b.length()>max?b.substring(0,max-1)+"…":b.toString();}
-    public static final class NaviView{public int state=1,percent=-1,alpha,version,latest;public String step="",detail="";public boolean busy,error,driving,osd,hud,mini=true,safety=true;}
+    public static final class NaviView{public int state=1,percent=-1,alpha,version,latest;public String step="",detail="";public boolean busy,error,driving,osd,hud,mini=true,safety=true,map;
+        /** 지도 자주 그리기 in the installed patch (NaviPatcher.MAP_NONE · MAP_ON · MAP_UNFIT). */
+        public int mapIn;
+        /** The installed patch is not as the switch says: 다시 설치 (NaviPatcher.mapPaceStale). */
+        public boolean mapStale(){return SettingsLayout.MAP_PACE&&(state==2||state==3||state==5)&&(map?mapIn==0:mapIn==1);}}
     public NaviView navi=new NaviView();
     /** 진단 → 개발자 항목 open (VehicleDash). */
     public boolean devOpen;

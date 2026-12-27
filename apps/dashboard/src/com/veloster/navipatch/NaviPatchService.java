@@ -61,8 +61,10 @@ public final class NaviPatchService extends IntentService {
 
     public NaviPatchService() { super("navipatch"); }
 
-    public static void start(Context c, boolean install) {
-        Intent i = new Intent(c, NaviPatchService.class);
+    private static final String EXTRA_MAP = "map_pace";
+    /** mapPace: install with 지도 자주 그리기 (NaviMapPatch). */
+    public static void start(Context c, boolean install, boolean mapPace) {
+        Intent i = new Intent(c, NaviPatchService.class).putExtra(EXTRA_MAP, mapPace);
         i.setAction(install ? ACTION_INSTALL : ACTION_REMOVE);
         c.startService(i);
     }
@@ -162,7 +164,7 @@ public final class NaviPatchService extends IntentService {
         percent = 0;
         try {
             report("시작", true, false);
-            if (install) install(); else remove();
+            if (install) install(intent.getBooleanExtra(EXTRA_MAP, false)); else remove();
             report(install ? "설치 완료" : "원래대로 되돌림", false, false);
         } catch (Throwable t) {
             android.util.Log.e("NaviPatch", "failed", t);
@@ -174,7 +176,7 @@ public final class NaviPatchService extends IntentService {
     /** The PD only (owner 12-25). remove() asks nothing: an AD patched before v1.36.2 goes back to the factory navigation. */
     private static boolean allowed() { return com.veloster.vehicle.CarModel.of(android.os.Build.PRODUCT).asks(); }
 
-    private void install() throws Exception {
+    private void install(boolean mapPace) throws Exception {
         if (!allowed()) throw new IOException("시험 차종 · 지원 안 함");
         File apk = new File(NaviPatchStatus.FACTORY_APK), odex = new File(NaviPatchStatus.FACTORY_ODEX);
         if (!apk.isFile() || !odex.isFile()) throw new IOException("순정 내비 파일 없음 · " + NaviPatchStatus.FACTORY_APK);
@@ -183,6 +185,8 @@ public final class NaviPatchService extends IntentService {
         progress(2);
         byte[] bridge = asset("bridge.dex"), key = asset("platform.pk8"), cert = asset("platform.x509.pem");
         if (bridge == null || key == null || cert == null) throw new IOException("이 빌드에 내비 패치 파일 없음");
+        byte[] pace = mapPace ? asset("pace.dex") : null;
+        if (mapPace && pace == null) throw new IOException("이 빌드에 내비 패치 파일 없음");
 
         report("내비 데이터 백업", true, false);
         File dir = backupDir();
@@ -220,8 +224,8 @@ public final class NaviPatchService extends IntentService {
         pruneBackups(dir, backup.getName());
         progress(25);
 
-        String apkSha = NaviPatchStatus.sha256(apk), odexSha = NaviPatchStatus.sha256(odex), bridgeSha = NaviPatchStatus.sha256(bridge);
-        File reuse = reusable(apkSha, odexSha, bridgeSha);
+        String apkSha = NaviPatchStatus.sha256(apk), odexSha = NaviPatchStatus.sha256(odex), bridgeSha = NaviPatchStatus.sha256(bridge), paceSha = pace == null ? null : NaviPatchStatus.sha256(pace);
+        File reuse = reusable(apkSha, odexSha, bridgeSha, paceSha);
         if (reuse != null) {   // made before from exactly these files (원래대로 keeps it as SPARE): no odex patch again (1.5 min on the car)
             android.util.Log.i("NaviPatch", "install: reusing " + reuse.getName());
             File kept = new File(getFilesDir(), KEPT);
@@ -231,10 +235,10 @@ public final class NaviPatchService extends IntentService {
         }
 
         report("순정 내비 고치는 중 (1~2분)", true, false);
-        byte[] dex = patchInDalvikvm(odex, bridge);
+        byte[] dex = patchInDalvikvm(odex, bridge, pace);
         if (dex == null) {   // the separate VM did not work: the same patch here, slower (see NaviPatchMain)
             android.util.Log.w("NaviPatch", "dalvikvm patch unavailable, patching in this process");
-            dex = NaviPatcher.patch(odex, Collections.singletonList("/system/framework"), bridge, new NaviPatcher.Log() {
+            dex = NaviPatcher.patch(odex, Collections.singletonList("/system/framework"), bridge, pace, new NaviPatcher.Log() {
                 public void line(String s) { android.util.Log.i("NaviPatch", s); }
                 public void progress(int p) { NaviPatchService.this.progress(25 + 60 * p / 100); }
             }).dex;
@@ -258,7 +262,8 @@ public final class NaviPatchService extends IntentService {
         if (manifest == null) throw new IOException("AndroidManifest.xml 없음");
         entries.put("AndroidManifest.xml", new ApkV1Signer.Entry(NaviPatcher.withVersionCode(manifest.data, NaviPatcher.versionCode(manifest.data) + 1), manifest.method));
         String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + apkSha
-                + "\nsource_odex_sha256=" + odexSha + "\nbridge_sha256=" + bridgeSha + "\nmade_by=com.veloster.dashboard\n";
+                + "\nsource_odex_sha256=" + odexSha + "\nbridge_sha256=" + bridgeSha + "\nmade_by=com.veloster.dashboard\n"
+                + NaviPatcher.mapPaceLines(paceSha, pace != null && NaviPatcher.hasMapPace(dex));
         entries.put(NaviPatchStatus.MARKER, new ApkV1Signer.Entry(marker.getBytes("UTF-8"), ZipEntry.DEFLATED));
         PrivateKey pk = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(key));
         X509Certificate x = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new java.io.ByteArrayInputStream(cert));
@@ -306,13 +311,13 @@ public final class NaviPatchService extends IntentService {
         }
     }
 
-    /** KEPT or SPARE when it was made from exactly these factory files with this build's bridge; else null. */
-    private File reusable(String apkSha, String odexSha, String bridgeSha) {
+    /** KEPT or SPARE when it was made from exactly these factory files with this build's bridge and the map pacing as asked (paceSha); else null. */
+    private File reusable(String apkSha, String odexSha, String bridgeSha, String paceSha) {
         for (String name : new String[] {KEPT, SPARE}) {
             File f = new File(getFilesDir(), name);
             if (!f.isFile()) continue;
             java.util.Properties p = NaviPatchStatus.marker(f);
-            if (p != null && NaviPatcher.canReuse(p, apkSha, odexSha, bridgeSha)) return f;
+            if (p != null && NaviPatcher.canReuse(p, apkSha, odexSha, bridgeSha, paceSha)) return f;
         }
         return null;
     }
@@ -321,9 +326,9 @@ public final class NaviPatchService extends IntentService {
      * NaviPatchMain in a dalvikvm with roomy heap options (as root through FontManager.root, the one process start),
      * its progress file polled; null when that VM cannot run here.
      */
-    private byte[] patchInDalvikvm(File odex, byte[] bridge) {
+    private byte[] patchInDalvikvm(File odex, byte[] bridge, byte[] pace) {
         File dir = getCacheDir();
-        final File bridgeFile = new File(dir, "navipatch-bridge.dex"), out = new File(dir, "navipatch-out.dex"),
+        final File bridgeFile = new File(dir, "navipatch-bridge.dex"), paceFile = new File(dir, "navipatch-pace.dex"), out = new File(dir, "navipatch-out.dex"),
             progressFile = new File(dir, "navipatch-progress");
         out.delete();
         progressFile.delete();
@@ -333,6 +338,11 @@ public final class NaviPatchService extends IntentService {
             OutputStream o = new FileOutputStream(bridgeFile);
             try { o.write(bridge); } finally { o.close(); }
             bridgeFile.setReadable(true, false);
+            if (pace != null) {
+                o = new FileOutputStream(paceFile);
+                try { o.write(pace); } finally { o.close(); }
+                paceFile.setReadable(true, false);
+            }
             dir.setExecutable(true, false);
             watch = new Thread(new Runnable() {
                 public void run() {
@@ -350,7 +360,7 @@ public final class NaviPatchService extends IntentService {
             watch.start();
             String result = root("dalvikvm -Xms160m -Xmx256m -XX:HeapMinFree=32m -XX:HeapMaxFree=96m -cp " + getApplicationInfo().sourceDir
                     + " com.veloster.navipatch.NaviPatchMain " + odex.getPath() + " /system/framework " + bridgeFile.getPath()
-                    + " " + out.getPath() + " " + progressFile.getPath() + " 2>&1");
+                    + " " + out.getPath() + " " + progressFile.getPath() + (pace == null ? "" : " " + paceFile.getPath()) + " 2>&1");
             if (!result.contains("VN_PATCH_OK") || !out.isFile()) {
                 android.util.Log.w("NaviPatch", "dalvikvm: " + tail(result));
                 return null;
@@ -363,6 +373,7 @@ public final class NaviPatchService extends IntentService {
             running[0] = false;
             if (watch != null) watch.interrupt();
             bridgeFile.delete();
+            paceFile.delete();
             out.delete();
             progressFile.delete();
         }

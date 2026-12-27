@@ -349,6 +349,8 @@ public final class UiText {
         EN.put("Wi-Fi·AP 상태 불안정 · 바꾼 것 없음","Wi-Fi/AP state unsettled · nothing changed");
         EN.put("Wi-Fi에서 자동 받기","downloads by itself on Wi-Fi");
         EN.put("XY · 잔상 3 s","XY · 3 s afterglow");
+        EN.put("[다시 설치]를 눌러야 적용","Press [Reinstall] to apply");
+        EN.put("[패치 설치] 때 함께 적용 · CPU 더 씀","Applied with [Install patch] · more CPU");
         EN.put("e-LSD 수치","e-LSD value");
         EN.put("hscan 끊김","hscan lost");
         EN.put("i30 PD","i30 PD");
@@ -1781,6 +1783,7 @@ public final class UiText {
         EN.put("순정 내비 변경됨","Factory navigation changed");
         EN.put("순정 내비 사용 불가","Stock navi unavailable");
         EN.put("순정 내비 없음","No factory navigation");
+        EN.put("순정 내비 전체 지도 · CPU 더 씀 · 패치 필요","Factory full map · more CPU · needs the patch");
         EN.put("순정 내비 파일 없음","No stock navi files");
         EN.put("순정 내비 패치 설치","Install the stock navi patch");
         EN.put("순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로","First, before a navi or system update · patch only · data kept");
@@ -1932,6 +1935,8 @@ public final class UiText {
         EN.put("아주 어둡게","Extra dark");
         EN.put("아주 크게","Extra large");
         EN.put("아직 잡힌 값 없음","Not caught yet");
+        EN.put("아직 적용 안 됨 · [다시 설치] 필요","Not applied yet · press [Reinstall]");
+        EN.put("아직 적용 중 · [다시 설치]로 이것만 빠짐","Still applied · [Reinstall] takes only this out");
         EN.put("아케이드","Arcade");
         EN.put("아크","Arc");
         EN.put("안 되면 알림 채널로","Else the alert channel");
@@ -2395,6 +2400,7 @@ public final class UiText {
         EN.put("응답한 제어기 없음 · 시동 켜고 다시","No controller answered · retry with the engine on");
         EN.put("이 내비는 글꼴 변경 안 함","No font change on this navi");
         EN.put("이 내비에는 쓸 수 없음","Not usable on this navigation");
+        EN.put("이 내비에는 쓸 수 없음 · 길안내 연동은 그대로","Not for this navigation · guidance link stays");
         EN.put("이 백업으로 차 설정 복원 · 정차 시 적용 · 앱 다시 시작","Restores the car's settings from this backup · when stopped · the app restarts");
         EN.put("이 빌드에 내비 패치 파일 없음","No navi patch files in this build");
         EN.put("이 소스는 음악 제어 불가","This source has no music control");
@@ -2617,6 +2623,7 @@ public final class UiText {
         EN.put("전체 기본 배치로 복원","Reset all gauges");
         EN.put("전체 목록에만 표시","List only");
         EN.put("전체 조망","Overview");
+        EN.put("전체 지도에 적용 중 · CPU 더 씀","Applied to the full map · more CPU");
         EN.put("전체 화면 알림","Full-screen notification");
         EN.put("전투기 HUD","Fighter HUD");
         EN.put("절대 부하","Absolute load");
@@ -2851,6 +2858,9 @@ public final class UiText {
         EN.put("지난 번호","Last number");
         EN.put("지난 실행 중 오류 발생","The last run ended with an error");
         EN.put("지남","Past");
+        EN.put("지도 자주 그리기","Frequent map redraw");
+        EN.put("지도 자주 그리기 · 켬\n· CPU를 더 씀 · 화면이 끊길 수 있음\n· 이것만 빼려면 끄고 [다시 설치]","Frequent map redraw · on\n· More CPU · the screen may stutter\n· To take only this out: switch off, then [Reinstall]");
+        EN.put("지도 자주 그리기 바뀜 · [다시 설치] 필요","Frequent map redraw changed · press [Reinstall]");
         EN.put("지령 위치 도달 불가","Commanded position not reachable");
         EN.put("지리산제일문","Jirisan gate");
         EN.put("지안재 북쪽","Jianjae north");
@@ -3475,6 +3485,7 @@ public final class UiText {
         EN.put("피하기","dodge");
         EN.put("하강 2음","Falling 2 tones");
         EN.put("하강 3음","Falling 3 tones");
+        EN.put("하는 일 · 순정 내비의 전체 지도를 더 자주 그림 · 화질 그대로\n주의 · CPU를 더 씀 · 플로팅·카플레이와 함께면 화면이 끊길 수 있음\n적용 · 켠 뒤 [패치 설치]나 [다시 설치] · 1~2분\n이것만 끄기 · 끈 뒤 [다시 설치] · 길안내 연동은 그대로\n[원래대로] · 길안내 연동까지 모두 풀림","What it does · redraws the factory full map more often · same quality\nCaution · more CPU · may stutter with the floating window or CarPlay\nTo apply · switch on, then [Install patch] or [Reinstall] · 1-2 min\nThis only off · switch off, then [Reinstall] · guidance link stays\n[Restore factory] · takes out the guidance link too");
         EN.put("하루 한 번 · 0.5 % 바뀔 때 저장","Saved once a day · on a 0.5 % change");
         EN.put("하이브리드 구동","Hybrid propulsion");
         EN.put("학습","learned");

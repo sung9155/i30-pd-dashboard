@@ -683,7 +683,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){Weather.selectSky("auto");}
         wxLoad(a.getSharedPreferences("pit_vehicle_ui",0));
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=SettingsLayout.NAVI_ON&&p.getBoolean("tbt_band",true);RaceRenderer.powerLine=SettingsLayout.POWER_ON&&p.getBoolean("power_line",false);PowerBand.onBars=SettingsLayout.POWER_ON&&p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);PitRenderer.headerLogoN=p.getBoolean("header_logo_n",false);speedCalLoad(p);modeScreen=p.getBoolean("mode_screen",false);modeThemeLoad(p);
-            naviOsd=SettingsLayout.NAVI_ON&&p.getBoolean("navi_osd",false);naviHud=SettingsLayout.NAVI_ON&&p.getBoolean("navi_hud",false);naviMini=p.getBoolean("navi_mini",true);naviSafety=p.getBoolean("navi_safety",true);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
+            naviOsd=SettingsLayout.NAVI_ON&&p.getBoolean("navi_osd",false);naviHud=SettingsLayout.NAVI_ON&&p.getBoolean("navi_hud",false);naviMini=p.getBoolean("navi_mini",true);naviSafety=p.getBoolean("navi_safety",true);naviMap=SettingsLayout.MAP_PACE&&p.getBoolean("navi_map_pace",false);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=ClusterPicker.validTarget(p.getInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),ClusterPicker.MODE_DEFAULT[k]));}
         catch(ClassCastException e){/* Both options off for an incompatible saved value. */}
         try{
@@ -2226,6 +2226,8 @@ public final class VehicleDash extends View implements Runnable {
     public static volatile boolean naviOsd,naviHud;
     /** 설정 → 내비 → 앞길 지도 / 제한속도 · 카메라: parts of the 안내 카드 (NaviHud), both on by default (patch v2 data only). */
     public static volatile boolean naviMini=true,naviSafety=true;   // both off until the owner switches them on (설정 → 내비)
+    /** 설정 → 내비 → 지도 자주 그리기: the next 패치 설치 puts it into the navigation (or leaves it out); off by default. */
+    private boolean naviMap;
     /** An index into SettingsLayout.NAVI_ALPHAS. */
     public static volatile int naviAlpha;
     public static int naviAlphaValue(){return SettingsLayout.NAVI_ALPHAS[Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,naviAlpha))];}
@@ -2233,18 +2235,18 @@ public final class VehicleDash extends View implements Runnable {
     public static int shownScreen(){VehicleDash d=current.get();return d==null||!d.resumed||d.getVisibility()!=VISIBLE?-1:d.screen;}
     /** 설정 is open: the turn card steps aside. */
     public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&d.picker&&d.editing;}
-    private long naviReadAt;private boolean naviWasBusy;private int naviState=-1,naviVersion;
+    private long naviReadAt;private boolean naviWasBusy;private int naviState=-1,naviVersion,naviMapIn;
     /** The pane's state: the service's progress every half second (shared preferences), the patch state (a hash of the
      *  factory odex) only when the pane opens and when an install or removal ends. */
     private void naviRefresh(boolean full){
         long now=SystemClock.elapsedRealtime();if(!full&&now-naviReadAt<500)return;naviReadAt=now;
         PitRenderer.NaviView n=renderer.navi;
         try{boolean busy=com.veloster.navipatch.NaviPatchService.busy(activity);
-            if(full||naviState<0||naviWasBusy&&!busy){com.veloster.navipatch.NaviPatchStatus p=com.veloster.navipatch.NaviPatchStatus.read(activity);naviState=p.state;naviVersion=p.version;}
+            if(full||naviState<0||naviWasBusy&&!busy){com.veloster.navipatch.NaviPatchStatus p=com.veloster.navipatch.NaviPatchStatus.read(activity);naviState=p.state;naviVersion=p.version;naviMapIn=p.mapPace;}
             naviWasBusy=busy;n.busy=busy;n.error=com.veloster.navipatch.NaviPatchService.failed(activity);n.percent=com.veloster.navipatch.NaviPatchService.percent(activity);
             n.step=com.veloster.navipatch.NaviPatchService.step(activity);n.detail=com.veloster.navipatch.NaviPatchService.detail(activity);}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","navi patch state: "+e);}
-        n.state=Math.max(0,naviState);n.version=naviVersion;n.latest=com.veloster.navipatch.NaviPatcher.VERSION;n.osd=naviOsd;n.hud=naviHud;n.mini=naviMini;n.safety=naviSafety;n.alpha=naviAlpha;n.driving=driving();
+        n.state=Math.max(0,naviState);n.version=naviVersion;n.latest=com.veloster.navipatch.NaviPatcher.VERSION;n.osd=naviOsd;n.hud=naviHud;n.mini=naviMini;n.safety=naviSafety;n.alpha=naviAlpha;n.driving=driving();n.map=naviMap;n.mapIn=naviMapIn;
     }
     /** Moving (speed above 3 km/h): no navigation patch install or removal then. */
     private boolean driving(){Telemetry.Sample sp=DATA.sample(7,SystemClock.elapsedRealtime());return sp.valid&&sp.value>3;}
@@ -2253,6 +2255,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(i==SettingsLayout.NAVI_HUD){naviHud=!naviHud;e.putBoolean("navi_hud",naviHud);}
         else if(i==SettingsLayout.NAVI_MINI){naviMini=!naviMini;e.putBoolean("navi_mini",naviMini);}
         else if(i==SettingsLayout.NAVI_SAFETY){naviSafety=!naviSafety;e.putBoolean("navi_safety",naviSafety);}
+        else if(i==SettingsLayout.NAVI_MAP)naviMapTap();
         else if(i==SettingsLayout.NAVI_ALPHA){int sg=segTap(SettingsLayout.PANE_R,x,SettingsLayout.NAVI_ALPHAS.length,SettingsLayout.SEG_W);naviAlpha=sg>=0?sg:(naviAlpha+1)%SettingsLayout.NAVI_ALPHAS.length;e.putInt("navi_alpha",naviAlpha);}
         else if(i==SettingsLayout.NAVI_INSTALL||i==SettingsLayout.NAVI_REMOVE){
             final boolean install=i==SettingsLayout.NAVI_INSTALL;PitRenderer.NaviView n=renderer.navi;
@@ -2265,9 +2268,25 @@ public final class VehicleDash extends View implements Runnable {
             new Win(activity).setTitle(UiText.t("순정 내비로 되돌리기"))
                 .setMessage(UiText.t("· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]"))
                 .setPositiveButton(UiText.t("되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
-                    com.veloster.navipatch.NaviPatchService.start(activity,false);naviRefresh(true);invalidate();}})
+                    com.veloster.navipatch.NaviPatchService.start(activity,false,false);naviRefresh(true);invalidate();}})
                 .setNegativeButton(UiText.t("취소"),null).show();
         }
+    }
+    /** 지도 자주 그리기: on after a window on what it does and costs; off at once. Either way only the next 패치 설치 changes the
+     *  navigation (PitRenderer says 다시 설치 필요 while the two disagree). */
+    private void naviMapTap(){
+        if(renderer.navi.busy){say(UiText.t("내비 패치 작업 중"));return;}
+        if(naviMap){naviMapSet(false);return;}
+        if(!CarModel.current().asks()){say(UiText.t("시험 차종 · 지원 안 함"));return;}
+        if(naviState==com.veloster.navipatch.NaviPatchStatus.NO_NAVI){say(UiText.t("순정 내비 없음"));return;}
+        new Win(activity).setTitle(UiText.t("지도 자주 그리기"))
+            .setMessage(UiText.t("하는 일 · 순정 내비의 전체 지도를 더 자주 그림 · 화질 그대로\n주의 · CPU를 더 씀 · 플로팅·카플레이와 함께면 화면이 끊길 수 있음\n적용 · 켠 뒤 [패치 설치]나 [다시 설치] · 1~2분\n이것만 끄기 · 끈 뒤 [다시 설치] · 길안내 연동은 그대로\n[원래대로] · 길안내 연동까지 모두 풀림"))
+            .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){naviMapSet(true);}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
+    private void naviMapSet(boolean on){
+        naviMap=on;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("navi_map_pace",on).apply();naviRefresh(true);
+        if(renderer.navi.mapStale())say(UiText.t("[다시 설치]를 눌러야 적용"));invalidate();
     }
     /** [패치 설치]: what it changes and the risks, then a red button held for NAVI_HOLD_MS (letting go early cancels) —
      *  the way 내 앱 → 대시보드 앱 삭제 asks (SelfRemove), so a stray tap installs nothing. */
@@ -2280,7 +2299,8 @@ public final class VehicleDash extends View implements Runnable {
         msg.setText(UiText.t("목적 · 순정 내비 알림(OSD)을 계기판에 표시\n되는 것 · 단속 카메라·안내·경고를 계기판 모양으로\n· 투명도 조절 · 끄면 순정 알림 그대로\n· 회전(HUD)은 패치 없이 동작")   // purpose and what it does first, then the warning (owner 12-10); the red button never scrolls away
             +"\n"+UiText.t("바꾸는 것\n· 순정 내비 앱(com.mnsoft.navi)을 이 차에서 고쳐 업데이트로 설치\n· /system 원본은 그대로 · 내비 데이터 먼저 백업\n· 설치 중 내비 잠시 재시작 · 1~2분")
             +"\n"+UiText.t("주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인")
-            +"\n"+UiText.t("되돌리기\n· 설정 → 내비 → [원래대로] · 내비 데이터 그대로"));
+            +"\n"+UiText.t("되돌리기\n· 설정 → 내비 → [원래대로] · 내비 데이터 그대로")
+            +(naviMap?"\n"+UiText.t("지도 자주 그리기 · 켬\n· CPU를 더 씀 · 화면이 끊길 수 있음\n· 이것만 빼려면 끄고 [다시 설치]"):""));
         scroll.addView(msg);box.addView(scroll,new android.widget.LinearLayout.LayoutParams(-1,0,1));
         final android.widget.TextView red=new android.widget.TextView(activity);red.setTextSize(18);red.setTextColor(0xffffffff);red.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         red.setGravity(Gravity.CENTER);red.setBackgroundColor(0xffc62828);red.setText(UiText.t("3초 누르면 설치 · 떼면 취소"));
@@ -2292,7 +2312,7 @@ public final class VehicleDash extends View implements Runnable {
             long left=NAVI_HOLD_MS-(SystemClock.elapsedRealtime()-down[0]);
             if(left<=0){down[0]=0;dialog.dismiss();
                 if(driving()){say(UiText.t("주행 중 설치 불가"));return;}
-                com.veloster.navipatch.NaviPatchService.start(activity,true);naviRefresh(true);invalidate();return;}
+                com.veloster.navipatch.NaviPatchService.start(activity,true,naviMap);naviRefresh(true);invalidate();return;}
             red.setText(UiText.t("계속 누르기")+"  "+(left/1000+1));h.postDelayed(this,100);
         }};
         red.setOnTouchListener(new View.OnTouchListener(){public boolean onTouch(View v,MotionEvent e){

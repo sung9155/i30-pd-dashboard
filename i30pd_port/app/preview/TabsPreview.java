@@ -327,6 +327,10 @@ public final class TabsPreview {
         }
         rec.setSettings(SettingsLayout.NAVI,"auto",-1,targets);com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
         rec.navi.state=2;save(out,"9_settings_navi_patched",rec,model,now,false,false);   // 내비 패치 적용 중
+        rec.navi.map=true;save(out,"9_settings_navi_map_need",rec,model,now,false,false);   // 지도 자주 그리기 on, not in the patch yet
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_map_need_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
+        rec.navi.mapIn=1;save(out,"9_settings_navi_map_on",rec,model,now,false,false);rec.navi.map=false;save(out,"9_settings_navi_map_off_need",rec,model,now,false,false);
+        rec.navi.map=true;rec.navi.mapIn=2;save(out,"9_settings_navi_map_unfit",rec,model,now,false,false);rec.navi.map=false;rec.navi.mapIn=0;
         rec.navi.hud=true;save(out,"9_settings_navi_card",rec,model,now,false,false);   // 안내 카드 on
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_card_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.navi.hud=false;
         rec.navi.state=3;rec.navi.version=1;rec.navi.latest=2;save(out,"9_settings_navi_outdated",rec,model,now,false,false);   // 예전 패치: 패치됨 · 새 버전 있음 (upstream 1602042)

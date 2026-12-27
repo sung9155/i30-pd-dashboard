@@ -11,7 +11,7 @@ public final class NewMarksTest {
     static final int[] OLD=ordered(39);   // the order v1.35.8 saves: every screen it had, none of the later ones
     static int[] ordered(int below){int[] d=ClusterPicker.defaultOrder();int n=0;for(int s:d)if(s<below)n++;int[] o=new int[n];n=0;for(int s:d)if(s<below)o[n++]=s;return o;}
     static final int DAY=20000;
-    static final int CL=ClusterPicker.CLASSIC,OV=ClusterPicker.OVERVIEW,TR=ClusterPicker.TRIPLE,NA=ClusterPicker.NAMP;
+    static final int CL=ClusterPicker.CLASSIC,OV=ClusterPicker.OVERVIEW,TR=ClusterPicker.TRIPLE,NA=ClusterPicker.CARAUDIO;
     static void car(String saved,boolean before,String prev,int[] order){NewMarks.load(saved,before,prev,order,1000,DAY,false);}
     static int left(){String[] p=NewMarks.state().split("\\|",-1);return p[3].length()==0?0:p[3].split(",").length;}
     static boolean any(){return left()>0||NewMarks.list()||NewMarks.gear();}
@@ -32,7 +32,7 @@ public final class NewMarksTest {
         SettingsLayout.TRIAL_SOUNDS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-2&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
         String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
-        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==10&&NewMarks.view(),"a test user on 1223q: only what came after it (1223r, 1224o, 1225c, 1225d, 1225n, 1225q, 1225t, 1226a, 1226e x2), "+left());
+        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==11&&NewMarks.view(),"a test user on 1223q: only what came after it (1223r, 1224o, 1225c, 1225d, 1225n, 1225q, 1225t, 1226a, 1226e x2, 1227c), "+left());
         car(null,true,"test-1230z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
         NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==4,"phone 2.18: 2.19, 2.24, 2.37 and 2.58 only, "+left());
         NewMarks.load(null,true,"9.99",null,1000,DAY,true);check(!any(),"the newest phone build: none");
@@ -46,9 +46,9 @@ public final class NewMarksTest {
         car(known,true,"test-1223p",OLD);check(NewMarks.tab(TR)&&left()==1,"a line it did not know, later than the build it ran: marked");
 
         // ---- the list's own buttons (묶음 | 내 순서): ☷ until the list opens, the buttons while it is open that once
-        car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==7&&NewMarks.list()&&NewMarks.view()&&NewMarks.cat(SettingsLayout.PAINT)&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"an update to it: ☷ and the buttons, and the settings rows of 1225n, 1225q, 1225t, 1226a and 1226e, and the 카세트 decks");
+        car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==8&&NewMarks.list()&&NewMarks.view()&&NewMarks.cat(SettingsLayout.PAINT)&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"an update to it: ☷ and the buttons, and the settings rows of 1225n, 1225q, 1225t, 1226a and 1226e, and the 카세트 decks, and 1227c");
         page(OV);check(NewMarks.view(),"a page: stays");NewMarks.tick(OV,0,true,false,-1,0);check(!NewMarks.list()&&NewMarks.view(),"the list open: on the buttons");
-        page(OV);check(!NewMarks.view()&&left()==6,"closed: gone, the settings rows stay");
+        page(OV);check(!NewMarks.view()&&left()==7,"closed: gone, the settings rows stay");
         // ---- opened
         car(null,true,"v1.35.8",OLD);
         check(NewMarks.tab(TR)&&NewMarks.tile(TR)&&NewMarks.tile(CL)&&!NewMarks.tab(CL)&&NewMarks.look(CL,4)&&!NewMarks.look(CL,0),"a new screen: tab and tile. A look: the tile and its dot, no tab");
@@ -68,7 +68,7 @@ public final class NewMarksTest {
         NewMarks.tick(OV,0,true,false,-1,0);NewMarks.tick(OV,0,false,false,-1,0);check(!any(),"everything opened: nothing left, "+NewMarks.state());
 
         // ---- what this owner cannot open lights no button
-        car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA)|(1L<<ClusterPicker.CARAUDIO)|(1L<<ClusterPicker.MUSIC);NewMarks.tick(OV,0,false,false,-1,off);
+        car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA)|(1L<<ClusterPicker.MUSIC);NewMarks.tick(OV,0,false,false,-1,off);
         NewMarks.tick(OV,0,true,false,-1,off);NewMarks.tick(OV,0,false,false,-1,off);check(!NewMarks.list(),"only switched-off screens are new: ☷ stays plain");
         NewMarks.tick(OV,0,false,false,-1,0);check(NewMarks.list(),"switched on again: marked");
         String dpf=fresh.replace(","+NewMarks.key(NewMarks.ROW,SettingsLayout.FX,SettingsLayout.FX_DPF),"");check(!dpf.equals(fresh),"test setup");   // only that line left
@@ -110,7 +110,7 @@ public final class NewMarksTest {
             if(kind==NewMarks.SCREEN||kind==NewMarks.PART||kind==NewMarks.LOOK)check(ClusterPicker.has(x),k+": no such screen");
             if(kind==NewMarks.LOOK){int was=PitRenderer.look(x);PitRenderer.look(x,b);check(PitRenderer.look(x)==b,k+": no such look");PitRenderer.look(x,was);}
             if(kind==NewMarks.ROW&&x<NewMarks.PHONE){boolean f=false;if(x==SettingsLayout.SOUND)for(SoundPane.Cell c:SoundPane.cells(SynthSet.vals,0))f|=c.row==b;for(int p=0;p<SettingsLayout.count(x);p++)f|=SettingsLayout.row(x,p)==b;check(f,k+": no such row in "+SettingsLayout.CATS[x]);}}
-        for(int s:ClusterPicker.defaultOrder())if(s>=ClusterPicker.NAMP)check(line(NewMarks.SCREEN,s,0),"screen "+s+" "+ClusterPicker.NAMES[s]+ADD);
+        for(int s:ClusterPicker.defaultOrder())if(s>ClusterPicker.NAMP)check(line(NewMarks.SCREEN,s,0),"screen "+s+" "+ClusterPicker.NAMES[s]+ADD);
         for(int s:PitRenderer.LOOK_SCREENS){if(s==ClusterPicker.ANALOG)continue;   // its style is any number, wrapped when drawn
             int base=-1;for(int[] l:LOOKS)if(l[0]==s)base=l[1];check(base>=0,"screen "+s+" got looks: add its count to LOOKS here");
             int was=PitRenderer.look(s),n=0;for(int v=0;v<(s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO?8:100);v++){PitRenderer.look(s,v);if(PitRenderer.look(s)==v&&(n++)>=base)check(line(NewMarks.LOOK,s,v),"look "+v+" of "+ClusterPicker.NAMES[s]+ADD);}

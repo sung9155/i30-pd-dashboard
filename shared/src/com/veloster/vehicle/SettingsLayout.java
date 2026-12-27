@@ -12,7 +12,7 @@ public final class SettingsLayout {
     public static final int[] GROUP_STARTS={THEME,RPM,NAVI,DONE};
     /** 내비 pane rows: the patch state (and the install's progress), 설치, 원래대로, then the two overlays and their opacity.
      *  길안내 띠 went to 화면 옵션 → 상단 바 (MODE_TBT, owner 12-14). */
-    public static final int NAVI_STATE=0,NAVI_INSTALL=1,NAVI_REMOVE=2,NAVI_OSD=3,NAVI_HUD=4,NAVI_MINI=5,NAVI_SAFETY=6,NAVI_ALPHA=7;
+    public static final int NAVI_STATE=0,NAVI_INSTALL=1,NAVI_REMOVE=2,NAVI_OSD=3,NAVI_HUD=4,NAVI_MINI=5,NAVI_SAFETY=6,NAVI_ALPHA=7,NAVI_MAP=8;   // NAVI_MAP: 지도 자주 그리기 (MAP_PACE)
     /** 내비 패치 states, NaviPatchStatus order: no navigation, not installed, installed, older, another update. */
     public static final String[] NAVI_PATCH_STATES={"순정 내비 없음","설치 안 됨","설치됨","패치됨 · 새 버전 있음","다른 업데이트","순정 내비 변경됨"};
     /** 내비 → 투명도 (the alerts and the turn card), opaque first: they are safety notices. Alpha per name. */
@@ -188,6 +188,9 @@ public final class SettingsLayout {
     /** 카세트 테이프 소리 (TapeSound, FX_TAPE): 차에서 음악이 작아지는지 확인하기 전이라 정식(main)은 false — 알림음 줄이 빠지고, 저장된
      *  켬도 무시. beta·test는 true. */
     public static final boolean TAPE_SOUND=true;
+    /** 내비 → 지도 자주 그리기 (NAVI_MAP, NaviMapPatch): 차에서 CPU·끊김을 재기 전이라 정식(main)은 false — 줄이 빠지고, 저장된 켬도 무시되어
+     *  패치는 전과 같음. beta·test는 true, 그래도 처음은 끔. */
+    public static final boolean MAP_PACE=true;
     /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). Grids.mode places them. */
@@ -210,7 +213,10 @@ public final class SettingsLayout {
         static final Grid PAINTS=new Grid(BOTTOM,new int[]{0,2,1,2,2,2},new int[]{3,2,4,2,5,2},new int[]{6,2,7,2,8,2},new int[]{9,2,10,2,11,2},new int[]{12,3,13,3},
             new int[]{PAINT_SKY,3,PAINT_WIDE_PLATE,3},new int[]{PAINT_NARROW_PLATE,3,PAINT_TRANS,3},new int[]{PAINT_ICON,6});   // the paints, the 8-bit sky (Weather), the two plates, 변속기, 앱 아이콘: places = rows
         static final Grid MODES=mode(),FX_PETROL=fx(false),FX_DIESEL=fx(true),
-            NAVIS=new Grid(BOTTOM-NAVI_NOTE_H,new int[]{NAVI_STATE,6},new int[]{NAVI_INSTALL,3,NAVI_REMOVE,3},new int[]{NAVI_OSD,3,NAVI_HUD,3},new int[]{NAVI_SAFETY,3,NAVI_MINI,3},new int[]{NAVI_ALPHA,6});
+            NAVIS=navi();
+        private static Grid navi(){
+            int[][] r={{NAVI_STATE,6},{NAVI_INSTALL,3,NAVI_REMOVE,3},{NAVI_OSD,3,NAVI_HUD,3},{NAVI_SAFETY,3,NAVI_MINI,3},{NAVI_ALPHA,6},{NAVI_MAP,6}};
+            return new Grid(BOTTOM-NAVI_NOTE_H,MAP_PACE?r:java.util.Arrays.copyOf(r,r.length-1));}
         /** 주행 모드 (모드 색 · 모드 화면, their three screens), 상단 바 (로고 · 날씨 · 시계 · 길안내), then the screens' own. */
         private static Grid mode(){
             int[][] r={{MODE_COLOR,3,MODE_SCREEN,3},{MODE_FIRST,2,MODE_FIRST+1,2,MODE_FIRST+2,2},{MODE_LOGO,4,MODE_WEATHER,2},NAVI_ON?new int[]{MODE_CLOCK,3,MODE_TBT,2,MODE_ICE,2}:new int[]{MODE_CLOCK,4,MODE_ICE,2},

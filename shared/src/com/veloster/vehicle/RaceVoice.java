@@ -27,9 +27,9 @@ final class RaceVoice {
     /** Half orders 17..32, on top of EngineSynth's 16: the rasp of an open exhaust, under load. */
     private static double[] top(int cyl,double a){double[] t=new double[16];for(int m=17;m<=32;m++)t[m-17]=m%cyl==0?a*12/m:a*.12;return t;}
     private static final Kind[] KINDS={
-        new Kind(new double[]{11,13,15,17,19,21,23},.17,16,34,.55,118,.35,.35,.78,top(4,.30)),
-        new Kind(null,0,7,15,1,104,.8,.30,.60,top(4,.26)),
-        new Kind(null,0,10,26,.9,84,.6,.55,.50,top(8,.30))};
+        new Kind(new double[]{11,13,15,17,19,21,23},.17,16,34,.85,118,.35,.35,.78,top(4,.30)),
+        new Kind(null,0,7,15,1.35,104,.8,.30,.60,top(4,.26)),
+        new Kind(null,0,10,26,1.35,84,.6,.55,.50,top(8,.30))};
     static final EngineSynth.Engine[] ENGINES={
         // a 2.0 turbo four with a sequential box
         new EngineSynth.Engine(new double[]{1,.9,.97,.86},.13,1.05,0,99999,
@@ -51,7 +51,7 @@ final class RaceVoice {
         new EngineSynth.Exhaust(new double[][]{{110,1.05,.80},{250,1.7,.72},{530,2,1.0},{960,2.3,.7}},.39,.36,1.13,1.4,1.2,1.3,.72,.14,3,71,.012,.15,1),
         new EngineSynth.Exhaust(new double[][]{{95,1.15,1.1},{190,1.65,.75},{430,2.1,.85},{790,2.25,.6}},.37,.34,1.25,1.4,1.2,1.25,.72,.12,3,75,.012,.12,1)};
 
-    static final double ATTACK=.004,CUT_S=.13,FALL=12,FALL_WAIT=.6,SHIFT_HOLD=.4,POP_END=1500,POP_FULL=2500,LAUNCH_RPM=3000,BLIP_S=.26;
+    static final double ATTACK=.006,CUT_S=.13,FALL=12,FALL_WAIT=.6,SHIFT_HOLD=.4,POP_END=1500,POP_FULL=2500,LAUNCH_RPM=3000,BLIP_S=.26;
     private static final float[] SINE=new float[1025];static{for(int i=0;i<=1024;i++)SINE[i]=(float)Math.sin(2*Math.PI*i/1024);}
     private static double sine(double turns){double x=(turns-Math.floor(turns))*1024;int i=(int)x;return SINE[i]+(SINE[i+1]-SINE[i])*(x-i);}
     private static double ease(double u){u=u<0?0:u>1?1:u;return u*u*(3-2*u);}
@@ -130,7 +130,7 @@ final class RaceVoice {
         }else launchMix=0;
         double x=0;
         for(int i=0;i<at.length;i++)if(at[i]>=0){float[] w=thump[which[i]];x+=w[at[i]]*loud[i];if(++at[i]>=w.length)at[i]=-1;}
-        extra=x*1.15;motor=(1-cut)*(1-limit);
+        extra=x*2.1;motor=(1-cut)*(1-limit);
         if(k.teeth!=null){
             teeth+=((toTeeth>0?toTeeth:teeth)-teeth)*slow*4;turns+=heard*teeth/60*t;if(turns>=1)turns-=(int)turns;
             double up=ease((heard-1200)/2200);

@@ -84,6 +84,7 @@ public final class UiText {
         EN.put("2 경로 찾기","2 Find route");
         EN.put("2.0 가솔린","2.0 petrol");
         EN.put("2.0 박서 터보","2.0 Boxer turbo");
+        EN.put("2.0 자연흡기 · 이른 캠 전환","2.0 non-turbo · early cam");
         EN.put("2.0 직렬 4기통","2.0 Inline-4");
         EN.put("2.0 터보","2.0 turbo");
         EN.put("2.0 터보 · 기어 울음","2.0 turbo · gear whine");
@@ -112,6 +113,7 @@ public final class UiText {
         EN.put("3.3 가솔린","3.3 petrol");
         EN.put("30일","30 days");
         EN.put("30초","30 s");
+        EN.put("3100 rpm에서 음색 바뀜","Tone changes at 3100 rpm");
         EN.put("3D 모델 \"2022 Hyundai Veloster N\" · Ddiaz Design","3D model \"2022 Hyundai Veloster N\" · Ddiaz Design");
         EN.put("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0","3D model \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
         EN.put("3D 모델 불러오기 실패","Could not load the 3D model");
@@ -345,6 +347,7 @@ public final class UiText {
         EN.put("V10 포뮬러","V10 formula");
         EN.put("V12","V12");
         EN.put("V6 트윈터보","V6 twin-turbo");
+        EN.put("V6 트윈터보 · 굵은 저음","V6 twin turbo · deep");
         EN.put("V8 크로스","V8 cross-plane");
         EN.put("V8 크로스플레인","V8 cross-plane");
         EN.put("V8 트윈터보 · 감속 팝","V8 twin turbo · overrun pops");
@@ -441,6 +444,7 @@ public final class UiText {
         EN.put("가속 페달 위치 센서 E 범위·성능 이상","Pedal position sensor E range / performance");
         EN.put("가속 페달 위치 센서 E 회로 낮음","Accelerator pedal position sensor E circuit low");
         EN.put("가속 페달 위치 센서 E 회로 높음","Accelerator pedal position sensor E circuit high");
+        EN.put("가속할 때 두꺼워짐","Thicker on the throttle");
         EN.put("가솔린","Petrol");
         EN.put("가수","Artist");
         EN.put("가장자리 버튼 + 알림","Floating + notification");

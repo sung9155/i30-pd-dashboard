@@ -1,7 +1,7 @@
 package com.veloster.vehicle;
 
 /**
- * 사용자 기여 엔진 셋 (2026-12-27, SettingsLayout.SOUND_USER on): what a race car adds to EngineSynth's orders, for its voices
+ * 사용자 기여 엔진 다섯 (2026-12-27, SettingsLayout.USER_FIRST on): what a race car adds to EngineSynth's orders, for its voices
  * USER.. only (every other voice has none of this and stays sample for sample what it was). From a user's sound patch (MIT, as
  * this repo), written again here: everything is calculated, no recording and no table measured from one, and no attack is
  * shorter than ATTACK, so nothing ticks.
@@ -13,6 +13,10 @@ package com.veloster.vehicle;
  * - a gear down off the pedal: a short opening of the throttle, heard only
  * - the limiter (리미터 above 0 %): eased cuts, no cracks in them
  * - 런치 소리 (LaunchWatch says when): the engine held near 3000 rpm with thumps, eased in and out; the car itself does nothing
+ * Two of them (Body) have an engine of their own in place of EngineSynth's orders: a cycle worked out from a few decay laws,
+ * played through EngineSynth's formants. An early-cam four: smooth without load, a dense rasp with it, and at 3100 rpm the
+ * other cam, harder, brighter and louder in 14 ms (back under 2850). A V6: its third order and the sixth, the half orders
+ * coming in from 2400 rpm, the pedal its loudness and not its colour.
  * Sound only: nothing here reaches the car. No Android; allocates only when made.
  */
 final class RaceVoice {
@@ -23,13 +27,27 @@ final class RaceVoice {
         final double[] teeth;final double whine,pop,shiftPop,blip,hz,gain;final int lo,hi;final double[] top;
         Kind(double[] teeth,double whine,int lo,int hi,double pop,double hz,double shiftPop,double blip,double gain,double[] top){
             this.teeth=teeth;this.whine=whine;this.lo=lo;this.hi=hi;this.pop=pop;this.hz=hz;this.shiftPop=shiftPop;this.blip=blip;this.gain=gain;this.top=top;}
+        Body body;Kind body(Body b){body=b;return this;}
     }
     /** Half orders 17..32, on top of EngineSynth's 16: the rasp of an open exhaust, under load. */
     private static double[] top(int cyl,double a){double[] t=new double[16];for(int m=17;m<=32;m++)t[m-17]=m%cyl==0?a*12/m:a*.12;return t;}
+    /** An engine of its own: its cycles (720 degrees each), level, the part of the level with no pedal and at no speed, and where it falls off above (Hz, 0 = nowhere). cam: the early-cam four, else the V6. */
+    private static final class Body{final boolean cam;final double level,noPedal,noSpeed,dark;final float[][] t;
+        Body(boolean cam,double level,double noPedal,double noSpeed,double dark,float[][] t){this.dark=dark;this.cam=cam;this.level=level;this.noPedal=noPedal;this.noSpeed=noSpeed;this.t=t;}}
+    static final int CAM_IN=3100,CAM_OUT=2850,PITCH=500,CYCLE=1024;   // PITCH: these two sound that much over the car's rpm
+    /** Half orders 1..64 of a cycle: the firing harmonics h fall as h^-fall, those halfway (a bank of cylinders) are mid, the rest rough, each falling its own way. */
+    private static float[] cycle(int cyl,double fall,double rough,double roughFall,double mid,double midFall){
+        float[] t=new float[CYCLE+1];int half=cyl/2;
+        for(int m=1;m<=64;m++){double a=m%cyl==0?(fall<9?Math.pow(m/cyl,-fall):0):m%half==0?mid*Math.pow(m/half,-midFall):rough*Math.pow(m/4.,-roughFall)*Math.min(1,m/4.);
+            for(int i=0;a>0&&i<=CYCLE;i++)t[i]+=(float)(a*Math.sin(2*Math.PI*m*i/CYCLE+Math.PI*m*m/64));}   // the phases spread, so the cycle has no spike
+        return t;}
+    private static double read(float[] t,double x){int i=(int)x;return t[i]+(t[i+1]-t[i])*(x-i);}
     private static final Kind[] KINDS={
         new Kind(new double[]{11,13,15,17,19,21,23},.17,16,34,.85,118,.35,.35,.78,top(4,.30)),
         new Kind(null,0,7,15,1.35,104,.8,.30,.60,top(4,.26)),
-        new Kind(null,0,10,26,1.35,84,.6,.55,.50,top(8,.30))};
+        new Kind(null,0,10,26,1.35,84,.6,.55,.50,top(8,.30)),
+        new Kind(null,0,14,34,.8,125,.3,.35,1,null).body(new Body(true,.62,1.15,.90,0,new float[][]{cycle(4,1.8,.09,1,.09,1),cycle(4,1.3,.085,.9,.085,.9),cycle(4,1.4,.15,.25,.15,.25)})),
+        new Kind(null,0,12,30,1.0,88,.5,.40,1,null).body(new Body(false,.42,.65,.80,1100,new float[][]{cycle(6,2.2,0,1,.08,.9),cycle(6,99,.18,.95,0,1)}))};
     static final EngineSynth.Engine[] ENGINES={
         // a 2.0 turbo four with a sequential box
         new EngineSynth.Engine(new double[]{1,.9,.97,.86},.13,1.05,0,99999,
@@ -45,11 +63,16 @@ final class RaceVoice {
         new EngineSynth.Engine(new double[]{1,.82,.96,.78,.94,.76,1,.84},.12,1,0,99999,
             new double[]{.22,.36,.24,.62,.14,.24,.12,1,.11,.22,.08,.43,.08,.13,.05,.28},
             new double[]{.36,.52,.34,.76,.24,.38,.20,1,.22,.44,.19,.80,.15,.38,.14,.70},
-            new double[]{.43,.35,.38,.63},.04,.010,.02)};
+            new double[]{.43,.35,.38,.63},.04,.010,.02),
+        // the two with a Body: no orders here, a little combustion noise. A 2.0 four without a turbo, a twin-turbo V6
+        new EngineSynth.Engine(new double[]{1,.94,.98,.92},.07,1,0,99999,new double[16],new double[16],new double[]{0,.10,.3,.5},.012,0,0),
+        new EngineSynth.Engine(new double[]{1,.94,.98,.92,.97,.95},.07,1,0,99999,new double[16],new double[16],new double[]{0,.05,.3,.5},.006,.008,.04)};
     static final EngineSynth.Exhaust[] EXHAUSTS={
         new EngineSynth.Exhaust(new double[][]{{92,1.2,.9},{400,2,.8},{1050,2.5,.32}},.40,.33,1.1,1.3,1.1,1.2,.82,.12,2.5,65,.012,.04,1),
         new EngineSynth.Exhaust(new double[][]{{110,1.05,.80},{250,1.7,.72},{530,2,1.0},{960,2.3,.7}},.39,.36,1.13,1.4,1.2,1.3,.72,.14,3,71,.012,.15,1),
-        new EngineSynth.Exhaust(new double[][]{{95,1.15,1.1},{190,1.65,.75},{430,2.1,.85},{790,2.25,.6}},.37,.34,1.25,1.4,1.2,1.25,.72,.12,3,75,.012,.12,1)};
+        new EngineSynth.Exhaust(new double[][]{{95,1.15,1.1},{190,1.65,.75},{430,2.1,.85},{790,2.25,.6}},.37,.34,1.25,1.4,1.2,1.25,.72,.12,3,75,.012,.12,1),
+        new EngineSynth.Exhaust(new double[][]{{125,1.8,.15},{440,2,.22},{1090,3.1,.08}},.35,1,1,1,1,1,.8,.12,3,75,.012,.12,1),
+        new EngineSynth.Exhaust(new double[][]{{140,2.8,.25},{290,2.5,.28},{430,4,1}},1,1,1,1,1,1,.8,.12,3,75,.012,.12,1)};
 
     static final double ATTACK=.006,CUT_S=.13,FALL=12,FALL_WAIT=.6,SHIFT_HOLD=.4,POP_END=1500,POP_FULL=2500,LAUNCH_RPM=3000,BLIP_S=.26;
     private static final float[] SINE=new float[1025];static{for(int i=0;i<=1024;i++)SINE[i]=(float)Math.sin(2*Math.PI*i/1024);}
@@ -68,10 +91,12 @@ final class RaceVoice {
     private double hit;private final double soften;
     /** The combustion pulse without its one-sample start: at idle, with silence between the firings, that start was a tick. */
     double soft(double pulse){return hit+=(pulse-hit)*soften;}
+    /** Set for these two only: this sample's level (EngineSynth's own otherwise), and tone() instead of its orders. */
+    final boolean own;double level;private boolean camOn;private double cam,breath,breathTo,dull;private final double camIn,camOut,darkK;
     private boolean cutting,limiting,launch,relit;private int gear,pending;
 
     RaceVoice(int kind,double rate){
-        k=KINDS[kind];gain=k.gain;hi=k.top;this.rate=rate;dt=1/rate;fast=1-Math.exp(-1/(.004*rate));slow=1-Math.exp(-1/(.12*rate));soften=1-Math.exp(-1/(.0012*rate));
+        k=KINDS[kind];gain=k.gain;hi=k.top;this.rate=rate;dt=1/rate;fast=1-Math.exp(-1/(.004*rate));slow=1-Math.exp(-1/(.12*rate));soften=1-Math.exp(-1/(.0012*rate));own=k.body!=null;camIn=1-Math.exp(-1/(.005*rate));camOut=1-Math.exp(-1/(.014*rate));darkK=own&&k.body.dark>0?1-Math.exp(-2*Math.PI*k.body.dark/rate):1;
         // four thumps, a little apart in pitch and length: a pressure wave falling in pitch and a dark rush, risen over ATTACK
         thump=new float[4][(int)(.17*rate)];
         for(int v=0;v<4;v++){double lp=0,lp2=0,ph=0,tau=.024+.006*v,f0=k.hz*(1+.07*((v*3)%4-1.5));float[] t=thump[v];
@@ -85,6 +110,7 @@ final class RaceVoice {
     /** With every value of the car (EngineSynth.set): rpm NaN = off. gear 0 = none or not known. */
     void set(double rpm,double pedal,int gear,boolean dct,double redline,double limiter,double pops,double len,double sinceLast){
         popRate=pops;limiterVol=limiter;boolean on=!Double.isNaN(rpm);
+        if(own)camOn=on&&rpm>=(camOn?CAM_OUT:CAM_IN);
         if(!on){fallLeft=0;window=0;limiting=false;rpmIn=Double.NaN;this.gear=0;pedalIn=pedal;return;}
         if(gear>0&&this.gear>0&&gear>this.gear&&dct){fallLeft=FALL_WAIT;pending=gear;}
         else if(gear>0&&gear<this.gear){pending=0;fallLeft=0;if(pedal<.2&&rpm>POP_END&&k.blip>0)blipT=0;}
@@ -104,6 +130,7 @@ final class RaceVoice {
 
     /** One firing: the thumps are counted in them. */
     void fire(double rpm,double pedal){
+        if(own)breathTo+=(random()*2-1-breathTo)*.3;
         if(wait>1){wait--;return;}
         boolean go=launch&&launchMix>.9||window>0&&pedal<.05&&rpm>POP_END;
         if(!go||popRate<=0||cutT>=0){wait=1;return;}
@@ -135,6 +162,16 @@ final class RaceVoice {
             teeth+=((toTeeth>0?toTeeth:teeth)-teeth)*slow*4;turns+=heard*teeth/60*t;if(turns>=1)turns-=(int)turns;
             double up=ease((heard-1200)/2200);
             if(up>0&&toTeeth>0)extra+=k.whine*up*(.45+.55*load)*(1-.6*cut)*(sine(turns)+.42*sine(2*turns+.1));}
+        if(own){heard+=PITCH;Body b=k.body;
+            breath+=(breathTo-breath)*slow*3;level=b.level*(b.noPedal+(1-b.noPedal)*load)*(b.noSpeed+(1-b.noSpeed)*Math.min(1,heard/6500))*(1+.16*breath)*(1+.4*launchMix);
+            if(b.cam){cam+=((camOn?1:0)-cam)*(camOn?camIn:camOut);level*=1+cam*(.53+.45*Math.max(0,Math.min(1,1-(heard-PITCH-CAM_IN)/700)));}}   // the changeover is the loudest, over 700 rpm
         return heard;
+    }
+    /** The engine itself of these two, at a phase of 720 degrees (0..2 pi). */
+    double tone(double phase,double heard){
+        float[][] t=k.body.t;double x=phase*(CYCLE/(2*Math.PI));if(x>=CYCLE)x=0;
+        if(!k.body.cam)return dull+=(read(t[0],x)+read(t[1],x)*(.05+.95*ease((heard-2400)/1800))-dull)*darkK;
+        double w=ease((heard-1300)/1200)*(1-(1-load)*(1-load)),lo=read(t[1],x);
+        return (1-w)*read(t[0],x)+w*(lo+(read(t[2],x)-lo)*cam);
     }
 }

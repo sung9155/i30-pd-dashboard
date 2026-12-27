@@ -329,9 +329,10 @@ public final class EngineSynth {
             double nz,dc,level;
             if(L==null){
                 // Orders: sin(m*phase) for m = 1..16 by the Chebyshev recurrence, one sin and one cos per sample.
-                double c2=2*Math.cos(phase),prev=0,cur=Math.sin(phase),v=0;
+                boolean own=R!=null&&R.own;double v=0;
+                if(own)v=R.tone(phase,ear);else{double c2=2*Math.cos(phase),prev=0,cur=Math.sin(phase);
                 for(int m=0;m<16;m++){v+=amp[m]*cur;double next=c2*cur-prev;prev=cur;cur=next;}
-                if(R!=null){double[] h=R.hi;double hl=.25+.75*foot;for(int m=0;m<16;m++){v+=h[m]*hl*cur;double next=c2*cur-prev;prev=cur;cur=next;}}
+                if(R!=null){double[] h=R.hi;double hl=.25+.75*foot;for(int m=0;m<16;m++){v+=h[m]*hl*cur;double next=c2*cur-prev;prev=cur;cur=next;}}}
                 v*=P.orderGain;
                 nz=noise();
                 v+=(R==null?pulse:R.soft(pulse))*(pl[0]+pl[1]*nz)*(pl[2]+pl[3]*foot);   // combustion pulse with noise in it
@@ -345,7 +346,7 @@ public final class EngineSynth {
                     y+=o*P.formants[b][2]*3;
                 }
                 dc=y-hpIn+.995*hp;hpIn=y;hp=dc;
-                level=master*Math.min(1,ear/800)*(.45+.55*foot)*(.60+.40*Math.min(1,ear/6000))*cut;
+                level=own?master*Math.min(1,rpm/500)*R.level:master*Math.min(1,ear/800)*(.45+.55*foot)*(.60+.40*Math.min(1,ear/6000))*cut;
             }else{   // 4기통 터보 · 물리 모델: the loops instead of the orders, pulse, flow and formants (the pops below stay)
                 nz=noise();pulse*=pulseDecay;
                 dc=L.next(rpm,pedal);

@@ -44,8 +44,11 @@ public final class SoundSettingsTest {
                 check(!SoundSettings.unused(r.key,17)&&!SoundSettings.unused(r.key,0),"the old engines use every row: "+r.key);if(SoundSettings.unused(r.key,19))u++;}
             check(SoundSettings.unused("engine_sound_turbo",9)&&SoundSettings.unused("engine_sound_mix",12)&&!SoundSettings.unused("engine_sound_mix",17),"no turbo, a recording: as on the car");
             check(u==10&&!SoundSettings.unused("engine_sound_volume",19)&&!SoundSettings.unused("engine_sound_loud",19)&&SoundSettings.unused("engine_sound_hpf",19)&&SoundSettings.unused("engine_sound_exhaust",19),"10 rows not used: "+u);}
-        for(int k=20;k<23;k++)check(SoundSettings.row("engine_sound_engine").ok(k)&&SoundSettings.unused("engine_sound_exhaust",k)&&SoundSettings.unused("engine_sound_crack",k)&&!SoundSettings.unused("engine_sound_pop",k)&&!SoundSettings.unused("engine_sound_turbo",k),"사용자 기여 "+k);
-        check(!SoundSettings.row("engine_sound_engine").ok(23),"no 23");
+        for(int k=20;k<25;k++)check(SoundSettings.row("engine_sound_engine").ok(k)&&SoundSettings.unused("engine_sound_exhaust",k)&&SoundSettings.unused("engine_sound_crack",k)&&!SoundSettings.unused("engine_sound_pop",k)&&SoundSettings.unused("engine_sound_turbo",k)==(k==23)&&SoundSettings.unused("engine_sound_bov",k)==(k==23),"사용자 기여 "+k);
+        {java.util.Map<String,Object> car=new java.util.HashMap<String,Object>();check(SoundSettings.users(car)==0,"a car before test-1227g: none of them");
+            car.put(SoundSettings.LAUNCH,false);check(SoundSettings.users(car)==3,"test-1227g: its three");
+            car.put(SoundSettings.USERS,5);check(SoundSettings.users(car)==5,"what the car says");car.put(SoundSettings.USERS,9);check(SoundSettings.users(car)==SettingsLayout.USER_NAMES.length,"a newer car: what this phone has");}
+        check(!SoundSettings.row("engine_sound_engine").ok(25),"no 25");
         // the car: right type and range waits for 0 km/h, the rest refused
         RemoteEditsTest.Car car=new RemoteEditsTest.Car();car.speed=50;
         check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":1,\"at\":5000,\"key\":\"engine_sound_volume\",\"v\":150}",car)).equals("waiting"),"volume waits while driving");

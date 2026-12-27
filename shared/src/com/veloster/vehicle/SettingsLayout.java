@@ -86,7 +86,7 @@ public final class SettingsLayout {
     public static final int SOUND_ADV=SOUND_LOUD+1;
     /** 소리 종류 (owner 12-23): 기존 소리 or one of the two synthesizers (SynthSet); 엔진 and the rows under it are the chosen one's
      *  only. A synthesizer's rows are SOUND_SYN + SynthSet.Row.at (synth()), 기본값으로 puts them back. */
-    public static final int SOUND_KIND=SOUND_ADV+1,SOUND_RESET=SOUND_ADV+2,SOUND_LAUNCH=SOUND_ADV+3,SOUND_SYN=100;   // SOUND_LAUNCH: 런치 소리, the 사용자 기여 engines' only
+    public static final int SOUND_KIND=SOUND_ADV+1,SOUND_RESET=SOUND_ADV+2,SOUND_LAUNCH=SOUND_ADV+3,SOUND_USER=SOUND_ADV+4,SOUND_SYN=100;   // SOUND_LAUNCH: 런치 소리, the 사용자 기여 engines' only; SOUND_USER: no row, NewMarks' number for engines added to them
     public static int soundKind(){return SynthSet.vals[SynthSet.KIND.at];}
     /** The synthesizer setting row i shows, or null. */
     public static SoundSettings.Row synth(int cat,int i){return cat==SOUND&&i>=SOUND_SYN&&i-SOUND_SYN<SynthSet.ROWS.length?SynthSet.ROWS[i-SOUND_SYN]:null;}
@@ -140,13 +140,13 @@ public final class SettingsLayout {
     /** 사용자 기여 (owner 2026-12-27, from a user's sound patch; RaceVoice): engines USER_FIRST.., on trial. Not in SOUND_ENGINES nor in
      *  engines(): the car lists them under a chip of their own (SoundPane.USER). */
     public static final int USER_FIRST=RaceVoice.USER;
-    public static final String[] USER_NAMES={"2.0 터보 · 기어 울음","1.6 랠리 터보 · 촘촘한 팝","V8 트윈터보 · 감속 팝"},USER_NOTES={"변속 때 점화컷","변속 · 감속 팝","단 내릴 때 블립"};
+    public static final String[] USER_NAMES={"2.0 터보 · 기어 울음","1.6 랠리 터보 · 촘촘한 팝","V8 트윈터보 · 감속 팝","2.0 자연흡기 · 이른 캠 전환","V6 트윈터보 · 굵은 저음"},USER_NOTES={"변속 때 점화컷","변속 · 감속 팝","단 내릴 때 블립","3100 rpm에서 음색 바뀜","가속할 때 두꺼워짐"};
     public static boolean user(int engine){return TRIAL_SOUNDS&&engine>=USER_FIRST&&engine<USER_FIRST+USER_NAMES.length;}
     /** The car's engine sheet: SOUND_ENGINES, 내 차 녹음 when its pack is there, 차분한 순정+. A tile's engine and an engine's tile. */
     public static int engines(){return (TRIAL_SOUNDS?SOUND_ENGINES.length+(soundMyCar?1:0):SOUND_SYNTH)+1;}
     public static int engineAt(int tile){return tile>=engines()-1?SOUND_CALM:tile;}
     public static String engineName(int i){return user(i)?USER_NAMES[i-USER_FIRST]:i==SOUND_CALM?CALM_NAME:i==SOUND_MYCAR?MYCAR_NAME:SOUND_ENGINES[i];}
-    public static boolean hasTurbo(int i){return i!=SOUND_CALM&&(user(i)||i==SOUND_MYCAR||SOUND_HAS_TURBO[i]);}
+    public static boolean hasTurbo(int i){return i!=SOUND_CALM&&(user(i)?RaceVoice.ENGINES[i-USER_FIRST].whistle>0:i==SOUND_MYCAR||SOUND_HAS_TURBO[i]);}
     /** Rows an old engine does not use. 차분한 순정+: its exhaust and bass are in the sound, and it has no whistle, blow-off, pops,
      *  limiter or added shift effects. A 녹음 (RecordedEngine.render) follows rpm, pedal and volume only: those, and 지연 보정
      *  (owner 12-23). A 사용자 기여 engine has its own exhaust and shift, and only it a 런치 소리. An engine without a turbo: the whistle and the blow-off. Their saved values stay for the other engines. */

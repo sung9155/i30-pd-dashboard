@@ -13,13 +13,17 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1228a] 2026-12-28
+엔진음 5종에 만든 분 표시 · 기여: 인치범 | 5 engine sounds now name their maker: Inchibeom
+위치: 엔진 사운드의 사용자 기여, 앱 정보 | Under Engine sound, From a user, and in App info
+
 [car test-1227h] 2026-12-27
 엔진음 2종 추가: 이른 캠 전환, V6 굵은 저음 | 2 new engine sounds: early cam change, deep V6
-위치: 엔진 사운드의 사용자 기여 (실차 미확인) | Under Engine sound, From a user (untested)
+위치: 엔진 사운드의 사용자 기여 · 기여: 인치범 (실차 미확인) | Under Engine sound, From a user, by Inchibeom (untested)
 
 [car test-1227g] 2026-12-27
 엔진음 3종 추가: 기어 울음, 랠리 팝, V8 감속 팝 | 3 new engine sounds: gear whine, rally pops, V8
-위치: 엔진 사운드의 사용자 기여 (실차 미확인) | Under Engine sound, From a user (untested)
+위치: 엔진 사운드의 사용자 기여 · 기여: 인치범 (실차 미확인) | Under Engine sound, From a user, by Inchibeom (untested)
 새 엔진음의 런치 소리, 기본 꺼짐 (실차 미확인) | Launch sound for them, off by default (untested)
 
 [car test-1227f] 2026-12-27
@@ -1311,11 +1315,15 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 2.72] 2026-12-28
+차 엔진음 5종에 만든 분 표시 · 기여: 인치범 | 5 car sounds now name their maker: Inchibeom
+앱 정보에도 표시 | Also in App info
+
 [phone 2.71] 2026-12-27
-차 엔진음 목록에 사용자 기여 2종 추가 (차 test-1227h부터) | 2 more user-made car sounds (car test-1227h)
+차 엔진음 목록에 2종 추가 · 기여: 인치범 (차 test-1227h부터) | 2 more car sounds, by Inchibeom (car test-1227h)
 
 [phone 2.70] 2026-12-27
-차 엔진음 목록에 사용자 기여 3종 | 3 user-made sounds in the car sound list
+차 엔진음 목록에 3종 추가 · 기여: 인치범 | 3 sounds by Inchibeom in the car sound list
 차 런치 소리 켜기 · 끄기 | Car launch sound on or off
 
 [phone 2.69] 2026-12-27

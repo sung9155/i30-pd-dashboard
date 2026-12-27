@@ -73,6 +73,7 @@ public final class AppInfo {
         add(l,NAME,app);
         add(l,DETAIL,ko?"원작 · Veloster N Dashboard · reikop":"Original · Veloster N Dashboard · reikop");add(l,LINK,ORIGINAL);
         add(l,DETAIL,ko?"i30 PD 포팅 · sung9155":"i30 PD port · sung9155");add(l,LINK,FORK);
+        if(SettingsLayout.TRIAL_SOUNDS)add(l,DETAIL,ko?"엔진 소리 기여: 인치범":"Engine sounds by: Inchibeom");   // the five from SettingsLayout.USER_FIRST on
         add(l,DETAIL,ko?"MIT 라이선스 · 전문은 맨 아래":"MIT License · full text at the bottom");
         add(l,HEAD,ko?"함께 쓴 자료":"Third-party material");
         for(String[] it:ITEMS){if(!it[0].contains(phone?PHONE:CAR))continue;

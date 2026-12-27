@@ -714,6 +714,7 @@ public final class UiText {
         EN.put("기어 체결음","Gear clunk");
         EN.put("기어비","Ratio");
         EN.put("기어비 불일치","Incorrect gear ratio");
+        EN.put("기여: 인치범","By Inchibeom");
         EN.put("기온 · 날씨 그림","Temperature · weather icon");
         EN.put("기존","Classic");
         EN.put("기존 무선 설정 백업이 남아 있음 (복구 필요)","A backup of the earlier wireless settings is still here (restore needed)");
@@ -1591,6 +1592,7 @@ public final class UiText {
         EN.put("사용 화면 편집","Edit in use");
         EN.put("사용 화면 형식 오류","Not a screens file");
         EN.put("사용자 기여","From a user");
+        EN.put("사용자 기여 · 인치범","From a user · Inchibeom");
         EN.put("사운드","Sound");
         EN.put("사이드","Side");
         EN.put("사이버펑크 네온","Cyberpunk neon");
@@ -2431,6 +2433,7 @@ public final class UiText {
         EN.put("이 내비에는 쓸 수 없음 · 길안내 연동은 그대로","Not for this navigation · guidance link stays");
         EN.put("이 백업으로 차 설정 복원 · 정차 시 적용 · 앱 다시 시작","Restores the car's settings from this backup · when stopped · the app restarts");
         EN.put("이 빌드에 내비 패치 파일 없음","No navi patch files in this build");
+        EN.put("이 소리들을 보내 준 분","Sent in these sounds");
         EN.put("이 소스는 음악 제어 불가","This source has no music control");
         EN.put("이 앱 켜 두기","Keep this app open");
         EN.put("이 엔진만","This engine only");

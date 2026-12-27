@@ -170,17 +170,17 @@ public final class AmpFacesTest {
     /** ms of a song in 50 ms frames: album null = not sent, art = the loader's cover (null: none sent). Returns the deck's way: 'U' the tape came out. */
     static String roll(PitRenderer r,MediaState ms,String title,String album,Bitmap art,long pos,int time)throws Exception{
         StringBuilder s=new StringBuilder();
-        for(int i=0;i*50<time;i++){clock+=50;ms.update(1,true,title,true,"Moonbird",true,pos+i*50,true,228000,false,clock);if(album!=null)ms.album(1,album);ms.playback(1,1);
-            if(art!=null)ms.artwork(1,true,"/x/"+title,null,false);r.setArtwork(art);shot=draw(r,car(clock),clock,ms.snapshot(clock));
+        for(int i=0;i*50<time;i++){clock+=50;ms.update(0,true,title,true,"Moonbird",true,pos+i*50,true,228000,false,clock);if(album!=null)ms.album(0,album);ms.playback(0,1);
+            if(art!=null)ms.artwork(0,true,"/x/"+title,null,false);r.setArtwork(art);shot=draw(r,car(clock),clock,ms.snapshot(clock));
             float lift=(Float)field(CassetteCluster.class,"lift").get(r.deck());if(lift>.9f&&s.indexOf("U")<0)s.append('U');}
         return s.append(motion(r).sideB?'B':'A').toString();}
     static java.lang.reflect.Field field(Class<?> c,String n)throws Exception{java.lang.reflect.Field f=c.getDeclaredField(n);f.setAccessible(true);return f;}
     static DeckMotion motion(PitRenderer r)throws Exception{return (DeckMotion)field(CassetteCluster.class,"motion").get(r.deck());}
     static void eq(String a,String b,String why){check(a.equals(b),why+": "+a+", not "+b);}
-    /** Auto-reverse on the screen (owner 12-25): the same album turns the side, another one brings a new tape on side A. */
+    /** Auto-reverse on the screen (owner 12-25), USB (Bluetooth waits longer: CassetteBtTest): the same album turns the side, another one brings a new tape on side A. */
     static void sides()throws Exception{
         ClusterKit.ASSETS=new android.content.res.AssetManager();clock=500000;COVER.eraseColor(0xff3060a0);Bitmap other=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);other.eraseColor(0xffc04020);
-        String X="Night Coast",Y="Quiet Exits";PitRenderer r=screen(K);MediaState ms=new MediaState();ms.mode(0x36);
+        String X="Night Coast",Y="Quiet Exits";PitRenderer r=screen(K);MediaState ms=new MediaState();ms.mode(0x31);
         eq(roll(r,ms,"해안도로의 밤",X,COVER,100000,1500),"A","the first song");write(shot,"side_A");float a=motion(r).leftAngle;
         r.setArtwork(COVER);eq(roll(r,ms,"유리빛 도로",X,COVER,0,300),"B","the second turns the tape");write(shot,"side_turning");check(motion(r).reversing(),"at rest");float held=motion(r).rightPack;
         eq(roll(r,ms,"유리빛 도로",X,COVER,300,1200),"B","and stays");check(Math.abs(motion(r).rightPack-held)<.02f,"wound on from where it was");
@@ -193,16 +193,16 @@ public final class AmpFacesTest {
         eq(roll(r,ms,"곡 10",null,COVER,0,700)+roll(r,ms,"곡 10",X,COVER,700,700),"BB","late, the same: no second turn");
         roll(r,ms,"곡 11",null,other,0,300);eq(roll(r,ms,"곡 11",Y,other,300,2000),"UA","late, another");
         // no cover at all: the names alone
-        r=screen(K);ms=new MediaState();ms.mode(0x36);roll(r,ms,"곡 1",X,null,0,3000);
+        r=screen(K);ms=new MediaState();ms.mode(0x31);roll(r,ms,"곡 1",X,null,0,3000);
         eq(roll(r,ms,"곡 2",X,null,0,700),"B","no cover, the same album");
         eq(roll(r,ms,"곡 3",null,null,0,700),"A","no name yet: a turn");
         eq(roll(r,ms,"곡 3",Y,null,700,4000),"UA","then another album's");check((Float)field(CassetteCluster.class,"lift").get(r.deck())==0,"the next tape comes in without a cover too");
         eq(roll(r,ms,"곡 4",Y,null,0,700),"B","and turns");
         // the switch off: no tape moves, the new one is there on side A
-        CassetteCluster.tapeMotion=false;r=screen(K);ms=new MediaState();ms.mode(0x36);roll(r,ms,"곡 1",X,COVER,0,700);
+        CassetteCluster.tapeMotion=false;r=screen(K);ms=new MediaState();ms.mode(0x31);roll(r,ms,"곡 1",X,COVER,0,700);
         eq(roll(r,ms,"곡 2",X,COVER,0,700),"B","끔: the side still turns");roll(r,ms,"곡 3",Y,other,0,50);eq(roll(r,ms,"곡 3",Y,other,50,700),"A","끔: another album, side A at once");CassetteCluster.tapeMotion=true;
         // paused: still, and it says so (VehicleDash draws 5 a second); a skip while paused turns the tape
-        for(int i=0;i<60;i++){clock+=50;ms.playbackSure(1,0,clock);draw(r,car(clock),clock,ms.snapshot(clock));}check(!r.deckMoving(),"paused: still");
+        for(int i=0;i<60;i++){clock+=50;ms.playbackSure(0,0,clock);draw(r,car(clock),clock,ms.snapshot(clock));}check(!r.deckMoving(),"paused: still");
         roll(r,ms,"곡 3",Y,other,900,200);check(r.deckMoving(),"playing: moves");
         // SIDE never meets the source, the longest beside a cover
         for(String src:new String[]{"Bluetooth","Android Auto","CarPlay","USB"}){float w=Math.min(1,(666-573)/Math.max(1,r.deck().width(src,15,android.graphics.Typeface.DEFAULT_BOLD)));

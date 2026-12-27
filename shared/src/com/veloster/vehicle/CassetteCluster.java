@@ -101,7 +101,7 @@ final class CassetteCluster extends ClusterKit {
         super.trim();
         own();dropFaces();shell=recycle(shell);spectrum=null;loaded=false;
         tapeCanvas=null;tapeWindow=recycle(tapeWindow);
-        printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;tapeAlbum="";
+        printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;tapeAlbum=tapeTag="";settled=false;
         stage=SEATED_TAPE;lift=0;coverLoading=false;motion.reset();
     }
     /** 카세트 찰칵 소리 switch (설정 → 사운드). The click fires only when a key is pressed on screen — never on play/track
@@ -126,6 +126,7 @@ final class CassetteCluster extends ClusterKit {
     private long stageAt,trackAt;
     private float lift,liftFrom,mountedPack;
     private String tapeAlbum="";   // the mounted tape's album, the last one a song of it named
+    private String tapeTag="";   // and as the phone names it over AVRCP (BT)
     boolean coverLoading;
     MediaState.Snapshot mounted;private MediaState.Snapshot target;
     private Bitmap sampled;
@@ -377,6 +378,31 @@ final class CassetteCluster extends ClusterKit {
                 &&a.album.equalsIgnoreCase(b.album);
     }
 
+    // ---- Bluetooth: the stock app finds the cover on the internet, 3.0-5.2 s after the title (car logs), and sends no album.
+    /** The longest a BT song waits for something to tell its album by. */
+    static final long BT_WAIT_MS=5500;
+    private long songAt;   // the BT song on since
+    private boolean settled;   // and its one move is decided
+    private static final int WAIT=0,SIDE=1,TAPE=2;
+    /** The same BT song: a restart of the widget may leave the artist out for a moment. */
+    private static boolean sameSong(MediaState.Snapshot a,MediaState.Snapshot b){
+        return a!=null&&b!=null&&a.source.equals(b.source)&&a.title.equals(b.title)
+            &&(a.artist.isEmpty()||b.artist.isEmpty()||a.artist.equals(b.artist));
+    }
+    /** What the tape in the deck does for a new BT song, by the best there is: the album over AVRCP, the phone app's (each only against
+     *  its own kind: the two name one record differently), the cover. Nothing in BT_WAIT_MS: the side. A cover being read is waited for. */
+    private int decide(MediaState.Snapshot track,Bitmap art){
+        int what;String by;
+        if(!tapeTag.isEmpty()&&!track.tag.isEmpty()){what=tapeTag.equalsIgnoreCase(track.tag)?SIDE:TAPE;by="album";}
+        else if(track.tagRead==MediaState.TAG_READING&&now-songAt<BT_WAIT_MS)return WAIT;
+        else if(!tapeAlbum.isEmpty()&&!track.album.isEmpty()){what=tapeAlbum.equalsIgnoreCase(track.album)?SIDE:TAPE;by="phone app album";}
+        else if(art!=null){what=tapeArt!=null&&sameCover(art)?SIDE:TAPE;by=tapeArt!=null?"cover":"first cover";}
+        else if(coverLoading||now-songAt<BT_WAIT_MS)return WAIT;
+        else{what=SIDE;by="nothing came";}
+        if(!sample)android.util.Log.i("VehicleDash","Cassette BT: "+(what==TAPE?"new tape":"side")+" by "+by+" after "+(now-songAt)+" ms, album "+MediaState.TAG[track.tagRead]);
+        return what;
+    }
+
     // Widget metadata and artwork may arrive in separate broadcasts. The old print, track
     // label and winding stay together until the whole cassette has cleared the opening.
     private void updateTape(MediaState.Snapshot track){
@@ -384,6 +410,7 @@ final class CassetteCluster extends ClusterKit {
             trackAt=now;
             if(mounted==target)mountedPack=motion.rightPack;
         }
+        if(!sameSong(target,track)){songAt=now;settled=false;}
         target=track;
         Bitmap art=track==null||coverLoading?null:artwork;
         if(track==null||track.title.isEmpty()){
@@ -395,7 +422,9 @@ final class CassetteCluster extends ClusterKit {
         // The same song, its album named only now: news for a tape without a cover; with one, the covers told already.
         boolean same=mounted!=null&&mounted.source.equals(track.source)&&mounted.title.equals(track.title);
         boolean late=same&&mounted.album.isEmpty()&&tapeArt!=null;
-        boolean named=mounted!=null&&!tapeAlbum.isEmpty()&&!track.album.isEmpty()&&!late;
+        boolean bt="Bluetooth".equals(track.source);if(bt)same=sameSong(mounted,track);
+        boolean named=bt?mounted!=null&&(!tapeTag.isEmpty()&&!track.tag.isEmpty()||!tapeAlbum.isEmpty()&&!track.album.isEmpty())
+            :mounted!=null&&!tapeAlbum.isEmpty()&&!track.album.isEmpty()&&!late;
         boolean changed=!sameTrack(mounted,track);
         boolean requested=track.artworkBytes!=null||!track.artworkUri.isEmpty();
         // A finished decode with no image selects plain stock.
@@ -409,7 +438,10 @@ final class CassetteCluster extends ClusterKit {
         if(!tapeMotion){stage=SEATED_TAPE;lift=0;}
         if(stage!=UP&&stage!=EMPTY&&mounted!=null&&!mounted.title.isEmpty()){
             boolean different=named&&!tapeAlbum.equalsIgnoreCase(track.album);
-            if(changed&&!named&&tapeArt!=null){
+            if(bt){   // one move a song: what comes later only names or prints the tape
+                different=false;
+                if(!same&&!settled){int d=decide(track,art);if(d==WAIT)return;settled=true;different=d==TAPE;}
+            }else if(changed&&!named&&tapeArt!=null){
                 if(!ready&&!untagged)return; // No album tag. Compare the decoded covers, never their reused URIs.
                 different=art!=null&&!sameCover(art);
             }
@@ -432,10 +464,11 @@ final class CassetteCluster extends ClusterKit {
         }
         mounted=track;
         if(!track.album.isEmpty())tapeAlbum=track.album;
+        if(!track.tag.isEmpty())tapeTag=track.tag;
         if(ready||untagged)selectTape(art);
     }
 
-    private void newTape(){motion.newTape();tapeAlbum="";}
+    private void newTape(){motion.newTape();tapeAlbum=tapeTag="";}
 
     private void sample(Bitmap art){
         if(sampled==art)return;

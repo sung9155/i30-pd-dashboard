@@ -1128,7 +1128,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.revStop();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
-        d.listEnd(-1);d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaStop();
+        d.listEnd(-1);d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaReceiver.deckVisible(false);mediaStop();
         d.stopAmp();d.tape.tick(false,d.activity.getApplicationContext(),mixPath(d),d.beep,0);d.renderer.pauseDrag();   // the art stays until the stop: the home transition still shows this window (from upstream 1c53f192)
         d.syncOverlay();
     }
@@ -1917,6 +1917,7 @@ public final class VehicleDash extends View implements Runnable {
             if(cue!=0){boolean audible=resumed&&getVisibility()==VISIBLE&&!picker&&screen==ClusterPicker.DRAG&&SettingsLayout.fxVol>0;
                 if(!audible||beep.playDrag(mixPath(this),cue,SettingsLayout.fxVol/100f))dr.clearCue();}}
         boolean ampOn=resumed&&getVisibility()==VISIBLE&&!picker&&!blocked&&renderer.ampShown();
+        mediaReceiver.deckVisible(resumed&&getVisibility()==VISIBLE&&!picker&&screen==ClusterPicker.CASSETTE);
         mediaReceiver.cassetteVisible(resumed&&getVisibility()==VISIBLE&&!picker&&(screen==ClusterPicker.CASSETTE||ampOn||renderer.audioShown()));   // 카세트 (N앰프 too) 에 들어오면 지금 곡을 다시 물음 (upstream 348d43ee)
         boolean deckOn=resumed&&getVisibility()==VISIBLE&&!picker&&!blocked&&screen==ClusterPicker.CASSETTE;
         boolean audioOn=resumed&&getVisibility()==VISIBLE&&!picker&&!blocked&&renderer.audioShown();

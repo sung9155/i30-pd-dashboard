@@ -52,6 +52,9 @@ public final class MediaState {
          *  second), until a read works; an address nobody has read RETRY_MS on (screen off: no loader) counts again, so the
          *  phone asks and that reads it. */
         boolean hasArt(long now){return (artworkBytes!=null||artworkUri.length()>0)&&(artFailed==0||artFailed!=artworkRevision&&now-artFailedAt>=RETRY_MS);}
+        /** 카세트's own (BT): the album the phone names over AVRCP, and what asking for it came to. Not album: that one is shown. */
+        String tag="";int tagRead;long song;
+        void newSong(long n){song=n;tag="";tagRead=TAG_UNREAD;}
         Lrc lyrics;   // from the phone (lyrics()), by the track's key
         Info info;   // from the phone (info()), by the track's key
     }
@@ -83,6 +86,8 @@ public final class MediaState {
         public final byte[] artworkBytes;
         /** The track has art of its own (not known to be unreadable): what the outlet tells the phone, with the kept one. */
         public final boolean hasArt;
+        /** 카세트 (BT): the album over AVRCP, "" none, and TAG_*. */
+        final String tag;final int tagRead;
         private final MediaState owner;
         /** What reading this snapshot's art came to (ArtworkLoader, any thread): MediaState.artRead. */
         public boolean artRead(boolean shown,long now){return owner.artRead(artworkRevision,shown,now);}
@@ -96,7 +101,7 @@ public final class MediaState {
         /** Where the synced lyrics are now: nowMs moved by the track's 가사 싱크 (LyricSync, owner 12-12), -1 unknown. */
         public long lyricMs(){long p=nowMs();return p<0?p:Math.max(0,p+LyricSync.get(this));}
         private Snapshot(MediaState owner,long now,String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
-            this.owner=owner;hasArt=track!=null&&track.hasArt(now);
+            this.owner=owner;hasArt=track!=null&&track.hasArt(now);tag=track==null?"":track.tag;tagRead=track==null?TAG_UNREAD:track.tagRead;
             source=s;title=t;artist=a;Info in=track==null?null:track.info;
             album=track==null?"":track.album.length()>0||in==null?track.album:in.album;meta=in==null?"":in.meta;year=in==null?"":in.year;info=in!=null;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
@@ -164,18 +169,19 @@ public final class MediaState {
             if(active==source){if(!modeKnown)active=-1;pendingAt=-1;noticeUntil=0;announced="";}
             return;
         }
-        String before=t.title+"\n"+t.artist;
+        String before=t.title+"\n"+t.artist,from=t.artist;boolean other=false;
         if(hasTitle){
             String next=clean(title);
             if(!t.title.equals(next)){
                 // A new track must not inherit the previous track's elapsed time or artist.
-                t.position=-1;t.duration=-1;t.timeAt=-1;t.advancing=false;t.stalled=false;
+                other=true;t.position=-1;t.duration=-1;t.timeAt=-1;t.advancing=false;t.stalled=false;
                 t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;t.noFail();t.album="";
                 if(!hasArtist)t.artist="";
             }
             t.title=next;
         }
         if(hasArtist)t.artist=clean(artist);
+        if(other||!from.isEmpty()&&!t.artist.isEmpty()&&!from.equals(t.artist))t.newSong(++songs);
         if(hasPosition){
             if(t.position>=0&&t.timeAt>=0&&position>=0&&now-t.timeAt>400){long dp=position-t.position,dt=now-t.timeAt;t.advancing=dp>dt/2&&dp<dt*4;t.stalled=dp>=0&&dp<dt/4;}   // climbing with real time = playing, standing = paused
             t.position=position>=0?position:-1;t.timeAt=now;moved++;
@@ -213,6 +219,25 @@ public final class MediaState {
     /** The album line, when the producer sends one ("album"); cleared with a new title. */
     public synchronized void album(int source,String album){
         if(source<0||source>=tracks.length||album==null||tracks[source]==null)return;tracks[source].album=clean(album);
+    }
+    /** How the album over AVRCP (Snapshot.tag) stands: not asked for, being read, read, none given, the song had changed meanwhile, no answer. */
+    static final int TAG_UNREAD=0,TAG_READING=1,TAG_READ=2,TAG_NONE=3,TAG_OTHER=4,TAG_FAILED=5;
+    static final String[] TAG={"not asked","reading","read","none","song changed","no answer"};
+    private long songs;
+    /** The BT song on whose album has not been asked for, now being read: its number, else 0. Once a song. */
+    synchronized long tagWanted(){
+        Track t=active==1?tracks[1]:null;if(t==null||t.title.isEmpty()||t.tagRead!=TAG_UNREAD)return 0;
+        t.tagRead=TAG_READING;return t.song;
+    }
+    /** That song is still the one on: else nothing is asked. */
+    synchronized boolean tagStill(long song){return active==1&&tracks[1]!=null&&tracks[1].song==song;}
+    /** What reading it came to (MediaControl.bluetoothAlbum, null: no answer). Dropped when the song has changed since. */
+    synchronized void tag(long song,String[] read){
+        if(!tagStill(song))return;
+        Track t=tracks[1];
+        if(read==null)t.tagRead=TAG_FAILED;
+        else if(!t.title.equals(clean(read[1])))t.tagRead=TAG_OTHER;
+        else{t.tag=clean(read[0]);t.tagRead=t.tag.isEmpty()?TAG_NONE:TAG_READ;}
     }
     /** The art key (ArtCache.key) of a source's track now, "" when none. */
     public synchronized String key(int source){Track t=source>=0&&source<tracks.length?tracks[source]:null;return t==null?"":ArtCache.key(t.artist,t.title);}

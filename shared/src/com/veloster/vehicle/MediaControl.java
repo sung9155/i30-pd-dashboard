@@ -31,7 +31,7 @@ public final class MediaControl {
         // BT: sendBTAudioCommand (27) 4 play, 5 pause, as the stock BT app. 3 is the stack's own toggle (MobisAvrcp mNextPlay),
         // flipped only by the head unit's own commands: after a play / pause on the phone it sent play again, so ❚❚ did nothing.
         if(displayedMode==0x36)return bound(context,displayedMode,"com.android.bluetooth",
-            "com.broadcom.bt.service.avrcp.AvrcpControllerService","com.broadcom.bt.avrcp.IBluetoothAvrcpController",27,new int[]{playState==1?5:playState==0?4:3,0},true);
+            "com.broadcom.bt.service.avrcp.AvrcpControllerService",BT_API,27,new int[]{playState==1?5:playState==0?4:3,0},true);
         if(displayedMode==0x74){
             if(playState!=0&&playState!=1)return false;
             return bound(context,displayedMode,"com.google.android.projection.sink",
@@ -41,7 +41,37 @@ public final class MediaControl {
         // called by nobody and the service binds nothing (onBind null, V141). Only the CarPlay screen or the iPhone pause it.
         return false;
     }
-    private static boolean bound(Context context,int displayedMode,String pkg,String cls,final String descriptor,int transaction,int[] arguments,boolean intResult)throws Exception{
+    private static final String BT_API="com.broadcom.bt.avrcp.IBluetoothAvrcpController";
+    /** The album of the BT song on, as the phone gives it (AVRCP; getBTAudioMetaData, 29: 2 title, 3 album, as the stock BTAudio
+     *  asks), from the service toggle() talks to; reading only (from upstream d31bf932). {album, title} "" for what the phone
+     *  leaves out, null: no service or it does not answer. The title is read on both sides: another song meanwhile is not title. */
+    static String[] bluetoothAlbum(Context context)throws Exception{
+        final String[] out=new String[3];
+        if(!bound(context,0x36,"com.android.bluetooth","com.broadcom.bt.service.avrcp.AvrcpControllerService",BT_API,new Call(){
+            public boolean on(IBinder b)throws Exception{int[] ask={2,3,2};
+                for(int i=0;i<3;i++){
+                    Parcel request=Parcel.obtain(),reply=Parcel.obtain();
+                    try{
+                        request.writeInterfaceToken(BT_API);request.writeInt(ask[i]);
+                        if(!b.transact(29,request,reply,0))return false;
+                        reply.readException();out[i]=reply.readString();if(out[i]==null)out[i]="";
+                    }finally{reply.recycle();request.recycle();}
+                }
+                return true;}}))return null;
+        return new String[]{out[1],out[0].equals(out[2])?out[0]:""};
+    }
+    private interface Call{boolean on(IBinder binder)throws Exception;}
+    private static boolean bound(Context context,int displayedMode,String pkg,String cls,final String descriptor,final int transaction,final int[] arguments,final boolean intResult)throws Exception{
+        return bound(context,displayedMode,pkg,cls,descriptor,new Call(){public boolean on(IBinder binder)throws Exception{
+            Parcel request=Parcel.obtain(),reply=Parcel.obtain();
+            try{
+                request.writeInterfaceToken(descriptor);for(int value:arguments)request.writeInt(value);
+                if(!binder.transact(transaction,request,reply,0))return false;
+                reply.readException();return !intResult||reply.readInt()==0;
+            }finally{reply.recycle();request.recycle();}
+        }});
+    }
+    private static boolean bound(Context context,int displayedMode,String pkg,String cls,final String descriptor,Call call)throws Exception{
         final CountDownLatch ready=new CountDownLatch(1);
         final AtomicReference<IBinder> service=new AtomicReference<IBinder>();
         ServiceConnection connection=new ServiceConnection(){
@@ -53,12 +83,7 @@ public final class MediaControl {
         try{
             if(!ready.await(1500,TimeUnit.MILLISECONDS)||mode(context)!=displayedMode)return false;
             IBinder binder=service.get();if(binder==null||!descriptor.equals(binder.getInterfaceDescriptor()))return false;
-            Parcel request=Parcel.obtain(),reply=Parcel.obtain();
-            try{
-                request.writeInterfaceToken(descriptor);for(int value:arguments)request.writeInt(value);
-                if(!binder.transact(transaction,request,reply,0))return false;
-                reply.readException();return !intResult||reply.readInt()==0;
-            }finally{reply.recycle();request.recycle();}
+            return call.on(binder);
         }finally{context.unbindService(connection);}
     }
     /** A single Android media keycode (play 126 / pause 127 / stop 86) through ModeManager, like step(). BT, CarPlay and

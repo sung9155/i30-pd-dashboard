@@ -83,6 +83,8 @@ public final class Head {
         if(t==int[].class){String[] p=s.isEmpty()?new String[0]:s.split(",");int[] r=new int[p.length];for(int i=0;i<r.length;i++)r[i]=Integer.decode(p[i]);return r;}
         if(t==String[].class)return s.split(",");
         if(t==android.content.ComponentName.class)return android.content.ComponentName.unflattenFromString(s);
+        if(Parcelable.class.isAssignableFrom(t)){Parcel p=Parcel.obtain();try{for(String x:s.split(","))p.writeInt(Integer.decode(x));p.setDataPosition(0);   // its ints as they are parcelled
+            return ((Parcelable.Creator<?>)t.getField("CREATOR").get(null)).createFromParcel(p);}catch(Exception e){throw new IllegalArgumentException(e);}finally{p.recycle();}}
         throw new IllegalArgumentException("cannot give a "+t.getName());
     }
     static byte[] hex(String s){byte[] r=new byte[s.length()/2];for(int i=0;i<r.length;i++)r[i]=(byte)Integer.parseInt(s.substring(2*i,2*i+2),16);return r;}
@@ -165,7 +167,7 @@ public final class Head {
         Intent i=new Intent(action);
         for(String s:kv){int e=s.indexOf('='),c=s.indexOf(':',e);if(e<1||c!=e+2)throw new IllegalArgumentException("key=t:value (i l s z b I): "+s);
             String k=s.substring(0,e),v=s.substring(c+1);
-            switch(s.charAt(e+1)){case 'i':i.putExtra(k,(int)Integer.decode(v));break;case 'l':i.putExtra(k,(long)Long.decode(v));break;case 's':i.putExtra(k,v);break;
+            switch(s.charAt(e+1)){case 'f':i.putExtra(k,Float.parseFloat(v));break;case 'i':i.putExtra(k,(int)Integer.decode(v));break;case 'l':i.putExtra(k,(long)Long.decode(v));break;case 's':i.putExtra(k,v);break;
                 case 'z':i.putExtra(k,v.equals("true")||v.equals("1"));break;case 'b':i.putExtra(k,hex(v));break;case 'I':i.putExtra(k,(int[])parse(int[].class,v));break;
                 default:throw new IllegalArgumentException(s);}}
         Object am=Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null);

@@ -381,6 +381,9 @@ public final class UiText {
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
         EN.put("−5초","-5 s");
+        EN.put("① 장소 찾기","① Find place");
+        EN.put("② 경로 찾기","② Find route");
+        EN.put("③ 경로 (새 주소)","③ Route (new link)");
         EN.put("ⓘ 내비·플로팅에 가려질 수 있음","ⓘ It may hide under the navi or floating window");
         EN.put("ⓘ 다음: 차 설정 → 진단 → 폰 연결 → 이 폰","ⓘ Next: car settings → Diagnostics → Phone link → this phone");
         EN.put("ⓘ 이 폰","ⓘ This phone");
@@ -512,6 +515,7 @@ public final class UiText {
         EN.put("경사","Slope");
         EN.put("경사 단위","Slope unit");
         EN.put("경유","Diesel");
+        EN.put("경유지","Waypoint");
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
         EN.put("계기판","Dashboard");
@@ -554,6 +558,7 @@ public final class UiText {
         EN.put("고장코드 지우기","Clear trouble codes");
         EN.put("고회전 6기통","High-rev I6");
         EN.put("고회전 캠 전환","High-rev cam switch");
+        EN.put("곡 바뀜 알림","Song change pop-up");
         EN.put("곡선 타코","Curved tach");
         EN.put("곡이 나오면 라벨에 적힙니다","The playing track shows on the label");
         EN.put("곧 챙길 것","Due soon");
@@ -722,6 +727,7 @@ public final class UiText {
         EN.put("기타","Other");
         EN.put("기타 값 (앱 미지원)","Other values (not in app)");
         EN.put("긴 비프","Long beep");
+        EN.put("길 안내","Guidance");
         EN.put("길게","long");
         EN.put("길게 누르면 계속 · 곡마다 저장","Hold to repeat · saved per song");
         EN.put("길게: 페이지로 추가","Hold: add as page");
@@ -1224,6 +1230,7 @@ public final class UiText {
         EN.put("목적지 방향","Towards destination");
         EN.put("목적지 오른쪽","Destination on the right");
         EN.put("목적지 왼쪽","Destination on the left");
+        EN.put("목적지: 서울시청","Destination: Seoul City Hall");
         EN.put("목적지까지","To destination");
         EN.put("목표","Target");
         EN.put("목표 ","Target ");
@@ -1265,6 +1272,7 @@ public final class UiText {
         EN.put("미사용에 안 남음 · 되돌릴 수 없음","Not kept in unused · cannot be undone");
         EN.put("미사용으로","To unused");
         EN.put("미사용으로 놓기","Drop here: unused");
+        EN.put("바꾸기 실패","Change failed");
         EN.put("바꾸는 것\n· 순정 내비 앱(com.mnsoft.navi)을 이 차에서 고쳐 업데이트로 설치\n· /system 원본은 그대로 · 내비 데이터 먼저 백업\n· 설치 중 내비 잠시 재시작 · 1~2분","What changes\n· The stock navi app (com.mnsoft.navi) patched in this car, installed as an update\n· /system original untouched · navi data backed up first\n· Navi restarts briefly · 1-2 min");
         EN.put("바꾼 값 · 받은 값으로 그림","Your changes · drawn with live values");
         EN.put("바꾼 값으로 폰에서 재생","Plays on the phone with your changes");
@@ -1944,6 +1952,7 @@ public final class UiText {
         EN.put("아크","Arc");
         EN.put("안 되면 알림 채널로","Else the alert channel");
         EN.put("안내 중 · 작게","Guidance · quiet");
+        EN.put("안내 중에만","Only while guiding");
         EN.put("안내 카드","Guidance card");
         EN.put("안내 카드에 · 패치 필요","On the card · needs the patch");
         EN.put("안내 카드에 앞길 모양 · 패치 필요","Road ahead on the card · needs the patch");
@@ -1962,6 +1971,7 @@ public final class UiText {
         EN.put("알림 · 안내 카드","Alerts · guidance card");
         EN.put("알림 권한","Notifications");
         EN.put("알림 그대로 동작 · 업데이트로 새 기능","Alerts still work · update for new parts");
+        EN.put("알림 끄기","Turn off");
         EN.put("알림 바로가기 실패 · 서비스 중지","Notification shortcut failed · service stopped");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
         EN.put("알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작","Stock navi app change for Alerts (OSD) · the guidance card needs no patch");
@@ -2630,6 +2640,7 @@ public final class UiText {
         EN.put("전체 지도에 적용 중 · CPU 더 씀","Applied to the full map · more CPU");
         EN.put("전체 화면 알림","Full-screen notification");
         EN.put("전투기 HUD","Fighter HUD");
+        EN.put("전화","Phone");
         EN.put("절대 부하","Absolute load");
         EN.put("절약된 연료","Fuel saved");
         EN.put("절전 중에도 자동 실행","Auto open in power saving too");
@@ -2672,6 +2683,7 @@ public final class UiText {
         EN.put("정차 시 적용","Applied when stopped");
         EN.put("정차 시 차에서 설치","car installs when stopped");
         EN.put("정차 중","Stopped");
+        EN.put("정차 중 · 카플레이 연결 때","Standing still, CarPlay connected");
         EN.put("정차 중 누르고 있으면 가상 가속 · 떼면 감속 · 움직이면 꺼짐","Hold while stopped to rev a virtual engine · let go to slow · off once moving");
         EN.put("정차 중 부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다","Empties the stock battery stats 10 min after boot when stopped and over 256 KB");
         EN.put("정차 중에 · 여는 것만으론 무선 설정 안 바뀜","When parked · opening this changes nothing");
@@ -2865,6 +2877,7 @@ public final class UiText {
         EN.put("지난 번호","Last number");
         EN.put("지난 실행 중 오류 발생","The last run ended with an error");
         EN.put("지남","Past");
+        EN.put("지도","Map");
         EN.put("지도 자주 그리기","Frequent map redraw");
         EN.put("지도 자주 그리기 · 켬\n· CPU를 더 씀 · 화면이 끊길 수 있음\n· 이것만 빼려면 끄고 [다시 설치]","Frequent map redraw · on\n· More CPU · the screen may stutter\n· To take only this out: switch off, then [Reinstall]");
         EN.put("지도 자주 그리기 바뀜 · [다시 설치] 필요","Frequent map redraw changed · press [Reinstall]");
@@ -3150,6 +3163,10 @@ public final class UiText {
         EN.put("카세트 화면의 건반: 재생·일시정지는 철컥, 곡 넘김은 딸깍 · 엔진 사운드와 별개","Cassette screen keys: play and pause latch with a clunk, a track skip clicks · separate from the engine sound");
         EN.put("카오디오","Car Audio");
         EN.put("카키","Khaki");
+        EN.put("카플레이","CarPlay");
+        EN.put("카플레이 목적지 시험","CarPlay destination test");
+        EN.put("카플레이 신호 없음","No CarPlay signal");
+        EN.put("카플레이 연결 안 됨","CarPlay not connected");
         EN.put("칸"," cells");
         EN.put("칸 %d","Cell %d");
         EN.put("칸 1","Cell 1");
@@ -3339,6 +3356,7 @@ public final class UiText {
         EN.put("통과 속도","Trap speed");
         EN.put("통신 버스 꺼짐 (버스 오프)","Communication bus off");
         EN.put("통신 신호·메시지 이상","Communication signal / message fault");
+        EN.put("통화 신호 없음","No call signal");
         EN.put("통화 중","On a call");
         EN.put("통화 중 · 쉼","In a call · silent");
         EN.put("통화는 늘 멈춤","Calls always stop it");

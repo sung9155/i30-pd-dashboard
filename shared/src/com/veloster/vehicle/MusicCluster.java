@@ -67,10 +67,39 @@ final class MusicCluster extends ClusterKit {
         MediaState.Snapshot m=music;
         if(full&&!port())return m!=null&&m.lyrics!=null&&m.lyrics.tap(x,y,m.nowMs(),0,lyTop(),800,52+bodyH);   // no keys here
         if(m!=null&&m.lyrics!=null&&(port()?m.lyrics.tap(x,y,m.nowMs(),0,full?lyTop():CT+CS,800,lyB):m.lyrics.tap(x,y,m.nowMs())))return true;   // plain lyrics: a line back / on (Lrc.tap)
+        if(!full&&padN>0)return padTap(x,y);
         if(full||y<keyT()-6||y>keyB()+6)return false;
-        for(int i=0;i<keyN;i++){float[] e=kx(i);if(x>=e[0]-5&&x<=e[1]+5){int k=MediaState.keyCmd(keyN,i);CassetteCluster.keyCmd=k==0?TOGGLE:k;pressed=i;pressedAt=now;return true;}}
+        for(int i=0;i<keyN;i++){float[] e=kx(i);float g=half();if(x>=e[0]-g&&x<=e[1]+g){int k=cmd(i);CassetteCluster.keyCmd=k==0?TOGGLE:k;pressed=i;pressedAt=now;return true;}}
         return false;
     }
+    // ---- 라디오 즐겨 듣는 방송 (owner 12-27): the stock radio's saved stations where a song has its bar and keys, only while the
+    // radio is on and it has some (Snapshot.presets). Two rows of three; past six the last key turns the page.
+    static final float PAD_T=CTL_T+6,PAD_H=55,PAD_G=6,PAD_L=AL+6,PAD_W=(CV-12-2*PAD_G)/3;
+    private int padPage,padN,padPages=1;private int[] padOf;
+    /** The keys shown now (0: none); the page stays inside the list. */
+    private void pads(MediaState.Snapshot m){
+        int[] s=m==null||own()?null:m.presets;if(s!=padOf){padOf=s;padPage=0;}
+        int n=s==null?0:s.length;padPages=n<=6?1:(n+4)/5;padN=n<=6?n:Math.min(5,n-padPage*5)+1;
+    }
+    /** Key i's station in kHz, 0 the page key. */
+    private int station(int i){return padPages>1&&i==padN-1?0:padOf[padPage*5+i];}
+    private int padAt(float x,float y){
+        for(int i=0;i<padN;i++){float l=padL(i),t=padT(i);if(x>=l-3&&x<=l+PAD_W+3&&y>=t-3&&y<=t+PAD_H+3)return i;}return -1;}
+    private static float padL(int i){return PAD_L+i%3*(PAD_W+PAD_G);}
+    private static float padT(int i){return PAD_T+i/3*(PAD_H+PAD_G);}
+    private boolean padTap(float x,float y){
+        int i=padAt(x,y);if(i<0)return false;
+        int k=station(i);if(k==0)padPage=(padPage+1)%padPages;else CassetteCluster.keyCmd=k;
+        pressed=i;pressedAt=now;return true;
+    }
+    private void padDraw(Canvas c,MediaState.Snapshot m){
+        for(int i=0;i<padN;i++){int k=station(i);float l=padL(i),t=padT(i);boolean on=k!=0&&k==m.khz,down=i==pressed&&now-pressedAt<250&&now>=pressedAt;
+            if(on||down)face(c,l,t,l+PAD_W,t+PAD_H,Look.R_BTN,on?acc|0xff000000:Look.mix(Look.S3,acc,.3f));   // the rest are in the still
+            if(k==0){if(padTextOf!=padPage*100+padPages){padTextOf=padPage*100+padPages;padText=(padPage+1)+"/"+padPages+" ▶";}text(c,padText,l+PAD_W/2,t+PAD_H/2+5,14,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);}
+            else bold(c,padName(i,k),l+PAD_W/2,t+PAD_H/2+7,20,on?ink(acc):WHITE,Paint.Align.CENTER);}
+    }
+    private String padText;private int padTextOf=-1;private final int[] padKhz=new int[6];private final String[] padNames=new String[6];
+    private String padName(int i,int khz){if(padKhz[i]!=khz){padKhz[i]=khz;padNames[i]=MediaState.mhz(khz);}return padNames[i];}
     @Override void taps(Taps t){
         wide(own()?0:ex);if(panel){add(t,"music.close","close","",CL_L,CL_T,PX1-10,CL_B,Taps.TAP);
             if(syncs(music)){add(t,"music.slower","lyrics later","",SL_L,SB_T,SL_R,SB_B,Taps.TAP|Taps.HOLD);add(t,"music.faster","lyrics earlier","",FA_L,SB_T,FA_R,SB_B,Taps.TAP|Taps.HOLD);add(t,"music.sync0","lyrics timing reset","",RS_L,SB_T,RS_R,SB_B,Taps.TAP);}
@@ -80,11 +109,32 @@ final class MusicCluster extends ClusterKit {
         float hw=hw(),hh=hh(),hy=gy();t.add("music.settings","music screen settings","",gx()-hw,hy-hh,gx()+hw,hy+hh,Taps.TAP);
         t.add("music.full","lyrics full screen",full?"on":"off",ex()-hw,hy-hh,ex()+hw,hy+hh,Taps.TAP);
         if(full)return;
+        for(int i=0;i<padN;i++){int k=station(i);float l=padL(i),y=padT(i);t.add(k==0?"music.page":"music.station"+k,k==0?"more stations":"radio station (sound: no test)",k!=0&&music!=null&&k==music.khz?"selected":"",l-3,y-3,l+PAD_W+3,y+PAD_H+3,Taps.TAP);}
         String[] k={"previous (sound: no test)","play / pause (sound: no test)","next (sound: no test)"};
-        for(int i=0;i<keyN;i++){int c=MediaState.keyCmd(keyN,i)+1;float[] e=kx(i);t.add("music.key"+c,k[c],"",e[0]-5,keyT()-6,e[1]+5,keyB()+6,Taps.TAP);}}
+        for(int i=0;i<keyN;i++){int c=cmd(i);float[] e=kx(i);float g=half();boolean r=c==RANDOM,q=c==REPEAT;
+            t.add(r?"music.random":q?"music.repeat":"music.key"+(c+1),r?"shuffle (sound: no test)":q?"repeat one (sound: no test)":k[c+1],r||q?lit(c,music)?"on":"off":"",e[0]-g,keyT()-6,e[1]+g,keyB()+6,Taps.TAP);}}
     /** The keys the track's source takes (MediaState.keys), as last drawn: the still, the frame and a tap agree. */
     private int keyN=3;
-    private float[] kx(int i){if(port()){float l=PM+2*HALF+PG,w=(800-2*l-(keyN-1)*PG)/keyN;pk[0]=l+i*(w+PG);pk[1]=pk[0]+w;return pk;}return MediaState.keyX(KEY_L,KEY_R,keyN,i);}
+    /** Beside them 랜덤 at the left and 반복 at the right where the source has them (USB, 내 음악: MediaState.modeKeys); not on an
+     *  upright phone, where five would be under a finger wide. */
+    static final int RANDOM=7,REPEAT=8;
+    private int cmd(int i){return keyN==5?i==0?RANDOM:i==4?REPEAT:i-2:MediaState.keyCmd(keyN,i);}
+    /** What a finger may miss a key by: half the gap to the next one. */
+    private float half(){return keyN==5?3:5;}
+    private static boolean lit(int cmd,MediaState.Snapshot m){return m!=null&&(cmd==RANDOM?MediaState.shuffled(m.playMode):MediaState.repeatsOne(m.playMode));}
+    private void key(Canvas c,int cmd,MediaState.Snapshot m,boolean playing,float x,float y,float k){
+        if(cmd<RANDOM){bold(c,cmd<0?"◀◀":cmd>0?"▶▶":playing?"❚❚":"▶",x,y+8*k,22*k,cmd==0?ink(acc):WHITE,Paint.Align.CENTER);return;}
+        int ink=lit(cmd,m)?acc:MUTED;float w=2.2f*k;   // on: the music colour, and a dot under it
+        if(cmd==RANDOM){for(int s=-1;s<=1;s+=2){float a=y-6*s*k,b=y+6*s*k;   // two lines crossing, each to its arrow
+                line(c,x-10*k,a,x-5*k,a,w,ink);line(c,x-5*k,a,x+4*k,b,w,ink);line(c,x+4*k,b,x+10*k,b,w,ink);line(c,x+10*k,b,x+7*k,b-3*k,w,ink);line(c,x+10*k,b,x+7*k,b+3*k,w,ink);}}
+        else{line(c,x-9*k,y+2*k,x-9*k,y-6*k,w,ink);line(c,x-9*k,y-6*k,x+9*k,y-6*k,w,ink);line(c,x+9*k,y-6*k,x+6*k,y-9*k,w,ink);line(c,x+9*k,y-6*k,x+6*k,y-3*k,w,ink);   // round and round, 1 in it
+            line(c,x+9*k,y-1*k,x+9*k,y+7*k,w,ink);line(c,x+9*k,y+7*k,x-9*k,y+7*k,w,ink);line(c,x-9*k,y+7*k,x-6*k,y+4*k,w,ink);line(c,x-9*k,y+7*k,x-6*k,y+10*k,w,ink);
+            text(c,"1",x,y+4.5f*k,10*k,ink,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+        if(ink==acc)face(c,x-2*k,y+15*k,x+2*k,y+19*k,2*k,acc);
+    }
+    private float[] kx(int i){if(port()){float l=PM+2*HALF+PG,w=(800-2*l-(keyN-1)*PG)/keyN;pk[0]=l+i*(w+PG);pk[1]=pk[0]+w;return pk;}
+        if(keyN==5){pk[0]=AL+6+i*53.2f;pk[1]=pk[0]+47.2f;return pk;}   // five: the cell edge to edge, 6 between
+        return MediaState.keyX(KEY_L,KEY_R,keyN,i);}
     private final float[] pk=new float[2];
     private static float keyT(){return port()?rowT():KEY_T;}
     private static float keyB(){return port()?rowT()+kh:KEY_B;}
@@ -95,25 +145,14 @@ final class MusicCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         wide(own()?0:ex);MediaState.Snapshot m=music;boolean on=m!=null&&m.title.length()>0;
         acc=album.color(on?artwork:null,col(BLUE),fill(),now);fillNow=album.bg;   // 음악 화면 색: two ints a frame, the art measured once
-        keyN=MediaState.keys(m);look(on?artwork:null);track(m,on);if(port())arrange(m,on);else lyAt=-1;
+        keyN=MediaState.keys(m);if(keyN==3&&MediaState.modeKeys(m)&&!port())keyN=5;pads(m);look(on?artwork:null);track(m,on);if(port())arrange(m,on);else lyAt=-1;
         float f=lookAt<0?1:AlbumColor.ease((now-lookAt)/(float)FADE_MS);if(f>=1)old=null;
         if(f<1)blit(c,backS[old.slot],0,52,1);   // the last track's under the new one while it fades in
         if(backS[cur.slot]!=null)blit(c,backS[cur.slot],0,52,f);else still(c,null,0);   // no room for the picture: drawn as it is
         if(port()){page(c,m,on,f);return;}
         if(full){full(c,m,on,f);return;}
-        long pos=on?m.nowMs():-1,dur=on?m.durationMs:-1;
-        String ts=MediaState.time(pos),te=MediaState.time(dur);   // the times either side of the bar
-        Typeface thin=TachoCluster.light();float bl=KEY_L[0]+width(ts,13,thin)+8,br=KEY_R[2]-width(te,13,thin)-8;
-        text(c,ts,KEY_L[0],BAR_Y+5,13,WHITE,Paint.Align.LEFT,thin);
-        text(c,te,KEY_R[2],BAR_Y+5,13,MUTED,Paint.Align.RIGHT,thin);
-        face(c,bl,BAR_Y-2,br,BAR_Y+2,2,Look.S3);   // B: a 4 px round line
-        if(pos>=0&&dur>0)face(c,bl,BAR_Y-2,Math.max(bl+4,bl+(br-bl)*Math.min(1f,pos/(float)dur)),BAR_Y+2,2,acc);
         boolean playing=on&&m.playState==1;
-        String[] k={"◀◀",playing?"❚❚":"▶","▶▶"};
-        for(int i=0;i<keyN;i++){boolean down=i==pressed&&now-pressedAt<250&&now>=pressedAt;int cmd=MediaState.keyCmd(keyN,i);float[] e=kx(i);
-            if(down)face(c,e[0],KEY_T,e[1],KEY_B,Look.R_BTN,cmd==0?Look.mix(acc,Look.BG,.3f):Look.mix(Look.S3,acc,.3f));   // the rest are in the still
-            bold(c,k[cmd+1],(e[0]+e[1])/2,(KEY_T+KEY_B)/2+8,22,cmd==0?ink(acc):WHITE,Paint.Align.CENTER);}
-
+        if(padN>0)padDraw(c,m);else keys(c,m,on,playing);
         if(!on)nothing(c);
         else if(m.lyrics!=null)lyrics(c,m,playing);
         else{text(c,source(m),BL+16,TOP+24,12,acc,Paint.Align.LEFT,Typeface.DEFAULT);
@@ -121,6 +160,19 @@ final class MusicCluster extends ClusterKit {
             if(!panel)big(c,m);}
         strip(c);
         if(panel)panel(c,on?m:null);
+    }
+    /** The position bar between its times and the transport keys. */
+    private void keys(Canvas c,MediaState.Snapshot m,boolean on,boolean playing){
+        long pos=on?m.nowMs():-1,dur=on?m.durationMs:-1;
+        String ts=MediaState.time(pos),te=MediaState.time(dur);   // the times either side of the bar
+        Typeface thin=TachoCluster.light();float bl=KEY_L[0]+width(ts,13,thin)+8,br=KEY_R[2]-width(te,13,thin)-8;
+        text(c,ts,KEY_L[0],BAR_Y+5,13,WHITE,Paint.Align.LEFT,thin);
+        text(c,te,KEY_R[2],BAR_Y+5,13,MUTED,Paint.Align.RIGHT,thin);
+        face(c,bl,BAR_Y-2,br,BAR_Y+2,2,Look.S3);   // B: a 4 px round line
+        if(pos>=0&&dur>0)face(c,bl,BAR_Y-2,Math.max(bl+4,bl+(br-bl)*Math.min(1f,pos/(float)dur)),BAR_Y+2,2,acc);
+        for(int i=0;i<keyN;i++){boolean down=i==pressed&&now-pressedAt<250&&now>=pressedAt;int cmd=cmd(i);float[] e=kx(i);
+            if(down)face(c,e[0],KEY_T,e[1],KEY_B,Look.R_BTN,cmd==0?Look.mix(acc,Look.BG,.3f):Look.mix(Look.S3,acc,.3f));   // the rest are in the still
+            key(c,cmd,m,playing,(e[0]+e[1])/2,(KEY_T+KEY_B)/2,1);}
     }
     /** The cells' fill alpha over the backdrop (owner 12-12: the blurred art shows through, the text stays readable). */
     static final int SEE=0x80;
@@ -153,7 +205,7 @@ final class MusicCluster extends ClusterKit {
     private final RectF dst=new RectF();
     private void look(Bitmap a){
         if(a!=null&&a.isRecycled())a=null;
-        int bg=album.bgTo(),key=(((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Look.key())*31+com.veloster.i18n.UiText.language().hashCode();key=key*31+keyN;key=key*31+shape();if(full&&!phone)key=key*31+(line(music)?1:0);   // what the still is drawn in (B day / night; its labels: the language)
+        int bg=album.bgTo(),key=(((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Look.key())*31+com.veloster.i18n.UiText.language().hashCode();key=key*31+keyN+16*padN;key=key*31+shape();if(full&&!phone)key=key*31+(line(music)?1:0);   // what the still is drawn in (B day / night; its labels: the language)
         if(cur!=null&&cur.key==key&&cur.albumOn==AlbumColor.on&&(cur.art==a||same(cur.art,a))){cur.art=a;return;}   // the same picture sent again (a URI source re-reads its file): kept
         boolean turned=cur!=null&&cur.shape!=shape();   // 전체 화면 opened or closed, the phone turned: at once, no fade
         Still l=new Still();looks++;l.shape=shape();l.art=a;l.key=key;l.albumOn=AlbumColor.on;l.slot=cur==null?0:1-cur.slot;
@@ -183,7 +235,8 @@ final class MusicCluster extends ClusterKit {
             text(c,"ALBUM ART",AL+CV/2,TOP+CV*.84f,13,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);}
         int see=fillNow&0xffffff|SEE<<24;   // B: faces, no frames
         face(c,AL,CTL_T,AR,BOT,Look.R_CARD,see);
-        for(int i=0;i<keyN;i++){float[] e=kx(i);face(c,e[0],KEY_T,e[1],KEY_B,Look.R_BTN,MediaState.keyCmd(keyN,i)==0?acc|0xff000000:Look.S3&0xffffff|0xc0<<24);}   // pill keys, play / pause the accent one
+        for(int i=0;i<keyN;i++){float[] e=kx(i);face(c,e[0],KEY_T,e[1],KEY_B,Look.R_BTN,cmd(i)==0?acc|0xff000000:Look.S3&0xffffff|0xc0<<24);}   // pill keys, play / pause the accent one
+        for(int i=0;i<padN;i++)face(c,padL(i),padT(i),padL(i)+PAD_W,padT(i)+PAD_H,Look.R_BTN,Look.S3&0xffffff|0xc0<<24);
         face(c,BL,TOP,BR,INFO_B,Look.R_CARD,see);gear(c,GX,GY,1);corners(c,GX-APART,GY,1,true);
         face(c,BL,STRIP_T,BR,BOT,Look.R_CARD,see);stripStill(c);
     }
@@ -602,9 +655,9 @@ final class MusicCluster extends ClusterKit {
         face(c,800-PM-2*HALF,t,800-PM,b,RC,face);gear(c,gx(),gy(),1.9f);
         boolean in=full||keyN==0;float l=in?PM+2*HALF+PG+10:PM;progress(c,m,on,l,800-l,barY());
         if(full)return;
-        for(int i=0;i<keyN;i++){int cmd=MediaState.keyCmd(keyN,i);float[] e=kx(i);boolean down=i==pressed&&now-pressedAt<250&&now>=pressedAt;
+        for(int i=0;i<keyN;i++){int cmd=cmd(i);float[] e=kx(i);boolean down=i==pressed&&now-pressedAt<250&&now>=pressedAt;
             face(c,e[0],t,e[1],b,RC,down?cmd==0?Look.mix(acc,Look.BG,.3f):Look.mix(Look.S3,acc,.3f):cmd==0?acc|0xff000000:Look.S3&0xffffff|0xc0<<24);
-            bold(c,cmd<0?"◀◀":cmd>0?"▶▶":on&&m.playState==1?"❚❚":"▶",(e[0]+e[1])/2,(t+b)/2+15,42,cmd==0?ink(acc):WHITE,Paint.Align.CENTER);}
+            key(c,cmd,m,on&&m.playState==1,(e[0]+e[1])/2,(t+b)/2,1.9f);}
     }
     private void progress(Canvas c,MediaState.Snapshot m,boolean on,float l,float rr,float y){
         long pos=on?m.nowMs():-1,dur=on?m.durationMs:-1;Typeface th=TachoCluster.light();String a=MediaState.time(pos),b=MediaState.time(dur);

@@ -221,7 +221,7 @@ public final class PitRenderer {
     public void musicStep(int d){if(symmetric&&more(page) instanceof MusicCluster)((MusicCluster)more[5]).step(d);}
     /** The phone's 음악 page: a tap as on the car. MISS: not taken; TOOK: taken (lyrics, the gear); -1 / 0 / 1: ◀◀ / ▶·❚❚ / ▶▶
      *  pressed, for the phone to send to the car (CarOutlet "media", issue #11). */
-    public int phoneMusicTap(float x,float y){boolean t=clusterTap(x,y);int k=CassetteCluster.consumeKeyCmd();return !t?MISS:k==MusicCluster.TOGGLE?0:k==-1||k==1?k:TOOK;}
+    public int phoneMusicTap(float x,float y){boolean t=clusterTap(x,y);int k=CassetteCluster.consumeKeyCmd();return !t?MISS:k==MusicCluster.TOGGLE?0:k==-1||k==1||k==MusicCluster.RANDOM||k==MusicCluster.REPEAT?k:TOOK;}
     public static final int MISS=-9,TOOK=9;
     /** A 음악 화면 설정 changed (once), and its 가사 글씨: the phone sends them to the car. */
     public static boolean musicEdited(){return MusicCluster.consumeEdited();}
@@ -989,6 +989,7 @@ public final class PitRenderer {
                         sub=on||usbStatus.equals(UiText.t("설정: OFF"))||usbStatus.isEmpty()?UiText.t("켜면 USB 카플레이 동글 안 됨"):usbStatus;}   // the state is the value; the line says why it is off, or that it is unknown
                     else if(i==SettingsLayout.DEV_USB_BOOT){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="시동마다 켬 · USB 카플레이 동글 안 됨";}
                     else if(i==SettingsLayout.DEV_CLEAR){name="시험 기록 지우기";sub="시험 로그만 · 설정·기록은 그대로";danger=true;}
+                    else if(SettingsLayout.carplayTest&&i==SettingsLayout.DEV_CARPLAY){name="카플레이 목적지 시험";sub="정차 중 · 카플레이 연결 때";value="열기  ›";}
                     else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
                     break;
                 default:if(i==SettingsLayout.DIAG_LINK){int y=WhyLog.SHARED.now();name="연결 상태";sub=y==0?"정상":CarEngine.WHY[y];value="기록  ›";}   // '—' 이유 (owner 12-19: here, not in the header)

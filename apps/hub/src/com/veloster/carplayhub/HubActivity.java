@@ -258,8 +258,10 @@ public final class HubActivity extends Activity {
         LinearLayout dash=new LinearLayout(this),words=new LinearLayout(this);words.setOrientation(1);dash.setGravity(android.view.Gravity.CENTER_VERTICAL);dash.setPadding(20,0,12,0);
         dash.setBackgroundDrawable(look(ACC,0,14));tap(dash,new Runnable(){public void run(){openDashboard();}});
         words.addView(label(UiText.t("계기판"),30,Look.ON_ACC,true));TextView sub=label(UiText.t("대시보드 열기"),14,0xff23323a,false);sub.setPadding(0,2,0,0);words.addView(sub);
-        dash.addView(words,new LinearLayout.LayoutParams(0,-2,1));dashPic=new android.widget.ImageView(this);dashPic.setImageDrawable(dashIcon);dash.addView(dashPic,new LinearLayout.LayoutParams(64,64));   // 앱 아이콘 (askIcon)
-        content.addView(dash,new LinearLayout.LayoutParams(-1,80));
+        final int projection=projection();final boolean bare=projection==QuickEntryPolicy.NONE;if(!bare)sub.setVisibility(View.GONE);   // the row below takes its height
+        dash.addView(words,new LinearLayout.LayoutParams(0,-2,1));dashPic=new android.widget.ImageView(this);dashPic.setImageDrawable(dashIcon);dash.addView(dashPic,new LinearLayout.LayoutParams(bare?64:50,bare?64:50));   // 앱 아이콘 (askIcon)
+        content.addView(dash,new LinearLayout.LayoutParams(-1,bare?80:58));
+        if(!bare)openRow(projection);
         final List<ResolveInfo> all = new ArrayList<ResolveInfo>();
         for(ResolveInfo item:launchable())
             if(!"com.veloster.dashboard".equals(item.activityInfo.packageName)&&!"com.hkmc.app.nmode.ui".equals(item.activityInfo.packageName)&&!"com.hkmc.system.app.engineering".equals(item.activityInfo.packageName))all.add(item);
@@ -321,6 +323,24 @@ public final class HubActivity extends Activity {
         remove.setSingleLine(true);remove.setEllipsize(android.text.TextUtils.TruncateAt.END);tap(remove,new Runnable(){public void run(){SelfRemove.ask(HubActivity.this);}});
         cell(gridRow(set,2),remove);
         // ponytail: 시동 안내 화면 건너뛰기 hidden (did not confirm the notice in the car); consentSkip() and ConsentSkip kept to retry
+    }
+    /** 카플레이 · 안드로이드 오토 바로 열기 (owner 12-27): a row under the 계기판 card, only while one is connected (read when this
+     *  screen is drawn and again at the tap). The stock service opens it, and does nothing in a call, an emergency or with the rear camera on. */
+    private int projection(){
+        int dipo=-1;try{Object m=getSystemService("dipo");if(m!=null)dipo=((Integer)m.getClass().getMethod("getDiPOConnectStatus").invoke(m)).intValue();}
+        catch(Exception e){/* not this unit */}catch(LinkageError e){/* the same */}
+        return QuickEntryPolicy.projection(dipo,dipo==4?-1:ModeKey.gpmStatus(this));
+    }
+    private void openRow(final int projection){
+        LinearLayout row=new LinearLayout(this);row.setGravity(android.view.Gravity.CENTER_VERTICAL);row.setBaselineAligned(false);
+        TextView n=label(UiText.t(projection==QuickEntryPolicy.CARPLAY?"카플레이":"Android Auto"),13,MUT,false);n.setSingleLine(true);n.setPadding(4,8,0,0);row.addView(n);
+        String[] names={"지도","재생 중","전화"};int[] modes=QuickEntryPolicy.openModes(projection);
+        for(int i=0;i<modes.length;i++){final int mode=modes[i];
+            card(row,UiText.t(names[i]),CARD,LINE,TXT,46,1,new Runnable(){public void run(){
+                if(projection()!=projection){fail(UiText.t("연결 없음"));render();return;}
+                sendBroadcast(new Intent(QuickEntryPolicy.openAction(projection)).putExtra("CarPlayMode",mode));
+                android.util.Log.i("VNCarPlayHub","open "+QuickEntryPolicy.openAction(projection)+" "+mode);}});}
+        content.addView(row);
     }
     /** 더 보기: the apps past the 6th, as a list to start one. */
     private void moreApps(final List<ResolveInfo> apps){
@@ -579,6 +599,7 @@ public final class HubActivity extends Activity {
             String note=change.state(this);
             if(change==StockChanges.USB)note+=usbAtBootNote();
             text(note);
+            if(change==StockChanges.NOTICE&&StockChanges.NOTICE.canOff(this))add(content,UiText.t("알림 끄기"),new Runnable(){public void run(){if(!StockChanges.NOTICE.off(HubActivity.this))fail(UiText.t("바꾸기 실패"));render();}});
             if(!Boolean.TRUE.equals(on))continue;
             if(!change.automatic()){add(content,UiText.t("복구 화면 열기"),new Runnable(){public void run(){page="radio";render();}});continue;}
             add(content,UiText.t("되돌리기"),new Runnable(){public void run(){restoreStock(change);}});

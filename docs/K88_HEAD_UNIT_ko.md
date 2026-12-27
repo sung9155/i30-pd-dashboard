@@ -63,7 +63,8 @@ python scripts/k88head.py off           # 켜기 전 그대로
 | 통화 · 안내 음성 | `micom.audiosetup` 듣개 | `do call`, `do voice` (신호만) |
 | 카플레이 | `dipo` 시스템 서비스 | `do carplay` |
 | 안드로이드 오토 | `gpm` 서비스 | `do aa` |
-| 음악 곡 정보 | `com.hkmc.audio.*.widgetupdate` 방송 | `do bt-music`, `do usb-music` |
+| 음악 곡 정보 | `com.hkmc.audio.*.widgetupdate` 방송 | `do bt-music`, `do usb-music`, `do my-music` |
+| 라디오 방송 | `com.hkmc.radio.widgetupdate` 방송 | `do radio`, `do radio-am` |
 | 길안내 | `micom.cluster` dump | `tbt` |
 | 차로 · 제한속도 · 카메라 | `com.veloster.navi.CLUSTER` 방송, `Navi` 로그 | `navi` |
 | 낮 · 밤 | `micom.videosetup` | `do day`, `do night` |

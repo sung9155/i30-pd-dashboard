@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1227f] 2026-12-27
+라디오 방송 이름 · 주파수, 즐겨 듣는 방송 버튼 (실차 미확인) | Radio: station name, saved station keys (not car-tested)
+내 음악 버튼, USB 랜덤 · 반복 | My Music keys; shuffle and repeat for USB
+내 앱: 카플레이 · 안드로이드 오토 바로 열기 | My Apps: open CarPlay or Android Auto parts, when connected
+내 앱 → 바꾼 순정 설정: 곡 바뀜 알림 끄기 | My Apps, Changed settings: song pop-up off
+개발자 항목: 카플레이 목적지 시험 (테스트 버전만) | Developer items: CarPlay destination test (test builds)
+
 [car test-1227e] 2026-12-27
 후방 보기: 상단 바 룸미러 버튼, 기본 꺼짐 (실차 미확인) (원작) | Rear view: mirror button, off by default (upstream)
 설정 → 화면 옵션, 정차 중 P · N에서만 열림 | Settings, Screen options; opens stopped in P or N
@@ -1294,6 +1301,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 2.69] 2026-12-27
+내비 목적지: 안내 중 경유지 보내기 (차 test-1227f부터) | Destination: send a waypoint while guiding (car test-1227f)
+음악 화면: 라디오 방송 이름, 랜덤 · 반복 버튼 | Music screen: radio station name, shuffle and repeat
 
 [phone 2.68] 2026-12-27
 차 앱이 막 켜졌을 때 연결하면 차 버전이 빈칸이던 것 고침 | Car version blank when linked just after its start

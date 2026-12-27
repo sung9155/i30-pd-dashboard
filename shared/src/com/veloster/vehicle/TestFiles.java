@@ -19,7 +19,7 @@ public final class TestFiles {
     public static final int KEEP_TRACES=2;
 
     public static boolean isTest(String name){
-        return name.equals("trace.go")||name.equals("ecu_temp.csv")||name.startsWith("dash-")&&name.endsWith(".trace");
+        return name.equals("trace.go")||name.equals("ecu_temp.csv")||name.equals("carplay_dest.log")||name.startsWith("dash-")&&name.endsWith(".trace");
     }
     private static boolean isLog(String name){return name.equals("errors.log")||name.equals("errors.previous.log");}
 

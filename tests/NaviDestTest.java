@@ -37,6 +37,14 @@ public final class NaviDestTest {
         check(r(CarOutlet.command(line("00000000000000cc","search"," 부산역","","",""))).equals("bad"),"untrimmed: bad");
         check(r(CarOutlet.command(line("00000000000000cc","search","부산\\u0007역","","",""))).equals("bad"),"a control character: bad");
         check(r(CarOutlet.command(line("XYZ","search","부산역","","",""))).equals("bad"),"a bad id: bad");
+        // 경유지 (owner 12-27): a place, only while a route is guided
+        clock+=3000;t.tm(7,0,true,clock);String way=line("00000000000000ee","way","가상역","가상시 1","37.5","127.0");
+        check(r(CarOutlet.command(way)).equals("noroute")&&sent==2,"no guidance: not sent");
+        com.veloster.vehicle.Tbt.set(com.veloster.vehicle.Tbt.parse("Navigation Cluster:\n  TBT Info:\n    Display Type = TURN\n    Direction = 90.0\n    Distance = 300.0\n  TBT SubInfo:\n    distance = 3.4\n"),clock);
+        check(r(CarOutlet.command(way)).equals("sent")&&last.way&&last.action().endsWith("ACTION_WAY_POINT")&&java.util.Arrays.asList(last.extras()).contains("ADDRESS"),"guiding: a way point");
+        check(CarOutlet.naviLine(com.veloster.vehicle.Tbt.current(clock),com.veloster.vehicle.SpeedCam.NONE).contains("\"way\":1"),"the phone is told");
+        clock+=3000;t.tm(7,0,true,clock);
+        check(r(CarOutlet.command(line("00000000000000ef","way","가상역","","",""))).equals("bad"),"a way point without coordinates: bad");
         clock+=3000;t.tm(7,0,true,clock);clock+=3000;
         check(r(CarOutlet.command(line("00000000000000dd","search","부산역","","",""))).equals("wait"),"the speed 3 s old: wait");
         System.out.println("PASS: NaviDestTest");

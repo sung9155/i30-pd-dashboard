@@ -145,6 +145,7 @@ public final class CarOutlet {
             String to=Tbt.towardShort(s);if(to.length()>0){b.append(",\"x\":");MediaLine.json(b,to);}}   // 방면, the header chip's (12-17)
         if(left){if(s.destKm>0)b.append(",\"dk\":").append(Math.round(s.destKm*10)/10f);if(s.etaMin>=0){b.append(",\"eta\":");MediaLine.json(b,Tbt.eta(s,wallMs));}}
         if(c.on){b.append(",\"lim\":").append(c.limit).append(",\"cam\":").append(step(c.metres));if(c.section())b.append(",\"avg\":").append(c.avg);if(c.over())b.append(",\"over\":true");}
+        if(s.active)b.append(",\"way\":1");   // a route is guided and this car takes 경유지 (NaviDest): the phone shows its button
         return b.append('}').toString();
     }
     /** Metres as a HUD says them: 10 m steps under 1 km, then 100 m (Tbt.distance, SpeedCam.distance); -1 for none. */
@@ -332,7 +333,7 @@ public final class CarOutlet {
         if(c.equals("taxi")){java.util.regex.Matcher a=java.util.regex.Pattern.compile("\"a\"\\s*:\\s*\"(button|receipt)\"").matcher(line);
             if(!a.find()||taxiCmds.size()>=4)return "{\"ack\":\"taxi\",\"ok\":false}";
             taxiCmds.add(a.group(1));return "{\"ack\":\"taxi\",\"a\":\""+a.group(1)+"\"}";}
-        if(c.equals("media")){java.util.regex.Matcher k=java.util.regex.Pattern.compile("\"k\"\\s*:\\s*(-?[01])\\b").matcher(line);
+        if(c.equals("media")){java.util.regex.Matcher k=java.util.regex.Pattern.compile("\"k\"\\s*:\\s*(-?[01]|[78])\\b").matcher(line);   // 7 랜덤, 8 반복 (the media line's "rp")
             if(!k.find()||mediaCmds.size()>=4)return "{\"ack\":\"media\",\"ok\":false}";
             mediaCmds.add(Integer.valueOf(k.group(1)));return "{\"ack\":\"media\",\"k\":"+k.group(1)+"}";}
         if(c.equals("drag")){java.util.regex.Matcher o=java.util.regex.Pattern.compile("\"on\"\\s*:\\s*(true|false)\\b").matcher(line);

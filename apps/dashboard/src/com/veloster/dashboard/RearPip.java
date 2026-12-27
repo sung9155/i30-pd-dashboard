@@ -56,6 +56,9 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         long at=stockAt,ago=at==0?-1:SystemClock.elapsedRealtime()-at;
         return stock==null?RearGate.blocked(RearGate.MOVING,view,gear,ago,kmh,lever):RearGate.blocked(RearGate.MOVING,stock,view,gear,ago,kmh,lever);
     }
+    /** CarPlayDest with the same events. */
+    public static String carplay(int dipo,RearGate.Stock stock,int view,float kmh,char lever){
+        long at=stockAt;return CarPlayDest.blocked(dipo,stock,view,gear,at==0?-1:SystemClock.elapsedRealtime()-at,kmh,lever);}
     private static final String FAILED="후방 영상 없음";
 
     private final Activity activity;private final Host host;private final FrameLayout parent,panel;private final TextureView video;

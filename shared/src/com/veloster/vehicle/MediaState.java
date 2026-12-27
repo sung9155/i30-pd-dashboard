@@ -7,20 +7,29 @@ public final class MediaState {
     public static volatile String offline;
     public static final String[] ACTIONS={"com.hkmc.audio.usb.widgetupdate","com.hkmc.audio.btaudio.widgetupdate",
         "com.hkmc.audio.ipod.widgetupdate","com.hkmc.dipoaudio.widgetupdate","com.hkmc.gpmaudio.widgetupdate",
-        "com.hkmc.audio.mymusic.widgetupdate"};
-    private static final String[] SOURCES={"USB","Bluetooth","iPod","CarPlay","Android Auto","My Music"};
-    /** 내 음악's AV mode value is not known (the firmware's ModeManager constant did not deodex): learned from the first mode
-     *  that is not one of the others and comes right before 내 음악's titled update (myMode). */
-    private static final int[] MODES={0x31,0x36,0x34,0x73,0x74,-1};
-    public static final int MY_MUSIC=5;
+        "com.hkmc.audio.mymusic.widgetupdate","com.hkmc.radio.widgetupdate"};
+    private static final String[] SOURCES={"USB","Bluetooth","iPod","CarPlay","Android Auto","My Music","Radio"};
+    /** 내 음악's AV mode is 0x37 on V141; on firmware where it is another one it is still learned from the first mode that is
+     *  not one of the others and comes right before 내 음악's titled update (myMode). The radio's: FM 2, AM 4 (MODES has FM's). */
+    private static final int[] MODES={0x31,0x36,0x34,0x73,0x74,0x37,0x2};
+    public static final int MY_MUSIC=5,RADIO=6;
+    /** Tuning ranges of the Korean unit, kHz: a number inside one also says which band it is. */
+    static final int FM_LO=87500,FM_HI=108000,AM_LO=531,AM_HI=1602;
+    static boolean fm(int khz){return khz>=FM_LO&&khz<=FM_HI;}
+    static boolean am(int khz){return khz>=AM_LO&&khz<=AM_HI;}
     private int myMode=-1,unknownMode=-1;
     /** A source by the name a Snapshot (and the outlet's media line) gives it, -1 unknown. */
     public static int sourceOf(String name){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(name))return i;return -1;}
     public static int modeForSource(String source){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(source))return MODES[i];return -1;}
     /** The transport keys drawn for a track (owner 12-20: a key the source cannot take is not drawn): 3 ◀◀ ▶/❚❚ ▶▶ (USB, BT,
-     *  iPod, Android Auto), 2 ◀◀ ▶▶ (CarPlay: DiPO takes no play / pause, MediaControl.toggle, item 253), 0 no row (내 음악,
-     *  no track: MediaControl presses neither). The 음악 screen, 레이스 · F1 media, 8비트 and 카세트, on the car and the phone. */
-    public static int keys(Snapshot m){int s=m==null?-1:sourceOf(m.source);return s==3?2:s>=0&&s<=4?3:0;}
+     *  iPod, Android Auto, 내 음악), 2 ◀◀ ▶▶ (CarPlay: DiPO takes no play / pause, MediaControl.toggle, item 253), 0 no row (the
+     *  radio, no track; 내 음악 of a car too old to press it: playMode -1). The 음악 screen, 레이스 · F1 media, 8비트 and 카세트, on the car and the phone. */
+    public static int keys(Snapshot m){int s=m==null?-1:sourceOf(m.source);return s==3?2:s>=0&&s<=4||s==MY_MUSIC&&m.playMode>=0?3:0;}
+    /** 랜덤 · 반복 can be pressed (USB, 내 음악: their play mode is known, or taken as 순서대로 until the stock app says). */
+    public static boolean modeKeys(Snapshot m){return m!=null&&m.playMode>=0;}
+    /** The stock players' play mode (their widget updates' "repeat"): which ones shuffle, which repeat one song. */
+    public static boolean shuffled(int mode){return mode==7||mode==9||mode==10||mode==12||mode==14;}
+    public static boolean repeatsOne(int mode){return mode==1||mode==12||mode==14;}
     /** What key i of n sends (VehicleDash.mediaKey): -1 ◀◀, 0 ▶/❚❚, 1 ▶▶. */
     public static int keyCmd(int n,int i){return n==3?i-1:i==0?-1:1;}
     /** Key i of n over a row whose three keys stand at l / r (left, right edges): the three as they are; the two with the outer
@@ -36,6 +45,30 @@ public final class MediaState {
     private final Track[] tracks=new Track[ACTIONS.length];
     private int active=-1;
     private boolean modeKnown;
+    /** USB's and 내 음악's play mode, kept over tracks: 0 until the stock app says; -1: this source's keys cannot be pressed (the phone with an older car). */
+    private int usbMode=0,myPlayMode=0;
+    /** The play mode the stock app sent (0-14), or from the car's line (-1: none in it). */
+    public synchronized void playMode(int source,int mode){
+        if(mode<-1||mode>14)return;if(source==0)usbMode=mode;else if(source==MY_MUSIC)myPlayMode=mode;}
+    /** The stock radio's stations (RadioPresets, kHz, FM first), null: none or not read; the station on now. */
+    private volatile int[] presets;private int khz;
+    public void presets(int[] stations){if(!java.util.Arrays.equals(presets,stations))presets=stations;}   // read again the same: the same array, the page stays
+    /** The radio's station (the stock radio's widget update, only while it plays): frequency a Float in MHz (FM) or an Integer
+     *  in kHz (AM), the station's name or "". Out of range: nothing. The name with "FM 95.9 MHz" under it, or without a name the
+     *  frequency with the band under it. No track-change notice: the stock radio shows its own. */
+    public synchronized boolean radio(Object frequency,String name,long now){
+        int k=khz(frequency);if(k<0)return false;
+        String band=fm(k)?"FM":"AM",f=mhz(k)+(fm(k)?" MHz":" kHz"),n=clean(name);khz=k;
+        update(RADIO,true,n.isEmpty()?f:n,true,n.isEmpty()?band:band+" "+f,false,-1,false,-1,false,now);
+        playback(RADIO,1);if(active==RADIO)pendingAt=-1;
+        return true;
+    }
+    static int khz(Object f){
+        if(f instanceof Float){float m=((Float)f).floatValue();int k=m>=87&&m<=109?Math.round(m*1000):-1;return fm(k)?k:-1;}   // NaN: neither
+        if(f instanceof Integer){int k=((Integer)f).intValue();return am(k)?k:-1;}
+        return -1;}
+    /** 95900 as "95.9", 1134 as "1134" (no String.format: made for a key's label too). */
+    static String mhz(int khz){return fm(khz)?khz/1000+"."+khz%1000/100+(khz%100==0?"":String.valueOf(khz%100/10)):String.valueOf(khz);}
     private String announced="";
     private long pendingAt=-1,noticeUntil;
     private long artSerial;
@@ -92,6 +125,10 @@ public final class MediaState {
         /** What reading this snapshot's art came to (ArtworkLoader, any thread): MediaState.artRead. */
         public boolean artRead(boolean shown,long now){return owner.artRead(artworkRevision,shown,now);}
         public final int playState;
+        /** USB, 내 음악: the stock player's play mode (shuffled, repeatsOne), -1 other sources or keys that cannot be pressed. */
+        public final int playMode;
+        /** The radio: the station on (kHz, 0 none) and the stock radio's saved ones (null: none). */
+        public final int khz;public final int[] presets;
         /** The track's synced lyrics, or null. */
         public final Lrc lyrics;
         /** The phone looked them up and there are none (Lrc.NONE): 가사 없음, not while it is still looking or offline (offline). */
@@ -102,6 +139,7 @@ public final class MediaState {
         public long lyricMs(){long p=nowMs();return p<0?p:Math.max(0,p+LyricSync.get(this));}
         private Snapshot(MediaState owner,long now,String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
             this.owner=owner;hasArt=track!=null&&track.hasArt(now);tag=track==null?"":track.tag;tagRead=track==null?TAG_UNREAD:track.tagRead;
+            int src=sourceOf(s);playMode=src==0?owner.usbMode:src==MY_MUSIC?owner.myPlayMode:-1;khz=src==RADIO?owner.khz:0;presets=src==RADIO?owner.presets:null;
             source=s;title=t;artist=a;Info in=track==null?null:track.info;
             album=track==null?"":track.album.length()>0||in==null?track.album:in.album;meta=in==null?"":in.meta;year=in==null?"":in.year;info=in!=null;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
@@ -142,7 +180,7 @@ public final class MediaState {
     public synchronized boolean titleMissing(){return !modeKnown||active>=0&&active<tracks.length&&(tracks[active]==null||tracks[active].title.isEmpty());}
     public static int source(String action){for(int i=0;i<ACTIONS.length;i++)if(ACTIONS[i].equals(action))return i;return -1;}
     public synchronized void mode(int mode){
-        int next=mode==0x31?0:mode==0x36?1:mode==0x34?2:mode==0x73?3:mode==0x74?4:mode==myMode&&myMode>=0?MY_MUSIC:-1;
+        int next=mode==0x31?0:mode==0x36?1:mode==0x34?2:mode==0x73?3:mode==0x74?4:mode==0x37||mode==myMode&&myMode>=0?MY_MUSIC:mode==0x2||mode==0x4?RADIO:-1;
         unknownMode=next<0?mode:-1;
         if(!modeKnown || active!=next){
             active=next;pendingAt=-1;noticeUntil=0;announced="";

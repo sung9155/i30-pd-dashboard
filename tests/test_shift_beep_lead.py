@@ -25,7 +25,8 @@ STUBS = {
 import android.media.AudioTrack;
 public class LeadProbe {
  static ShiftBeep b=new ShiftBeep(new android.content.Context());static int n;
- static short[] played()throws Exception{for(int i=0;i<2000&&AudioTrack.last==null;i++)Thread.sleep(1);short[] p=AudioTrack.last;AudioTrack.last=null;Thread.sleep(5);if(p==null)throw new AssertionError("not played");return p;}
+ static boolean busy()throws Exception{java.lang.reflect.Field f=ShiftBeep.class.getDeclaredField("busy");f.setAccessible(true);return f.getBoolean(b);}   // a sound sent before the last one ended is refused
+ static short[] played()throws Exception{for(int i=0;i<2000&&AudioTrack.last==null;i++)Thread.sleep(1);short[] p=AudioTrack.last;AudioTrack.last=null;for(int i=0;i<5000&&busy();i++)Thread.sleep(1);if(p==null)throw new AssertionError("not played");return p;}
  /** 60 ms of zeros (at least the 30 asked for), then `original` byte for byte; null: the sound itself starts within 3 ms. */
  static void check(String what,short[] p,short[] original){n++;
   int lead=0;while(lead<p.length&&p[lead]==0)lead++;

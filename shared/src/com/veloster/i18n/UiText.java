@@ -659,8 +659,6 @@ public final class UiText {
         EN.put("기기 페어링","Pair device");
         EN.put("기록","Records");
         EN.put("기록  ›","Log  ›");
-        EN.put("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱 다시 시작","Records, maintenance and the learned power curve are kept · the app restarts");
-        EN.put("기록 · 정비 · 배운 출력 곡선은 제외","Records, maintenance and the learned power curve are not included");
         EN.put("기록 · 측정","Records · readings");
         EN.put("기록 목록","Recordings");
         EN.put("기록 보관 기간","Keep recordings for");
@@ -2746,6 +2744,8 @@ public final class UiText {
         EN.put("주유 · 연료 품질","Refuel · fuel quality");
         EN.put("주유 기록","Refuels");
         EN.put("주유 기록 없음","No refuel yet");
+        EN.put("주유·휠 다이노 포함 · 정비·주행 기록·배운 출력 곡선 제외","With refuels, wheel dyno · no service or drive records, no learned power curve");
+        EN.put("주유·휠 다이노 합침 · 정비·주행 기록·배운 출력 곡선 그대로 · 앱 다시 시작","Refuels, wheel dyno merged · service, drive records, learned power curve kept · the app restarts");
         EN.put("주유소","Station");
         EN.put("주의","caution");
         EN.put("주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인","Warning\n· Before a navi or system update: [Restore factory] first\n· Not a factory change · the navi may misbehave\n· At your own risk");
@@ -2917,11 +2917,11 @@ public final class UiText {
         EN.put("차 블루투스 오디오 연결 안 됨","No Bluetooth audio to the car");
         EN.put("차 상태","Car status");
         EN.put("차 설정","Car settings");
+        EN.put("차 설정 · 주유·휠 다이노 포함 · 정비·주행 기록 제외","Car settings · with refuels, wheel dyno · no service or drive records");
         EN.put("차 설정 받는 중","Getting the car's settings");
         EN.put("차 설정 백업","Car settings backup");
         EN.put("차 설정 백업 저장됨","Car settings backup saved");
         EN.put("차 설정 수신 전 · 기본값으로 시작","No car settings yet · starting from defaults");
-        EN.put("차 설정 전체 · 기록·정비 제외","All car settings · no records or service");
         EN.put("차 설정값으로 시작","Starting from the car's settings");
         EN.put("차 소리","Car sound");
         EN.put("차 수정이 최신","Car's edit is newer");

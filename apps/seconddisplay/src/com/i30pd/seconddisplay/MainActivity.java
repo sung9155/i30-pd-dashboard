@@ -955,7 +955,7 @@ public final class MainActivity extends Activity {
         if(ms.size()>3){items.add(maintAll?"접기: ▴":"더 보기: ▾");acts.add(new Runnable(){public void run(){maintAll=!maintAll;screen.refresh();}});}
         fuelRows(items,acts);
         items.add("## "+com.veloster.vehicle.PhoneText.tr("차 설정 백업"));acts.add(null);
-        items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("차 설정 전체 · 기록·정비 제외"));acts.add(null);
+        items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("차 설정 · 주유·휠 다이노 포함 · 정비·주행 기록 제외"));acts.add(null);
         items.add(link!=null?"지금 백업 받기":"⊘ 지금 백업 받기: 차 연결 없음");acts.add(link==null?null:new Runnable(){public void run(){
             if(link==null){toast("차 연결 없음");return;}backupWanted=true;send("{\"cmd\":\"edit\",\"id\":0,\"backup\":true}");toast("차 설정 받는 중");}});
         final List<File> fs=BackupStore.list(backupDir());

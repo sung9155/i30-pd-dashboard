@@ -81,7 +81,7 @@ public final class SettingsBackup {
     public static final String USB_FILE="i30pd_settings.json",APP="i30pd-dashboard";
     /** The preference files that hold settings. Not 기록실 (pit_vehicle_records) nor the font state (vn_fonts: this unit's files). */
     public static final String[] USB_PREFS={"pit_vehicle_ui","nmode_vehicle_gauges","nmode_vehicle_graphs","ui_language","car3d","neon_drive"};
-    /** Kept out of the file and left as they are on import: records and what this car taught the app (power curve, speed
+    /** Kept out of the file and left as they are on import (주유 기록 and 휠 다이노 do go in: BackupRecords): what this car taught the app (power curve, speed
      *  calibration, DPF regen odometer), 정비 기록, the restore question, the stock-changing USB switch, the last location,
      *  what was opened since an update (NewMarks), whether 처음 쓰는 법 was seen (FirstGuide), the last QR 신고 number. */
     public static boolean setting(String file,String key){

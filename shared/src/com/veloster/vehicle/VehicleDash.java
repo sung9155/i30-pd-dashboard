@@ -1016,7 +1016,7 @@ public final class VehicleDash extends View implements Runnable {
     private void usbBackupAsk(){
         if(driving()){say(UiText.t("주행 중 불가 · 정차 후"));return;}
         new Win(activity).setTitle(UiText.t("설정 백업 (USB)"))
-            .setMessage(UiText.t("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32")+"\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 제외"))
+            .setMessage(UiText.t("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32")+"\n"+UiText.t("주유·휠 다이노 포함 · 정비·주행 기록·배운 출력 곡선 제외"))
             .setPositiveButton(UiText.t("설정 가져오기 (USB)"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbImport();}})
             .setNeutralButton(UiText.t("설정 내보내기 (USB)"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbExport();}})
             .setNegativeButton(UiText.t("취소"),null).show();
@@ -1053,7 +1053,7 @@ public final class VehicleDash extends View implements Runnable {
         String v=SettingsBackup.version(json),saved=json.get("saved") instanceof String?(String)json.get("saved"):"";
         new Win(activity).setTitle(UiText.t("설정 가져오기 (USB)"))
             .setMessage((v.isEmpty()?"":UiText.t("앱")+" "+v+(saved.isEmpty()?"":" · "+saved)+"\n\n")
-                +UiText.t("바뀌는 것")+": "+groups+what.substring(what.lastIndexOf(" ("))+"\n\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱 다시 시작"))
+                +UiText.t("바뀌는 것")+": "+groups+what.substring(what.lastIndexOf(" ("))+"\n\n"+UiText.t("주유·휠 다이노 합침 · 정비·주행 기록·배운 출력 곡선 그대로 · 앱 다시 시작"))
             .setPositiveButton(UiText.t("가져오기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 if(driving()){say(UiText.t("주행 중 불가 · 정차 후"));return;}
                 importFiles(activity,after);

@@ -5,7 +5,7 @@ package com.veloster.dashboard;
  *  is not known stands against it. A public place, fixed. No Android: host-tested (CarPlayDestTest). */
 public final class CarPlayDest {
     private static final String PLACE="서울시청";
-    static final String[] NAMES={"① 장소 찾기","② 경로 찾기","③ 새 주소"};
+    static final String[] NAMES={"1 장소 찾기","2 경로 찾기","3 새 주소"};
     static String url(int k){
         String p;try{p=java.net.URLEncoder.encode(PLACE,"UTF-8");}catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
         return k==0?"maps:?q="+p:k==1?"maps:?daddr="+p+"&dirflg=d":"https://maps.apple.com/directions?destination="+p+"&mode=driving";

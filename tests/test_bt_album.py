@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
     'android/content/Context.java': '''package android.content; public class Context {
  public static android.os.IBinder service=new android.os.IBinder();public static int flags=-1,bound,unbound;
- public Context getApplicationContext(){return this;}
+ public Context getApplicationContext(){return this;}public ContentResolver getContentResolver(){return null;}
  public Intent registerReceiver(BroadcastReceiver r,IntentFilter f){return null;}public void unregisterReceiver(BroadcastReceiver r){}public void sendBroadcast(Intent i){}
  public boolean bindService(Intent i,ServiceConnection c,int f){if(!i.cls.endsWith("AvrcpControllerService"))throw new AssertionError(i.cls);if(Thread.currentThread().getName().equals("main"))throw new AssertionError("on the main thread");
   flags=f;if(service==null)return false;bound++;c.onServiceConnected(null,service);return true;}
@@ -23,7 +23,12 @@ STUBS = {
  public Intent(String a){action=a;}public Intent setClassName(String p,String c){cls=c;return this;}public Intent setPackage(String p){return this;}public String getAction(){return action;}
  public Intent putExtra(String k,Object v){m.put(k,v);return this;}public Intent putExtra(String k,int v){m.put(k,v);return this;}public boolean hasExtra(String k){return m.containsKey(k);}
  public String getStringExtra(String k){return (String)m.get(k);}public long getLongExtra(String k,long d){return m.containsKey(k)?(Long)m.get(k):d;}public int getIntExtra(String k,int d){return m.containsKey(k)?(Integer)m.get(k):d;}
- public boolean getBooleanExtra(String k,boolean d){return m.containsKey(k)?(Boolean)m.get(k):d;}public byte[] getByteArrayExtra(String k){return (byte[])m.get(k);}}''',
+ public boolean getBooleanExtra(String k,boolean d){return m.containsKey(k)?(Boolean)m.get(k):d;}public byte[] getByteArrayExtra(String k){return (byte[])m.get(k);}public android.os.Bundle getExtras(){return null;}}''',
+    # the radio's saved stations: not asked here
+    'android/os/Bundle.java': 'package android.os; public class Bundle {public Object get(String k){return null;}}',
+    'android/net/Uri.java': 'package android.net; public class Uri {public static Uri parse(String s){return null;}}',
+    'android/database/Cursor.java': 'package android.database; public interface Cursor {int getCount();boolean moveToNext();int getInt(int i);String getString(int i);void close();}',
+    'android/content/ContentResolver.java': 'package android.content; public class ContentResolver {public android.database.Cursor query(android.net.Uri u,String[] p,String w,String[] a,String o){return null;}}',
     'android/content/IntentFilter.java': 'package android.content; public class IntentFilter {public IntentFilter(){}public IntentFilter(String a){}public void addAction(String a){}}',
     'android/content/BroadcastReceiver.java': 'package android.content; public abstract class BroadcastReceiver {public abstract void onReceive(Context c,Intent i);}',
     'android/content/ComponentName.java': 'package android.content; public class ComponentName {}',

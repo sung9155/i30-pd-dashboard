@@ -57,6 +57,7 @@ public final class UiText {
         EN.put("0→100 km/h","0→100 km/h");
         EN.put("0→100 재는 중!","Timing 0-100!");
         EN.put("1 MB 왕복","1 MB both ways");
+        EN.put("1 장소 찾기","1 Find place");
         EN.put("1.3 로터리","1.3 Rotary");
         EN.put("1.4 터보","1.4 turbo");
         EN.put("1.6 가솔린","1.6 petrol");
@@ -79,6 +80,7 @@ public final class UiText {
         EN.put("1번 점화 코일 회로 이상","Ignition coil 1 circuit");
         EN.put("1번 칸","Cell 1");
         EN.put("1분","1 min");
+        EN.put("2 경로 찾기","2 Find route");
         EN.put("2.0 가솔린","2.0 petrol");
         EN.put("2.0 박서 터보","2.0 Boxer turbo");
         EN.put("2.0 직렬 4기통","2.0 Inline-4");
@@ -102,6 +104,7 @@ public final class UiText {
         EN.put("2번 칸","Cell 2");
         EN.put("2초 궤적","2 s trail");
         EN.put("3 × 2 보기","3 x 2 grid");
+        EN.put("3 새 주소","3 New link");
         EN.put("3.0 V10 포뮬러","3.0 V10 formula");
         EN.put("3.0 가솔린","3.0 petrol");
         EN.put("3.3 가솔린","3.3 petrol");
@@ -381,9 +384,6 @@ public final class UiText {
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
         EN.put("−5초","-5 s");
-        EN.put("① 장소 찾기","① Find place");
-        EN.put("② 경로 찾기","② Find route");
-        EN.put("③ 새 주소","③ New link");
         EN.put("ⓘ 내비·플로팅에 가려질 수 있음","ⓘ It may hide under the navi or floating window");
         EN.put("ⓘ 다음: 차 설정 → 진단 → 폰 연결 → 이 폰","ⓘ Next: car settings → Diagnostics → Phone link → this phone");
         EN.put("ⓘ 이 폰","ⓘ This phone");

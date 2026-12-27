@@ -72,6 +72,8 @@ final class CarUpdateUi {
 
     /** An {"up"} line (reader thread). */
     void line(Frame f){
+        if(CarUpdate.unnamed(f.fields,car==null&&asks>0)&&asks<CarUpdate.ASKS&&a.board!=null){asks++;final Transport.Link l=a.link;
+            a.board.postDelayed(new Runnable(){public void run(){if(l!=null&&a.link==l)a.send("{\"cmd\":\"up\",\"a\":\"ask\"}");}},CarUpdate.ASK_MS);return;}
         Map<String,String> was=car,c=CarUpdate.merge(f.fields,was,up.lastSha);boolean first=was==null;
         car=c;up.line(c);
         String u=c.get("up");   // the car's install result, once each (it repeats it at every connection): a short note
@@ -102,7 +104,9 @@ final class CarUpdateUi {
     private void no(String sha){a.prefs.edit().putString("car_presend_no",CarUpdate.refused(a.prefs.getString("car_presend_no",null),sha)).apply();}
     private boolean busy(){Thread w=work;return w!=null&&w.isAlive();}
     /** The link gone: as 취소 for a speed test under way (owner 12-10: the same clean end). */
-    void offline(){car=null;lost=true;cancelProbe();}
+    void offline(){car=null;asks=0;lost=true;cancelProbe();}
+    /** Asked again on this link for the car's name (CarUpdate.unnamed). */
+    private volatile int asks;
     /** The link went during a speed test: what got through is shown, not 취소됨 (12-21 실차). */
     private volatile boolean lost;
 

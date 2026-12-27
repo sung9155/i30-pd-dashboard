@@ -144,11 +144,17 @@ final class CarUpdate {
      *  take it, the screen shows it without a button, owner 12-09: only a later build is offered), an older one (the car refuses it: BuildOrder, the car's own rule). */
     static final int UNKNOWN=0,ON_CAR=1,NEW=2,OTHER=3,OLD=4;
     static int state(Map<String,String> car,Kept k){
-        if(car==null||car.get("app")==null)return UNKNOWN;
+        if(car==null||car.get("app")==null||car.get("app").isEmpty())return UNKNOWN;
         String app=car.get("app");int code=(int)num(car,"code");long built=num(car,"built");
         if(k.apkSha.equals(car.get("apk"))||k.code==code&&k.name.equals(app))return ON_CAR;
         if(BuildOrder.refuse(app,code,built,k.name,k.code,k.built)!=null)return OLD;
         return k.code>code||BuildOrder.order(app,built,k.name,k.built)>0?NEW:OTHER;}
+
+    /** A car whose app has just started, before it knows its own name (its first {"up"} line: "app":"", and asked then, a 실패
+     *  without one; waiting: such a line came on this link): not taken, asked again (CarUpdateUi.line). 12-27 K88: taken as it
+     *  was until the next connection, every kept build counted as newer than "" and went by itself, the car's own one too. */
+    static boolean unnamed(Map<String,String> f,boolean waiting){String app=f.get("app");return app==null?waiting:app.isEmpty();}
+    static final int ASKS=30;static final long ASK_MS=2000;
 
     /** The car holds part of k (recv, its sha): a send of k goes on from there. */
     static boolean resumes(Map<String,String> car,Kept k){return car!=null&&k!=null&&"recv".equals(car.get("up"))&&k.apkSha.equals(car.get("sha"));}

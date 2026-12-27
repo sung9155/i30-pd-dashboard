@@ -529,6 +529,11 @@ public final class BtUpdateTest {
         java.util.List<CarUpdate.Kept> prior=CarUpdate.shelf(CarUpdate.lines(sh4)+odd.line()+"\n"+CarUpdate.lines(sh2));   // as the prefs line had them, newest first
         java.util.List<CarUpdate.Kept> moved=CarUpdate.tidy(sd,prior,null);
         check(moved.size()==3&&CarUpdate.newest(moved,"test").name.equals("test-1210-0a1b2c3d")&&CarUpdate.newest(moved,"stable").name.equals("v1.29.6")&&moved.get(2).name.equals("dev-build")&&fo.exists()&&zips(sd)==3,"an older app's shelf: one of each channel, the unknown one kept, stray zips gone: "+CarUpdate.lines(moved));
+        // a car just started: its name not known yet (12-27 K88)
+        {java.util.Map<String,String> e=new java.util.HashMap<String,String>();e.put("app","");e.put("code","0");
+         check(CarUpdate.unnamed(e,false)&&CarUpdate.state(e,odd)==CarUpdate.UNKNOWN&&CarUpdate.presend(e,sh4,"test",null,null)==null,"no name yet: asked again, nothing sent by itself");
+         e.remove("app");check(CarUpdate.unnamed(e,true)&&!CarUpdate.unnamed(e,false),"asked before it can answer: again; an old car app that never says one: taken as it is");
+         e.put("app","test-1210-0a1b2c3d");check(!CarUpdate.unnamed(e,true),"named: taken");}
         // 받기 by itself after 취소 or a failure (12-26: again within 30 s, the whole bundle each time)
         {String z="ab",y="cd";long h=3600000,t=1765000000000L;
          check(!CarUpdate.rests(null,z,t,h)&&!CarUpdate.rests("broken",z,t,h),"nothing stopped: fetched");

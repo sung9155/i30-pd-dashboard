@@ -332,8 +332,8 @@ public final class HubActivity extends Activity {
         return QuickEntryPolicy.projection(dipo,dipo==4?-1:ModeKey.gpmStatus(this));
     }
     private void openRow(final int projection){
-        LinearLayout row=new LinearLayout(this);row.setGravity(android.view.Gravity.CENTER_VERTICAL);row.setBaselineAligned(false);
-        TextView n=label(UiText.t(projection==QuickEntryPolicy.CARPLAY?"카플레이":"Android Auto"),13,MUT,false);n.setSingleLine(true);n.setPadding(4,8,0,0);row.addView(n);
+        LinearLayout row=new LinearLayout(this);row.setBaselineAligned(false);
+        TextView n=label(UiText.t(projection==QuickEntryPolicy.CARPLAY?"카플레이":"Android Auto"),13,MUT,false);n.setSingleLine(true);n.setGravity(android.view.Gravity.CENTER_VERTICAL);n.setPadding(4,8,0,0);row.addView(n,new LinearLayout.LayoutParams(-2,54));
         String[] names={"지도","재생 중","전화"};int[] modes=QuickEntryPolicy.openModes(projection);
         for(int i=0;i<modes.length;i++){final int mode=modes[i];
             card(row,UiText.t(names[i]),CARD,LINE,TXT,46,1,new Runnable(){public void run(){

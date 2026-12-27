@@ -383,7 +383,7 @@ public final class UiText {
         EN.put("−5초","-5 s");
         EN.put("① 장소 찾기","① Find place");
         EN.put("② 경로 찾기","② Find route");
-        EN.put("③ 경로 (새 주소)","③ Route (new link)");
+        EN.put("③ 새 주소","③ New link");
         EN.put("ⓘ 내비·플로팅에 가려질 수 있음","ⓘ It may hide under the navi or floating window");
         EN.put("ⓘ 다음: 차 설정 → 진단 → 폰 연결 → 이 폰","ⓘ Next: car settings → Diagnostics → Phone link → this phone");
         EN.put("ⓘ 이 폰","ⓘ This phone");

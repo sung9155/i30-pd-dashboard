@@ -901,7 +901,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 띠";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
                     else if(i==SettingsLayout.MODE_OPEN){sel=openAtStart;name="시동 때 계기판 열기";sub="순정 홈일 때 한 번";value=sel?"켬":"끔";}   // owner 12-25
-                    else if(i==SettingsLayout.MODE_REAR){sel=HeaderTabs.rearOn;name="후방 보기";sub="상단 바 · 정차 중";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_REAR){sel=HeaderTabs.rearOn;name="후방 보기";sub="상단 바 버튼";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_TAPE){sel=CassetteCluster.tapeMotion;name="테이프 교체 움직임";sub="카세트 · 앨범 바뀔 때";value=sel?"켬":"끔";}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";value=SettingsLayout.TRIPLE_COLORS[Math.max(0,Math.min(3,look(ClusterPicker.TRIPLE)))];}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TAXI){sel=TaxiCluster.launchStart;name="택시 미터 바로 시작";sub="계기판 켜면 · 정차 중에도";value=sel?"켬":"끔";}   // upstream 89edaab9, off: on departure

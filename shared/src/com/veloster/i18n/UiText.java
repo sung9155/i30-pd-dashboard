@@ -1630,9 +1630,9 @@ public final class UiText {
         EN.put("산소센서 히터 회로 이상 (촉매 앞)","Oxygen sensor heater circuit malfunction (before catalyst)");
         EN.put("산화촉매 앞 배기 온도","Exhaust temperature before the catalyst");
         EN.put("상단 바","Top bar");
-        EN.put("상단 바 · 정차 중","Header, stopped");
         EN.put("상단 바 날씨","Top bar weather");
         EN.put("상단 바 로고","Top bar logo");
+        EN.put("상단 바 버튼","Header button");
         EN.put("상단 바 안내","Guidance on the top bar");
         EN.put("상단 바에 다음 회전","Next turn on the top bar");
         EN.put("상단바 숨기기","Hide top bar");
@@ -2591,6 +2591,7 @@ public final class UiText {
         EN.put("잰 값을 지우고 처음부터 · 다시 재려면 정속 주행 필요","Clears the measured value · measuring again needs a steady drive");
         EN.put("저속 · 정체 평균","Slow · traffic avg");
         EN.put("저속 시간","Slow time");
+        EN.put("저속에서 클러치 밟음","Clutch down at low speed");
         EN.put("저음","Bass");
         EN.put("저장","Save");
         EN.put("저장 / Save","Save");
@@ -2966,6 +2967,7 @@ public final class UiText {
         EN.put("차 소리","Car sound");
         EN.put("차 수정이 최신","Car's edit is newer");
         EN.put("차 스피커에서 짧은 소리 5번 · 음악 끄고 약 10초","5 short sounds from the car speakers · music off, about 10 s");
+        EN.put("차 신호 없음","No car signal");
         EN.put("차 앱 버전","Car app version");
         EN.put("차 앱 업데이트","Car app update");
         EN.put("차 앱 업데이트 필요","Update the car app");

@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1228c] 2026-12-28
+후방 보기: 주행 중에도 열림 (주행 중은 실차 미확인) | Rear view: opens while driving too (driving untested)
+후진하면 지금처럼 바로 닫고 순정 화면 먼저 | Reverse still closes it at once, stock view first
+수동은 저속에서 클러치를 밟으면 닫힘 | Manual: closes with the clutch down at low speed
+
 [car test-1228b] 2026-12-28
 기여 엔진음 5종을 받은 엔진 그대로 교체 (실차 미확인) | 5 contributed sounds now exactly as made (not car-tested)
 위치: 엔진 사운드의 사용자 기여 · 기여: 인치범 | Under Engine sound, From a user, by Inchibeom

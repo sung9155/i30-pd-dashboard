@@ -23,14 +23,14 @@ public final class RearLeverTest {
             // a manual: LVR12 frozen at P is never P
             CarModel.use("pd_kr");Telemetry m=new Telemetry();
             for(int i=0;i<60;i++)lever(m,0x1d,0,0,1000+i);
-            check(m.profile().trans==VehicleProfile.Trans.MT&&m.lever(1060)==0,"a frozen lever: a manual, its gear not known");
+            check(m.profile().trans==VehicleProfile.Trans.MT&&m.lever(1060)=='?',"a frozen lever: a manual, its gear not known");
             // its neutral: engine running, the clutch up, standing still; the clutch pressed (as before every R) is not known at once
             long t=2000;m.hscanPd(0xc7,0x10,b(0,0x26,0,0,0,0,1<<2,0),t);m.hscanPd(0xc7,0x02,b(0,0,0,0),t);
             m.hscanPd(0xc7,0x09,b(0,0xaf,0,0x8c,0,0,0,0x10),t);m.hscanPd(0xc7,0x09,b(0,0xaf,0,0x0c,0,0,0,0x10),t+=10);
             m.hscanPd(0xc7,0x08,b(0,0,0x80,0x0c,0,0,0,0),t+=10);m.hscanPd(0xc7,0x08,b(0,0,0x80,0x0c,0,0,0,0),t+=400);
             check(m.lever(t)=='N'&&m.sample(7,t).value==0,"a manual in neutral, clutch up");
             m.hscanPd(0xc7,0x09,b(0,0xaf,0,0x8c,0,0,0,0x10),t+=10);
-            check(m.lever(t)==0,"the clutch pressed: not neutral any more");
+            check(m.lever(t)=='?',"the clutch pressed: not neutral any more");
             m.hscanPd(0xc7,0x10,b(0,0x26,0,0,0,0,14<<2,0),t+=10);check(m.lever(t)=='R',"a manual's R from the engine ECU, at once");
         }finally{CarModel.use(was);}
         System.out.println("PASS: "+checks+" rear view lever checks");

@@ -177,7 +177,7 @@
 
 **4-4. 차 값을 브로드캐스트로 돌리지 않는다.** system_server 힙에 남는다(system_server 힙 비대 사례). 외부 출구는 `CarOutlet`(로컬 소켓, 기본 꺼짐).
 
-**4-5. 카메라는 순정 후방 화면이 먼저다(후방 보기).** 카메라를 여는 조건은 `RearGate` 한 곳에서만 정하고(`MOVING` = 주행 중에도), 모르는 신호는 막는다. 닫힐 때까지의 모든 길은 `RearPip.free`로 끝난다. 닫혀 있을 때는 스레드·타이머·서비스 물음이 없다. 확인: `RearGateTest`·`RearLeverTest`, K88에서 `pgs.isReverseStatus`·`onGearStatus`·`onRVMViewStatusChanged`.
+**4-5. 카메라는 순정 후방 화면이 먼저다(후방 보기).** 카메라를 여는 조건은 `RearGate` 한 곳에서만 정하고(`MOVING` = 주행 중에도, 12-28 owner 켬), 모르는 신호는 막는다(속도 · 레버가 끊기면 닫힘, 수동은 10 km/h 미만에서 클러치를 밟으면 닫힘). 닫힐 때까지의 모든 길은 `RearPip.free`로 끝난다. 닫혀 있을 때는 스레드·타이머·서비스 물음이 없다. 확인: `RearGateTest`·`RearLeverTest`, K88에서 `pgs.isReverseStatus`·`onGearStatus`·`onRVMViewStatusChanged`.
 
 ## 5. 정식 · test
 

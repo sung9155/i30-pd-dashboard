@@ -8,7 +8,7 @@ public final class RearGateTest {
     static RearGate.Stock stock(int variant,int reverse,int front,int rear,int call){RearGate.Stock s=new RearGate.Stock();s.variant=variant;s.reverse=reverse;s.front=front;s.rear=rear;s.call=call;return s;}
     static String at(boolean moving,float kmh,char lever){return RearGate.blocked(moving,stock(0,0,0,0,0),0,U,-1,kmh,lever);}
     public static void main(String[] a){
-        check(!RearGate.MOVING,"for now standing still only");
+        check(RearGate.MOVING,"the owner's choice, 12-28");
         // every stock answer, and not answered: only all-known, all-no and a single rear camera lets it through; the same moving or not
         int[] three={U,0,1};
         for(boolean moving:new boolean[]{false,true}){
@@ -28,8 +28,18 @@ public final class RearGateTest {
         // standing still only: speed 0 known, and P or N
         for(char l:new char[]{'P','N','D','R',0})for(float k:new float[]{0,0.5f,1,60,Float.NaN})
             check((at(false,k,l)==null)==(k==0&&(l=='P'||l=='N')),"stopped only: "+k+" km/h, lever "+(int)l);
-        // moving too: any speed and gear but R, known or not
-        for(char l:new char[]{'P','N','D',0})for(float k:new float[]{0,1,60,Float.NaN})check(at(true,k,l)==null,"moving too: "+k+" km/h, lever "+(int)l);
+        // moving too: any known speed in any known gear but R; a manual between gears only above SLOW_KMH; a lost signal closes
+        for(char l:new char[]{'P','N','D','R','?',0})for(float k:new float[]{0,1,9.9f,10,60,200,Float.NaN})
+            check((at(true,k,l)==null)==(k>=0&&(l=='P'||l=='N'||l=='D'||l=='?'&&k>=10)),"moving too: "+k+" km/h, lever "+(int)l);
+        check(at(true,Float.NaN,'D')==RearGate.SILENT&&at(true,30,(char)0)==RearGate.SILENT&&at(true,3,'?')==RearGate.CLUTCH,"their reasons");
+        check(at(false,0,'?')==RearGate.STILL,"standing still only: a manual's clutch down closes");
+        // open in D, straight to R: whichever of the signals is first, the others still at D and moving
+        for(float k:new float[]{0,3,60}){
+            check(at(true,k,'D')==null&&at(true,k,'R')==RearGate.REVERSE,"D, then R on the lever, "+k);
+            check(RearGate.blocked(true,stock(0,0,0,0,0),0,7,-1,k,'D')==RearGate.REVERSE,"D, then R from the micom, "+k);
+            check(RearGate.blocked(true,stock(0,1,0,0,0),0,5,-1,k,'D')==RearGate.REVERSE,"D, then R from the stock service, "+k);
+            check(RearGate.blocked(true,stock(0,0,0,0,0),1,5,-1,k,'D')==RearGate.STOCK,"D, then the stock view, "+k);
+            check(RearGate.blocked(true,stock(0,0,0,0,1),0,5,-1,k,'D')==RearGate.CALL,"a call in D, "+k);}
         check(RearGate.fresh(3099,100,0)&&!RearGate.fresh(3100,100,0),"no first frame in 3 s");
         check(RearGate.fresh(9049,100,8200)&&!RearGate.fresh(9050,100,8200)&&!RearGate.fresh(8000,100,8200),"the picture stood still");
         for(int[] s:new int[][]{{800,480},{1024,600},{480,320}})sizes(s[0],s[1]);

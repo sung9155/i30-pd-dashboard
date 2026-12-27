@@ -58,6 +58,7 @@ python scripts/k88head.py off           # 켜기 전 그대로
 | 시동 | `ACTION_ACC_STATUS_CHANGED` 스티키 방송, `micom.system` | `acc 0·6·255` |
 | 부팅 | `BOOT_COMPLETED` | `do boot` |
 | 순정 상태 | `micom.mode` (모드, 후방, 통화, ☆) | `set mode.…` |
+| 카플레이 길 안내 | `dipo.getCurrentDiPOMode` (정수를 담긴 차례로, 넷째가 길 안내) | `cmd "set dipo.getCurrentDiPOMode 0,0,0,1,0,0,0,0"` |
 | MODE 버튼 | `MODE_SHORTCUT_LONG` 방송 | `do mode-key` |
 | 후방 카메라 | `micom.pgs` 듣개 | `do rear` |
 | 통화 · 안내 음성 | `micom.audiosetup` 듣개 | `do call`, `do voice` (신호만) |

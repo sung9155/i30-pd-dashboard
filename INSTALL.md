@@ -175,7 +175,7 @@ unzip i30pd-installer-linux.zip -d i30pd && cd i30pd && bash install.sh
 ## 2단계 — USB 디버깅 켜기
 
 1. 엔지니어 모드 → Diagnosis → Factory Test로 들어갑니다.
-2. 아래 세 줄을 한 줄씩 입력해서 보냅니다.
+2. 아래 세 줄을 한 줄씩 보냅니다. **한 줄 입력 → SEND → 칸을 직접 지움 → 다음 줄** 순서이고, 자판의 확인(완료)은 누르지 않습니다.
    ```
    0A 01
    65 01

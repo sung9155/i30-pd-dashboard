@@ -36,7 +36,7 @@ If the menu exists, open **Diagnosis → Factory Test**. This is not `DTC for de
 | 2 | `65 01` | Replace the previous text and press SEND to request USB debug. |
 | 3 | `0A 02` | Replace the text and press SEND to exit factory mode. |
 
-Each entry is **two hexadecimal bytes separated by one space**. Do not enter `6501`, send multiple rows together, or press SEND after each byte. The analyzed `65` handler requires factory mode; its exit path does not revert USB state. This code path and successful PC USB enumeration are separate facts.
+Each entry is **two hexadecimal bytes separated by one space**. Do not enter `6501`, send multiple rows together, or press SEND after each byte. After SEND, clear the box yourself before the next line, and do not press the keyboard's OK key. The analyzed `65` handler requires factory mode; its exit path does not revert USB state. This code path and successful PC USB enumeration are separate facts.
 
 To request normal USB mode through the same path, use `0A 01` SEND → `65 00` SEND → `0A 02` SEND. This guide does not suggest probing other command numbers.
 

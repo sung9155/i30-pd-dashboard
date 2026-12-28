@@ -78,7 +78,8 @@ function assemble(g, k, mark = showing) {
   if (!rest) show = setTimeout(assemble, k ? 2600 : 1800, g, k + 1, mark);
 }
 /** The practice speaks under the screen. Getting there only opens the way to the next practice: the tick is for the car. */
-function say({text, kind, reached}) { coach.className = "coach" + (kind === "bad" ? " bad" : reached ? " ok" : ""); const n = next(cur), more = reached && n.dataset.see?.startsWith("unit:") ? H("button", {className: "key", type: "button", textContent: t("다음 연습", "Next"), onclick: () => go(n)}) : null; coach.replaceChildren(H("span", {textContent: text}), ...(more ? [more] : [])); }
+function say({text, kind, reached, way: on}) { const at = on && $(`.act[data-see="unit:${on}"]`); if (at && at !== cur) { cur = at; paint(); }   // gone on by the screen's own keys: the step follows
+  coach.className = "coach" + (kind === "bad" ? " bad" : reached ? " ok" : ""); const n = next(cur), more = reached && n.dataset.see?.startsWith("unit:") ? H("button", {className: "key", type: "button", textContent: t("다음 연습", "Next"), onclick: () => go(n)}) : null; coach.replaceChildren(H("span", {textContent: text}), ...(more ? [more] : [])); }
 // ---- the answers beside the step
 const dialog = $("#stuck"), answers = $("#answers");
 function stuck(card, id) { const ids = $$(".no a", card).filter(a => !a.dataset.if || is(a.dataset.if)).filter(a => !a.closest("[hidden]")).map(a => a.hash.slice(1)), all = ids.length ? ids : $$("#help details").map(d => d.id);

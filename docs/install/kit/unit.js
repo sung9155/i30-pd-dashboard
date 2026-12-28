@@ -34,7 +34,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 .pop p{position:absolute;left:20px;right:20px;top:74px;margin:0;font-size:23px;line-height:1.5;letter-spacing:-.6px;text-align:center}.pop b{position:absolute;left:0;right:0;top:16px;text-align:center;font-size:36px;color:#31b7dd}
 .pop button{position:absolute;top:208px;height:54px;background:#1a2129;border:1px solid #333d47;font-size:26px}
 .ft{left:0;top:103px;width:198px;height:62px;background:linear-gradient(#e4e6e8,#a9adb0);color:#0b0c0d;font-size:24px}
-.send{left:219px;top:103px;height:50px;display:flex;gap:21px}.send span{box-sizing:border-box;min-width:50px;padding:0 4px;background:#161c1a;color:#8d9a94;font-size:24px;display:flex;align-items:center;white-space:pre}.send button{width:118px;height:49px;background:linear-gradient(#26324a,#141b2a);border:1px solid #3a4866;border-radius:4px;font-size:26px}
+.send{left:219px;top:103px;height:50px;display:flex;gap:21px}.send span{box-sizing:border-box;min-width:50px;padding:0 4px;background:#161c1a;color:#8d9a94;font-size:24px;display:flex;align-items:center;white-space:pre}.send button,.win .main{position:relative}.send button{width:118px;height:49px;background:linear-gradient(#26324a,#141b2a);border:1px solid #3a4866;border-radius:4px;font-size:26px}
 .kb{left:0;top:230px;width:800px;height:250px;background:#01050c;border-top:1px solid #2c3138}.k{background:#171b21;font-size:32px}.k.f{background:#10151c;border:1px solid #232a32;font-size:23px}.k.on{color:#38b6ff}.k.go{background:#0a2136;font-size:25px}
 .b{word-break:keep-all;border-radius:12px;background:#101418;color:#f3f1ec;font-size:16px}.b.t2{background:#202023}.b.pill{border-radius:19px}.b.fit{font-size:14px}.b.red{color:#ef4b45}.b.app{flex-direction:column;font-size:12px;color:#a8a59e;gap:2px}.b.app svg{width:28px;height:28px}.b.card{background:#a5dbef;color:#000;flex-direction:column;align-items:flex-start;justify-content:center;padding-left:20px;font-size:30px;font-weight:700}.b.card span{font-size:14px;font-weight:400}
 .set{border-radius:12px;background:#101418;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding-left:14px;font-size:16px;font-weight:700;text-align:left}.set em{font-style:normal;font-weight:400;font-size:12.5px;letter-spacing:-.4px;white-space:nowrap;color:#a8a59e}.set.del{align-items:center;padding:0;font-weight:400;font-size:15px;color:#a8a59e}.set em.y{color:#5fe07f}.set::after{content:"";position:absolute;right:10px;bottom:11px;width:44px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 50%,#a8a59e 0 8px,transparent 9px) #2b2b2f}.set.on::after{background:radial-gradient(circle at 32px 50%,#0b0b0c 0 8px,transparent 9px) #a5dbef}.set.no::after{display:none}
@@ -66,9 +66,11 @@ export const SAY = {on: t("위쪽에 시각이 나오면 다 켜진 것입니다
   hub: t("바로가기 버튼을 누릅니다.", "Press Shortcut button."), quick: t("버튼 + 알림을 고르고 저장을 누릅니다.", "Choose Button + notification, then Save."), edge: t("가장자리의 속도계 버튼을 누릅니다.", "Press the speedometer button at the edge.")};
 const REACHED = {store: t("저장 공간이 열렸습니다.", "Storage is open."), pass: t("암호 화면이 열렸습니다.", "The password screen is open."), eng: t("엔지니어 모드에 들어왔습니다.", "You are in engineer mode."), diag: t("Factory Test 화면입니다.", "This is the Factory Test screen."),
   sent: t("보냈습니다. 화면은 그대로인 게 정상입니다.", "Sent. The screen not changing is normal."), saved: t("저장됐습니다. 이제 홈에 버튼이 생깁니다.", "Saved. The button now appears on the home screen."), dash: t("계기판이 열립니다.", "The dashboard opens.")};
+const LEFT = t("보낸 글자가 남아 있습니다. 지우기 단추로 모두 지웁니다.", "The sent text stays. Delete all of it."), LIST = t("그곳은 목록입니다. 목록 오른쪽, 내용 칸의 왼쪽 아래 끝을 누릅니다.", "That is the list. Tap the bottom left of the content area, to the right of the list.");
 const ORDER = ["home", "menu", "settings", "info", "store", "pass", "agree", "eng", "diag"];
 export class Unit {
-  /** onsay({text, kind: "do"|"bad"|"ok", reached}) tells the page what to show; reached: this part of the way is done. */
+  /** onsay({text, kind: "do"|"bad"|"ok", reached, way}) tells the page what to show; reached: this part of the way is done;
+   *  way: the line being sent, which the visitor may have come to without the page's own "next". */
   constructor(host, onsay) {
     this.host = host; this.say = onsay || (() => {}); this.year = thisYear(); this.buf = ""; this.kb = "ko"; this.up = false; this.line = 0; this.wrong = 0;
     const r = this.r = host.attachShadow({mode: "open"}); r.innerHTML = `<style>${CSS}</style><div class="s${EN ? " en" : ""}"></div>`; this.s = r.lastChild;
@@ -79,11 +81,11 @@ export class Unit {
   /** Starts a part of the way (WAYS); what the visitor already reached on this screen stays. still: only to look at (the car has just started). */
   play(way, still = false) {
     this.stopDemo(); this.still = still; const [from, goal, line] = WAYS[way] || ["home", ""], near = {open: ["home", "menu", "settings", "info"], pass: ["pass", "agree"], button: ["hub", "quick"]}[way] || [from];
-    if (line !== undefined) { if (this.at !== "diag" || this.line !== line) this.buf = line ? LINES[line - 1] : ""; this.line = line; } if (way === "button" && this.at !== "quick") this.shown = false;
+    if (line !== undefined) { if (this.at !== "diag" || this.line !== line) this.buf = line ? LINES[line - 1] : ""; } this.line = line ?? 0; this.sent = false; if (way === "button" && this.at !== "quick") this.shown = false;
     this.goal = goal; if (near.includes(this.at) && line === undefined) { this.ring(); this.tell(); } else this.go(from);
   }
   reached() { this.tell(REACHED[this.goal], "ok", true); }
-  tell(text = this.still && this.at === "home" ? SAY.on : this.at === "pass" ? t(`차 날짜가 ${this.year}년이면 암호는 ${YEARS[this.year]}입니다. 넣고 확인을 누릅니다.`, `If the car's date is ${this.year}, the password is ${YEARS[this.year]}. Enter it and press 확인 (OK).`) : this.at === "diag" ? this.hint() : this.at === "store" && this.left >= 5 ? SAY.store5 : SAY[this.at], kind = "do", reached = false) { this.say({text, kind, reached, at: this.at}); }
+  tell(text = this.still && this.at === "home" ? SAY.on : this.at === "pass" ? t(`차 날짜가 ${this.year}년이면 암호는 ${YEARS[this.year]}입니다. 넣고 확인을 누릅니다.`, `If the car's date is ${this.year}, the password is ${YEARS[this.year]}. Enter it and press 확인 (OK).`) : this.at === "diag" ? this.hint() : this.at === "store" && this.left >= 5 ? SAY.store5 : SAY[this.at], kind = "do", reached = false) { this.say({text, kind, reached, at: this.at, way: this.at === "diag" && this.goal === "sent" ? "code" + (this.line + 1) : ""}); }
   /** the thing to press now */
   target() {
     const code = YEARS[this.year], a = {home: "all", menu: "set", settings: "info", info: "store", store: this.left >= 5 ? "R" : "L", pass: this.typed === code ? "ok" : "k" + (code.startsWith(this.typed) ? code[this.typed.length] : "x"), agree: "yes", eng: "e5", diag: this.at === "diag" && this.next(), hub: this.shown ? "" : "quick", quick: this.pickd === 0 ? "save" : "p0", edge: "dash"}[this.at];
@@ -91,7 +93,7 @@ export class Unit {
   /** still: the car has just started, so the thing to look at is the clock, not a button */
   ring() { for (const b of this.r.querySelectorAll(".t")) b.classList.remove("t"); if (!this.quiet) (this.still && this.at === "home" ? this.r.querySelector(".clock") : this.target())?.classList.add("t"); }
   go(place) {
-    clearTimeout(this.timer); const had = this.r.activeElement; this.at = place; this.left = 0; this.pop = this.lock = false; if (place === "pass") this.typed = ""; if (place === "quick") this.pickd = 2; if (place === "eng") this.buf = "";
+    clearTimeout(this.timer); const had = this.r.activeElement; this.at = place; this.left = 0; this.pop = this.lock = false; if (place === "pass") this.typed = ""; if (place === "quick") this.pickd = 2; if (place === "eng") { this.buf = ""; this.sent = false; }
     const hit = Math.max(60, Math.min(150, 58 / (this.k || 1)));
     const tabs = cur => [["SW 정보", "Software"], ["메모리 정보", "Memory"], ["저장 공간", "Storage"], ["기본 앱", "Default apps"]].map(([a, b], i) => btn(i === 2 ? "store" : "tab" + i, 0, 103 + i * 74, 186, 73, L(a, b), "tab", i === cur ? 'aria-current="true"' : "")).join("") + `<div style="left:187px;top:103px;width:8px;height:377px;background:#17191b"></div>`;
     const home = () => `<div class="box" ${at(5, 70, 394, 394)}></div><div style="left:36px;top:92px;color:#8f979e;font-size:22px">${t("지도", "Map")}</div><div style="left:172px;top:236px;color:#4fa3ff"><svg viewBox="0 0 24 24" style="width:60px;height:60px" aria-hidden="true">${I.map}</svg></div><div class="box" ${at(406, 70, 389, 262)}></div><div style="left:436px;top:92px;color:#8f979e;font-size:22px">${t("미디어", "Media")}</div><div style="left:466px;top:262px;width:270px;height:5px;background:#30363b"></div>` + `<div class="ico dim" ${at(406, 340, 130, 130)}>${ic("star")}</div>` + btn("all", 536, 340, 130, 130, ic("grid") + L("전체 메뉴", "All menus"), "ico") + btn("my", 666, 340, 130, 130, ic("star") + L("마이 메뉴", "My menu"), "ico");
@@ -120,8 +122,8 @@ export class Unit {
   redraw() { this.r.querySelector(".field").textContent = "•".repeat(this.typed.length); this.ring(); }
   // ---- Factory Test: a Korean keyboard to begin with; the letters stay after SEND
   /** The key the line needs next. */
-  next() { const want = LINES[this.line], buf = this.buf.toUpperCase(); if (buf === want) return "send"; if (!want.startsWith(buf)) return "del"; const c = want[buf.length]; return c === " " ? "sp" : /\d/.test(c) ? this.kb === "num" ? "c" + c : "num" : this.kb !== "abc" ? "lang" : this.up ? "cA" : "shift"; }
-  hint() { const n = this.next(), old = this.line && this.buf && LINES[this.line - 1].startsWith(this.buf); return {send: t(`${LINES[this.line]}이 맞으면 SEND를 누릅니다.`, `If it says ${LINES[this.line]}, press SEND.`), del: old ? t("보낸 글자가 남아 있습니다. 지우기 단추로 모두 지웁니다.", "The sent text stays. Delete all of it.") : t("글자가 다릅니다. 지우기 단추로 지웁니다.", "That is not the line. Delete it."), sp: t("띄어쓰기를 한 칸 넣습니다.", "Press the space bar once."), num: t("123#을 눌러 숫자 자판으로 바꿉니다.", "Press 123# for the numbers."), lang: this.kb === "num" ? t("한글을 눌러 글자 자판으로 돌아갑니다.", "Press 한글 to go back to the letters.") : t("ABC를 눌러 영어 자판으로 바꿉니다.", "Press ABC for the English letters."), shift: t("화살표를 눌러 대문자로 바꿉니다.", "Press the arrow for capitals."), cA: t("A를 누릅니다.", "Press A.")}[n] || t(`숫자 ${n[1]}${n[1] === "0" ? "(영)" : ""}을 누릅니다.`.replace(/([2459])을/, "$1를"), `Press ${n[1]}${n[1] === "0" ? " (zero)" : ""}.`); }
+  next() { if (this.sent) return this.line < 2 ? "del" : ""; const want = LINES[this.line], buf = this.buf.toUpperCase(); if (buf === want) return "send"; if (!want.startsWith(buf)) return "del"; const c = want[buf.length]; return c === " " ? "sp" : /\d/.test(c) ? this.kb === "num" ? "c" + c : "num" : this.kb !== "abc" ? "lang" : this.up ? "cA" : "shift"; }
+  hint() { const n = this.next(), old = this.line && this.buf && LINES[this.line - 1].startsWith(this.buf); return {send: t(`${LINES[this.line]}이 맞으면 SEND를 누릅니다.`, `If it says ${LINES[this.line]}, press SEND.`), del: old ? LEFT : t("글자가 다릅니다. 지우기 단추로 지웁니다.", "That is not the line. Delete it."), sp: t("띄어쓰기를 한 칸 넣습니다.", "Press the space bar once."), num: t("123#을 눌러 숫자 자판으로 바꿉니다.", "Press 123# for the numbers."), lang: this.kb === "num" ? t("한글을 눌러 글자 자판으로 돌아갑니다.", "Press 한글 to go back to the letters.") : t("ABC를 눌러 영어 자판으로 바꿉니다.", "Press ABC for the English letters."), shift: t("화살표를 눌러 대문자로 바꿉니다.", "Press the arrow for capitals."), cA: t("A를 누릅니다.", "Press A.")}[n] || t(`숫자 ${n[1]}${n[1] === "0" ? "(영)" : ""}을 누릅니다.`.replace(/([2459])을/, "$1를"), `Press ${n[1]}${n[1] === "0" ? " (zero)" : ""}.`); }
   type() {
     const f = this.r.querySelector(".send span"), box = this.r.querySelector(".keys"), n = this.kb === "num"; f.textContent = this.buf; box.style.cssText = "left:0;top:0;width:800px;height:480px;pointer-events:none";
     const k = (a, x, y, w, h, html, cls = "k", more = "") => btn(a, x, y, w, h, html, cls, more).replace('style="', 'style="position:absolute;pointer-events:auto;');
@@ -130,13 +132,15 @@ export class Unit {
     this.ring();
   }
   key(a) {
-    if (a === "send") { if (this.buf.toUpperCase() !== LINES[this.line]) return this.tell(this.buf ? t(`지금 "${this.buf}"입니다. ${LINES[this.line]}과 똑같아야 합니다. 띄어쓰기도 봅니다.`, `It says "${this.buf}". It must be exactly ${LINES[this.line]}, with the space.`) : t("먼저 글자를 넣습니다.", "Type the line first."), "bad"); if (this.goal === "sent") return this.reached(); return; }
+    if (a === "send") { if (this.buf.toUpperCase() !== LINES[this.line]) return this.tell(this.buf ? t(`지금 "${this.buf}"입니다. ${LINES[this.line]}과 똑같아야 합니다. 띄어쓰기도 봅니다.`, `It says "${this.buf}". It must be exactly ${LINES[this.line]}, with the space.`) : t("먼저 글자를 넣습니다.", "Type the line first."), "bad"); const again = this.sent; this.goal = "sent"; this.sent = true; this.ring();
+      return again ? this.tell(this.line < 2 ? LEFT : t("세 줄을 모두 보냈습니다.", "All three lines are sent."), "ok", true) : this.reached(); }
     if (a === "enter" || a === "cog") return this.tell(t("자판의 확인이 아니라 위쪽의 SEND로 보냅니다.", "Send with SEND at the top, not with this key."), "bad");
+    if (this.sent) { this.sent = false; if (this.line < 2) this.line++; }   // any other key after SEND: on to the next line
     if (a === "del") this.buf = this.buf.slice(0, -1); else if (a === "sp") this.add(" "); else if (a === "num") this.kb = this.kb === "num" ? "abc" : "num"; else if (a === "lang") this.kb = this.kb === "ko" ? "abc" : "ko"; else if (a === "shift") { if (this.kb !== "num") this.up = !this.up; } else this.add(a.slice(1));
     const had = this.r.activeElement?.dataset?.a; this.type(); if (had) (this.r.querySelector(`[data-a="${CSS_(had)}"]`) || this.target())?.focus({preventScroll: true}); this.tell();
   }
   add(c) { if (this.buf.length < 12) this.buf += c; }
-  miss(e) { const b = this.host.getBoundingClientRect(), x = (e.clientX - b.left) / this.k, y = (e.clientY - b.top) / this.k; if (y > 330 && x < 197) this.tell(t("그곳은 목록입니다. 목록 오른쪽, 내용 칸의 왼쪽 아래 끝을 누릅니다.", "That is the list. Tap the bottom left of the content area, to the right of the list."), "bad"); }
+  miss(e) { const b = this.host.getBoundingClientRect(), x = (e.clientX - b.left) / this.k, y = (e.clientY - b.top) / this.k; if (y > 330 && x < 197) this.tell(LIST, "bad"); }
   press(a) {
     const here = this.at, bad = (ko, en) => this.tell(t(ko, en), "bad");
     if (a === "lk") { this.wrong = 0; return this.go("pass"); } if (a === "pop") { this.pop = false; for (const e of this.s.querySelectorAll(".veil,.pop")) e.remove(); this.typed = ""; this.redraw(); return this.tell(); }
@@ -148,13 +152,13 @@ export class Unit {
     if (here === "menu") return this.go("settings");
     if (here === "settings") return a === "info" ? this.go("info") : bad("아랫줄의 시스템 정보입니다.", "It is 시스템 정보 (system info), in the bottom row.");
     if (here === "info" || here === "store") {
-      if (a === "store") return here === "store" ? 0 : this.go("store");
+      if (a === "store") return here === "store" ? this.tell(LIST, "bad") : this.go("store");
       if (a.startsWith("tab")) return a === "tab0" && here === "store" ? this.go("info") : bad("저장 공간을 누릅니다.", "Press 저장 공간 (storage).");
       if (a === "L") return this.count(); if (a === "R") return this.left >= 5 ? this.go("pass") : this.left ? bad(`왼쪽이 아직 ${this.left}번입니다. 5번을 채웁니다.`, `The left side has ${this.left} so far. Make it 5.`) : bad("왼쪽 아래 5번이 먼저입니다.", "First 5 taps at the bottom left.");
     }
     if (here === "pass") {
       if (a === "kx") this.typed = this.typed.slice(0, -1); else if (a[0] === "k") { if (this.typed.length < 6) this.typed += a[1]; }
-      else if (a === "ok") { const code = YEARS[this.year]; if (this.typed === code) return this.go("agree"); if (!this.typed) return; this.wrong++;
+      else if (a === "ok") { const code = YEARS[this.year]; if (this.typed === code) return this.go("agree"); if (!this.typed) return this.tell(undefined, "bad"); this.wrong++;
         const other = Object.entries(YEARS).find(([y, c]) => c === this.typed && +y !== this.year), n = this.wrong;
         if (n >= 5) { this.popup(t("잠김", "Locked"), t("입력 제한 시간: 60", "입력 제한 시간: 60 (seconds left)"), "lk"); return bad("5번 틀리면 60초 동안 잠깁니다. 다음에는 300초로 늘어납니다. 차에서는 시간이 지날 때까지 기다립니다.", "After 5 wrong tries it locks for 60 seconds, the next time for 300. In the car, wait it out."); }
         this.popup(t(`비밀번호 ${n}회 오류`, `비밀번호 ${n}회 오류 (${n} wrong)`));

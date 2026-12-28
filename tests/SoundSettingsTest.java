@@ -19,7 +19,7 @@ public final class SoundSettingsTest {
         for(int k=0;k<200;k++){s.set(3000+k*5,0.5,0.4,3,true);s.render(f,0,512,0.7);if(k>50)for(float x:f){sum+=x*x;n++;}}return Math.sqrt(sum/n);}
     public static void main(String[] a){com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         // keys and ranges = the dashboard's
-        check(SoundSettings.ENGINE.length==22&&SoundSettings.FX.length==6,"22 engine rows, 6 효과음 rows");
+        check(SoundSettings.ENGINE.length==22&&SoundSettings.FX.length==7,"22 engine rows, 7 효과음 rows");
         check(SoundSettings.row("engine_sound_place").names==SettingsLayout.SOUND_PLACES&&SoundSettings.row("engine_sound_place").def==3&&SoundSettings.get(new HashMap<String,Object>(),SoundSettings.row("engine_sound_place"))==3
             &&SoundSettings.row("engine_sound_place").clamp(1)==3&&SoundSettings.row("engine_sound_place").clamp(0)==0,"소리 위치, 자동 by default");
         for(int k=0;k<SoundSettings.SOUND_KEYS.length;k++){SoundSettings.Row r=SoundSettings.row(SoundSettings.SOUND_KEYS[k]);
@@ -28,6 +28,8 @@ public final class SoundSettingsTest {
         check(SoundSettings.row("engine_sound_route").names==SettingsLayout.SOUND_ROUTES&&SoundSettings.row("engine_sound_yield").names==SettingsLayout.SOUND_YIELDS&&SoundSettings.row("engine_sound_boost").names==SettingsLayout.SOUND_BOOSTS,"route / yield / boost");
         check(SoundSettings.row("speed_chime_kmh").max==250&&SpeedChime.MAX==250,"speed chime up to 250 km/h");
         check(SoundSettings.row("shift_beep_vol").max==300,"shift beep up to 300 %");
+        {SoundSettings.Row b=SoundSettings.row("shift_beep_rpm");check(b.def==0&&b.ok(0)&&b.ok(2100)&&b.ok(6700)&&!b.ok(2000)&&!b.ok(6800)&&!b.ok(4550)&&!b.ok(-100),"변속 알림음 RPM: 0 (the shift target) or 2100..6700 by 100");
+            check(CarOutlet.synced(b.key)&&SoundSettings.get(new HashMap<String,Object>(),b)==0,"an older car: with the target");}
         check(SoundSettings.row("speed_chime_kmh").ok(0)&&SoundSettings.row("speed_chime_kmh").ok(105)&&!SoundSettings.row("speed_chime_kmh").ok(30)&&!SoundSettings.row("speed_chime_kmh").ok(255),"chime: off or 50..250");
         for(SoundSettings.Row r:SoundSettings.ENGINE)check(CarOutlet.synced(r.key),"synced: "+r.key);
         for(SoundSettings.Row r:SoundSettings.FX)check(CarOutlet.synced(r.key),"synced: "+r.key);

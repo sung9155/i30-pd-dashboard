@@ -983,6 +983,7 @@ public final class VehicleDash extends View implements Runnable {
     static void coldLoad(SharedPreferences p){
         try{ColdRpm.on=p.getBoolean("shift_cold",true);}catch(ClassCastException e){ColdRpm.on=true;}
         try{ColdRpm.rpm=ColdRpm.clamp(p.getInt("shift_cold_rpm",ColdRpm.DEFAULT));}catch(ClassCastException e){ColdRpm.rpm=ColdRpm.DEFAULT;}
+        try{ShiftGuide.beepRpm=ShiftGuide.beepClean(p.getInt(ShiftGuide.BEEP_KEY,0));}catch(ClassCastException e){ShiftGuide.beepRpm=0;}
         dynoLoad(p);
     }
     /** 휠 다이노 (VirtualDyno): dyno_mass kg and dyno_k % (설정 → RPM, or the phone), dyno_sheet (the phone's 기준 다이노), dyno_pin (the 기준 result). */
@@ -3142,9 +3143,11 @@ public final class VehicleDash extends View implements Runnable {
                         if(i==SettingsLayout.RPM_DYNO_MASS){int kg=zd==0?0:VirtualDyno.step(zd==1?-10:10);VirtualDyno.mass(kg);if(kg==0)e.remove("dyno_mass");else e.putInt("dyno_mass",kg);}   // 기본값: no value kept, the car's own again
                         else{VirtualDyno.kPct=zd==0?VirtualDyno.K_DEFAULT:Math.max(VirtualDyno.K_MIN,Math.min(VirtualDyno.K_MAX,VirtualDyno.kPct+(zd==1?-1:1)));e.putInt("dyno_k",VirtualDyno.kPct);}
                         break;}
+                    if(i==SettingsLayout.RPM_BEEP&&!beepOn)break;
                     int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;
                     VehicleProfile prof=DATA.profile();int d=z==1?-100:z==2?100:0;
                     if(i==SettingsLayout.RPM_SHIFT){shiftTarget=d==0?0:ShiftGuide.step(shiftTarget,prof,d);e.putInt("shift_target",shiftTarget);}
+                    else if(i==SettingsLayout.RPM_BEEP){ShiftGuide.beepRpm=d==0?0:ShiftGuide.beepStep(ShiftGuide.beepRpm,ShiftGuide.target(shiftTarget,prof),prof,d);e.putInt(ShiftGuide.BEEP_KEY,ShiftGuide.beepRpm);}   // [기본값]: with the shift target again
                     else{redline=d==0?0:ShiftGuide.clamp(prof.redlineFrom()+d,prof.redlineMin,prof.redlineMax);VehicleProfile.setRedline(redline);e.putInt("redline",redline);}
                     break;}
                 case SettingsLayout.SOUND:break;   // soundPane() above; without ENGINE_SOUND one line, nothing to tap

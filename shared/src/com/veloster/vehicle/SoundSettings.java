@@ -17,11 +17,11 @@ public final class SoundSettings {
             this.key=key;this.name=name;this.kind=kind;this.min=min;this.max=max;this.step=step;this.def=def;this.names=names;this.unit=unit;}
         /** A value made valid (as the dashboard clamps what it reads). */
         public int clamp(int v){if(kind==BOOL)return v!=0?1:0;if(vals!=null)return index(v)>=0||v==SettingsLayout.SOUND_MYCAR&&SettingsLayout.TRIAL_SOUNDS&&key.equals("engine_sound_engine")?v:def;   // 내 차 녹음: the car's own, shown as — on the phone
-            if(key.equals("speed_chime_kmh"))return SpeedChime.clean(v);return Math.max(min,Math.min(max,v));}
+            if(key.equals("speed_chime_kmh"))return SpeedChime.clean(v);if(key.equals(ShiftGuide.BEEP_KEY))return ShiftGuide.beepClean(v);return Math.max(min,Math.min(max,v));}
         public boolean ok(Object v){
             if(kind==BOOL)return v instanceof Boolean;
             if(!(v instanceof Integer))return false;int i=(Integer)v;if(vals!=null)return index(i)>=0;
-            return key.equals("speed_chime_kmh")?i==SpeedChime.clean(i):i>=min&&i<=max;
+            return key.equals("speed_chime_kmh")||key.equals(ShiftGuide.BEEP_KEY)?i==clamp(i):i>=min&&i<=max;
         }
         /** A CHOICE's i-th value and a value's place in names (-1: none). */
         public int value(int i){return vals==null?i:vals[i];}
@@ -66,7 +66,7 @@ public final class SoundSettings {
         ENGINE=e;
         FX=new Row[]{r("speed_chime_kmh","차임 속도",0,SpeedChime.MAX,SpeedChime.STEP,0,"km/h"),c("speed_chime_sound","차임 소리",SpeedChime.NAMES),
             r("fx_vol","효과음 음량",0,200,10,70,"%"),b("shift_beep","변속 알림음"),c("shift_beep_sound","알림음 종류",SettingsLayout.BEEP_SOUNDS),
-            r("shift_beep_vol","변속 알림음 음량",0,ShiftGuide.Beep.MAX_VOL,10,70,"%")};
+            r("shift_beep_vol","변속 알림음 음량",0,ShiftGuide.Beep.MAX_VOL,10,70,"%"),r(ShiftGuide.BEEP_KEY,"변속 알림음 RPM",0,VehicleProfile.PETROL_DCT.shiftMax,100,0,"rpm")};
     }
     /** A setting the phone may send: 소리 or 플로팅 (FloatSettings). */
     public static Row remote(String key){Row r=row(key);if(r!=null&&(r.at>=0||r.key.equals(LAUNCH))&&!SettingsLayout.TRIAL_SOUNDS)return null;return r!=null?r:FloatSettings.row(key);}

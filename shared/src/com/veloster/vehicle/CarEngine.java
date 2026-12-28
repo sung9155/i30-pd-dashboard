@@ -119,7 +119,7 @@ public final class CarEngine {
         stats.dct=profile.trans==VehicleProfile.Trans.DCT&&profile.fuel==VehicleProfile.Fuel.PETROL;stats.at=profile.trans==VehicleProfile.Trans.AT;stats.update(samples,now);
         // the downshift-sound screens keep the shift beep for the clutch out: a downshift blip often crosses the upshift target
         boolean scoped=SettingsLayout.downScreen(downScope,screen);
-        beep=BEEP.fire(st.cue.shift&&!(scoped&&st.clutchIn),now);
+        beep=BEEP.fire(ShiftGuide.reached(samples,ShiftGuide.beepTarget(ShiftGuide.beepRpm,st.shiftTarget,profile),profile,now)&&!(scoped&&st.clutchIn),now);   // st.cue.shift, or at its own rpm (설정 → RPM); the lights keep the target
         int dn=DOWN.fire(scoped?st.downs:0,now);downGear=dn;downSound=dn>0?downSounds[dn-1]:-1;   // the blip landed on a gear's target
         CircuitTrack.NOW.speed(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN);   // a lap's top speed between fixes (the laps are timed in Gps.fix)
         {long fx=System.nanoTime()/1000000;Telemetry.Sample lg=samples[11];   // the fix clock: a lap given up after 5 s without GPS, a corner's lateral G

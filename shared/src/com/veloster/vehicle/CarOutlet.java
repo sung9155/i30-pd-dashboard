@@ -289,6 +289,7 @@ public final class CarOutlet {
         if(ui!=null)for(java.util.Map.Entry<String,?> e:ui.entrySet()){Object v=e.getValue();
             if(synced(e.getKey())&&(v instanceof String||v instanceof Boolean||v instanceof Number))m.put(e.getKey(),v);}
         if(language!=null)m.put("language",language);
+        if(!m.containsKey(ShiftGuide.BEEP_KEY))m.put(ShiftGuide.BEEP_KEY,0);   // always there: a phone shows its row only then (an older car would refuse it)
         if(!SettingsLayout.TRIAL_SOUNDS){Object e=m.get("engine_sound_engine");if(e instanceof Integer)m.put("engine_sound_engine",SettingsLayout.engine((Integer)e));}   // as it plays; no 소리 종류: the phone shows no synthesizers
         else{m.put(SynthSet.COUNT,SynthSet.B_ENGINES.length);m.put(SoundSettings.USERS,SettingsLayout.USER_NAMES.length);if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);SynthSet.carPops(m);if(!m.containsKey(SoundSettings.LAUNCH))m.put(SoundSettings.LAUNCH,false);}   // always there: how a phone knows this car has the synthesizers, and which (SoundSheet)
         {Object g=ui==null?null:ui.get(GearRatios.KEY);if(CarModel.current()!=CarModel.PD&&g instanceof String)m.put(GearRatios.KEY,g);}   // 배운 기어비: another car's phone shows the same gear rpm

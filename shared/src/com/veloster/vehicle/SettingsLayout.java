@@ -37,11 +37,13 @@ public final class SettingsLayout {
     public static volatile int spick=-1;
     /** Sounds in list t, without 완료. */
     public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_SCOPE?DOWN_SCOPES.length:0;}
-    /** RPM pane rows (the numbers, 12-10): 변속 목표 and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
+    /** RPM pane rows (the numbers, 12-10): 변속 목표, 변속 알림음 RPM (ShiftGuide.beepRpm) and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;
     /** 휠 다이노 (12-11): the car's mass and the 보정 knob, − / + rows after the power rows. */
     public static final int RPM_DYNO_MASS=SettingsLayout.POWER_ON?6:-1,RPM_DYNO_K=SettingsLayout.POWER_ON?7:-1;   // qualified: POWER_ON is declared below
+    /** 변속 알림음 RPM (12-28): numbered last (a row's number never changes, NewMarks), shown second, under 변속 목표 (row). */
+    public static final int RPM_BEEP=SettingsLayout.POWER_ON?8:4;
     /** 알림음 pane rows (FX, 12-10: the shift beep rows from RPM, then the chime and the effects): FX_BEEP the optional shift
      *  beep (ShiftBeep) 끔 → 계기판 → 항상, FX_BEEP_SOUND its sound, FX_BEEP_VOL the beep volume in percent (the downshift
      *  sounds too), FX_DOWN_SCOPE cycles DOWN_SCOPES (the screens with the downshift sounds and the shift beep held while the
@@ -107,7 +109,7 @@ public final class SettingsLayout {
         for(int k=n-1;k>=0;k--)if(BASS_HZ[k]>hz)return BASS_HZ[k];return hz;
     }
     /** The row at position p of pane cat: 화면 옵션, 알림음 and 내비 map (Grid), the rest are their positions (엔진 사운드 has its own layout, SoundPane). */
-    public static int row(int cat,int p){Grid g=grid(cat);return g==null?p:p>=0&&p<g.id.length?g.id[p]:-1;}
+    public static int row(int cat,int p){Grid g=grid(cat);return g==null?cat==RPM&&p>0?p==1?RPM_BEEP:p-1:p:p>=0&&p<g.id.length?g.id[p]:-1;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
     public static final String[] SOUND_YIELDS={"끔","줄이기","멈추기"},SOUND_BOOSTS={"끔","약","중","강"},SOUND_SPEEDS={"보통","빠름"};   // 약 · 중 · 강: +3 · +6 · +9 dB
     /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click, drag start tones and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
@@ -319,7 +321,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.listed();case THEME:return Theme.IDS.length;
-            case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return DEV_CARPLAY+(carplayTest?1:0);case FLOAT:return 0;
+            case RPM:return RPM_BEEP+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return DEV_CARPLAY+(carplayTest?1:0);case FLOAT:return 0;
             case PICK:return ClusterPicker.listed()+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
@@ -351,7 +353,7 @@ public final class SettingsLayout {
     /** A switch at a row's right: SW_W x SW_H. */
     public static final float SW_W=46,SW_H=26;
     /** A row with a value, − and + (and the [기본값] chip while changed). */
-    public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_RED||i==RPM_COLD_RPM||i>=0&&(i==RPM_DYNO_MASS||i==RPM_DYNO_K))
+    public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_BEEP||i==RPM_RED||i==RPM_COLD_RPM||i>=0&&(i==RPM_DYNO_MASS||i==RPM_DYNO_K))
         ||ends(cat,i)==STEPPED;}
     public static float itemH(int cat){Grid g=grid(cat);if(g!=null)return g.h;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:BOTTOM;   // 진단 keeps a line under its rows for the credit
         return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1)-(cat==LANG?INFO_GAP:0))/r);}
@@ -359,8 +361,8 @@ public final class SettingsLayout {
     public static final float NAVI_NOTE_H=38;
     /** The space that sets 정보 (INFO) apart from the rest of 언어 · 단위: its own group. */
     public static final float INFO_GAP=10;
-    /** Row gap: 언어 · 단위 has 9 rows since 정보 (12-09); 3 keeps them over 40 tall. 화면 옵션 (9) and 진단 (6): the usual gap. */
-    private static float vgap(int cat){return cat==LANG?3:GAP;}
+    /** Row gap: 언어 · 단위 has 9 rows since 정보 (12-09), RPM since 변속 알림음 RPM (12-28); 3 keeps them over 40 tall. 화면 옵션 (9) and 진단 (6): the usual gap. */
+    private static float vgap(int cat){return cat==LANG||cat==RPM?3:GAP;}
     public static float left(int cat,int i){Grid g=grid(cat);return g!=null?g.l[i]:PANE_L+(i%cols(cat))*(itemW(cat)+GAP);}
     public static float top(int cat,int i){Grid g=grid(cat);return g!=null?g.t[i]:paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0);}
     /** How far a pane can scroll (0 = it fits): only the 화면 list does. */
@@ -391,7 +393,7 @@ public final class SettingsLayout {
      *  goes to the nearer one, a little left of − still counts as −; the [기본값] chip puts the default back (0);
      *  anywhere else (the name, the value) does nothing (-1), so a near miss never resets a volume (2026-11-26: the 46 px
      *  squares sat edge to edge with the next row's, and a miss reset the value). */
-    public static final float STEP_W=70,STEP_H=44;
+    public static final float STEP_W=70,STEP_H=40;
     public static float stepMinusL(){return PANE_R-2*STEP_W-12;}
     public static float stepPlusL(){return PANE_R-STEP_W-4;}
     /** The [기본값] chip left of the value (0 in stepZone), drawn only while the value is not the default (12-10 owner: the

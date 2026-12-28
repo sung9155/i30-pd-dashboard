@@ -66,9 +66,24 @@ public final class Dtc {
         String d=FTB.get(failureType);
         return d!=null?UiText.t(d):String.format(UiText.t("유형 %02X"),failureType);
     }
+    /** ISO 14229-1 status bits that say a fault was seen: 01 now, 02 this cycle, 04 pending, 08 confirmed, 20 since the last clear, 80 lamp. */
+    private static final int SEEN=0xAF;
+    /**
+     * Listed only because its test has not run (10 since the last clear, 40 this cycle): not a fault, so not counted. The mask FF
+     * brings these too: an i30 PD's 7DCT unit lists 15 to 55 of them, all 40, fewer as its tests finish (four reads, 2026-11/12).
+     * UDS only: KWP's bits mean something else, OBD and the airbag unit (DtcReader) carry no status; those always count.
+     */
+    public boolean untested(){return failureType>=0&&status>0&&(status&SEEN)==0;}
+    /** The one place that decides what counts as a trouble code: the count, the red mark and the list all go through it. */
+    public static List<Dtc> pick(List<Dtc> all,boolean untested){
+        List<Dtc> out=new ArrayList<Dtc>();
+        for(Dtc d:all)if(d.untested()==untested)out.add(d);
+        return out;
+    }
     /** Status in words: current, confirmed, pending, warning lamp. Empty when the protocol sends no status. */
     public String statusText(){
         if(status<0)return "";
+        if(untested())return UiText.t("검사 전");
         StringBuilder s=new StringBuilder();
         if((status&0x01)!=0)s.append(UiText.t("현재 고장"));
         if((status&0x08)!=0)s.append(s.length()>0?" · ":"").append(UiText.t("확정"));
@@ -205,6 +220,12 @@ public final class Dtc {
         "P0717","변속기 입력축 속도 센서 신호 없음","P0720","변속기 출력축 속도 센서 회로 이상","P0721","변속기 출력축 속도 센서 범위·성능 이상",
         "P0722","변속기 출력축 속도 센서 신호 없음","P0730","기어비 불일치","P0731","1단 기어비 불일치","P0732","2단 기어비 불일치",
         "P0733","3단 기어비 불일치","P0734","4단 기어비 불일치","P0735","5단 기어비 불일치","P0736","후진 기어비 불일치",
+        // Gears and the second clutch: SAE J2012 titles, each found in two lists (Wal33D/dtc-database and fabiovila/OBDIICodes,
+        // AutoHex's Hyundai DCT help, Carly or RepairPal). P1910, P1921 and U1103 have no second source: left out.
+        "P073E","후진 체결 불가","P073F","1단 체결 불가","P074A","2단 체결 불가","P074B","3단 체결 불가",
+        "P074C","4단 체결 불가","P074D","5단 체결 불가","P074E","6단 체결 불가","P074F","7단 체결 불가",
+        "P090B","클러치 B 작동기 제어 회로 성능 이상","P0910","게이트 선택 작동기 회로 단선",
+        "P0921","변속 전진 작동기 회로 범위·성능 이상","P2766","변속기 입력축 속도 센서 B 범위·성능 이상",
         "P0805","클러치 위치 센서 회로 이상","P0806","클러치 위치 센서 범위·성능 이상","P0807","클러치 위치 센서 회로 낮음",
         "P0808","클러치 위치 센서 회로 높음","P0810","클러치 위치 제어 오류",
         "P0900","클러치 작동기 회로 단선","P0901","클러치 작동기 범위·성능 이상","P0902","클러치 작동기 회로 낮음","P0903","클러치 작동기 회로 높음",

@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1228i] 2026-12-28
+고침: 검사 전 항목이 고장코드 개수에 들어가던 것 | Fixed: untested items were counted as trouble codes
+고장코드 맨 아래 "검사 전 항목" 줄 · 누르면 펼침 | "Not tested yet" line at the list's foot; tap to open
+예전 고장코드 개수는 비움 · 다시 조회하면 표시 | Old code count cleared; read again to see it
+변속기 코드 설명 12개 추가 (단 체결 · 클러치 B) | 12 more gearbox code texts (gear engage, clutch B)
+
 [car test-1228h] 2026-12-28
 그랜저 IG 후기형 시험: 2.5 · 3.3 · 3.0 LPi | Trial: Grandeur IG facelift, 2.5, 3.3 and 3.0 LPi
 실차 확인 전: 운전에는 순정 계기판 | Not checked in this car: drive by the stock cluster

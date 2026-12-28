@@ -11,7 +11,8 @@ import java.util.List;
  * (com.hkmc.telematics.hscan DiagManager) does it. READ ONLY: it sends UDS 19 02 (or KWP 18 00 FF 00 when an ECU
  * refuses UDS) and nothing else; no clear (14), no session change (10), no security access (27).
  * The status mask is FF (every code the ECU keeps, as a scan tool asks), not the stock 0D/0C: 0C (pending or
- * confirmed) hid a C1620-78 a scan tool read on a PD (2026-11-05). An ECU that refuses FF (7F 19 31) is asked again
+ * confirmed) hid a C1620-78 a scan tool read on a PD (2026-11-05). FF also brings codes whose test has not run yet:
+ * {@link Dtc#untested} keeps those out of the count. An ECU that refuses FF (7F 19 31) is asked again
  * with the stock mask. Every raw reply goes to the log (tag VehicleDash) for the diagnostic record.
  *
  *   ServiceManager "com.hkmc.micom.hscanmicomservice", IHscanMicomService (no permission check)

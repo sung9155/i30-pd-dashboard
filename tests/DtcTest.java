@@ -28,7 +28,21 @@ public final class DtcTest {
         check(Dtc.parseUds(b(0x7f,0x19,0x11))==null,"negative reply is not a list");
         check(new Dtc("P0420",0,0x88).statusText().equals("확정 · 경고등 요청"),"lamp");
         check(new Dtc("P0420",0,0x28).statusText().equals("확정"),"stored, not current");
-        check(new Dtc("P0420",0,0x00).statusText().equals("과거 기록"),"history only");
+        // ISO 14229-1 status bits: a fault only when one of 01 02 04 08 20 80 is set; 10 and 40 say a test has not run
+        int seen=0;
+        for(int s=0;s<256;s++){Dtc d=new Dtc("P0420",0,s);boolean fault=(s&(1|2|4|8|0x20|0x80))!=0;if(fault)seen++;
+            check(d.untested()==(!fault&&s!=0),String.format("status %02X counts",s));
+            check((d.statusText().equals("검사 전"))==d.untested(),String.format("status %02X text %s",s,d.statusText()));
+            check(new Dtc("P0420",-1,s).untested()==false,"KWP: other bits, never left out");}
+        check(seen==252,"four of the 256 carry no fault");
+        for(int s:new int[]{0x10,0x40,0x50})check(new Dtc("P073F",0x71,s).untested(),"not run: "+s);
+        for(int s:new int[]{0x02,0x20,0x22,0x60,0x62,0x70})check(!new Dtc("P073F",0x71,s).untested()&&new Dtc("P073F",0x71,s).statusText().equals("과거 기록"),"history: "+s);
+        check(new Dtc("C1620",0x78,0x48).statusText().equals("확정")&&new Dtc("C1620",0x78,0x44).statusText().equals("대기(1회 감지)"),"a stored code whose test is waiting stays");
+        check(!new Dtc("B1346",-1,-1).untested(),"no status (OBD, airbag): never left out");
+        check(!new Dtc("P0420",0,0).untested(),"a UDS status of 00 is not explained by the standard's mask: kept");
+        List<Dtc> tcu=Dtc.parseUds(b(0x59,0x02,0xcf, 0x07,0x3f,0x71,0x40, 0x09,0x0b,0x73,0x40, 0x07,0x4a,0x72,0x48, 0x07,0x16,0x31,0x10));
+        check(tcu.size()==4&&Dtc.pick(tcu,false).size()==1&&Dtc.pick(tcu,false).get(0).code.equals("P074A")&&Dtc.pick(tcu,true).size()==3,"one real code among untested ones");
+        check(new Dtc("P073F",0x71,0x40).description().equals("1단 체결 불가")&&new Dtc("P090B",0x71,0x40).description().startsWith("클러치 B"),"gearbox texts");
         check(new Dtc("P0420",0,0x88).severity()>new Dtc("P0300",0,0x08).severity(),"lamp sorts first");
 
         List<Dtc> k=Dtc.parseKwp(b(0x58,0x02, 0x01,0x71,0xe0, 0x04,0x20,0x60));

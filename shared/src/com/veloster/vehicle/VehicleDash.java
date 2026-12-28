@@ -2254,7 +2254,7 @@ public final class VehicleDash extends View implements Runnable {
         return text;
     }
     /** The last trouble-code read's count (DtcDialog), for 정비's 상태 tab. */
-    static void maintDtc(int count){MaintItems.Store st=maintStore;if(st==null)return;st.put("maint_dtc_count",String.valueOf(count));st.put("maint_dtc_date",String.valueOf(MaintItems.today()));}
+    static void maintDtc(int count){MaintItems.Store st=maintStore;if(st==null)return;st.put(MaintenanceCluster.DTC_COUNT,String.valueOf(count));st.put("maint_dtc_date",String.valueOf(MaintItems.today()));}
     /** Opens a screen from outside (the floating window's reminder): DashboardActivity's intent extra "screen". */
     // --- 설정 → 내비 (from upstream 76f968f 9d73c74 32729a1 0e8a0be; our settings rows) ---
     /** The navigation's OSDs on the dashboard (NaviOsd, needs the patched navigation) and the turn card (NaviHud, from the

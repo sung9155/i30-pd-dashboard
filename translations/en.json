@@ -3684,5 +3684,19 @@
   "앱과 별도 라이선스": "Licensed apart from the app",
   "폰과 차에서 사용": "For the phone and the car",
   "3D 모델 받음": "3D model saved",
-  "차에 3D 모델 넣음": "3D model on the car"
+  "차에 3D 모델 넣음": "3D model on the car",
+  "검사 전": "Not tested yet",
+  "검사 전 항목": "Not tested yet:",
+  "후진 체결 불가": "Unable to engage reverse",
+  "클러치 B 작동기 제어 회로 성능 이상": "Clutch B actuator control circuit performance",
+  "게이트 선택 작동기 회로 단선": "Gate select actuator circuit open",
+  "변속 전진 작동기 회로 범위·성능 이상": "Gear shift forward actuator circuit range/performance",
+  "변속기 입력축 속도 센서 B 범위·성능 이상": "Transmission input speed sensor B range/performance",
+  "1단 체결 불가": "Unable to engage gear 1",
+  "2단 체결 불가": "Unable to engage gear 2",
+  "3단 체결 불가": "Unable to engage gear 3",
+  "4단 체결 불가": "Unable to engage gear 4",
+  "5단 체결 불가": "Unable to engage gear 5",
+  "6단 체결 불가": "Unable to engage gear 6",
+  "7단 체결 불가": "Unable to engage gear 7"
 }

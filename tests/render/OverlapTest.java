@@ -47,8 +47,12 @@ public final class OverlapTest {
         EcoCluster.coins=coins;EcoCluster.hintDone=hint;
         // 정비 상태 (12-25): the codes' answer beside the lamp's
         final String[] n=new String[1];int tab=PitRenderer.look(ClusterPicker.MAINT);MaintItems.Store kept=MaintenanceCluster.store;
-        MaintenanceCluster.store=new MaintItems.Store(){@Override public String get(String k){return k.equals("maint_dtc_count")?n[0]:"";}@Override public void put(String k,String v){}};
+        MaintenanceCluster.store=new MaintItems.Store(){@Override public String get(String k){return k.equals(MaintenanceCluster.DTC_COUNT)?n[0]:"";}@Override public void put(String k,String v){}};
         for(String[] q:new String[][]{{"0","코드 없음"},{"2","개"},{"","조회 기록 없음"}}){n[0]=q[0];MaintenanceCluster.stale=true;draw(m,ClusterPicker.MAINT,2,false);check(at.containsKey(q[1]),"정비 상태: "+q[1]+" in "+at.keySet());}
+        // a count kept by an earlier build also held codes whose test had not run: 62 says nothing now, 0 still does
+        for(String[] q:new String[][]{{"62","","-1"},{"0","","0"},{"62","2","2"},{"0","3","3"},{"","","-1"}}){final String[] o=q;
+            int c=MaintenanceCluster.dtcCount(new MaintItems.Store(){@Override public String get(String k){return k.equals("maint_dtc_count")?o[0]:k.equals(MaintenanceCluster.DTC_COUNT)?o[1]:"";}@Override public void put(String k,String v){}});
+            check(c==Integer.parseInt(q[2]),"정비 상태: kept "+q[0]+" / "+q[1]+" reads "+c);}
         MaintenanceCluster.store=kept;MaintenanceCluster.stale=true;PitRenderer.look(ClusterPicker.MAINT,tab);
         for(float[] r:Tiles.RECTS[Tiles.RETRO])check(r[0]>=12&&r[2]<=788,"레트로's cells inside its panels' edges");
         PitRenderer.look(ClusterPicker.CLASSIC,classic);PitRenderer.look(ClusterPicker.ANALOG,analog);PitRenderer.look(ClusterPicker.TACHO,tacho);Canvas.textHook=null;

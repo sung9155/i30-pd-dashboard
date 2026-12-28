@@ -72,6 +72,7 @@ public final class UiText {
         EN.put("1단 기어비 불일치","Incorrect 1st gear ratio");
         EN.put("1단 아래 맞춤 소리","Sound: matched 1 gear down");
         EN.put("1단 아래 맞춤 소리 / Cell","1 gear down");
+        EN.put("1단 체결 불가","Unable to engage gear 1");
         EN.put("1번 실린더 기여도 불균형","Cylinder 1 contribution / balance");
         EN.put("1번 실린더 실화 감지","Cylinder 1 misfire detected");
         EN.put("1번 예열 플러그 회로 이상","Glow plug 1 circuit malfunction");
@@ -98,6 +99,7 @@ public final class UiText {
         EN.put("2단 기어비 불일치","Incorrect 2nd gear ratio");
         EN.put("2단 아래 맞춤 소리","Sound: matched 2 gears down");
         EN.put("2단 아래 맞춤 소리 / Cell","2 gears down");
+        EN.put("2단 체결 불가","Unable to engage gear 2");
         EN.put("2번 실린더 기여도 불균형","Cylinder 2 contribution / balance");
         EN.put("2번 실린더 실화 감지","Cylinder 2 misfire detected");
         EN.put("2번 예열 플러그 회로 이상","Glow plug 2 circuit malfunction");
@@ -126,6 +128,7 @@ public final class UiText {
         EN.put("3단 기어비 불일치","Incorrect 3rd gear ratio");
         EN.put("3단 아래 맞춤 소리","Sound: matched 3 gears down");
         EN.put("3단 아래 맞춤 소리 / Cell","3 gears down");
+        EN.put("3단 체결 불가","Unable to engage gear 3");
         EN.put("3단 풀가속","3rd gear full throttle");
         EN.put("3번 실린더 기여도 불균형","Cylinder 3 contribution / balance");
         EN.put("3번 실린더 실화 감지","Cylinder 3 misfire detected");
@@ -143,6 +146,7 @@ public final class UiText {
         EN.put("4기통 터보 · 내 차 녹음","4-cyl turbo · My car recording");
         EN.put("4기통 터보 · 물리 모델","4-cyl turbo · Physical model");
         EN.put("4단 기어비 불일치","Incorrect 4th gear ratio");
+        EN.put("4단 체결 불가","Unable to engage gear 4");
         EN.put("4번 실린더 기여도 불균형","Cylinder 4 contribution / balance");
         EN.put("4번 실린더 실화 감지","Cylinder 4 misfire detected");
         EN.put("4번 예열 플러그 회로 이상","Glow plug 4 circuit malfunction");
@@ -152,6 +156,7 @@ public final class UiText {
         EN.put("4번 점화 코일 회로 이상","Ignition coil 4 circuit");
         EN.put("4번 칸","Cell 4");
         EN.put("5단 기어비 불일치","Incorrect 5th gear ratio");
+        EN.put("5단 체결 불가","Unable to engage gear 5");
         EN.put("5도 위로","Up a fifth");
         EN.put("5번 칸","Cell 5");
         EN.put("5분","5 min");
@@ -160,11 +165,13 @@ public final class UiText {
         EN.put("60초","60 s");
         EN.put("6단 수동","6MT");
         EN.put("6단 자동","6AT");
+        EN.put("6단 체결 불가","Unable to engage gear 6");
         EN.put("6번 칸","Cell 6");
         EN.put("6시간 눈","Snow 6 h");
         EN.put("6시간 비","Rain 6 h");
         EN.put("7.0 V8 크로스","7.0 V8 cross");
         EN.put("7단 DCT","7DCT");
+        EN.put("7단 체결 불가","Unable to engage gear 7");
         EN.put("7일","7 days");
         EN.put("80→120 km/h","80→120 km/h");
         EN.put("80년대","80s");
@@ -489,6 +496,8 @@ public final class UiText {
         EN.put("거부","Refused");
         EN.put("거부 ·","Refused ·");
         EN.put("건너뛰기","Skip");
+        EN.put("검사 전","Not tested yet");
+        EN.put("검사 전 항목","Not tested yet:");
         EN.put("검색 실패","Search failed");
         EN.put("검색 요청 거부됨","Scan refused");
         EN.put("검색 요청 실패: ","Discovery request failed: ");
@@ -503,6 +512,7 @@ public final class UiText {
         EN.put("게이지 모양","Gauge style");
         EN.put("게이지를 길게 눌러 항목 · 모양 · 위치 편집","Hold a gauge to edit its signal, style or position");
         EN.put("게이트 선택 위치 회로 이상","Gate select position circuit");
+        EN.put("게이트 선택 작동기 회로 단선","Gate select actuator circuit open");
         EN.put("게이트 선택 제어 오류","Gate select control error");
         EN.put("게이트웨이와 통신 끊김","Lost communication with gateway");
         EN.put("견인력","Traction");
@@ -1439,6 +1449,7 @@ public final class UiText {
         EN.put("변속 알림음 음량","Shift beep volume");
         EN.put("변속 없음","No shifts");
         EN.put("변속 전","Before");
+        EN.put("변속 전진 작동기 회로 범위·성능 이상","Gear shift forward actuator circuit range/performance");
         EN.put("변속 크랙","Shift crack");
         EN.put("변속 표시·음악","Shift lights, music");
         EN.put("변속 화면 5개","5 shift screens");
@@ -1451,6 +1462,7 @@ public final class UiText {
         EN.put("변속기 오일 온도 센서 회로 낮음","Transmission oil temperature sensor circuit low");
         EN.put("변속기 오일 온도 센서 회로 높음","Transmission oil temperature sensor circuit high");
         EN.put("변속기 오일 온도 센서 회로 이상","Transmission oil temperature sensor circuit malfunction");
+        EN.put("변속기 입력축 속도 센서 B 범위·성능 이상","Transmission input speed sensor B range/performance");
         EN.put("변속기 입력축 속도 센서 범위·성능 이상","Transmission input shaft speed sensor range/performance");
         EN.put("변속기 입력축 속도 센서 신호 없음","Transmission input shaft speed sensor no signal");
         EN.put("변속기 입력축 속도 센서 회로 이상","Transmission input shaft speed sensor circuit malfunction");
@@ -3308,6 +3320,7 @@ public final class UiText {
         EN.put("클러치 (수동)","Clutch (manual)");
         EN.put("클러치 1 · 홀수","Clutch 1 · odd");
         EN.put("클러치 2 · 짝수","Clutch 2 · even");
+        EN.put("클러치 B 작동기 제어 회로 성능 이상","Clutch B actuator control circuit performance");
         EN.put("클러치 과열","Clutch overheating");
         EN.put("클러치 미끄러짐 과다","Excessive clutch slip");
         EN.put("클러치 밟고 블립이 그 단의 목표 RPM에 맞을 때","Clutch in, the blip on that gear's target rpm");
@@ -3659,6 +3672,7 @@ public final class UiText {
         EN.put("후진","Reverse");
         EN.put("후진 기어비 불일치","Incorrect reverse gear ratio");
         EN.put("후진 중 · 순정 화면","In reverse: stock view");
+        EN.put("후진 체결 불가","Unable to engage reverse");
         EN.put("휠","Wheel");
         EN.put("휠 다이노","Wheel dyno");
         EN.put("휠 다이노 · 사람·짐 포함","Wheel dyno · with people, cargo");

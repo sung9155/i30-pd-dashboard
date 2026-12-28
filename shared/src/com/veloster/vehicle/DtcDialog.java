@@ -54,16 +54,17 @@ public final class DtcDialog {
 
     private static void render(Activity a,LinearLayout list,List<DtcReader.Result> results){
         int total=0,answered=0;
-        for(DtcReader.Result r:results)if(r.codes!=null){total+=r.codes.size();answered++;}
+        for(DtcReader.Result r:results)if(r.codes!=null){total+=Dtc.pick(r.codes,false).size();answered++;}
         if(answered>0)VehicleDash.maintDtc(total);   // 정비's 상태 tab shows the last read
         if(answered==0)line(a,list,UiText.t("응답한 제어기 없음 · 시동 켜고 다시"),17,0xffff8a80,true);
         else line(a,list,total==0?UiText.t("저장된 고장코드 없음"):UiText.t("고장코드")+" "+total,17,total==0?0xff69f0ae:0xffffd54f,true);
         for(DtcReader.Result r:results){
-            String head=UiText.t(r.ecu)+" — "+(r.codes!=null?(r.codes.isEmpty()?UiText.t("없음"):r.codes.size()+""):UiText.t(r.error)+(r.detail==null?"":" ("+r.detail+")"));
+            List<Dtc> codes=r.codes==null?null:Dtc.pick(r.codes,false);
+            String head=UiText.t(r.ecu)+" — "+(codes!=null?(codes.isEmpty()?UiText.t("없음"):codes.size()+""):UiText.t(r.error)+(r.detail==null?"":" ("+r.detail+")"));
             line(a,list,head,15,0xff90a4ae,true).setPadding(0,dp(a,14),0,dp(a,4));
-            if(r.codes==null)continue;
-            Collections.sort(r.codes,new Comparator<Dtc>(){public int compare(Dtc x,Dtc y){return y.severity()-x.severity();}});
-            for(Dtc d:r.codes){
+            if(codes==null)continue;
+            Collections.sort(codes,new Comparator<Dtc>(){public int compare(Dtc x,Dtc y){return y.severity()-x.severity();}});
+            for(Dtc d:codes){
                 String state=d.statusText();
                 line(a,list,d.code+(state.isEmpty()?"":"   "+state),16,d.status>=0&&(d.status&0x81)!=0?0xffff8a80:0xffffffff,true)
                     .setPadding(0,dp(a,8),0,0);
@@ -72,6 +73,24 @@ public final class DtcDialog {
             }
         }
         line(a,list,UiText.t("읽기 전용 · 삭제는 정비소 진단기로"),13,0xff78909c,false).setPadding(0,dp(a,16),0,0);
+        untested(a,list,results);
+    }
+    /** The codes whose test has not run, folded into one line at the foot; a tap opens and closes them. */
+    private static void untested(Activity a,LinearLayout list,List<DtcReader.Result> results){
+        int n=0;final StringBuilder s=new StringBuilder();
+        for(DtcReader.Result r:results){
+            List<Dtc> codes=r.codes==null?Collections.<Dtc>emptyList():Dtc.pick(r.codes,true);
+            if(codes.isEmpty())continue;
+            n+=codes.size();s.append(s.length()>0?"\n\n":"").append(UiText.t(r.ecu));
+            for(Dtc d:codes){String ftb=d.failureText();s.append("\n").append(d.code).append("  ").append(d.description()).append(ftb==null?"":" — "+ftb);}
+        }
+        if(n==0)return;
+        final String head=UiText.t("검사 전 항목")+" "+n+UiText.t("개");
+        final TextView fold=line(a,list,head+" · "+UiText.t("더 보기"),15,0xff90a4ae,true),all=line(a,list,s.toString(),14,0xff90a4ae,false);
+        fold.setPadding(0,dp(a,14),0,dp(a,14));all.setVisibility(View.GONE);
+        fold.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
+            boolean open=all.getVisibility()!=View.VISIBLE;all.setVisibility(open?View.VISIBLE:View.GONE);fold.setText(head+" · "+UiText.t(open?"접기":"더 보기"));
+        }});
     }
     private static int dp(Activity a,int v){return (int)(v*a.getResources().getDisplayMetrics().density);}
     private static TextView line(Activity a,LinearLayout list,String text,int sp,int color,boolean bold){

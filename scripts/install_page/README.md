@@ -55,7 +55,7 @@ python tests/test_install_page.py               # 링크, 옛 주소, 글자, �
 손으로 만든 그림:
 
 - `set/installer.webp`는 `docs/install/img/installer_window.png`에서 (8, 4)–(748, 784)를 자른 것, `pic/window.webp`와 `pic/press.webp`도 같은 창입니다. `press`는 (8, 308)–(448, 572)를 880×528로 키우고 누를 곳 두 군데에 호박색 테두리를 넣었습니다.
-- `neon.mp4`는 `docs/install/video/neon.mp4`를 줄인 것입니다. `ffmpeg -i neon.mp4 -an -vf fps=20 -c:v libx264 -crf 33 -preset veryslow -tune animation -pix_fmt yuv420p -movflags +faststart`
+- `neon.mp4`는 옛 안내의 `docs/install/video/neon.mp4`(지금은 git 기록에만: `git show 95b92a77:docs/install/video/neon.mp4`)를 줄인 것입니다. `ffmpeg -i neon.mp4 -an -vf fps=20 -c:v libx264 -crf 33 -preset veryslow -tune animation -pix_fmt yuv420p -movflags +faststart`
 - `still/29.webp`와 `big/29.webp`는 그 영상의 첫 장면, `first/float_*.webp`는 `pic/home`에 `first/window`를 얹은 것입니다.
 
 `engine.wasm`은 `shared/native`에서 만듭니다 (zig 0.13 이상, `pip install ziglang`).
@@ -114,4 +114,3 @@ python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O2 -ffast-math -f
 2. `main`에 push. 바로 내보내려면 Actions → Pages → Run workflow.
 3. 공개 주소에서 `#s1`, `#p-win`, `#h-password`, `faq.html#q-password` 같은 옛 주소와 영어 쪽을 열어 봅니다.
 4. `beta`에도 같은 커밋을 올립니다.
-5. 며칠 뒤 옛 안내의 파일을 지웁니다(`beta`에는 `video.js video/`만 있습니다. 나머지를 넣으면 다음 정식 때 `main`에 되살아납니다). 열어 둔 옛 페이지가 깨지지 않게 바로 지우지 않습니다: `docs/install/`의 `first.js guide.css guide.js video.js video/ img/first/ img/guide/`와 `img/`의 그림 중 `icon.png icon180.png og.png og.en.png installer_window.png`가 아닌 것(`installer_window.png`는 위 그림의 원본). 그때 `neon.mp4`의 원본 `video/neon.mp4`는 git 기록에서 꺼내 씁니다.

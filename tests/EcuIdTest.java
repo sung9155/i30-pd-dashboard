@@ -49,25 +49,25 @@ public final class EcuIdTest {
         // what is kept
         com.veloster.i18n.UiText.configure("ko",null);
         int[] both={EcuId.EMS,EcuId.TCU},engine={EcuId.EMS};
-        EcuId.Log none=EcuId.Log.parse("");check(all(EcuId.report(none,false,false)).equals("조회 기록 없음\n"),"never read");
-        EcuId.Log l=none.add(of(both,"27.F187","54455354","27.0906","00000001"),20260101);String s=all(EcuId.report(l,false,false));
+        EcuId.Log none=EcuId.Log.parse("");check(all(EcuId.report(none,false)).equals("조회 기록 없음\n"),"never read");
+        EcuId.Log l=none.add(of(both,"27.F187","54455354","27.0906","00000001"),20260101);String s=all(EcuId.report(l,false));
         check(s.startsWith("첫 조회 · 비교할 값 없음\n마지막 조회 2026-01-01\n")&&s.contains("TEST\n")&&s.contains("변속기 (TCU) — 답 없음")&&!s.contains("바뀌"),"the first read: "+s);
         check(EcuId.Log.parse(l.toString()).toString().equals(l.toString()),"kept and read again");
-        EcuId.Log same=l.add(of(both,"27.F187","54455354","27.0906","00000001"),20260202);s=all(EcuId.report(same,false,false));
+        EcuId.Log same=l.add(of(both,"27.F187","54455354","27.0906","00000001"),20260202);s=all(EcuId.report(same,false));
         check(s.startsWith("지난 조회와 같음\n마지막 조회 2026-02-02\n"),"the same: "+s);
-        EcuId.Log quiet=same.add(of(both,"27.F187","54455354"),20260303);s=all(EcuId.report(quiet,false,false));
+        EcuId.Log quiet=same.add(of(both,"27.F187","54455354"),20260303);s=all(EcuId.report(quiet,false));
         check(quiet.changed==0&&s.contains("이번 답 없음 · 2026-02-02\n00000001"),"no answer this time is no change: "+s);
-        EcuId.Log other=EcuId.Log.parse(quiet.add(of(both,"27.F187","54455355","27.0906","00000002"),20260404).toString());s=all(EcuId.report(other,false,false));
+        EcuId.Log other=EcuId.Log.parse(quiet.add(of(both,"27.F187","54455355","27.0906","00000002"),20260404).toString());s=all(EcuId.report(other,false));
         check(other.changed==2&&s.startsWith("바뀐 항목 2\n")&&s.contains("TESU\n바뀌기 전 (2026-03-03): TEST\n")&&s.contains("00000002\n바뀌기 전 (2026-02-02): 00000001\n"),"what changed: "+s);
-        s=all(EcuId.report(other.add(of(both,"27.F187","54455355"),20260505),false,false));
+        s=all(EcuId.report(other.add(of(both,"27.F187","54455355"),20260505),false));
         check(s.startsWith("지난 조회와 같음\n")&&s.contains("바뀌기 전 (2026-03-03): TEST"),"the change stays to be seen: "+s);
-        s=all(EcuId.report(l.add(of(both,"27.F187","54455354","27.0906","00000002"),20260202),false,false));check(s.indexOf("CVN")<s.indexOf("F187"),"what changed comes first: "+s);
-        check(other.add(of(both),20260606)==other&&all(EcuId.report(other,true,false)).startsWith("응답한 제어기 없음 · 시동 켜고 다시\n마지막 조회 2026-04-04"),"nobody answered: the record stays");
-        check(all(EcuId.report(none,true,false)).equals("응답한 제어기 없음 · 시동 켜고 다시\n"),"nobody answered, nothing kept");
-        s=all(EcuId.report(none.add(of(engine,"27.F187","54455354"),20260101),false,true));check(!s.contains("변속기")&&s.contains("시험 차종"),"a manual has no transmission, a trial car says so: "+s);
-        for(String bad:new String[]{"x","20260101","20260101;0;27;27.F187=","20260101;0;27;27.F187=2026:","20260101;0;27;=;;"})check(EcuId.Log.parse(bad).date==0||EcuId.report(EcuId.Log.parse(bad),false,false)!=null,"a broken record: "+bad);
-        for(String cut=other.toString();cut.length()>0;cut=cut.substring(0,cut.length()-1))EcuId.report(EcuId.Log.parse(cut),false,false);
-        for(String w:new String[]{"맵핑","순정"})check(!all(EcuId.report(other,false,false)).contains(w),"no judgement");
+        s=all(EcuId.report(l.add(of(both,"27.F187","54455354","27.0906","00000002"),20260202),false));check(s.indexOf("CVN")<s.indexOf("F187"),"what changed comes first: "+s);
+        check(other.add(of(both),20260606)==other&&all(EcuId.report(other,true)).startsWith("응답한 제어기 없음 · 시동 켜고 다시\n마지막 조회 2026-04-04"),"nobody answered: the record stays");
+        check(all(EcuId.report(none,true)).equals("응답한 제어기 없음 · 시동 켜고 다시\n"),"nobody answered, nothing kept");
+        s=all(EcuId.report(none.add(of(engine,"27.F187","54455354"),20260101),false));check(!s.contains("변속기"),"a manual has no transmission: "+s);
+        for(String bad:new String[]{"x","20260101","20260101;0;27;27.F187=","20260101;0;27;27.F187=2026:","20260101;0;27;=;;"})check(EcuId.Log.parse(bad).date==0||EcuId.report(EcuId.Log.parse(bad),false)!=null,"a broken record: "+bad);
+        for(String cut=other.toString();cut.length()>0;cut=cut.substring(0,cut.length()-1))EcuId.report(EcuId.Log.parse(cut),false);
+        for(String w:new String[]{"맵핑","순정"})check(!all(EcuId.report(other,false)).contains(w),"no judgement");
         System.out.println("PASS "+checks+" ECU number checks");
     }
 }

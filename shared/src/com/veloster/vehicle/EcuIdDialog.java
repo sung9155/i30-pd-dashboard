@@ -53,7 +53,7 @@ final class EcuIdDialog {
         }},"EcuIdRead").start();
     }
     private static void render(Activity a,LinearLayout list,EcuId.Log l,boolean silent){
-        for(Dtc.Row r:EcuId.report(l,silent,!CarModel.current().asks()))line(a,list,r);}
+        for(Dtc.Row r:EcuId.report(l,silent))line(a,list,r);}
     private static TextView line(Activity a,LinearLayout list,Dtc.Row r){
         TextView t=new TextView(a);t.setText(r.text);t.setTextSize(r.sp);t.setTextColor(r.color);t.setPadding(0,dp(a,r.gap),0,0);
         if(r.bold)t.setTypeface(Typeface.DEFAULT_BOLD);

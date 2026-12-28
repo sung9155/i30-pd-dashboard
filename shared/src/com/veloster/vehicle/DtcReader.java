@@ -58,7 +58,7 @@ public final class DtcReader {
     /** ECU 번호: each of EcuId's items once, the engine and (tcu) the transmission; what is refused or silent is not asked again. An ECU
      *  silent SILENT times in a row is left. progress is called before every request; what it throws ends the read. */
     static synchronized EcuId.Read readIds(final boolean tcu,final Progress progress) throws Exception {
-        if(!CarModel.current().ids())throw new IllegalStateException("no requests on "+CarModel.current().tag());   // before anything is sent
+        if(!CarModel.current().asks())throw new IllegalStateException("no requests on "+CarModel.current().tag());   // before anything is sent
         final EcuId.Read out=new EcuId.Read();
         session(new Job(){public void run(DtcReader r,IBinder svc) throws Exception {
             for(int ecu:tcu?new int[]{EcuId.EMS,EcuId.TCU}:new int[]{EcuId.EMS}){

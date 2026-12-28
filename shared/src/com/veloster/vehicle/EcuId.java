@@ -121,12 +121,12 @@ public final class EcuId {
     }
 
     /** The window's rows: the record as last read. silent: a read was just made and no ECU answered. Amber: a value that has changed. */
-    static List<Dtc.Row> report(Log l,boolean silent,boolean trial){
+    static List<Dtc.Row> report(Log l,boolean silent){
         List<Dtc.Row> out=new ArrayList<Dtc.Row>();
         if(silent)out.add(new Dtc.Row(UiText.t("응답한 제어기 없음 · 시동 켜고 다시"),17,Dtc.RED,true,0));
         if(l.date==0){if(!silent)out.add(new Dtc.Row(UiText.t("조회 기록 없음"),17,Dtc.WHITE,true,0));return out;}
         if(!silent)out.add(new Dtc.Row(l.changed>0?UiText.t("바뀐 항목")+" "+l.changed:UiText.t(l.changed<0?"첫 조회 · 비교할 값 없음":"지난 조회와 같음"),17,l.changed>0?Dtc.AMBER:Dtc.WHITE,true,0));
-        out.add(new Dtc.Row(UiText.t("마지막 조회")+" "+date(l.date)+(trial?" · "+UiText.t("시험 차종"):""),14,Dtc.GREY,false,0));
+        out.add(new Dtc.Row(UiText.t("마지막 조회")+" "+date(l.date),14,Dtc.GREY,false,0));
         for(int ecu:l.ecus){
             StringBuilder none=new StringBuilder();List<Dtc.Row> rows=new ArrayList<Dtc.Row>(),rest=new ArrayList<Dtc.Row>();boolean answered=false;
             for(Item it:ITEMS){Kept k=l.all.get(Read.at(ecu,it));String label=UiText.t(it.name)+" "+(it.req[0]==0x09?"09 "+it.key.substring(2):it.key);

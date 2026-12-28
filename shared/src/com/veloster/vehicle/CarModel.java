@@ -168,6 +168,10 @@ public final class CarModel {
      *  12-25): 내 차 is not among its screens (ClusterPicker.missing, the phone's Pages.fit), 네온 드라이브 is the road alone. A new
      *  model: its mesh and row in CarKind, then its product here. */
     public boolean model3d() { return this == PD || this == JS || "jsn_kr".equals(product); }
+    /** The pictures of an i30 (네온 드라이브) are this car's. */
+    public boolean i30() { return this == PD; }
+    /** That model is not in the app: a download of its own (ModelPack, owner 2026-12-28; CC BY-NC-SA). */
+    public boolean pack3d() { return this != PD && model3d(); }
 
     /** hscan values are read and shown (FULL, TRIAL). */
     public boolean decodes() { return mode != RECORD; }

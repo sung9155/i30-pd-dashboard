@@ -358,6 +358,7 @@ public final class CarOutlet {
             if(from!=null)synchronized(from){if(!from.gone&&from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
         if(c.equals("dest"))return NaviDest.command(line);   // 내비 목적지 (from upstream 7c68a868): to the stock navigation, stopped only
         if(c.equals("pack")&&SettingsLayout.TRIAL_SOUNDS)return EnginePackIn.command(line);   // 녹음 엔진음 음원팩 from the phone (from upstream 1fbe28d3)
+        if(c.equals("model"))return ModelPack.command(line);   // 벨로스터 3D 모델 from the phone
         if(c.equals("navsearch"))return NaviSearch.command(line,from==null?null:from.q);   // 내비 검색 (from upstream 3a23e795): the navi's own list, answered later
         if(c.equals("peakclr")){peakClear=true;return null;}   // 최고값 지우기: the next peaks line shows it
         if(c.equals("sbin")){if(from!=null)from.bin=line.matches(".*\"on\"\\s*:\\s*(1|true)\\b.*");return null;}   // 바뀐 값만 바이너리 (StateBin), the phone asks on connecting

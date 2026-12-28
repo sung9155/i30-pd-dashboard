@@ -19,7 +19,7 @@
    ```sh
    BT=D:/Android/sdk/build-tools/34.0.0
    python -X utf8 scripts/build.py seconddisplay --java "$JAVA_HOME/bin/java" --android-jar D:/Android/sdk/platforms/android-34/android.jar \
-     --aapt2 $BT/aapt2.exe --r8-jar $BT/lib/d8.jar --out build/phone-test --version-name "0.3-$(git rev-parse --short=8 HEAD)"
+     --aapt2 $BT/aapt2.exe --r8-jar $BT/lib/d8.jar --out build/phone-test
    cd build/phone-test && $BT/zipalign.exe -f 4 seconddisplay-UNSIGNED.apk aligned.apk
    $BT/apksigner.bat sign --ks ~/.android/debug.keystore --ks-pass pass:android --out seconddisplay.apk aligned.apk
    ```
@@ -33,7 +33,7 @@
    printf '{"versionCode":%s,"versionName":"%s","sha256":"%s","apk":"seconddisplay.apk"}\n' "$CODE" "$NAME" "$SHA" > phone.json
    ```
 
-4. 자산 두 개를 같이 교체(노트에도 커밋·sha256 한 줄):
+4. 자산 두 개를 같이 교체. HEAD가 `origin/beta`와 같아야 하고, 태그 `phone-test`와 노트의 `빌드 커밋:` · `sha256:` 줄도 그 커밋에 맞춤([RELEASE_ko.md](RELEASE_ko.md)):
 
    ```sh
    python -X utf8 scripts/release.py phone build/phone-test   # 레포 맨 위에서. 최신 정식의 versionCode보다 크지 않으면 멈춤

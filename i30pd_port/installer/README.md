@@ -187,7 +187,7 @@ exe 가 아니므로 빌드 단계가 없다. APK 는 **공개 배포 레포 [`s
 
 **릴리스 낼 때** — `i30pd_port/app/` 의 `dashboard-i30pd-platform.apk` · `myapps-i30pd-platform.apk` 를 릴리스 에셋으로 올린다. 파일명을 그대로 두면 정식은 `releases/latest/download/...`(최신 정식 릴리스), 테스트는 `releases/download/test/...`(`test` 사전 배포)를 받는다. (예전 `i30pd-installer.exe` 에셋은 더 안 쓰니 새 릴리스엔 빼도 된다.)
 
-**설치기 ZIP** — `python scripts/release.py installers stable --out DIR`(테스트 배포는 `test`)이 ZIP 3개(`i30pd-installer-windows/mac/linux.zip`)를 만들고 채널을 스크립트에 적는다. 정식은 그 릴리스에(`release.py stable --asset 이름=경로`를 3개 모두), 테스트는 `gh release upload test DIR/*.zip --clobber`로 올린다. 손으로 묶으면 채널이 `stable`로 남아, 테스트 ZIP 사용자도 정식 릴리스만 보게 된다. 설치기를 고칠 때마다 설치기 버전(날짜)을 올려야 업데이트가 뜬다.
+**설치기 ZIP** — `python scripts/release.py installers stable --out DIR`(테스트 배포는 `test`)이 ZIP 3개(`i30pd-installer-windows/mac/linux.zip`)를 만들고 채널을 스크립트에 적는다. 올리는 일은 `release.py stable` · `test`가 그 커밋에서 만들어 함께 한다([절차](../../docs/RELEASE_ko.md)). 손으로 묶으면 채널이 `stable`로 남아, 테스트 ZIP 사용자도 정식 릴리스만 보게 된다. 설치기를 고칠 때마다 설치기 버전(날짜)을 올려야 업데이트가 뜬다.
 
 **차주에게 주는 것** — 두 가지:
 

@@ -1,12 +1,26 @@
 # 출처와 권리
 
+## 라이선스
+
+- **이 고지가 들어간 버전부터** 이 프로젝트의 코드와 문서는 [GNU GPL 제3판 전용](LICENSE)(GPL-3.0-only)입니다. 제4판 등 이후 판은 포함하지 않으며, 보증은 없습니다.
+- **그 이전 버전은 MIT 그대로**입니다. 이미 MIT로 받은 사본의 권리는 없어지지 않습니다.
+- 원작과 기존 기여자의 MIT 저작권 표시와 허가문은 [`LICENSE-MIT.txt`](LICENSE-MIT.txt)(전환 전 `LICENSE` 그대로)에 있습니다. MIT의 조건이므로 GPL로 배포하는 사본에도 이 파일을 함께 두어야 합니다.
+- **서킷·와인딩 지도 자료에는 GPL이 아니라 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)이 적용됩니다.** © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자. 해당 파일은 `shared/src/com/veloster/vehicle/CircuitData.java`와 `WindingData.java`이고, 각각 `scripts/circuits.py`와 `scripts/winding.py`가 OpenStreetMap에서 만듭니다(스크립트 자체는 이 레포의 코드와 같은 라이선스). 앱(차·폰)에도 이 자료가 들어 있습니다. 자료를 고쳐 나눠 주려면 ODbL의 조건(출처 표시, 같은 라이선스)을 따라야 합니다.
+- 아래에 따로 적은 자료(3D 모델, 지도, 글꼴 등)는 GPL이 아니라 각자의 조건을 따릅니다. 파일별 조건은 같은 폴더의 `LICENSE*.txt`·`OFL-*.txt`에 있습니다.
+- 실행 파일(APK·설치기)의 소스는 이 레포에서 그 배포와 같은 커밋(정식은 버전 태그, 시험판은 버전 이름 끝의 커밋 번호)입니다.
+
+Copyright (c) 2026 Veloster N Dashboard contributors
+Copyright (c) 2026 sung9155 (i30 PD Dashboard) 와 이 레포의 기여자
+
+기여: EddieHyun(PR #7~#9), icq4ever(PR #5·#6)의 코드와 문서는 당시 레포의 MIT로 들어왔고, 그 허가는 그대로입니다. 인치범 님의 소리는 GPL-3.0으로 기여했습니다(아래 "사용자 기여 엔진 소리").
+
 ## 원작
 
-이 프로젝트는 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`2be141b`, MIT, Copyright (c) 2026 Veloster N Dashboard contributors)의 포크이고, 그 위에 i30 PD 포팅을 커밋으로 쌓았습니다. 원작 코드와 원작의 권리 고지([`NOTICE_veloster.md`](NOTICE_veloster.md))는 그대로 두었습니다. Releases의 APK는 이 레포의 소스를 빌드한 것입니다. 두 저작권 표시(원작, i30 PD 포팅 sung9155)는 [`LICENSE`](LICENSE)에 있습니다.
+이 프로젝트는 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`2be141b`, MIT, Copyright (c) 2026 Veloster N Dashboard contributors)의 포크이고, 그 위에 i30 PD 포팅을 커밋으로 쌓았습니다. 원작 코드와 원작의 권리 고지([`NOTICE_veloster.md`](NOTICE_veloster.md))는 그대로 두었습니다. Releases의 APK는 이 레포의 소스를 빌드한 것입니다. 두 MIT 저작권 표시(원작, i30 PD 포팅 sung9155)는 [`LICENSE-MIT.txt`](LICENSE-MIT.txt)에 있습니다.
 
 ## 출처 표기 부탁
 
-이 레포를 포크하거나 코드 · 화면 · 문서를 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요. README, 배포 노트, 앱의 정보 화면처럼 사람들이 보는 곳이면 됩니다. [`LICENSE`](LICENSE)의 두 저작권 표시와 허가 문구는 MIT의 조건이라 사본에 그대로 두어야 합니다.
+이 레포를 포크하거나 코드 · 화면 · 문서를 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요. README, 배포 노트, 앱의 정보 화면처럼 사람들이 보는 곳이면 됩니다. [`LICENSE-MIT.txt`](LICENSE-MIT.txt)의 두 저작권 표시와 허가 문구는 MIT의 조건이라 사본에 그대로 두어야 합니다. 이 부탁은 GPL에 조건을 더하는 것이 아닙니다.
 
 ## 신호 정의
 
@@ -30,7 +44,7 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 ## 사용자 기여 엔진 소리
 
-엔진 사운드의 **사용자 기여** 다섯 가지 소리와 거기에 쓰인 자료(녹음 조각, 잰 표, `user_v6.bin`)는 인치범 님이 직접 만들어 기여했고, 공개를 허락했습니다. 소리 코드(`User*.java`)는 받은 것을 이름만 바꿔 그대로 옮겼습니다.
+엔진 사운드의 **사용자 기여** 다섯 가지 소리와 거기에 쓰인 자료(녹음 조각, 잰 표, `user_v6.bin`)는 인치범 님이 직접 만들어 **GPL-3.0으로 기여**했고, 공개를 허락했습니다(2026-12-28 확인). 소리 코드(`User*.java`)는 받은 것을 이름만 바꿔 그대로 옮겼습니다.
 
 엔진 소리 기여: 인치범
 
@@ -56,11 +70,11 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 ## 엔진 사운드: 안내·통화 양보
 
-`SoundYield`(안내·통화 양보, 속도 따라 키우기)는 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)(`0561cae`, MIT, Copyright (c) 2026 Jihoon Seo)의 `AudioPolicy`·`SharedChannel`·`GainEnvelope.speedBoost`를 옮긴 것입니다. 마이컴 리스너 번호와 스트림 종류는 우리 펌웨어(V141)에 맞게 바꿨고, 출력 필터와 EV 엔진 모델은 뺐습니다. 위 MIT 허가 문구가 이 파일들에도 적용됩니다.
+`SoundYield`(안내·통화 양보, 속도 따라 키우기)는 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)(`0561cae`, MIT, Copyright (c) 2026 Jihoon Seo)의 `AudioPolicy`·`SharedChannel`·`GainEnvelope.speedBoost`를 옮긴 것입니다. 마이컴 리스너 번호와 스트림 종류는 우리 펌웨어(V141)에 맞게 바꿨고, 출력 필터와 EV 엔진 모델은 뺐습니다. [`LICENSE-MIT.txt`](LICENSE-MIT.txt)에 있는 것과 같은 MIT 허가 문구가 이 저작권 표시와 함께 이 파일들에도 적용됩니다.
 
 ## 엔진 사운드: 4기통 터보 · 물리 모델
 
-`LoopEngine`(크랭크 위상 정렬 루프 재생, 로그 rpm 크로스페이드, 부하 층)은 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)(`3385503`, MIT, Copyright (c) 2026 Jihoon Seo)의 `ves.core.PackVoice` 방식을 11.025 kHz에 맞게 다시 쓴 것입니다. 위 MIT 허가 문구가 이 파일에도 적용됩니다.
+`LoopEngine`(크랭크 위상 정렬 루프 재생, 로그 rpm 크로스페이드, 부하 층)은 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)(`3385503`, MIT, Copyright (c) 2026 Jihoon Seo)의 `ves.core.PackVoice` 방식을 11.025 kHz에 맞게 다시 쓴 것입니다. [`LICENSE-MIT.txt`](LICENSE-MIT.txt)에 있는 것과 같은 MIT 허가 문구가 이 저작권 표시와 함께 이 파일에도 적용됩니다.
 내장 루프(`apps/dashboard/assets/engineloops`)는 같은 레포의 `tools/render`(DasEtwas/enginesound의 자바 이식, MIT, Copyright (c) 2020 DasEtwas)로 `engines/i4t.txt`를 44.1 kHz로 렌더하고 `scripts/engine_loop_pack.py`로 11.025 kHz로 바꾼 것이며, 렌더한 소리는 CC0 1.0(퍼블릭 도메인)입니다. 녹음이 아닙니다.
 
 ## 엔진 사운드: 차분한 순정+
@@ -99,19 +113,19 @@ N앰프의 움직이는 장면 8종(`AmpScenes`)은 원작 [reikop/veloster-n-da
 
 This work is based on "hyundai i30 n" (https://sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f) by amogusstrikesback2 (https://sketchfab.com/amogusstrikesback2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
-바꾼 점: 전조등 빛줄기·렌즈 플레어 판·테일램프 그림 판 제거, 앞뒤 번호판을 앱이 그리는 판으로(빈 판 또는 사용자가 넣은 글자, 앞 번호판 가장자리는 그릴 검정), 차체·타이어·휠 텍스처를 정점 색으로 굽기, 도장 면 표시(앱이 차량 색으로 칠함), 바퀴·캘리퍼 분리, 램프 분류(테일램프 렌즈를 잘게 나눔), 방향지시등·미등·보조 제동등 빛 색 바꿈. 램프·크롬 부품 텍스처만 그림으로 남겼습니다. 이 파일들은 MIT가 아니라 CC BY 4.0을 따르며 조건은 같은 폴더의 `LICENSE.txt`에 있고, 화면에도 모델 이름·작성자·라이선스를 표시합니다. 변환 스크립트 자체는 MIT입니다. 아케이드 화면과 같은 사정(게임에서 가져온 모델일 수 있음)이 있어 권리자가 요청하면 빼겠습니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다. 같은 폴더의 배경 파노라마 `bg_*.jpg`는 `scripts/car3d_backdrops.py`가 절차적으로 그린 것(사진·외부 그림 없음)으로 MIT입니다.
+바꾼 점: 전조등 빛줄기·렌즈 플레어 판·테일램프 그림 판 제거, 앞뒤 번호판을 앱이 그리는 판으로(빈 판 또는 사용자가 넣은 글자, 앞 번호판 가장자리는 그릴 검정), 차체·타이어·휠 텍스처를 정점 색으로 굽기, 도장 면 표시(앱이 차량 색으로 칠함), 바퀴·캘리퍼 분리, 램프 분류(테일램프 렌즈를 잘게 나눔), 방향지시등·미등·보조 제동등 빛 색 바꿈. 램프·크롬 부품 텍스처만 그림으로 남겼습니다. 이 파일들은 GPL이나 MIT가 아니라 CC BY 4.0을 따르며 조건은 같은 폴더의 `LICENSE.txt`에 있고, 화면에도 모델 이름·작성자·라이선스를 표시합니다. 변환 스크립트 자체는 이 레포의 코드와 같은 라이선스입니다. 아케이드 화면과 같은 사정(게임에서 가져온 모델일 수 있음)이 있어 권리자가 요청하면 빼겠습니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다. 같은 폴더의 배경 파노라마 `bg_*.jpg`는 `scripts/car3d_backdrops.py`가 절차적으로 그린 것(사진·외부 그림 없음)으로 이 레포의 코드와 같은 라이선스입니다.
 
 ### 내 차 화면의 벨로스터 모델 (CC BY-NC-SA 4.0)
 
-차종이 벨로스터(JS)일 때 `내 차` 화면이 쓰는 `apps/dashboard/assets/car3d/js/`(`js.bin`·`lamp_base.png`·`lamp_glow.png`)은 아래 모델을 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)가 변환한 파일을 `scripts/car3d_veloster.mjs`로 다시 줄인 2차 저작물입니다.
+**앱에 들어 있지 않고 따로 받는 파일입니다.** 차종이 벨로스터(JS)일 때 `내 차` 화면이 쓰는 `modelpack/veloster/`(`js.bin`·`lamp_base.png`·`lamp_glow.png`)은 아래 모델을 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)가 변환한 파일을 `scripts/car3d_veloster.mjs`로 다시 줄인 2차 저작물입니다. `scripts/modelpack.py`가 `i30pd-veloster-3d.zip`으로 묶고, 앱은 크기와 SHA-256이 맞는 파일만 씁니다(`ModelPack`). 라이선스 전문: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
 
 "2022 Hyundai Veloster N" (https://sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a) by Ddiaz Design (https://sketchfab.com/ddiaz-design), licensed under CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
 
-바꾼 점: 원작에서 미터 단위로 변환, 엔진룸과 차체 면 줄임, 텍스처를 정점 색으로 굽기, 바퀴·캘리퍼·문·후드·트렁크·미러 분리, 번호판 더함, 램프 분류. 이 포크에서 삼각형을 121,052개에서 48,360개로 줄이고 움직이는 부위 번호를 바꿈. 이 폴더의 세 파일은 MIT가 아니라 CC BY-NC-SA 4.0(저작자 표시, 비영리, 같은 라이선스로 공유)을 따릅니다. 이 조건은 그 폴더의 모델 파일에만 적용되고 이 레포의 코드에는 적용되지 않습니다. 조건은 같은 폴더의 `LICENSE.txt`에 있고, 화면에도 모델 이름·작성자·라이선스·주소·고친 내용을 표시합니다. 변환 스크립트 자체는 MIT입니다. 원래 권리자가 따로 있을 수 있어 권리자가 요청하면 빼겠습니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다.
+바꾼 점: 원작에서 미터 단위로 변환, 엔진룸과 차체 면 줄임, 텍스처를 정점 색으로 굽기, 바퀴·캘리퍼·문·후드·트렁크·미러 분리, 번호판 더함, 램프 분류. 이 포크에서 삼각형을 121,052개에서 48,360개로 줄이고 움직이는 부위 번호를 바꿈. 이 폴더의 세 파일은 앱 코드의 라이선스(MIT·GPL) 대상이 아니며 CC BY-NC-SA 4.0(저작자 표시, 비영리, 같은 라이선스로 공유)을 따릅니다. 이 조건은 그 폴더의 모델 파일에만 적용되고 이 레포의 코드에는 적용되지 않습니다. 조건은 같은 폴더의 `LICENSE.txt`에 있고, 화면에도 모델 이름·작성자·라이선스·주소·고친 내용을 표시합니다. 변환 스크립트 자체는 이 레포의 코드와 같은 라이선스입니다. 원래 권리자가 따로 있을 수 있어 권리자가 요청하면 빼겠습니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다.
 
 ## 내비 패치 (dexlib2)
 
-내비 패치(`com.veloster.navipatch`, 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) 76f968f·80e1dcc·9d73c74·6c8f2ee, MIT)는 차 안에서 순정 내비를 고칠 때 dexlib2 2.5.2(smali 프로젝트, Copyright (c) 2010 Ben Gruver 외, BSD 3-Clause, `third_party/dexlib2/LICENSE-smali.txt`)와 Guava 27.1-android·failureaccess 1.0.1(Copyright Google, Apache License 2.0, `third_party/dexlib2/LICENSE-apache-2.0.txt`)을 씁니다. jar는 고치지 않고 `third_party/dexlib2/`에 넣었으며, 빌드가 쓰는 부분만 계기판에 들어갑니다. 순정 내비 코드는 저장소·배포물에 들어가지 않고, 차에 있는 파일로 차 안에서 만듭니다.
+내비 패치(`com.veloster.navipatch`, 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) 76f968f·80e1dcc·9d73c74·6c8f2ee, MIT)는 차 안에서 순정 내비를 고칠 때 dexlib2 2.5.2(smali 프로젝트, Copyright (c) 2010 Ben Gruver 외, BSD 3-Clause, `third_party/dexlib2/LICENSE-smali.txt`)와 Guava 27.1-android·failureaccess 1.0.1(Copyright Google, Apache License 2.0, `third_party/dexlib2/LICENSE-apache-2.0.txt`)을 씁니다. jar는 고치지 않고 `third_party/dexlib2/`에 넣었으며, 빌드가 쓰는 부분만 계기판에 들어갑니다. 순정 내비 코드는 저장소·배포물에 들어가지 않고, 차에 있는 파일로 차 안에서 만듭니다. 그렇게 만든 내비 APK에는 현대자동차의 코드가 들어 있으므로 GPL로 배포할 수 없습니다. 다른 사람에게 주지 마세요. 세 jar의 소스: [dexlib2](https://repo1.maven.org/maven2/org/smali/dexlib2/2.5.2/dexlib2-2.5.2-sources.jar), [Guava](https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android-sources.jar), [failureaccess](https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1-sources.jar).
 
 ## 내비 알림 (OSD)·안내 카드
 
@@ -126,6 +140,20 @@ This work is based on "hyundai i30 n" (https://sketchfab.com/3d-models/hyundai-i
 ## 드래그 신호등 그림
 
 드래그 화면의 신호등(`apps/dashboard/assets/drag/`, 폰 앱 `apps/seconddisplay/drag/`)은 이 프로젝트가 직접 만든 3D 형상을 Blender로 구운 그림입니다. 형상·재질·조명은 모두 `scripts/drag_tree_render.py`에 있고(남의 모델·사진·상표 없음), `scripts/drag_tree_pack.py`가 앱 그림으로 바꿉니다. 라이선스는 이 레포의 코드와 같습니다.
+
+## 컴파일용 선언과 순정 프레임워크
+
+`compile-stubs/`와 `apps/dashboard/navi-bridge/stubs/`는 컴파일에만 쓰는 최소한의 클래스·메서드 선언으로 직접 썼고, 제조사 구현은 없으며 APK에 들어가지 않습니다. 앱은 실행할 때 차에 이미 있는 안드로이드와 순정 프레임워크를 부릅니다. 이 라이선스는 그 순정 소프트웨어에 대한 권한을 주지 않습니다.
+
+## 인터넷에서 받는 자료 (배포물에 없음)
+
+- 녹음 엔진음 음원팩(NEMESIS, AGPL-3.0): 사용자가 누르면 [원작 릴리스](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.6)에서 라이선스·출처 파일과 함께 받습니다.
+- 폰 앱: 목적지 검색 [Photon](https://photon.komoot.io)(© OpenStreetMap 기여자, ODbL), 날씨 [Open-Meteo](https://open-meteo.com)(CC BY 4.0, 무료 API는 비상업용), 가사 LRCLIB, 앨범 아트 iTunes Search API(권리는 각 권리자).
+- 설치기: Google Platform-Tools·USB 드라이버, smali·baksmali 2.5.2(BSD), apksig 8.3.0(Apache 2.0)을 각 배포처에서 받습니다.
+
+## 설치 안내 페이지
+
+`docs/install/`의 3D 그림은 [three.js](https://github.com/mrdoob/three.js) 0.188.0(MIT, Copyright 2010-2026 Three.js Authors)을, 화면 연습은 [TeaVM](https://teavm.org)(Apache 2.0)으로 옮긴 앱 코드를 씁니다. 글꼴은 Pretendard를 줄이고 이름을 뺀 것과 Chakra Petch(OFL 1.1), Roboto·Droid Sans Mono(Apache 2.0)입니다.
 
 ## 이 레포에 넣지 않은 것
 

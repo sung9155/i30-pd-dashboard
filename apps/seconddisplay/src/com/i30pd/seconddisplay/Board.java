@@ -83,7 +83,7 @@ final class Board extends View {
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
                 else if(musicHeld)musicHeld=false;   // 가사 싱크 held: its steps are done
-                else if(!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y)&&!ecoTap(x,y)&&!taxiTap(x,y)&&!keyTap(x,y))lookTap(x,y);
+                else if(!modelTap()&&!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y)&&!ecoTap(x,y)&&!taxiTap(x,y)&&!keyTap(x,y))lookTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
                 if(musicDir!=0)return;   // 가사 싱크 held: not the menu
@@ -343,7 +343,7 @@ final class Board extends View {
     private final PageGrid.Thumbs thumbs=new PageGrid.Thumbs(){public android.graphics.Bitmap get(int i){
         List<Pages.Page> l=a.list();int n=l.size();Pages.Page pg=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;
         if(pg==null)return null;
-        String k=ThumbCache.key(pg,getWidth(),getHeight(),pg.type==Pages.DASH?(int)PitRenderer.screenKey(pg.screen,a.remote.model.profile(),a.cfg.overview):0)+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(carStill()==null?0:stillAt):pg.type==Pages.DASH&&pg.screen==ClusterPicker.NEON_DRIVE&&!com.veloster.vehicle.CarModel.current().model3d()?"|road":"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
+        String k=ThumbCache.key(pg,getWidth(),getHeight(),pg.type==Pages.DASH?(int)PitRenderer.screenKey(pg.screen,a.remote.model.profile(),a.cfg.overview):0)+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(noModel()?-1:carStill()==null?0:stillAt):pg.type==Pages.DASH&&pg.screen==ClusterPicker.NEON_DRIVE&&!com.veloster.vehicle.CarModel.current().i30()?"|road":"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
         if(b==null&&thumbDisk!=null){com.veloster.vehicle.ThumbDisk.Ask q=asked.get(k);
             if(q==null)asked.put(k,q=thumbDisk.ask(Long.toHexString(thumbId(k)),thumbId(k),thumbWake));
             if(!q.done)return null;   // read off this thread: its well stays empty until then
@@ -433,6 +433,8 @@ final class Board extends View {
         if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
         if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
+            if(noModel()){p.setTextAlign(Paint.Align.CENTER);p.setColor(T(0xffffffff));p.setTextSize(20*dp);c.drawText(com.veloster.vehicle.PhoneText.tr("벨로스터 3D 모델 받기"),w/2f,h/2f-8*dp,p);   // how to get it, a tap does (modelTap)
+                p.setColor(T(MUTED));p.setTextSize(15*dp);c.drawText(com.veloster.vehicle.PhoneText.tr(PackOut.MODEL.busy.isEmpty()?"화면 누르기 · 2.0 MB":PackOut.MODEL.busy),w/2f,h/2f+20*dp,p);return;}
             android.graphics.Bitmap st=carStill();   // ☷'s preview and the page under the list: the 3D view's last still, filling
             if(st!=null&&carOk&&!hud&&(shooting||!carOn)){float k=Math.max(w/(float)st.getWidth(),h/(float)st.getHeight()),sw=st.getWidth()*k,sh=st.getHeight()*k;
                 dst.set((w-sw)/2,(h-sh)/2,(w+sw)/2,(h+sh)/2);c.save();c.clipRect(0,0,w,h);c.drawBitmap(st,null,dst,cutPaint);c.restore();}
@@ -608,8 +610,11 @@ final class Board extends View {
         if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++){android.view.SurfaceView s=surface(g.getChildAt(i));if(s!=null)return s;}}
         return null;}
     private final boolean carOk=com.veloster.car3d.PhoneCar.supported(getContext());
+    /** The Veloster's 3D model is not on this phone (ModelPack): its page says so, no 3D view. */
+    private static boolean noModel(){return com.veloster.vehicle.ModelPack.missing();}
+    private boolean modelTap(){Pages.Page pg=a.current();if(hud||pg.type!=Pages.DASH||pg.screen!=ClusterPicker.CAR3D||!noModel())return false;PackOut.MODEL.tap(a);return true;}
     /** Its page shows and nothing goes over it (the page list, 설정, the off-screen shots). */
-    private boolean carWanted(){Pages.Page pg=a.current();return carOk&&!hud&&carFront&&!shooting&&!listOpen&&!(a.screen!=null&&a.screen.open())&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
+    private boolean carWanted(){Pages.Page pg=a.current();return carOk&&!noModel()&&!hud&&carFront&&!shooting&&!listOpen&&!(a.screen!=null&&a.screen.open())&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
     /** The activity came to the front or left it: the GL surface runs only in front. */
     void carShown(boolean front){carFront=front;syncCar.run();}
     /** 설정 opened or closed over the page: this view stops drawing then, so it is not seen in onDraw. */

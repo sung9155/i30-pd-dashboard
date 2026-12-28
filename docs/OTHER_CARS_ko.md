@@ -136,5 +136,5 @@
 - 벨로스터 N(`jsn_kr`)과 JS(`js_kr`)는 `ro.product.name`으로 갈린다. `ro.product.vcrm.model`은 둘 다 `js`라 쓰지 않는다.
 - JS 표가 없는 옛 앱(v1.36.1 이하)은 JS에 넣지 않는다: 설치기는 APK 안의 `assets/cars/js_kr`을, USB · 폰 업데이트는 `UsbBundle.JS_FIRST`를 본다. AD는 `AD_FIRST`(v1.35.8). 이름으로 알 수 없는 테스트 빌드는 AD · JS · LF · AD PE · IG 모두 APK 안의 `assets/cars/<차종>`을 본다. LF 뒤에 연 차는 모두 정식도 버전 번호 대신 이 파일을 본다(LF · AD PE · IG가 든 첫 정식 v1.38.0, 코나 · 투싼 · 베뉴 · 싼타페는 test-1228f부터).
 - 막는 곳은 `CarModel.asks`(고장코드 · 내비 패치 설치, PD만)와 `roots`(루트 명령, AD는 [원래대로] 때문에 열림).
-- `내 차` 3D는 자기 모델이 있는 차만(`CarModel.model3d`: i30 PD, 벨로스터 JS · N). 없으면 그 화면이 목록 · 넘기기 · 미리보기에서 빠지고(`ClusterPicker.missing`, 폰 `Pages.fit`) 저장된 순서와 폰 페이지는 남는다. 다른 차의 모델로 대신하지 않는다(owner 12-25).
+- `내 차` 3D는 자기 모델이 있는 차만(`CarModel.model3d`: i30 PD, 벨로스터 JS · N). 없으면 그 화면이 목록 · 넘기기 · 미리보기에서 빠지고(`ClusterPicker.missing`, 폰 `Pages.fit`) 저장된 순서와 폰 페이지는 남는다. 다른 차의 모델로 대신하지 않는다(owner 12-25). 벨로스터 모델은 비영리(CC BY-NC-SA 4.0)라 앱에 넣지 않는다(owner 12-28): `modelpack/veloster/` → `scripts/modelpack.py` → 릴리스 파일 `i30pd-veloster-3d.zip`. 폰 앱(설정 → 화면 · 밤)이 받아 차로 보내거나(`PackIn`, `model`), USB 메모리 맨 위(또는 `i30dashboard/`)에 ZIP 그대로 둔다. 앱은 `ModelPack`의 크기 · SHA-256과 같을 때만 자기 폴더에 복사해 쓴다. 없으면 `내 차`에 받는 방법만 나온다. 앱을 업데이트해도 받은 파일은 남고, 앱을 삭제하면 지워진다. 네온 드라이브의 차 그림은 i30이라 i30 PD에서만 나온다(`CarModel.i30`).
 - 새 차종을 넣을 때: 진단 기록의 `[CAN 표]` 줄 + 주행 기록 하나 → `CarModel`에 한 줄, 표가 PD와 다르면 슬롯 번역을 그때 넣는다.

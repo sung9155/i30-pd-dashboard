@@ -116,6 +116,7 @@ public final class UiText {
         EN.put("3100 rpm에서 음색 바뀜","Tone changes at 3100 rpm");
         EN.put("3D 모델 \"2022 Hyundai Veloster N\" · Ddiaz Design","3D model \"2022 Hyundai Veloster N\" · Ddiaz Design");
         EN.put("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0","3D model \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
+        EN.put("3D 모델 받음","3D model saved");
         EN.put("3D 모델 불러오기 실패","Could not load the 3D model");
         EN.put("3D 차·램프 연동","Live 3D car");
         EN.put("3D 품질","3D quality");
@@ -203,6 +204,7 @@ public final class UiText {
         EN.put("CAN 통신 버스 오프","CAN communication bus off");
         EN.put("CAN 통신 하드웨어 이상","CAN communication hardware malfunction");
         EN.put("CAN 하드웨어 이상 (센서 채널)","CAN hardware malfunction (sensor channel)");
+        EN.put("CC BY-NC-SA 4.0 (비영리)","CC BY-NC-SA 4.0 (non-commercial)");
         EN.put("CC BY-NC-SA 4.0 · 고쳐 씀: 면 줄임 · 부위 나눔 · 번호판 더함","CC BY-NC-SA 4.0 · changed: fewer faces · parts split · plates added");
         EN.put("CH1 횡G 0.2 g/div","CH1 lat G 0.2 g/div");
         EN.put("CH2 종G 0.2 g/div","CH2 long G 0.2 g/div");
@@ -268,6 +270,7 @@ public final class UiText {
         EN.put("F1 스타일 계기판","F1-style cluster");
         EN.put("G 원","G circle");
         EN.put("G-볼 1.2g","G-ball 1.2g");
+        EN.put("GPL 전문","GPL text");
         EN.put("GPS 끊김","GPS lost");
         EN.put("GPS 랩 타이머","GPS lap timer");
         EN.put("GPS 신호를 기다리는 중","Waiting for GPS");
@@ -339,6 +342,7 @@ public final class UiText {
         EN.put("USB 시험","USB test");
         EN.put("USB 쓰기 실패","Could not write to USB");
         EN.put("USB 업데이트","USB update");
+        EN.put("USB: 메모리 맨 위에 i30pd-veloster-3d.zip","USB: i30pd-veloster-3d.zip at the top of the stick");
         EN.put("USB에 i30-update 폴더 없음","No i30-update folder on the USB");
         EN.put("USB에 i30pd_settings.json 없음","No i30pd_settings.json on the USB");
         EN.put("USB에 든 버전","Version on the stick");
@@ -1315,6 +1319,7 @@ public final class UiText {
         EN.put("반응 속도","Response");
         EN.put("반응 시간","Reaction");
         EN.put("받기","Download");
+        EN.put("받기 · 2.0 MB","Get · 2.0 MB");
         EN.put("받기 · 2.1 MB","Get · 2.1 MB");
         EN.put("받기 → 차량으로 보내기 → 정차 시 설치","Download → Send to car → Install when parked");
         EN.put("받기 실패","Download failed");
@@ -1394,6 +1399,8 @@ public final class UiText {
         EN.put("범위 밖","Out of range");
         EN.put("베뉴","Venue");
         EN.put("베스트","Best");
+        EN.put("벨로스터 3D 모델","Veloster 3D model");
+        EN.put("벨로스터 3D 모델 받기","Get the Veloster 3D model");
         EN.put("벨로스터 JS","Veloster JS");
         EN.put("벨로스터 JS는 v1.36.2부터","Veloster JS: v1.36.2 or later");
         EN.put("벨로스터 N","Veloster N");
@@ -2044,6 +2051,7 @@ public final class UiText {
         EN.put("앱 아이콘","App icon");
         EN.put("앱 정보 · 라이선스","About · Licenses");
         EN.put("앱 화면 열기 실패 · 알림에서 다시","Could not open the app · retry from the notification");
+        EN.put("앱과 별도 라이선스","Licensed apart from the app");
         EN.put("앱에 든 글꼴 파일 손상: ","A font file inside the app is damaged: ");
         EN.put("앱에 포함","In the app");
         EN.put("앱에 포함 · 내비에 설치됨","In the app · installed");
@@ -3043,6 +3051,7 @@ public final class UiText {
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 센서 회로 낮음","Vehicle speed sensor low");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
+        EN.put("차에 3D 모델 넣음","3D model on the car");
         EN.put("차에 더 새 버전","Car has a newer one");
         EN.put("차에 복원","Restore to car");
         EN.put("차에 설치","Install to car");
@@ -3514,6 +3523,8 @@ public final class UiText {
         EN.put("폰 편집 불가","Not editable on phone");
         EN.put("폰 화면","Phone page");
         EN.put("폰 화면 전환 효과","Phone screen transition");
+        EN.put("폰: 보조화면 → 설정 → 화면 · 밤","Phone: Second Display → Settings → Screen · Night");
+        EN.put("폰과 차에서 사용","For the phone and the car");
         EN.put("폰에 있음 · 연결 시 보내기","On phone · sent when linked");
         EN.put("폰에서 받은 새 버전","New version from the phone");
         EN.put("폴라 화이트","Polar White");
@@ -3601,7 +3612,9 @@ public final class UiText {
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
         EN.put("화면 고르기","Pick a screen");
         EN.put("화면 길게 누르면 HUD 모드 끔","Hold the screen to turn HUD mode off");
+        EN.put("화면 누르기 · 2.0 MB","Tap the screen · 2.0 MB");
         EN.put("화면 누르기: 경고음 멈춤","Tap the screen: silence the beep");
+        EN.put("화면 누르면 다시 찾기","Tap to look again");
         EN.put("화면 모습","Screen look");
         EN.put("화면 목록","Screen list");
         EN.put("화면 바꾸기","Change screen");

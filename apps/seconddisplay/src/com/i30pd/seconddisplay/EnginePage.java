@@ -123,8 +123,8 @@ final class EnginePage {
     private void play(List<String> it,List<Runnable> ac,Map<String,Object> d){
         for(String k:new String[]{"engine_sound_place","engine_sound_yield","engine_sound_boost","engine_sound_fast","engine_sound_lead_ms","engine_sound_route"})row(it,ac,SoundSettings.row(k),d);
         if(!SettingsLayout.TRIAL_SOUNDS)return;
-        if(EnginePackOut.carHas<0)EnginePackOut.ask(a);   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car
-        it.add("녹음 음원팩 — "+EnginePackOut.state(a)+Sheet.OPENS);ac.add(new Runnable(){public void run(){EnginePackOut.tap(a);}});
+        if(PackOut.ENGINE.carHas<0)PackOut.ENGINE.ask(a);   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car
+        it.add("녹음 음원팩 — "+PackOut.ENGINE.state(a)+Sheet.OPENS);ac.add(new Runnable(){public void run(){PackOut.ENGINE.tap(a);}});
     }
     private void link(List<String> it,List<Runnable> ac){
         final PhoneSound p=a.phoneSound;

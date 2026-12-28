@@ -2535,6 +2535,7 @@
   "앱 버전 · 업데이트 내역": "App version · Update history",
   "최근 5개 버전 · 누르면 열림": "Last 5 versions · tap to open",
   "앱 정보 · 라이선스": "About · Licenses",
+  "GPL 전문": "GPL text",
   "순정 내비로 되돌리기": "Back to the stock navi",
   "· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]": "· Removes only the navi patch · stock navi again\n· Navi data backed up and kept\n· Navi restarts briefly\n· Result on the Navi patch row\n· To use it again: [Install patch]",
   "순정 내비 패치 설치": "Install the stock navi patch",
@@ -3670,5 +3671,17 @@
   "N · 주차 브레이크 · 브레이크 2번 + 2초": "N · parking brake · brake twice + 2 s",
   "자동 변속기만": "Automatics only",
   "배기 · 변속 소리 포함": "Exhaust and shifts included",
-  "이 엔진에 맞춘 소리": "Made for this engine"
+  "이 엔진에 맞춘 소리": "Made for this engine",
+  "벨로스터 3D 모델 받기": "Get the Veloster 3D model",
+  "폰: 보조화면 → 설정 → 화면 · 밤": "Phone: Second Display → Settings → Screen · Night",
+  "USB: 메모리 맨 위에 i30pd-veloster-3d.zip": "USB: i30pd-veloster-3d.zip at the top of the stick",
+  "화면 누르면 다시 찾기": "Tap to look again",
+  "벨로스터 3D 모델": "Veloster 3D model",
+  "받기 · 2.0 MB": "Get · 2.0 MB",
+  "화면 누르기 · 2.0 MB": "Tap the screen · 2.0 MB",
+  "CC BY-NC-SA 4.0 (비영리)": "CC BY-NC-SA 4.0 (non-commercial)",
+  "앱과 별도 라이선스": "Licensed apart from the app",
+  "폰과 차에서 사용": "For the phone and the car",
+  "3D 모델 받음": "3D model saved",
+  "차에 3D 모델 넣음": "3D model on the car"
 }

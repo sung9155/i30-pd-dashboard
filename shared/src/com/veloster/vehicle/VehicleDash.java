@@ -276,6 +276,11 @@ public final class VehicleDash extends View implements Runnable {
         if(v.getParent()==null)((FrameLayout)activity.findViewById(android.R.id.content)).addView(v,new FrameLayout.LayoutParams(-1,-1));
         v.bringToFront();
     }
+    /** 벨로스터 3D 모델 (ModelPack): this app's folder, and the USB sticks and the storage it may lie on. */
+    public static void modelPack(android.content.Context c){
+        java.util.List<java.io.File> l=new java.util.ArrayList<java.io.File>();for(String r:SettingsBackup.USB_ROOTS)l.add(new java.io.File(r));
+        try{l.add(android.os.Environment.getExternalStorageDirectory());}catch(RuntimeException e){/* no storage */}
+        ModelPack.use(c.getFilesDir(),l.toArray(new java.io.File[0]));}
     /** The G sensor for 내 차: {longitudinal (+ accelerating), lateral} in g, NaN when not received. */
     public static float[] gSensor(){long now=SystemClock.elapsedRealtime();Telemetry.Sample x=DATA.sample(11,now),y=DATA.sample(12,now);
         return new float[]{y.valid?y.value:Float.NaN,x.valid?x.value:Float.NaN};}
@@ -862,7 +867,7 @@ public final class VehicleDash extends View implements Runnable {
         return new Win(activity).setTitle(UiText.t("업데이트 내역")+" · "+renderer.appVersion).setView(scroll)
             .setPositiveButton(UiText.t("닫기"),null).show();
     }
-    /** 앱 정보 · 라이선스 (AppInfo, owner 12-09): this app, the original and the fork, what the APK carries, the MIT text; scrolls. */
+    /** 앱 정보 · 라이선스 (AppInfo, owner 12-09): this app, the original and the fork, what the APK carries, the MIT text; scrolls. GPL 전문: its own window. */
     private android.app.AlertDialog aboutShow(){
         boolean ko="ko".equals(UiText.language());float dp=activity.getResources().getDisplayMetrics().density;
         android.widget.LinearLayout list=new android.widget.LinearLayout(activity);list.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -874,7 +879,15 @@ public final class VehicleDash extends View implements Runnable {
             if(k==AppInfo.HEAD||k==AppInfo.NAME)t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             t.setPadding(0,(int)((k==AppInfo.HEAD?16:k==AppInfo.NAME?10:k==AppInfo.TEXT?6:1)*dp),0,0);list.addView(t);}
         android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(list);
-        return new Win(activity).setTitle(UiText.t("앱 정보 · 라이선스")).setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();
+        return new Win(activity).setTitle(UiText.t("앱 정보 · 라이선스")).setView(scroll).setPositiveButton(UiText.t("닫기"),null)
+            .setNeutralButton(UiText.t(AppInfo.GPL_BUTTON),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){newsDlg=gplShow();}}).show();
+    }
+    private android.app.AlertDialog gplShow(){
+        String s;try{s=AppInfo.flow(Changes.read(activity.getAssets().open(AppInfo.GPL)));}catch(java.io.IOException e){s="gnu.org/licenses/gpl-3.0.html";}
+        android.widget.TextView t=new android.widget.TextView(activity);int p=(int)(18*activity.getResources().getDisplayMetrics().density);
+        t.setPadding(p,0,p,p);t.setTextSize(13);t.setTextColor(0xffc8d0d4);t.setText(s);
+        android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(t);
+        return new Win(activity).setTitle("GNU GPL v3").setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();
     }
     // ---- 설정 백업 (SettingsBackup): a file on the head unit's storage, which 삭제 does not remove ----
     private static volatile String backupWritten;
@@ -1542,6 +1555,7 @@ public final class VehicleDash extends View implements Runnable {
                 engineCtx.sendBroadcast(i);android.util.Log.i("VehicleDash","NAVI dest "+(d.way?"way":d.route?"route":"search")+" sent");return true;}};}
         if(NaviSearch.finder==null)NaviSearch.finder=naviFinder(engineCtx);
         EnginePackIn.use(engineCtx.getFilesDir());   // 녹음 엔진음 음원팩 from the phone
+        modelPack(engineCtx);
         SpeedCamReader.set(true);   // 단속 카메라 · 구간단속 from the navi's log, with the car data (not the screen)
         tunnelWatch(engineCtx);   // 터널 내기 알림: the navigation's tunnel, the dashboard up or not
     }};

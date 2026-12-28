@@ -121,7 +121,7 @@
 
 ## 직접 빌드
 
-이 레포를 받아 바로 빌드 · 서명합니다. 원작 대비 바뀐 내용은 `git diff 2be141b`로 볼 수 있습니다. 절차는 [`i30pd_port/app/README.md`](i30pd_port/app/README.md)의 "빌드"와 "내 앱" 절, 도구 설치는 [`i30pd_port/SETUP_laptop.md`](i30pd_port/SETUP_laptop.md), 릴리스 만들기는 `scripts/release.py`에 있습니다.
+이 레포를 받아 바로 빌드 · 서명합니다. 원작 대비 바뀐 내용은 `git diff 2be141b`로 볼 수 있습니다. 절차는 [`i30pd_port/app/README.md`](i30pd_port/app/README.md)의 "빌드"와 "내 앱" 절, 도구 설치는 [`i30pd_port/SETUP_laptop.md`](i30pd_port/SETUP_laptop.md), 릴리스 만들기는 [`docs/RELEASE_ko.md`](docs/RELEASE_ko.md)에 있습니다.
 
 코드를 고칠 때는 [`docs/ENGINE_UI_RULES.md`](docs/ENGINE_UI_RULES.md)(데이터 엔진 · 화면 원칙)를 먼저 읽고 따르세요.
 
@@ -141,12 +141,12 @@
 
 ## 라이선스와 감사
 
-MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 자료(opendbc, OBDb, 글꼴, 3D 모델 등), 상표, 이 레포에 넣지 않은 것은 [`NOTICE.md`](NOTICE.md)를 보세요.
+**이 버전부터 [GNU GPL 제3판 전용](LICENSE)(GPL-3.0-only)이고, 이전 버전은 MIT 그대로입니다.** 고쳐서 배포하면 소스도 같은 GPL로 공개해야 합니다. 원작과 기존 기여자의 MIT 저작권 표시와 허가문은 [`LICENSE-MIT.txt`](LICENSE-MIT.txt)에 그대로 있습니다. 3D 모델, 글꼴 등은 각자의 조건을 따르고, 서킷 · 와인딩 지도 자료(© OpenStreetMap 기여자)에는 GPL이 아니라 ODbL 1.0이 적용됩니다. 출처, 함께 쓴 자료(opendbc, OBDb, 글꼴, 3D 모델 등), 상표, 이 레포에 넣지 않은 것은 [`NOTICE.md`](NOTICE.md)를 보세요.
 
 - 원작: [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) — 앱의 바탕, '내 앱', 글꼴 관리, 네온 드라이브, 내 차, 레트로 9종, 내비 알림 · 회전 카드 · 내비 패치, USB 마운트 검사.
 - 외부 기여: EddieHyun(PR #7~#9, 상단 바 시계 · MODE 버튼 · ☆ 원래 기능), icq4ever(PR #5 A–A 케이블 안내 · #6 신호 목록) — 고맙습니다.
 
-**출처 표기 부탁**: 이 레포를 포크하거나 코드 · 화면을 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요(README, 배포 노트, 앱 정보 화면처럼 보이는 곳에). [`LICENSE`](LICENSE)의 두 저작권 표시는 MIT 조건이라 지우면 안 됩니다.
+**출처 표기 부탁**: 이 레포를 포크하거나 코드 · 화면을 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요(README, 배포 노트, 앱 정보 화면처럼 보이는 곳에). [`LICENSE-MIT.txt`](LICENSE-MIT.txt)의 두 저작권 표시는 MIT 조건이라 지우면 안 됩니다.
 
 ---
 
@@ -161,4 +161,4 @@ MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 �
 - **Steering-wheel buttons** (My Apps, off by default): ☆ → dashboard (on the dashboard ☆ keeps its stock function), MODE → dashboard ↔ the app you pick (hold MODE → My Apps).
 - **Screens**: 40 (overview, 출력·토크 power / torque, music, car audio, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM ×5 looks and retro ×9 (tap right/left half for next/previous look, kept), Λ, synthwave, neon drive, my car 3D (lighter reflections since v1.25.0), service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Power (PS) and torque (N·m) computed the stock N-mode way from the engine ECU's torque values. Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
 - **Branches**: `main` = stable release (its notes say what is not yet checked in a car); `beta` = the `test` pre-release. Optional: navigation OSD / turn card / navigation patch from the original (off by default; the patch installs only when you press its button).
-- Signal decoding: [`i30pd_port/HSCAN_DECODE.md`](i30pd_port/HSCAN_DECODE.md). License: MIT, see [`NOTICE.md`](NOTICE.md). If you fork or reuse it, please credit both [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) and [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) where people can see it, and keep both copyright lines in [`LICENSE`](LICENSE).
+- Signal decoding: [`i30pd_port/HSCAN_DECODE.md`](i30pd_port/HSCAN_DECODE.md). License: **GPL-3.0-only from this version on** ([`LICENSE`](LICENSE)); earlier versions stay under MIT, whose notices are kept in [`LICENSE-MIT.txt`](LICENSE-MIT.txt). The 3D models, map data and fonts keep their own terms, see [`NOTICE.md`](NOTICE.md). If you fork or reuse it, please credit both [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) and [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) where people can see it, and keep both copyright lines in [`LICENSE-MIT.txt`](LICENSE-MIT.txt).

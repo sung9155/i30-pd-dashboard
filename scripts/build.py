@@ -74,6 +74,9 @@ def main():
             import re
             changes.need(summaries, "phone", re.search(r'android:versionName="([^"]+)"', (ROOT / "apps/seconddisplay/AndroidManifest.xml").read_text(encoding="utf-8"))[1])
         assets[changes.ASSET] = changes.asset(summaries.read_text(encoding="utf-8"))   # LF, each app's newest changes.KEEP builds
+    # every APK carries the licence texts it is given under (GPL-3.0 section 4; the MIT notices stay with the copies)
+    for name, file in (("LICENSE.txt", "LICENSE"), ("LICENSE-MIT.txt", "LICENSE-MIT.txt"), ("NOTICE.md", "NOTICE.md")):
+        assets["assets/licenses/" + name] = (ROOT / file).read_bytes()
     # 정식 without the sounds on trial (SettingsLayout.TRIAL_SOUNDS false): their files stay out too
     trial = "boolean TRIAL_SOUNDS=true;" in (shared / "com/veloster/vehicle/SettingsLayout.java").read_text(encoding="utf-8")
     if args.app in ("dashboard", "seconddisplay", "hub"):   # hub: 화면 밝기 (VideoSetupManager)
@@ -178,7 +181,6 @@ def main():
         for name in ("i30n.bin", "LICENSE.txt", "lamp_base.png", "lamp_glow.png", "bg_studio.jpg", "bg_sunset.jpg", "bg_garage.jpg", "bg_night.jpg",
                      "bg_day_road.jpg", "bg_day_circuit.jpg", "bg_day_overcast.jpg"):   # 내 차 (PhoneCar)
             shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
-        shutil.copytree(ROOT / "apps/dashboard/assets/car3d/js", phone_assets / "js")   # 벨로스터 (CarKind)
         for name in ("i30", "ad", "js", "lf", "ig", "os", "tl", "qx", "tm"):   # 업데이트's car card (UpdateCard): CarModel.ICONS
             shutil.copyfile(ROOT / "apps/dashboard/res/drawable-nodpi" / ("ic_launcher.png" if name == "i30" else f"ic_launcher_{name}.png"), out / "assets" / f"car_icon_{name}.png")
         (out / "assets" / "eco").mkdir()

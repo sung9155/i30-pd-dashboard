@@ -103,6 +103,7 @@ public final class MainActivity extends Activity {
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());
             File g=new File(getFilesDir(),"games"),fs[]=g.listFiles();if(fs!=null){for(File x:fs)x.delete();g.delete();}}}.start();   // the games' scores (the games left the app, owner 2026-12-09)
+        com.veloster.vehicle.ModelPack.use(getFilesDir());   // 벨로스터 3D 모델: 내 차 has it, or says how to get it
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
         {String kept=prefs.getString("car_cfg",null);if(kept!=null){Frame f=new Frame();f.feed(kept);if(f.kind==Frame.CFG)cfg.merge(f.cfg,true);}
             String as=com.veloster.vehicle.PitRenderer.AUDIO_SHOW;if(!prefs.contains(as))prefs.edit().putInt(as,com.veloster.vehicle.PitRenderer.audioShowFrom(cfg.car.get("audio_look"))).apply();com.veloster.vehicle.PitRenderer.audioShow(prefs.getInt(as,0));}   // the last ones, while the head unit is away; before the pages, which are the car's (Pages.fit)
@@ -202,7 +203,7 @@ public final class MainActivity extends Activity {
         android.widget.ScrollView v=new android.widget.ScrollView(this);v.addView(l);
         s.setView(v).setPositiveButton("닫기",null).show();
     }
-    /** 앱 정보 · 라이선스 (AppInfo, owner 12-09): this app, the original and the fork, what this APK carries, the MIT text; no internet. */
+    /** 앱 정보 · 라이선스 (AppInfo, owner 12-09): this app, the original and the fork, what this APK carries, the MIT text, the GPL behind a button; no internet. */
     void aboutDialog(){
         Sheet s=dlg("앱 정보 · 라이선스");boolean ko="ko".equals(com.veloster.i18n.UiText.language());
         LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(s.px(6),0,s.px(6),s.px(8));
@@ -210,7 +211,11 @@ public final class MainActivity extends Activity {
             char k=ln[0].charAt(0);boolean head=k==com.veloster.vehicle.AppInfo.HEAD,name=k==com.veloster.vehicle.AppInfo.NAME,text=k==com.veloster.vehicle.AppInfo.TEXT,link=k==com.veloster.vehicle.AppInfo.LINK;
             TextView t=s.label("",head?13:name?16:text||link?12:14,head||link?Sheet.MUTED:Sheet.WHITE,head||name);t.setText(ln[1]);   // as written, not through PhoneText
             t.setPadding(0,s.px(head?16:name?10:text?6:2),0,0);l.addView(t);}
-        s.setView(l).setPositiveButton("닫기",null).show();
+        s.setView(l).setPositiveButton("닫기",null).setNeutralButton(com.veloster.vehicle.AppInfo.GPL_BUTTON,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){gplDialog();}}).show();
+    }
+    private void gplDialog(){
+        String g;try{g=com.veloster.vehicle.AppInfo.flow(Changes.read(getAssets().open(com.veloster.vehicle.AppInfo.GPL)));}catch(IOException e){g="gnu.org/licenses/gpl-3.0.html";}
+        Sheet s=dlg("GNU GPL v3");TextView t=s.label("",12,Sheet.WHITE,false);t.setText(g);s.setView(t).setPositiveButton("닫기",null).show();
     }
     /** The car's build: now, else the last one seen (prefs car_app, 12-17: 모름 though the update card knew it), else 모름. */
     private String carVersion(Map<String,String> c){
@@ -595,7 +600,7 @@ public final class MainActivity extends Activity {
                 String back=btCut.back(SystemClock.uptimeMillis());if(back!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST bt back: linked "+back);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
-                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);phoneSound.linked();Dest.linked(MainActivity.this);EnginePackOut.carHas=-1;}});   // 보낼 목적지 kept before the car (owner 12-15)
+                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);phoneSound.linked();Dest.linked(MainActivity.this);PackOut.linked();}});   // 보낼 목적지 kept before the car (owner 12-15)
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
                 wxSent=null;wxNow();   // 날씨: the kept forecast for the new connection
@@ -647,7 +652,7 @@ public final class MainActivity extends Activity {
                 if(v!=null&&"media".equals(v.get("ack"))){mediaAsked=0;break;}   // ◀◀ ▶/❚❚ ▶▶: the car took it
                 if(v!=null&&"dest".equals(v.get("ack"))){Dest.ack(MainActivity.this,v);break;}   // 내비 목적지: the car's answer
                 if(v!=null&&"psound".equals(v.get("ack"))){phoneSound.ack(Boolean.TRUE.equals(v.get("on")));break;}   // 폰 엔진음: the car's own rests
-                if(v!=null&&"pack".equals(v.get("ack"))){EnginePackOut.ack(MainActivity.this,v);break;}   // 녹음 엔진음 음원팩: the car's answer
+                if(PackOut.answer(MainActivity.this,v))break;   // 녹음 엔진음 음원팩, 벨로스터 3D 모델: the car's answer
                 if(v!=null&&"navsearch".equals(v.get("ack"))){Dest.naviAck(MainActivity.this,v);break;}   // 내비 검색: the stock navigation's list
                 if(v!=null&&"backup".equals(v.get("state"))){final String j=BackupStore.extract(line);runOnUiThread(new Runnable(){public void run(){backupIn(j);}});break;}
                 if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
@@ -1308,6 +1313,8 @@ public final class MainActivity extends Activity {
                     put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));
                     put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);   // under its name, as in the other groups (owner 12-12)
                     put(it,ac,new SettingsScreen.Chips("3D 품질",new String[]{"기본","높음"},carHigh()?1:0,false,new Pick(){public void picked(int v){prefs.edit().putBoolean("car3d_high",v==1).apply();board.carReset();settingsChanged();}}));}
+                if(com.veloster.vehicle.CarModel.current().pack3d()){if(PackOut.MODEL.carHas<0)PackOut.MODEL.ask(this);   // 벨로스터: its 3D model is a download
+                    put(it,ac,"벨로스터 3D 모델 — "+PackOut.MODEL.state(this)+Sheet.OPENS,new Runnable(){public void run(){PackOut.MODEL.tap(MainActivity.this);}});}
                 {String n=prefs.getString("night","auto");   // 밤: with 화면 (점검 5단계, P9)
                 put(it,ac,"## 낮·밤",null);
                 chips(it,ac,"",new String[]{"자동","항상 낮","항상 밤"},"night",new String[]{"auto","day","night"});   // the heading names it (owner 12-14: 밤 over 낮·밤 전환)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paint the 내 차 screen's seven 360-degree backdrops (four, then three day ones) (MIT, procedural - no photos or third-party art).
+"""Paint the 내 차 screen's seven 360-degree backdrops (four, then three day ones) (the repository's licence, procedural - no photos or third-party art).
 
     python3 scripts/car3d_backdrops.py [--out apps/dashboard/assets/car3d] [--preview DIR]
 

@@ -5,12 +5,14 @@ import java.util.List;
 
 /** 앱 정보 · 라이선스 (owner 12-09): what the dashboard (설정 → 언어 · 단위, the 정보 row's button) and the phone app (설정, the
  *  last row) show, with no internet: the app and its version, the original and this fork, the third-party material that
- *  app's APK really carries (NOTICE.md), the trademark line, and LICENSE's two copyright lines and MIT text as written
- *  (AppInfoTest compares). Links are shown, never opened. Short phrases, Korean and English. */
+ *  app's APK really carries (NOTICE.md), the trademark line, GPL-3.0-only from this version on, and LICENSE-MIT.txt's two
+ *  copyright lines and MIT text as written (AppInfoTest compares). The GPL's text is the APK's GPL asset, behind a button. Links are shown, never opened. Short phrases, Korean and English. */
 public final class AppInfo {
     private AppInfo(){}
     public static final String ORIGINAL="github.com/reikop/veloster-n-dashboard",FORK="github.com/sung9155/i30-pd-dashboard";
-    /** LICENSE, as written. */
+    /** LICENSE in every APK (scripts/build.py, with LICENSE-MIT.txt and NOTICE.md beside it), and the button that shows it. */
+    public static final String GPL="licenses/LICENSE.txt",GPL_BUTTON="GPL 전문";
+    /** LICENSE-MIT.txt, as written: the original's and the earlier contributions' notice, which stays. */
     public static final String MIT="MIT License\n\n"
         +"Copyright (c) 2026 Veloster N Dashboard contributors\n"
         +"Copyright (c) 2026 sung9155 (i30 PD Dashboard, https://github.com/sung9155/i30-pd-dashboard)\n\n"
@@ -41,9 +43,10 @@ public final class AppInfo {
             "amogusstrikesback2 · CC BY 4.0 · converted for the 3D, pixel and Eco cars · unofficial model","sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f"},
         {PHONE,"3D 모델 \"hyundai i30 n\"","3D model \"hyundai i30 n\"","amogusstrikesback2 · CC BY 4.0 · 내 차 3D · 도트 · 네온 드라이브 차 그림으로 변환 · 비공식 모델",
             "amogusstrikesback2 · CC BY 4.0 · converted for the 3D, pixel and Neon Drive cars · unofficial model","sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f"},
-        {BOTH,"3D 모델 \"2022 Hyundai Veloster N\"","3D model \"2022 Hyundai Veloster N\"","Ddiaz Design · CC BY-NC-SA 4.0 (비영리) · 벨로스터의 내 차 3D · 원작이 변환 · 면 줄임 · 비공식 모델",
-            "Ddiaz Design · CC BY-NC-SA 4.0 (non-commercial) · My Car 3D on a Veloster · converted by the original, faces reduced · unofficial model","sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a"},
-        {BOTH,"서킷 · 와인딩 지도","Circuit and road maps","© OpenStreetMap 기여자 · ODbL 1.0","© OpenStreetMap contributors · ODbL 1.0","openstreetmap.org/copyright"},
+        {BOTH,"3D 모델 \"2022 Hyundai Veloster N\"","3D model \"2022 Hyundai Veloster N\"","Ddiaz Design · CC BY-NC-SA 4.0 (비영리) · 벨로스터의 내 차 3D · 앱에 없음, 따로 받는 파일 · 원작이 변환 · 면 줄임 · 비공식 모델",
+            "Ddiaz Design · CC BY-NC-SA 4.0 (non-commercial) · My Car 3D on a Veloster · not in the app, a separate download · converted by the original, faces reduced · unofficial model","sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a"},
+        {BOTH,"서킷 · 와인딩 지도","Circuit and road maps","© OpenStreetMap 기여자 · 이 자료는 GPL이 아니라 ODbL 1.0 · CircuitData · WindingData (scripts/circuits.py · winding.py)",
+            "© OpenStreetMap contributors · this data is under the ODbL 1.0, not the GPL · CircuitData · WindingData (scripts/circuits.py · winding.py)","openstreetmap.org/copyright"},
         {BOTH,"택시 사업구역 경계","Taxi zone borders","통계청 SGIS 행정구역 (공공누리 제1유형) · vuski/admdongkor 가공 · CC BY 4.0",
             "Statistics Korea SGIS boundaries (KOGL Type 1) · processed by vuski/admdongkor · CC BY 4.0","github.com/vuski/admdongkor"},
         {BOTH,"택시 요금표","Taxi fares","전국개인택시운송사업조합연합회 시 · 도별 요금현황 (2026-11-04)","Korea Private Taxi Association fare table (2026-11-04)","gntx.kr/information/information_02_1.php"},
@@ -74,15 +77,18 @@ public final class AppInfo {
         add(l,DETAIL,ko?"원작 · Veloster N Dashboard · reikop":"Original · Veloster N Dashboard · reikop");add(l,LINK,ORIGINAL);
         add(l,DETAIL,ko?"i30 PD 포팅 · sung9155":"i30 PD port · sung9155");add(l,LINK,FORK);
         if(SettingsLayout.TRIAL_SOUNDS)add(l,DETAIL,ko?"엔진 소리 기여: 인치범":"Engine sounds by: Inchibeom");   // the five from SettingsLayout.USER_FIRST on
-        add(l,DETAIL,ko?"MIT 라이선스 · 전문은 맨 아래":"MIT License · full text at the bottom");
+        add(l,DETAIL,ko?"이 버전부터 GPL-3.0 전용 · 이전 버전은 MIT 그대로":"GPL-3.0-only from this version on · earlier versions stay MIT");
+        add(l,DETAIL,ko?"고치고 나눠 줄 수 있음 (같은 GPL, 소스 공개) · 보증 없음":"Free to change and share (same GPL, with source) · no warranty");
         add(l,HEAD,ko?"함께 쓴 자료":"Third-party material");
         for(String[] it:ITEMS){if(!it[0].contains(phone?PHONE:CAR))continue;
             add(l,NAME,ko?it[1]:it[2]);add(l,DETAIL,ko||it[4]==null?it[3]:it[4]);add(l,LINK,it[5]);}
         add(l,HEAD,ko?"상표":"Trademarks");
         add(l,DETAIL,ko?"Hyundai · i30 · N은 각 권리자의 상표 · 현대자동차 공식 앱 아님":"Hyundai, i30 and N are trademarks of their owners · not an official Hyundai app");
-        add(l,HEAD,ko?"MIT 라이선스 전문":"MIT License");
-        add(l,TEXT,MIT.replaceAll("(?<!\n)\n(?!\n|Copyright)"," "));   // the same words, LICENSE's 80-column breaks joined into paragraphs (a phone is narrower)
+        add(l,HEAD,ko?"원작 · 이전 기여의 MIT 허가문":"MIT notice of the original and earlier work");
+        add(l,TEXT,flow(MIT));
         return l;
     }
+    /** The same words, a licence's 80-column breaks joined into paragraphs (a phone is narrower). */
+    public static String flow(String s){return s.replace("\r","").trim().replaceAll("(?<!\n)\n(?!\n|Copyright)"," ").replaceAll(" {2,}"," ");}
     private static void add(List<String[]> l,char k,String s){l.add(new String[]{String.valueOf(k),s});}
 }

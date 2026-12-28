@@ -10,8 +10,12 @@ stable: run it on a checkout whose HEAD is origin/main plus the commits to relea
 first). It runs the host tests, builds and signs the dashboard APK, takes the other assets from the latest release
 (or from --asset NAME=PATH), and with --publish tags the next version (or --version vX.Y.Z), pushes HEAD to main and
 the tag in one atomic push, creates the release and downloads the files from /releases/latest to compare their hashes.
-test: HEAD must be origin/beta. Replaces the dashboard APK of the `test` release, checks the stored digest, and edits
-the notes from the CURRENT GitHub text (other sessions edit them too): title and the stable version in the header.
+test: HEAD must be origin/beta. Replaces the dashboard APK and the PC installer ZIPs (built from HEAD) of the `test` release,
+checks the stored digests, moves the `test` tag to HEAD, and edits the notes from the CURRENT GitHub text (other sessions edit
+them too): title, the stable version in the header and the "소스 커밋" line. My Apps and the phone installer are built by hand:
+--asset NAME=PATH uploads one built from HEAD and names HEAD as its source; without it their commits in the line stay.
+Source (GPL-3.0 section 6, docs/RELEASE_ko.md): who gets a file finds its exact source, so the tags `test` and `phone-test`
+always move with the upload. No other tag is ever moved.
 USB update bundle (both): i30-usb-update.zip is made from the release's dashboard APK and its My Apps APK (stable: the
 previous release's or --asset; test: the one on `test`) with usb-update-key.pem from KEY_DIR, and uploaded with them.
 Skipped, with a line saying so, when My Apps has no USB update (before 1.19) or the key is missing; then a stale bundle
@@ -25,16 +29,16 @@ Overrides: JAVA_HOME, ANDROID_SDK, KEY_DIR (platform.pk8 + platform.x509.pem), R
 
   python scripts/release.py installers stable|test --out DIR   # the PC installer ZIPs, nothing published
   python scripts/release.py notes [--out DIR]                 # test notes draft from docs/changes.txt + diff vs GitHub; sends nothing
-  python scripts/release.py phone DIR                          # phone-test upload; stops if versionCode is not above the latest stable's
+  python scripts/release.py phone DIR                          # phone-test upload, its tag and notes to HEAD (= origin/beta); stops if versionCode is not above the latest stable's
   python scripts/release.py build --out DIR                    # host tests, build, sign, certificate check; nothing published (CI: --no-tests)
 
 installers: builds i30pd-installer-windows/mac/linux.zip (Windows and mac: "i30 PD 설치" at the top, the rest in files/)
 from i30pd_port/installer with the channel written into install.ps1 / 설치.command (the installer checks that same release
-for a newer installer of itself). Upload all three to the stable release (release.py stable --asset NAME=PATH for each) or
-to `test` with  gh release upload test DIR/*.zip --clobber.
+for a newer installer of itself). stable and test build and upload all three themselves; this command is for looking at them.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelpack   # i30pd-veloster-3d.zip (ModelPack)
 import fontpack   # i30pd-fonts.zip (BundledFonts.pack)
 import changes    # 업데이트 내역: docs/changes.txt
 from pathlib import Path
@@ -43,6 +47,7 @@ ROOT = Path(os.environ.get("RELEASE_ROOT") or Path(__file__).resolve().parents[1
 REPO = "sung9155/i30-pd-dashboard"
 DASH = "dashboard-i30pd-platform.apk"
 HUB = "myapps-i30pd-platform.apk"
+PHONE_INST = "i30pd-installer-android.apk"   # signed with its own key (i30pd_port/installer/android/build.sh)
 BUNDLE = "i30-usb-update.zip"   # the USB update (docs/USB_UPDATE.md), made by scripts/usb_update.py
 CERT = "c8a2e9bccf597c2fb6dc66bee293fc13f2fc47ec77bc6b2b0d52c11f51192ab8"   # the public AOSP platform test certificate (SHA-256)
 CERT8 = CERT[:8]   # as the notes show it
@@ -83,7 +88,7 @@ def tools():
 def preflight(branch_ref):
     if sh("git", "status", "--porcelain", capture=True):
         sys.exit("The working tree has uncommitted changes; commit or stash them first.")
-    sh("git", "fetch", "-q", "origin", "--tags")
+    sh("git", "fetch", "-q", "-f", "origin", "--tags")   # -f: test and phone-test move with every upload
     if branch_ref == "origin/beta" and sh("git", "rev-parse", "HEAD", capture=True) != sh("git", "rev-parse", "origin/beta", capture=True):
         sys.exit("test: HEAD must be exactly origin/beta (run `git merge --ff-only origin/beta`).")
     if branch_ref == "origin/main" and sh("git", "merge-base", "--is-ancestor", "origin/main", "HEAD", check=False):
@@ -172,12 +177,14 @@ def stable(a):
     apk = build(t, out, ver)
     print(f"== other assets from {prev}")
     sh("gh", "release", "download", prev, "-R", REPO, "-D", out, "--skip-existing", "--pattern", "*")
+    installers(argparse.Namespace(out=out, channel="stable", label=None))   # from this commit, as its tag's source says
     for item in a.asset or []:
         name, path = item.split("=", 1)
         shutil.copy(path, out / name)
         print("replaced", name)
     (out / DASH).write_bytes(apk.read_bytes())
     fontpack.build(out)   # this checkout's pack, over the previous release's
+    modelpack.build(out)   # the Veloster's 3D model, out of the apps
     usb_bundle(t, out, out / DASH, out / HUB)
     files = sorted(p for p in out.iterdir() if p.is_file())
     sign = [f"AOSP platform 테스트 키 V1, cert SHA-256 `{CERT8}…`."]
@@ -228,6 +235,41 @@ def new_summary(a):
         print(f"업데이트 내역: {mine}")
 
 
+def move_tag(name, head):
+    """`test` / `phone-test` to the commit whose files were just uploaded; no other tag."""
+    assert name in ("test", "phone-test"), name
+    if (sh("git", "ls-remote", "origin", "refs/tags/" + name, capture=True).split() or [""])[0] != head:
+        sh("git", "tag", "-f", name, head)
+        sh("git", "push", "-f", "origin", "refs/tags/" + name)
+    print(f"tag {name} = {head[:8]}")
+
+
+def commit_link(head):
+    return f"[`{head[:8]}`](https://github.com/{REPO}/tree/{head})"
+
+
+SOURCE = "- 소스 커밋: "
+SOURCE_OF = (("계기판 · USB 묶음 · 설치기 ZIP", DASH), ("내 앱", HUB), ("휴대폰 설치 앱", PHONE_INST))
+
+
+def source_line(body, head, sent):
+    """The test notes with their "소스 커밋" line: HEAD for the files just sent (names), the commit it already names for the rest."""
+    lines = body.split("\n")
+    at = next((i for i, l in enumerate(lines) if l.startswith(SOURCE)), None)
+    old = lines.pop(at) if at is not None else ""
+    if at is None:
+        at = next((i + 1 for i, l in enumerate(lines) if l.startswith("- 지금 파일: ")), 0)
+    parts = []
+    for label, name in SOURCE_OF:
+        was = re.search(re.escape(label) + r" \[`[0-9a-f]{8}`\]\([^)]*/tree/([0-9a-f]{40})\)", old)
+        if name in sent or was:
+            parts.append(f"{label} {commit_link(head if name in sent else was[1])}")
+        else:
+            print(f"WARNING: the notes do not name the source commit of {name}")
+    lines.insert(at, SOURCE + ", ".join(parts))
+    return "\n".join(lines)
+
+
 def test(a):
     preflight("origin/beta")
     t = tools()
@@ -235,15 +277,23 @@ def test(a):
     out = Path(tempfile.mkdtemp(prefix="release-test-"))
     apk = build(t, out, "test-" + sh("git", "log", "-1", "--format=%cd-%h", "--date=format:%m%d", capture=True))   # test-1120-abc1234
     sh("gh", "release", "download", "test", "-R", REPO, "-D", out, "--pattern", HUB, "--clobber")
+    given = []
+    for item in a.asset or []:
+        name, path = item.split("=", 1)
+        if name not in (HUB, PHONE_INST):
+            sys.exit(f"--asset {name}: only {HUB} and {PHONE_INST}, the rest is built here")
+        given.append(Path(shutil.copy(path, out / name)))
+    if any(p.name == HUB for p in given):
+        check_signer(t, out / HUB)
     bundle = usb_bundle(t, out, apk, out / HUB)
-    pack = fontpack.build(out)   # the 8 fonts out of the APK (BundledFonts.pack); uploaded only when it changed
+    installers(argparse.Namespace(out=out, channel="test", label=None))
+    packs = [fontpack.build(out), modelpack.build(out)]   # the 8 fonts (BundledFonts.pack) and the Veloster's 3D model (ModelPack), out of the APK; uploaded only when changed
     if not a.publish:
         print("Dry run. Add --publish to replace the test APK" + (" and the USB update bundle" if bundle else "") + " and refresh the notes.")
         return
-    sent = [apk] + ([bundle] if bundle else [])
+    sent = [apk] + ([bundle] if bundle else []) + [out / z for z in ZIPS] + given
     stored = {x["name"]: x for x in gh_json("release", "view", "test", "--json", "assets")["assets"]}
-    if stored.get(pack.name, {}).get("digest") != "sha256:" + sha(pack):
-        sent.append(pack)
+    sent += [p for p in packs if stored.get(p.name, {}).get("digest") != "sha256:" + sha(p)]
     sh("gh", "release", "upload", "test", "-R", REPO, *sent, "--clobber")
     stored = {x["name"]: x for x in gh_json("release", "view", "test", "--json", "assets")["assets"]}
     for p in sent:
@@ -253,7 +303,11 @@ def test(a):
         sh("gh", "release", "delete-asset", "test", BUNDLE, "-R", REPO, "-y")
         print(f"removed the old {BUNDLE} from test")
     print("test " + " and ".join(p.name for p in sent) + " replaced, digests match")
+    head_commit = sh("git", "rev-parse", "HEAD", capture=True)
+    move_tag("test", head_commit)
     cur = gh_json("release", "view", "test", "--json", "name,body")
+    was_body = re.sub(r"\r+\n", "\n", cur["body"])
+    cur["body"] = source_line(was_body, head_commit, [p.name for p in sent])
     stable_tag = latest_tag()
     m = re.match(r"테스트 — (v\d+\.\d+\.\d+)(.*)", cur["name"])
     if m and m[1] != stable_tag:
@@ -269,18 +323,14 @@ def test(a):
         print("test title:", title)
     else:
         print("test title already follows", stable_tag)
+        if cur["body"] != was_body:
+            notes = out / "test-notes.md"
+            notes.write_bytes(cur["body"].encode("utf-8"))
+            sh("gh", "release", "edit", "test", "-R", REPO, "--notes-file", notes)
     try:
         notes_cmd(a, out)   # the notes draft and its diff against the text now on GitHub; never written there by itself
     except SystemExit as e:
         print("notes draft skipped:", e)
-    tag_at = sh("git", "ls-remote", "origin", "refs/tags/test", capture=True).split()[0]
-    head = sh("git", "rev-parse", "HEAD", capture=True)
-    if tag_at != head:
-        if a.move_tag:
-            sh("git", "tag", "-f", "test", head)
-            sh("git", "push", "-f", "origin", "refs/tags/test")
-        else:
-            print("The `test` tag is behind beta; to move it:  git tag -f test HEAD && git push -f origin refs/tags/test   (or pass --move-tag)")
 
 
 # ---- 배포 노트 초안 (I2): the test notes' rule (owner 12-09) from docs/changes.txt, shown as a diff, applied by a person ----
@@ -377,14 +427,32 @@ def notes_cmd(a, out=None):
 
 
 def phone(a):
-    """phone-test: the signed seconddisplay.apk and its phone.json in DIR (docs/PHONE_RELEASE.md)."""
+    """phone-test: the signed seconddisplay.apk and its phone.json in DIR (docs/PHONE_RELEASE.md), built from HEAD."""
+    preflight("origin/beta")
     apk, js = Path(a.dir) / "seconddisplay.apk", Path(a.dir) / "phone.json"
     new, now = json.loads(js.read_text(encoding="utf-8")), json.loads(urllib.request.urlopen(f"https://github.com/{REPO}/releases/latest/download/phone.json").read())
     if new["versionCode"] <= now["versionCode"]:   # 정식 users who switch to 테스트 would not see it as an update
         sys.exit(f"phone versionCode {new['versionCode']} is not above the latest stable's {now['versionCode']}: raise it in apps/seconddisplay/AndroidManifest.xml")
     if new["sha256"] != sha(apk):
         sys.exit("phone.json is not of this seconddisplay.apk (sha256)")
+    if f'android:versionCode="{new["versionCode"]}" android:versionName="{new["versionName"]}"' not in (ROOT / "apps/seconddisplay/AndroidManifest.xml").read_text(encoding="utf-8"):
+        sys.exit(f"phone.json says {new['versionName']} ({new['versionCode']}), HEAD's manifest does not: build it from HEAD")
     sh("gh", "release", "upload", "phone-test", apk, js, "-R", REPO, "--clobber")
+    head = sh("git", "rev-parse", "HEAD", capture=True)
+    move_tag("phone-test", head)
+    notes = Path(a.dir) / "phone-notes.md"
+    notes.write_bytes(phone_source(gh_json("release", "view", "phone-test", "--json", "body")["body"], head, new).encode("utf-8"))
+    sh("gh", "release", "edit", "phone-test", "-R", REPO, "--notes-file", notes)
+
+
+def phone_source(body, head, new):
+    """The phone-test notes with their two build lines on this upload; the rest as it is."""
+    body = re.sub(r"\r+\n", "\n", body)
+    for start, line in (("sha256: ", new["sha256"]), ("빌드 커밋: ", f"beta {commit_link(head)} (versionCode {new['versionCode']}, {new['versionName']})")):
+        body, n = re.subn("^" + start + ".*$", lambda m: start + line, body, count=1, flags=re.M)
+        if not n:
+            body = start + line + "\n" + body
+    return body
 
 
 INST = ROOT / "i30pd_port/installer"
@@ -398,11 +466,14 @@ WIN = [("i30 PD 설치.cmd", "win/i30 PD 설치.cmd", 0o777),
        ("files/알수없는장치_해결.pdf", "알수없는장치_해결.pdf", 0o666)]
 MAC = [("i30 PD 설치.command", "mac/i30 PD 설치.command", 0o755), ("files/설치.command", "설치.command", 0o755),
        ("files/삭제.command", "삭제.command", 0o755), ("files/진단기록.command", "진단기록.command", 0o755), ("files/gui.js", "mac/gui.js", 0o644)]
+LEGAL = [("LICENSE.txt", "../../LICENSE", 0o644), ("LICENSE-MIT.txt", "../../LICENSE-MIT.txt", 0o644), ("NOTICE.md", "../../NOTICE.md", 0o644)]   # with every copy
+WIN += [("files/" + n, src, mode) for n, src, mode in LEGAL]
+MAC += [("files/" + n, src, mode) for n, src, mode in LEGAL]
 ZIPS = {   # asset: (name in the ZIP, file in i30pd_port/installer, mode)
     "i30pd-installer-windows.zip": WIN,   # "i30 PD 설치" at the top (and the two above), the rest in files/
     "i30pd-installer-mac.zip": MAC,   # mac installers up to 2026-11-29 cannot take a folder (they cp each top entry): new download
     "i30pd-installer-linux.zip": [("install.sh", "설치.command", 0o755), ("uninstall.sh", "linux/uninstall.sh", 0o755),
-                                  ("diag.sh", "linux/diag.sh", 0o755)],   # terminal users: flat as before
+                                  ("diag.sh", "linux/diag.sh", 0o755)] + LEGAL,   # terminal users: flat as before
 }
 
 
@@ -453,7 +524,8 @@ def main():
     st.add_argument("--publish", action="store_true")
     te = s.add_parser("test")
     te.add_argument("--publish", action="store_true")
-    te.add_argument("--move-tag", action="store_true")
+    te.add_argument("--move-tag", action="store_true", help=argparse.SUPPRESS)   # always now; old command lines still work
+    te.add_argument("--asset", action="append", metavar="NAME=PATH", help=f"{HUB} or {PHONE_INST}, built by hand from HEAD")
     te.add_argument("--same-changes", action="store_true", help="a rebuild: docs/changes.txt has no new [car ...] entry on purpose")
     ins = s.add_parser("installers")
     ins.add_argument("channel", choices=("stable", "test"))

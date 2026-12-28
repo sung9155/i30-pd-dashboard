@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1228d] 2026-12-28
+후방 보기 버튼 그림을 카메라 모양으로 | Rear view button now shows a camera
+
 [car test-1228c] 2026-12-28
 후방 보기: 주행 중에도 열림 (주행 중은 실차 미확인) | Rear view: opens while driving too (driving untested)
 후진하면 지금처럼 바로 닫고 순정 화면 먼저 | Reverse still closes it at once, stock view first
@@ -43,7 +46,7 @@
 개발자 항목: 카플레이 목적지 시험 (테스트 버전만) | Developer items: CarPlay destination test (test builds)
 
 [car test-1227e] 2026-12-27
-후방 보기: 상단 바 룸미러 버튼, 기본 꺼짐 (실차 미확인) (원작) | Rear view: mirror button, off by default (upstream)
+후방 보기: 상단 바 카메라 버튼, 기본 꺼짐 (실차 미확인) (원작) | Rear view: camera button, off by default (upstream)
 설정 → 화면 옵션, 정차 중 P · N에서만 열림 | Settings, Screen options; opens stopped in P or N
 버튼으로 크기 3단계, 끌어 옮기기, 눌러 닫기 | Three sizes by the button, drag to move, tap to close
 후진하면 바로 닫고 순정 후방 화면에 카메라를 돌려줌 | Reverse closes it and frees the camera for the stock view

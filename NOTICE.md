@@ -26,7 +26,7 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 ## 후방 보기
 
-후방 보기(`RearPip`·`RearBox`·`RearStock`)와 룸미러 버튼은 원작(reikop/veloster-n-dashboard, 커밋 679fa54c·97329c37·2144cb42, MIT)의 `RearPip`·`RearPipPolicy`·`RearPipInput`을 옮겨 고친 것입니다. 여는 조건(`RearGate`)과 카메라 반납 감시는 이 포크에서 더했습니다.
+후방 보기(`RearPip`·`RearBox`·`RearStock`)와 카메라 버튼은 원작(reikop/veloster-n-dashboard, 커밋 679fa54c·97329c37·2144cb42, MIT)의 `RearPip`·`RearPipPolicy`·`RearPipInput`을 옮겨 고친 것입니다. 여는 조건(`RearGate`)과 카메라 반납 감시는 이 포크에서 더했습니다.
 
 ## 사용자 기여 엔진 소리
 

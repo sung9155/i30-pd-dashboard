@@ -771,15 +771,14 @@ public final class PitRenderer {
     }
     /** 후방 보기's window is up (VehicleDash). */
     boolean rearOpen;
-    /** 후방 보기 (HeaderTabs.REAR_L): a room mirror with the road's two lines in it; lit while the window is up. */
+    /** 후방 보기 (HeaderTabs.REAR_L): a video camera (owner 12-28; it was a room mirror); lit while the window is up. */
     private void rearButton(Canvas c,boolean on){
         float x=HeaderTabs.REAR_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;int ink=bOn?(on?DARK_INK:WHITE):on?BLUE:MUTED;float w=bOn?1.6f:2.4f;
         button(c,"",x,HeaderTabs.TOP,HeaderTabs.GEAR_W,HeaderTabs.H,on,BLUE);
-        stroke(c,cx,cy-11,cx,cy-6,ink,w);
-        shape.reset();shape.moveTo(cx-11,cy-6);shape.lineTo(cx+11,cy-6);shape.quadTo(cx+15,cy-6,cx+14,cy-2);shape.lineTo(cx+12.5f,cy+6);shape.quadTo(cx+12,cy+9,cx+9,cy+9);
-        shape.lineTo(cx-9,cy+9);shape.quadTo(cx-12,cy+9,cx-12.5f,cy+6);shape.lineTo(cx-14,cy-2);shape.quadTo(cx-15,cy-6,cx-11,cy-6);shape.close();
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w);paint.setColor(T(ink));c.drawPath(shape.kept(),paint);paint.setStyle(Paint.Style.FILL);
-        stroke(c,cx-2,cy-1,cx-6,cy+5,ink,w);stroke(c,cx+2,cy-1,cx+6,cy+5,ink,w);
+        shape.reset();shape.moveTo(cx-8.5f,cy-7);shape.lineTo(cx+1,cy-7);shape.quadTo(cx+3.5f,cy-7,cx+3.5f,cy-4.5f);shape.lineTo(cx+3.5f,cy+4.5f);shape.quadTo(cx+3.5f,cy+7,cx+1,cy+7);
+        shape.lineTo(cx-8.5f,cy+7);shape.quadTo(cx-11,cy+7,cx-11,cy+4.5f);shape.lineTo(cx-11,cy-4.5f);shape.quadTo(cx-11,cy-7,cx-8.5f,cy-7);shape.close();
+        shape.moveTo(cx+3.5f,cy-2.2f);shape.lineTo(cx+11,cy-6);shape.lineTo(cx+11,cy+6);shape.lineTo(cx+3.5f,cy+2.2f);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w);paint.setStrokeJoin(Paint.Join.ROUND);paint.setColor(T(ink));c.drawPath(shape.kept(),paint);paint.setStrokeJoin(Paint.Join.MITER);paint.setStyle(Paint.Style.FILL);
     }
     /** Home (HeaderTabs.HOME_L): the dashboard goes behind, as the 돌아가기 text button did. A house, not an arrow: it leaves
      *  for the stock screen, it does not step back inside the app. */

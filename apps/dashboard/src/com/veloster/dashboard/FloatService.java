@@ -21,7 +21,7 @@ import com.veloster.vehicle.VehicleDash;
  * 플로팅 창: while the dashboard is not on screen (any other app: navi, home, media), keeps reading the car (the
  * VehicleDataClient it shares with the activity) and shows FloatPanel over everything. Started by DashboardActivity.onPause and
  * at boot when 설정 → 플로팅 → 플로팅 창 is on; stopped when the dashboard comes back. Looks 20 times a second, draws when something changed. A tap opens
- * the dashboard, a long press 내 앱, a drag moves it (remembered per shape, cell count and size; a larger 배율 pulls a saved place back on screen). Steps aside while the rear camera shows. With
+ * the dashboard, a press of 0.7 s 내 앱 (when let go), 2 s while parked its edges and corners to size it by (FloatResize), a drag moves it (remembered per shape, cell count and size; a larger 배율 pulls a saved place back on screen). Steps aside while the rear camera shows. With
  * 플로팅 버튼 숨기기 on it asks 내 앱 to hide its edge button, again every 30 s while up (내 앱 brings the button back on
  * its own when that stops); on the way out it asks for the button back.
  */
@@ -58,13 +58,13 @@ public final class FloatService extends Service implements Runnable {
     private boolean lookChanged(long now){
         com.veloster.vehicle.Telemetry.Sample[] q=VehicleDash.floatSamples(FloatPanel.count);
         FloatPanel.dayNight(q,now);VehicleDash.modeLook(q);
-        return fade.look(panel==null?0:panel.getWidth(),panel==null?0:panel.getHeight(),now,fadeOld);
+        return fade.look(panel==null?0:panelW,panel==null?0:panelH,now,fadeOld);
     }
     private final Handler handler=new Handler();
     private WindowManager windows;
     private View panel;
     private WindowManager.LayoutParams layout;
-    private int shown=-1;   // the key (shape, cells, size) of the window up, -1 none
+    private long shown=-1;   // the key (shape, cells, size) of the window up, -1 none
     private long hideSentAt;private boolean hideSent;
     /** The media receiver is held for the window (VehicleDash.floatMusic). */
     private boolean musicOn;
@@ -150,7 +150,9 @@ public final class FloatService extends Service implements Runnable {
         if(mLastTick>0)mGapMax=Math.max(mGapMax,now0-mLastTick);mLastTick=now0;
         if(now0-hwCheckedAt>=2000){hwCheckedAt=now0;java.io.File sd=android.os.Environment.getExternalStorageDirectory();boolean want=!new java.io.File(sd,SW_FLAG).exists();if(want!=hw){hw=want;remove();}
             FloatPanel.glideOn=!new java.io.File(sd,"i30pd_float_noglide").exists();FloatPanel.layerOn=!new java.io.File(sd,"i30pd_float_nolayer").exists();}   // a new window with the other renderer
-        int want=VehicleDash.rearCamera()||FloatPanel.shape==FloatPanel.OFF?-1:FloatPanel.shape*100+FloatPanel.count*10+FloatPanel.size+(FloatPanel.round()?1000:0)+(FloatPanel.musicStrip?10000:0)+(FloatPanel.powerStrip?20000:0)+FloatPanel.scale*100000;   // the round gauge has square cells, the 음악 띠 a taller window: their own
+        if(edit&&!canEdit())endEdit(true);
+        if(holdAt>0){long held=android.os.SystemClock.uptimeMillis()-holdAt;if(!canEdit())stopHold();else if(held>=FloatResize.HOLD_MS)enterEdit();else if(held>=FloatResize.SHOW_MS)panel.invalidate();}
+        long want=VehicleDash.rearCamera()||FloatPanel.shape==FloatPanel.OFF?-1:look(FloatPanel.shape,FloatPanel.count,FloatPanel.size);   // the round gauge has square cells, the 음악 띠 a taller window: their own
         if(want>=0&&hubFront(now0))want=UNDER_HUB;
         if(want<0&&scaler!=null)hideScaler();   // the camera, 내 앱, or 끔 from the phone
         if(want!=shown){remove();if(want==UNDER_HUB){shown=want;foreground(true);android.util.Log.i("VehicleDash","FLOAT hidden: My Apps in front");}else if(want>=0)add(FloatPanel.shape,FloatPanel.count,FloatPanel.size);}
@@ -172,51 +174,110 @@ public final class FloatService extends Service implements Runnable {
         long dt=System.nanoTime()-t0;mTickNs+=dt;mTickMax=Math.max(mTickMax,dt);mTicks++;
         if(now0-mLogAt>=1000){
             if(mLogAt>0&&panel!=null)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,
-                "FLOAT fps=%d ticks=%d redraw=%d%% draw_ms=%.1f/%.1f tick_ms=%.1f/%.1f gap_ms=%d hw=%d/%d shape=%d n=%d size=%d glide=%d layer=%d/%d scale=%d",
+                "FLOAT fps=%d ticks=%d redraw=%d%% draw_ms=%.1f/%.1f tick_ms=%.1f/%.1f gap_ms=%d hw=%d/%d shape=%d n=%d size=%d glide=%d layer=%d/%d scale=%d/%d",
                 mDraws,mTicks,mTicks==0?0:mInval*100/mTicks,mDraws==0?0f:mDrawNs/1e6f/mDraws,mDrawMax/1e6f,mTicks==0?0f:mTickNs/1e6f/mTicks,mTickMax/1e6f,mGapMax,
-                hw?1:0,mHwCanvas?1:0,FloatPanel.shape,FloatPanel.count,FloatPanel.size,FloatPanel.glideOn?1:0,FloatPanel.layerOn?1:0,FloatPanel.layerBuilds,FloatPanel.scale));
+                hw?1:0,mHwCanvas?1:0,FloatPanel.shape,FloatPanel.count,FloatPanel.size,FloatPanel.glideOn?1:0,FloatPanel.layerOn?1:0,FloatPanel.layerBuilds,FloatPanel.shownX(),FloatPanel.shownY()));
             mLogAt=now0;mTicks=0;mInval=0;mDraws=0;mDrawNs=0;mDrawMax=0;mTickNs=0;mTickMax=0;mGapMax=0;}
     }
     /** 'shown' while 내 앱 is in front: no window. */
     private static final int UNDER_HUB=-2;
+    /** What a window is taken down and put up again for: its shape, cells, size, strips and 배율, both ways. */
+    private static long look(int shape,int n,int size){return shape*100+n*10+size+(FloatPanel.round()?1000:0)+(FloatPanel.musicStrip?10000:0)+(FloatPanel.powerStrip?20000:0)+FloatPanel.shownX()*100000L+FloatPanel.shownY()*100000000L;}
     private void add(final int shape,final int n,final int size){
-        final int w=FloatPanel.width(shape,n,size),h=FloatPanel.height(shape,n,size);final boolean rnd=FloatPanel.round();final String at=shape+"_"+n+"_"+size+(rnd?"_r":"");
+        final int w=FloatPanel.outW(shape,n,size),h=FloatPanel.outH(shape,n,size);final boolean rnd=FloatPanel.round();final String at=shape+"_"+n+"_"+size+(rnd?"_r":"");panelW=w;panelH=h;
         layout=new WindowManager.LayoutParams(w,h,WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             |WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|(hw?WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED:0),PixelFormat.TRANSLUCENT);   // x / y on the whole screen, not below the status bar (it sat 56 px low)
         layout.gravity=Gravity.TOP|Gravity.LEFT;
         layout.x=prefs().getInt("float_x_"+at,FloatPanel.defaultX(shape,n,size));layout.y=prefs().getInt("float_y_"+at,FloatPanel.defaultY(shape,n,size));layout.x=Math.max(0,Math.min(800-w,layout.x));layout.y=Math.max(0,Math.min(480-h,layout.y));   // a saved place from a smaller window stays on screen
         final View v=new View(this){protected void onDraw(Canvas c){long t=System.nanoTime();
-            long now=android.os.SystemClock.elapsedRealtime();lookChanged(now);FloatPanel.draw(c,shape,n,size,VehicleDash.floatSamples(n),VehicleDash.profileNow(),now);fade.draw(c,now);
+            long now=android.os.SystemClock.elapsedRealtime();lookChanged(now);
+            boolean pulled=getWidth()!=w||getHeight()!=h;if(pulled){c.save();c.scale(getWidth()/(float)w,getHeight()/(float)h);}   // only while a grip is dragged; let go, it is drawn at its real pixels
+            FloatPanel.draw(c,shape,n,size,VehicleDash.floatSamples(n),VehicleDash.profileNow(),now);fade.draw(c,now);if(pulled)c.restore();
+            if(edit||holdAt>0)marks(c,getWidth(),getHeight());
             long d=System.nanoTime()-t;mDraws++;mDrawNs+=d;mDrawMax=Math.max(mDrawMax,d);mHwCanvas=c.isHardwareAccelerated();}};
         v.setOnTouchListener(new View.OnTouchListener(){
-            float downX,downY;int startX,startY;boolean moved,held;
-            final Runnable longPress=new Runnable(){public void run(){if(panel!=v)return;held=true;android.util.Log.i("VehicleDash","FLOAT long press: My Apps");open(HUB,"com.veloster.carplayhub.HubActivity");}};   // the only way the dashboard opens 내 앱 (12-11: taken for "My Apps came up after its install")
+            float downX,downY;long downAt;
             public boolean onTouch(View view,MotionEvent e){
-                switch(e.getAction()){
-                    case MotionEvent.ACTION_DOWN:downX=e.getRawX();downY=e.getRawY();startX=layout.x;startY=layout.y;moved=false;held=false;handler.postDelayed(longPress,700);return true;
-                    case MotionEvent.ACTION_MOVE:{float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
-                        if(!moved&&Math.abs(dx)+Math.abs(dy)<12)return true;
-                        moved=true;handler.removeCallbacks(longPress);
-                        layout.x=Math.max(0,Math.min(800-w,startX+(int)dx));layout.y=Math.max(0,Math.min(480-h,startY+(int)dy));
-                        try{windows.updateViewLayout(view,layout);}catch(RuntimeException ignored){/* removed meanwhile */}return true;}
-                    case MotionEvent.ACTION_UP:handler.removeCallbacks(longPress);
-                        if(moved){prefs().edit().putInt("float_x_"+at,layout.x).putInt("float_y_"+at,layout.y).apply();scaler();}   // 놓은 자리에 배율 − / + 5초 (from upstream e39d2eaa)
-                        else if(!held)open(getPackageName(),"com.veloster.dashboard.DashboardActivity");
+                if(panel!=v)return true;   // taken down under the finger
+                switch(e.getActionMasked()){
+                    case MotionEvent.ACTION_DOWN:downX=e.getRawX();downY=e.getRawY();downAt=e.getEventTime();startX=layout.x;startY=layout.y;moved=dead=false;touching=true;handler.removeCallbacks(editGone);
+                        if(!canEdit()){if(edit)endEdit(true);}
+                        else if(!edit)holdAt=downAt;
+                        else{hideScaler();int g=FloatResize.grip(e.getX(),e.getY(),w,h);if(g!=0)drag=new FloatResize(FloatPanel.unit(),FloatPanel.range(),FloatPanel.shownX(),FloatPanel.shownY(),startX,startY,w,h,g,800,480);}
                         return true;
-                    case MotionEvent.ACTION_CANCEL:handler.removeCallbacks(longPress);return true;
+                    case MotionEvent.ACTION_POINTER_DOWN:if(edit||!moved){stopHold();endEdit(true);dead=true;}return true;   // two fingers: no edit, nothing opens
+                    case MotionEvent.ACTION_MOVE:{if(dead)return true;float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
+                        if(!moved&&Math.abs(dx)+Math.abs(dy)<(drag!=null?4:12))return true;
+                        moved=true;stopHold();
+                        if(drag==null)place(Math.max(0,Math.min(800-w,startX+(int)dx)),Math.max(0,Math.min(480-h,startY+(int)dy)),w,h);
+                        else if(!canEdit())endEdit(true);
+                        else{int wx=drag.sx,wy=drag.sy;drag.to(dx,dy);if(drag.sx!=wx||drag.sy!=wy)place(drag.x,drag.y,drag.w(),drag.h());}
+                        return true;}
+                    case MotionEvent.ACTION_UP:{touching=false;boolean hold=holdAt>0&&canEdit();stopHold();
+                        if(dead){if(edit)offer();return true;}
+                        if(moved){FloatResize d=drag;drag=null;boolean sized=d!=null&&(d.sx!=FloatPanel.shownX()||d.sy!=FloatPanel.shownY());
+                            if(sized){FloatPanel.axes(d.sx,d.sy);layout.x=d.left(FloatPanel.outW(shape,n,size));layout.y=d.top(FloatPanel.outH(shape,n,size));}   // laid out it may differ by a pixel or two: the fixed side is the one kept
+                            prefs().edit().putInt("float_x_"+at,layout.x).putInt("float_y_"+at,layout.y).apply();
+                            if(sized)rescaled();else if(edit)offer();else scaler();}   // 놓은 자리에 배율 − / + 5초 (from upstream e39d2eaa)
+                        else if(edit){drag=null;offer();}
+                        else switch(FloatResize.release(e.getEventTime()-downAt,hold)){
+                            case FloatResize.EDIT:enterEdit();offer();break;
+                            case FloatResize.HUB:android.util.Log.i("VehicleDash","FLOAT long press: My Apps");open(HUB,"com.veloster.carplayhub.HubActivity");break;   // the only way the dashboard opens 내 앱 (12-11: taken for "My Apps came up after its install")
+                            default:open(getPackageName(),"com.veloster.dashboard.DashboardActivity");}
+                        return true;}
+                    case MotionEvent.ACTION_CANCEL:touching=false;stopHold();if(edit)endEdit(true);else if(moved)place(startX,startY,w,h);return true;
                 }
                 return false;
             }
         });
-        try{windows.addView(v,layout);panel=v;shown=shape*100+n*10+size+(rnd?1000:0)+(FloatPanel.musicStrip?10000:0)+(FloatPanel.powerStrip?20000:0)+FloatPanel.scale*100000;/* the same key as run()'s want: without the 음악 띠 term the window went down and up again every tick */foreground(true);}
+        try{windows.addView(v,layout);panel=v;shown=look(shape,n,size);foreground(true);}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Floating window refused",e);panel=null;shown=-1;stopSelf();}
     }
-    /** After a drop: − 배율 + beside the window for 5 s (or until a touch elsewhere), saved as float_scale: the same 배율
-     *  as 설정 → 플로팅 and the phone (the preferences' change callback sends it, CarOutlet.synced). */
+    // ---- 크기 편집: parked, the window pressed 2 s (FloatResize): eight grips to drag, and the − 배율 + below; 5 s without a touch ends it.
+    private int panelW,panelH,startX,startY;   // the window's real size (not the one it is pulled to), its place when the finger came down
+    private boolean edit,touching,moved,dead;  // dead: this touch does nothing more
+    private long holdAt;                       // uptime of a press that may become the edit, 0 none
+    private FloatResize drag;private android.graphics.Paint mark;
+    private final Runnable editGone=new Runnable(){public void run(){endEdit(true);}};
+    /** Parked, as the car says now (a missing or old speed is not parked), no camera, the window up. */
+    private boolean canEdit(){
+        if(panel==null||VehicleDash.rearCamera()||DashboardActivity.resumed||!com.veloster.vehicle.CarEngine.fresh(android.os.SystemClock.elapsedRealtime()))return false;
+        com.veloster.vehicle.Telemetry.Sample s=com.veloster.vehicle.CarEngine.state.samples[7];return s!=null&&s.valid&&s.value==0;}
+    private void stopHold(){if(holdAt==0)return;holdAt=0;if(panel!=null)panel.invalidate();}
+    private void enterEdit(){holdAt=0;edit=dead=true;hideScaler();panel.invalidate();android.util.Log.i("VehicleDash","FLOAT edit on");}
+    /** After each touch of the edit: the grips and the − 배율 + for 5 s more. */
+    private void offer(){if(!canEdit()){endEdit(true);return;}scaler();handler.removeCallbacks(editGone);handler.postDelayed(editGone,FloatResize.EDIT_MS);panel.invalidate();}
+    /** back: a drag not let go yet goes back where it was. */
+    private void endEdit(boolean back){
+        handler.removeCallbacks(editGone);if(!edit)return;
+        edit=false;drag=null;hideScaler();android.util.Log.i("VehicleDash","FLOAT edit off");
+        if(back&&panel!=null){if(touching&&moved&&!dead)place(startX,startY,panelW,panelH);panel.invalidate();}
+        dead=true;}
+    private void place(int x,int y,int w,int h){layout.x=x;layout.y=y;layout.width=w;layout.height=h;try{windows.updateViewLayout(panel,layout);panel.invalidate();}catch(RuntimeException ignored){/* removed meanwhile */}}
+    /** 배율 saved and the window up at its new size at once, the edit going on if it was. */
+    private void rescaled(){boolean was=edit;prefs().edit().putInt("float_scale",FloatPanel.scale).putInt("float_axes",FloatPanel.axesCode()).apply();run();
+        if(was&&panel!=null){edit=true;offer();}else scaler();}
+    /** The press's progress, or the edit's frame, grips and (while one is dragged) the %. */
+    private void marks(Canvas c,int w,int h){
+        if(mark==null)mark=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        int blue=com.veloster.vehicle.Theme.current().map(0xff41bff5),dark=0xe60b1118;mark.setStyle(android.graphics.Paint.Style.FILL);
+        if(!edit){float f=(android.os.SystemClock.uptimeMillis()-holdAt)/(float)FloatResize.HOLD_MS;if(f*FloatResize.HOLD_MS<FloatResize.SHOW_MS)return;
+            mark.setColor(dark);c.drawRect(0,h-6,w,h,mark);mark.setColor(blue);c.drawRect(0,h-5,w*Math.min(1,f),h-1,mark);return;}
+        mark.setStyle(android.graphics.Paint.Style.STROKE);mark.setStrokeWidth(3);mark.setColor(dark);c.drawRect(1.5f,1.5f,w-1.5f,h-1.5f,mark);
+        mark.setStrokeWidth(1);mark.setColor(blue);c.drawRect(1.5f,1.5f,w-1.5f,h-1.5f,mark);mark.setStyle(android.graphics.Paint.Style.FILL);
+        float r=Math.min(10,Math.min(w,h)/4f);
+        for(int i=0;i<9;i++){if(i==4)continue;int a=i%3,b=i/3;float ix=b==1?FloatResize.inset(w,h):r,iy=a==1?FloatResize.inset(h,w):r,x=a==1?w/2f:a==0?ix:w-ix,y=b==1?h/2f:b==0?iy:h-iy;mark.setColor(dark);c.drawCircle(x,y,r,mark);mark.setColor(blue);c.drawCircle(x,y,r-2,mark);}
+        if(drag!=null&&moved){String s=FloatPanel.scaleText(drag.sx,drag.sy);float t=Math.min(Math.min(20,h*.6f),w/8f);mark.setTextSize(t);mark.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);mark.setTextAlign(android.graphics.Paint.Align.CENTER);
+            float m=mark.measureText(s)/2+8;mark.setColor(dark);c.drawRect(w/2f-m,h/2f-t*.8f,w/2f+m,h/2f+t*.8f,mark);mark.setColor(0xffeef6fb);c.drawText(s,w/2f,h/2f+t*.36f,mark);}
+    }
+    /** After a drop, and in the edit: − 배율 + beside the window for 5 s (or until a touch elsewhere), saved as float_scale: the same 배율
+     *  as 설정 → 플로팅 and the phone (the preferences' change callback sends it, CarOutlet.synced); a height of its own (float_axes) stays in the car. */
     private android.widget.LinearLayout scaler;private android.widget.TextView scaleText,scaleMinus,scalePlus;
     private final Runnable scalerGone=new Runnable(){public void run(){hideScaler();}};
-    private static final int SC_W=190,SC_H=48;
+    private static final int SC_W=244,SC_H=48;
+    /** A touch outside the keys was not on the window either (that would have brought them back or still be down): the edit ends. */
+    private final Runnable outside=new Runnable(){public void run(){if(!touching&&scaler==null)endEdit(true);}};
     private void hideScaler(){handler.removeCallbacks(scalerGone);if(scaler!=null){try{windows.removeView(scaler);}catch(RuntimeException ignored){/* gone */}scaler=null;}}
     private android.widget.TextView scaleKey(String t,int size,int width){
         android.widget.TextView k=new android.widget.TextView(this);k.setGravity(Gravity.CENTER);k.setSingleLine();k.setText(t);
@@ -230,21 +291,20 @@ public final class FloatService extends Service implements Runnable {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
         p.gravity=Gravity.TOP|Gravity.LEFT;
         p.x=Math.max(0,Math.min(800-SC_W,layout.x+(layout.width-SC_W)/2));
-        p.y=layout.y+layout.height+6+SC_H<=480?layout.y+layout.height+6:Math.max(0,layout.y-6-SC_H);   // below the window, else above
+        p.y=layout.y+layout.height+6+SC_H<=480?layout.y+layout.height+6:layout.y-6-SC_H;   // below the window, else above
+        if(p.y<0){p.y=layout.y+(layout.height-SC_H)/2;   // a screen-high window: beside it (over its corners until 12-28), over its middle when it fills the screen
+            if(layout.x+layout.width+6+SC_W<=800)p.x=layout.x+layout.width+6;else if(layout.x-6-SC_W>=0)p.x=layout.x-6-SC_W;}
         boolean open=scaler==null;
         if(open){
             scaler=new android.widget.LinearLayout(this);scaler.setPadding(3,3,3,3);scaler.setBackground(rounded(0xf50b1118,0xff557387));
             scaleMinus=scaleKey("−",26,52);scaleText=scaleKey("",18,0);scalePlus=scaleKey("+",26,52);
             View.OnClickListener step=new View.OnClickListener(){public void onClick(View v){
-                if(scaler==null)return;int s=FloatPanel.cleanScale(FloatPanel.scale+(v==scalePlus?1:-1)*FloatPanel.SCALE_STEP);
-                if(s==FloatPanel.scale){scaler();return;}
-                FloatPanel.scale=s;prefs().edit().putInt("float_scale",s).apply();
-                run();scaler();}};   // run(): the window at its new size now, so the keys follow its edge
+                if(scaler==null)return;if(edit&&!canEdit()){endEdit(true);return;}
+                if(FloatPanel.stepAxes(v==scalePlus?1:-1,true))rescaled();else scaler();}};   // the window at its new size now, so the keys follow its edge
             scaleMinus.setOnClickListener(step);scalePlus.setOnClickListener(step);
-            scaler.setOnTouchListener(new View.OnTouchListener(){public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_OUTSIDE)hideScaler();return false;}});
+            scaler.setOnTouchListener(new View.OnTouchListener(){public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_OUTSIDE){hideScaler();if(edit)handler.postDelayed(outside,120);}return false;}});
         }
-        int s=FloatPanel.scale;scaleText.setText(s+" %");
-        key(scaleMinus,s>FloatPanel.SCALE_MIN);key(scalePlus,s<FloatPanel.SCALE_MAX);
+        scaleText.setText(FloatPanel.scaleText());key(scaleMinus,FloatPanel.stepAxes(-1,false));key(scalePlus,FloatPanel.stepAxes(1,false));
         try{if(open)windows.addView(scaler,p);else windows.updateViewLayout(scaler,p);}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Float scale keys refused",e);scaler=null;return;}
         handler.removeCallbacks(scalerGone);handler.postDelayed(scalerGone,5000);
@@ -254,6 +314,7 @@ public final class FloatService extends Service implements Runnable {
         android.graphics.drawable.GradientDrawable g=new android.graphics.drawable.GradientDrawable();g.setColor(color);g.setCornerRadius(8);if(edge!=0)g.setStroke(1,edge);return g;
     }
     private void remove(){
+        handler.removeCallbacks(editGone);edit=touching=false;drag=null;holdAt=0;   // nothing saved: the next window is where and as large as it was
         if(panel!=null){try{windows.removeView(panel);}catch(RuntimeException ignored){/* already gone */}panel=null;foreground(false);}
         shown=-1;
         if(hideSent)hide(false);

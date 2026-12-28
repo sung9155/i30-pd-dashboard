@@ -451,8 +451,6 @@ public final class SettingsLayout {
     public static final int[] F_TARGETS={F_COUNT,F_SIZE,F_SCALE,F_ALPHA, F_ON,F_FORM,F_AUTO,F_DN,F_SKIN_DAY,F_SKIN,F_CAM, F_MUSIC,F_POWER,F_HIDE};
     private static final float[][] F_BOX=new float[F_TARGETS.length][];
     static{for(int i=0;i<F_BOX.length;i++){float l=i<4?PANE_L:i<11?F_R:PANE_L+(i-11)*(F_T3+GAP),t=fy(i<4?3+i:i<11?i-4:7);F_BOX[i]=new float[]{l,t,l+(i<11?F_COL:F_T3),t+F_ROW_H};}}
-    /** 배율's stops: 80 % ... 150 % (FloatPanel.SCALE_MIN ... SCALE_MAX by SCALE_STEP). */
-    public static final String[] F_SCALES={"80 %","90 %","100 %","110 %","120 %","130 %","140 %","150 %"};
     public static final String[] F_DN_NAMES={"자동","낮","밤"};
     public static final String[] F_COUNTS={"1","2","4"},F_SIZES={"작게","보통","크게","아주 크게"},F_ALPHAS={"진하게","보통","연하게"};
     /** 칸 수 and 낮 · 밤: three choices F_SEG_W wide in their cell (68 until 12-25). */

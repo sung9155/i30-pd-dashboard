@@ -11,7 +11,7 @@ public final class FloatSettingsTest {
         check(Arrays.equals(FloatSettings.row("float_alpha").names,FloatPanel.ALPHA_NAMES),"alpha");
         {SoundSettings.Row r=FloatSettings.row("float_scale");   // 배율: the car's range and step, 100 = as before
          check(r.min==FloatPanel.SCALE_MIN&&r.max==FloatPanel.SCALE_MAX&&r.step==FloatPanel.SCALE_STEP&&r.def==100,"scale range");
-         check(FloatPanel.cleanScale(95)==100&&FloatPanel.cleanScale(10)==80&&FloatPanel.cleanScale(400)==150&&FloatPanel.cleanScale(130)==130,"scale clean");}
+         check(FloatPanel.cleanScale(87)==87&&FloatPanel.cleanScale(10)==50&&FloatPanel.cleanScale(400)==150&&FloatPanel.cleanScale(130)==130,"scale clean");}
         check(Arrays.equals(FloatSettings.row("float_graph_0").names,FloatPanel.GRAPH_NAMES),"graphs");
         check(Arrays.equals(FloatSettings.row("float_dn").names,SettingsLayout.F_DN_NAMES),"day / night");
         check(FloatSettings.MAX_CELLS==FloatPanel.MAX_CELLS&&FloatSettings.row("float_count").max==FloatPanel.MAX_CELLS,"cells");

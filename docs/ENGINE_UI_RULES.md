@@ -215,7 +215,7 @@
 | 줄 (tag `VehicleDash`) | 어디서 | 보는 것 | 지금 기준(2026-12-05) |
 |---|---|---|---|
 | `status` 또는 1분 전체 진단 줄 `... draw avg X max Y ms over N frames (page P[, tab]) steps a/b/c/d/e/f[ audio D/M]` | VehicleDash 5 s | 화면별 그리기 ms, fps = N/5, `steps`(12-22) = 프레임 사이가 화면 주기 1·2·3·4·5·6 이상인 횟수, `audio`(12-26) = 카오디오 데크 0~5 / 표시 번호(`CarAudioFace`: 3 그물망, 9 파도, 12 시간 무늬), 줄을 쓴 순간의 것 | 가벼운 화면 28~29 fps, 레이스·클래식 14~16 |
-| `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ... scale=` | FloatService 1 s | 플로팅 fps·다시 그림 비율, `scale` = 배율 % (12-09, 크기와 별개, 100이 예전과 같음) | 평균 17 fps, draw 8~12 ms |
+| `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ... scale=` | FloatService 1 s | 플로팅 fps·다시 그림 비율, `scale` = 실제로 그린 배율 가로/세로 % (12-09, 크기와 별개, 100이 예전과 같음, 12-28부터 1 % 단위·두 값) | 평균 17 fps, draw 8~12 ms |
 | `ENGINE tick_ms=avg/max ticks= main_ms=avg/max runs= errors=a/b sounds=x/y/z` | VehicleDash 1분 | 엔진 비용·오류·소리 횟수 | tick 평균 0.7~2.4 ms, 최대 ≤460 ms, errors 0/0 |
 | `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |
 | `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임·`dpf start`/`dpf end` | — |
@@ -233,7 +233,8 @@
 | `FLOAT hidden: My Apps in front` / `FLOAT: My Apps gone without a word` | FloatService | 내 앱이 앞에 있어 플로팅을 내림(소리는 그대로) / 내 앱이 꺼졌는데 알림이 없어 1초 확인으로 다시 띄움 | 내 앱을 열 때 1번 / 정상이면 0 |
 | `OPEN at start: in N s (boot\|acc on)` → `OPEN at start: opened\|left alone, <이유>, N.N s after boot` | BootReceiver | `시동 때 계기판 열기`(기본 꺼짐)의 알람과 결과. 판정은 `OpenAtStart`, 못 읽은 순정 값은 `<질문> not read` | 켰을 때만 시동마다 한 쌍. 계기판을 먼저 열면 둘째 줄 없음 |
 | `graphics threads back from the boot rush: N` | FloatService.rushOver | 부팅 양보 때 만들어진 그래픽 드라이버 스레드 N개를 보통 우선순위로 되돌림(4-1, 12-24) | 부팅 뒤 1번까지, 이미 보통이면 없음 |
-| `FLOAT long press: My Apps` | FloatService | 플로팅 0.7초 길게 눌러 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길) | 누를 때만 |
+| `FLOAT long press: My Apps` | FloatService | 플로팅을 0.7초 이상 누르고 뗌 → 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길). 정차 중 2초를 채우면 크기 편집이 되고 이 줄은 없음(12-28) | 누를 때만 |
+| `FLOAT edit on` / `FLOAT edit off` | FloatService | 정차 중 2초 눌러 크기 편집 시작 / 끝(5초 조작 없음 · 출발 · 차속 모름 · 후방 카메라 · 두 손가락 · 터치 취소). 손잡이 8개: 모서리 = 비율 그대로, 변 = 가로나 세로만(`FloatResize`). 가로·세로가 다르면 이 창만 늘려 그림(`FloatPanel.outX/outY`, layer는 실제 픽셀 크기) | 편집할 때만, `on`마다 `off` 1번(창이 내려가면 `off` 없음) |
 | `REAR opened, camera +N ms` / `REAR first frame +N ms` → `REAR released +N ms: <이유>[ (stock T, now T)]` · `REAR not opened: <이유>` | RearPip | 후방 보기(기본 꺼짐). N = 닫으라는 신호부터 카메라가 풀릴 때까지, 놓은 뒤에 적음. `stock` = 순정 서비스가 적은 후진 시각 | `opened`마다 `released` 1번, N < 1000 |
 | `REAR camera not back, ending the app: <이유> N ms` | RearPip.guard | 카메라가 1초 안에 안 풀리거나 여는 데 3초를 넘어 앱을 스스로 끝냄(카메라 서비스가 거두어 감) | 0이어야 함 |
 | `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex> \| tcu 01A9: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7`·`01A9` 마지막 응답 전체(우리 요청이든 진단기 것이든). 01A9 = DCT 클러치 잔량 원시값 2바이트(12-22 확정, `100 − 바이트 × 100 ÷ 108`) | 01A7 30 s, 01A5 60 s, 01A6·01A9 300 s마다 갱신 |

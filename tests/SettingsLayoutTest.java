@@ -112,7 +112,6 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.autoScroll(SettingsLayout.TOP+5)<0&&SettingsLayout.autoScroll(SettingsLayout.BOTTOM-5)>0&&SettingsLayout.autoScroll(260)==0,"auto-scroll near the edges only");
         check(SettingsLayout.scrolls(SettingsLayout.SCREENS)&&!SettingsLayout.scrolls(SettingsLayout.SOUND)&&!SettingsLayout.scrolls(SettingsLayout.FX)&&!SettingsLayout.scrolls(SettingsLayout.RPM)&&!SettingsLayout.scrolls(SettingsLayout.THEME),"only the 화면 list scrolls");
         // 플로팅: size / transparency bars snap to their stops
-        check(SettingsLayout.F_SCALES.length==(FloatSettings.SCALE_MAX-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP+1&&SettingsLayout.F_SCALES[(100-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP].equals("100 %"),"배율 stops 80 ... 150 %, 100 % among them");
         check(SettingsLayout.cols(SettingsLayout.THEME)==7&&SettingsLayout.itemW(SettingsLayout.THEME)>=80,"themes 7 across under the preview, tiles 80 wide");
         check(SettingsLayout.top(SettingsLayout.THEME,Theme.IDS.length-1)+SettingsLayout.itemH(SettingsLayout.THEME)<=SettingsLayout.BOTTOM&&SettingsLayout.itemH(SettingsLayout.THEME)>=44,"20 themes fit without scrolling, rows still tappable");
         // − / + rows: wide buttons, a gap goes to the nearer one, the value and the name do nothing, [기본값] resets

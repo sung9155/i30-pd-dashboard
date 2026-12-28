@@ -107,7 +107,10 @@ final class FloatPane {
             break;
         case 1:
             c.addView(new Stops("크기"){String dotKey(){return "float_size";}String[] names(){return FloatPanel.SIZE_NAMES;}int value(){return get("float_size");}void pick(int i){put("float_size",i);}});
-            c.addView(new Stops("배율"){String dotKey(){return "float_scale";}String[] names(){return com.veloster.vehicle.SettingsLayout.F_SCALES;}int value(){return (get("float_scale")-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP;}void pick(int i){put("float_scale",FloatPanel.SCALE_MIN+i*FloatPanel.SCALE_STEP);}});
+            c.addView(new Stops("배율"){String dotKey(){return "float_scale";}   // what this shape and size take, by 10; a corner dragged on the car (87 %) has a stop of its own
+                int[] v(){SoundSheet.onPanel(d());return FloatPanel.scaleStops();}int state(){return java.util.Arrays.hashCode(v())*31+FloatPanel.shownX();}
+                String[] names(){int[] v=v();String[] o=new String[v.length];for(int i=0;i<v.length;i++)o[i]=v[i]+" %";return o;}
+                int value(){return java.util.Arrays.binarySearch(v(),FloatPanel.shownX());}void pick(int i){put("float_scale",v()[i]);}});
             c.addView(new Stops("투명도"){String dotKey(){return "float_alpha";}String[] names(){return FloatPanel.ALPHA_NAMES;}int value(){return get("float_alpha");}void pick(int i){put("float_alpha",i);}});
             c.addView(new Toggle("음악 띠"){String dotKey(){return "float_music_strip";}boolean on(){return get("float_music_strip")!=0;}void flip(){put("float_music_strip",on()?0:1);}});
             if(FloatSettings.row("float_power_strip")!=null)c.addView(new Toggle("파워 밴드 띠"){String dotKey(){return "float_power_strip";}boolean on(){return get("float_power_strip")!=0;}void flip(){put("float_power_strip",on()?0:1);}});

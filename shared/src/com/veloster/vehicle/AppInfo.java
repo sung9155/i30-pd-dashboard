@@ -77,6 +77,7 @@ public final class AppInfo {
         add(l,DETAIL,ko?"원작 · Veloster N Dashboard · reikop":"Original · Veloster N Dashboard · reikop");add(l,LINK,ORIGINAL);
         add(l,DETAIL,ko?"i30 PD 포팅 · sung9155":"i30 PD port · sung9155");add(l,LINK,FORK);
         if(SettingsLayout.TRIAL_SOUNDS)add(l,DETAIL,ko?"엔진 소리 기여: 인치범":"Engine sounds by: Inchibeom");   // the five from SettingsLayout.USER_FIRST on
+        if(!phone)add(l,DETAIL,ko?"플로팅 창 끌어서 크기 조절: 동현 님 제안, v1.36.0 MIT 버전 기반":"Sizing the floating window by dragging: proposed by Donghyun, on v1.36.0 (MIT)");
         add(l,DETAIL,ko?"이 버전부터 GPL-3.0 전용 · 이전 버전은 MIT 그대로":"GPL-3.0-only from this version on · earlier versions stay MIT");
         add(l,DETAIL,ko?"고치고 나눠 줄 수 있음 (같은 GPL, 소스 공개) · 보증 없음":"Free to change and share (same GPL, with source) · no warranty");
         add(l,HEAD,ko?"함께 쓴 자료":"Third-party material");

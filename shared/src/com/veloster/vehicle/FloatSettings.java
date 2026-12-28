@@ -21,7 +21,7 @@ public final class FloatSettings {
     static final int[] CAM_VALS={-1,0,1,2,3,4,5,CAM_LAST};
     static final String[] CAM_NAMES={"끔","1번 칸","2번 칸","3번 칸","4번 칸","5번 칸","6번 칸","맨 아래 칸"};
     /** 배율 (%): FloatPanel.SCALE_MIN, SCALE_MAX, SCALE_STEP. */
-    public static final int SCALE_MIN=80,SCALE_MAX=150,SCALE_STEP=10;
+    public static final int SCALE_MIN=50,SCALE_MAX=150,SCALE_STEP=10;
     /** FloatPanel.CHOICES with their short names: the 가사 막대's list, and the first of a cell's. */
     static final int[] CHOICE_VALS={Telemetry.BOOST,2,Telemetry.INTAKE,Telemetry.BAT_VOLTAGE,9,7,0,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,
         Telemetry.ENGINE_LOAD,Telemetry.POWER,Telemetry.TORQUE,10,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,Telemetry.DPF_SOOT,Telemetry.DPF_TEMP};

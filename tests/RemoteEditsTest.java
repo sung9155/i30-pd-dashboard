@@ -88,6 +88,8 @@ public final class RemoteEditsTest {
         // 플로팅 배율 (12-09): an int in the car's settings, as loadFloat reads it (FloatService.startIfOn takes it in place)
         check(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":24,\"at\":4000,\"key\":\"float_scale\",\"v\":130}",car)==null&&state(RemoteEdits.tick(car).get(0)).equals("applied")
             &&Integer.valueOf(130).equals(car.prefs.get("float_scale")),"플로팅 배율 from the phone: "+car.prefs.get("float_scale"));
+        check(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":25,\"at\":4000,\"key\":\"float_scale\",\"v\":87}",car)==null&&state(RemoteEdits.tick(car).get(0)).equals("applied")
+            &&Integer.valueOf(87).equals(car.prefs.get("float_scale")),"a dragged 배율 (1 %) as it is: "+car.prefs.get("float_scale"));
         // a setting the car changed later wins
         car.at.put("theme",9000L);
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":23,\"at\":5000,\"key\":\"theme\",\"v\":\"n\"}",car)).equals("older")&&"red".equals(car.prefs.get("theme")),"car's later theme stays");

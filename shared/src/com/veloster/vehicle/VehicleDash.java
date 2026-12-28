@@ -1345,7 +1345,7 @@ public final class VehicleDash extends View implements Runnable {
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();
             return;}
         boolean off=FloatPanel.shape==FloatPanel.OFF;int shape=off?FloatPanel.lastShape:FloatPanel.shape;
-        float fw=FloatPanel.width(shape,FloatPanel.count,FloatPanel.size),fh=FloatPanel.height(shape,FloatPanel.count,FloatPanel.size);float[][] cr=FloatPanel.cellRects(shape,FloatPanel.count,FloatPanel.size);
+        float fw=FloatPanel.outW(shape,FloatPanel.count,FloatPanel.size),fh=FloatPanel.outH(shape,FloatPanel.count,FloatPanel.size);float[][] cr=FloatPanel.cellRects(shape,FloatPanel.count,FloatPanel.size);
         int t=SettingsLayout.floatHit(x,y,fw,fh,cr);
         if(t<0||t!=SettingsLayout.floatHit(downX,downY,fw,fh,cr))return;
         int z=0;float[] bx=SettingsLayout.floatBox(t);
@@ -1353,7 +1353,7 @@ public final class VehicleDash extends View implements Runnable {
         int d=z==1?-1:1;
         if(t==SettingsLayout.F_SIZE||t==SettingsLayout.F_SCALE||t==SettingsLayout.F_ALPHA){if(z==3)return;   // − / +: one stop, kept at the ends
             if(t==SettingsLayout.F_SIZE)FloatPanel.size=Math.max(0,Math.min(SettingsLayout.F_SIZES.length-1,FloatPanel.size+d));
-            else if(t==SettingsLayout.F_SCALE)FloatPanel.scale=FloatPanel.cleanScale(FloatPanel.scale+d*FloatPanel.SCALE_STEP);
+            else if(t==SettingsLayout.F_SCALE){FloatPanel.scale=FloatPanel.stepScale(d);FloatPanel.scaleY=0;}
             else FloatPanel.alpha=Math.max(0,Math.min(SettingsLayout.F_ALPHAS.length-1,FloatPanel.alpha+d));}
         else if(t==SettingsLayout.F_ON){if(off)FloatPanel.shape=FloatPanel.lastShape;else{FloatPanel.lastShape=FloatPanel.shape;FloatPanel.shape=FloatPanel.OFF;}}
         else if(t==SettingsLayout.F_HIDE)FloatPanel.hideButton=!FloatPanel.hideButton;
@@ -1391,6 +1391,9 @@ public final class VehicleDash extends View implements Runnable {
             if(shape<0){int old=p.getInt("float_style",0);shape=old==1||old==2?FloatPanel.CARD:old==3?FloatPanel.STRIP:old==4?FloatPanel.SIDE:FloatPanel.OFF;if(old==2)size=3;}   // the first test build's single choice
             FloatPanel.shape=shape>=FloatPanel.OFF&&shape<=FloatPanel.LAST_SHAPE?shape:FloatPanel.OFF;FloatPanel.size=Math.max(0,Math.min(FloatPanel.SIZES.length-1,size));
             try{FloatPanel.scale=FloatPanel.cleanScale(p.getInt("float_scale",100));}catch(ClassCastException e){FloatPanel.scale=100;}   // 배율: a bad value never takes the window down (the catch below turns it off)
+            try{if(!p.getBoolean("float_scale_v2",false)){if(FloatPanel.size==0&&FloatPanel.scale<88)FloatPanel.scale=88;   // 작게 80 % was drawn at 88 (K_MIN): the same window, now with its real %
+                p.edit().putInt("float_scale",FloatPanel.scale).putBoolean("float_scale_v2",true).apply();}}catch(ClassCastException e){/* as read */}
+            try{FloatPanel.loadAxes(p.getInt("float_axes",0));}catch(ClassCastException e){FloatPanel.scaleY=0;}   // 세로 배율, this car only
             int n=p.getInt("float_count",4);FloatPanel.count=n>=1&&n<=FloatPanel.MAX_CELLS?n:4;FloatPanel.hideButton=p.getBoolean("float_hide_button",true);FloatPanel.musicStrip=p.getBoolean("float_music_strip",false);FloatPanel.powerStrip=SettingsLayout.POWER_ON&&p.getBoolean("float_power_strip",false);
             int last=p.getInt("float_last_shape",FloatPanel.CARD);FloatPanel.lastShape=last>=FloatPanel.CARD&&last<=FloatPanel.LAST_SHAPE?last:FloatPanel.CARD;
             {int ef=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;if(!FloatPanel.fits(ef,FloatPanel.count))FloatPanel.count=FloatPanel.fitCount(ef,FloatPanel.count);}   // a count the shape takes (세로 띠 + RPM: 7)
@@ -1430,7 +1433,7 @@ public final class VehicleDash extends View implements Runnable {
         FloatPanel.keepWayBack();
     }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
-        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putInt("float_scale",FloatPanel.scale).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).putBoolean("float_power_strip",FloatPanel.powerStrip).remove("float_style")
+        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putInt("float_scale",FloatPanel.scale).putInt("float_axes",FloatPanel.axesCode()).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).putBoolean("float_power_strip",FloatPanel.powerStrip).remove("float_style")
          .putInt("float_last_shape",FloatPanel.lastShape).putInt("float_color",FloatPanel.color).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
          .putInt("float_cam_slot",FloatPanel.camSlot).putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight).putInt("float_lyric_bar",FloatPanel.lyricBar).putInt("float_lyric_size",FloatPanel.lyricSize);
         for(int k=0;k<FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,FloatPanel.cells[k]).putInt("float_graph_"+k,FloatPanel.graphs[k]);}
@@ -1818,6 +1821,7 @@ public final class VehicleDash extends View implements Runnable {
             for(java.util.Map.Entry<String,Object> x:v.entrySet()){Object o=x.getValue();String k=x.getKey();
                 if(o instanceof Integer)e.putInt(k,(Integer)o);else if(o instanceof Boolean)e.putBoolean(k,(Boolean)o);else if(o instanceof Float)e.putFloat(k,(Float)o);else e.putString(k,String.valueOf(o));
                 ea.putLong(k,at.get(k));ea.putString("v:"+k,String.valueOf(o));}
+            if(v.containsKey("float_scale"))e.remove("float_axes");   // 배율 from the phone: both ways, also when it is the 가로 there was
             applyingRemote=true;try{e.commit();ea.commit();}finally{applyingRemote=false;}
             // 플로팅 창 and the engine tick's sounds read loadFloat's statics, with or without the dashboard view: in place now, and the
             // window started if the phone switched it on. 2026-12-09 (our car): with the window alone (boot, an update: no view)
@@ -2761,7 +2765,7 @@ public final class VehicleDash extends View implements Runnable {
                 t.add(k,name,"",b[0],b[1],b[2],b[3],A);if(SettingsLayout.floatEnds(f)!=0)endTaps(t,k,name,b[0],b[1],b[2],b[3],SettingsLayout.floatEnds(f));
                 if(f==SettingsLayout.F_COUNT||f==SettingsLayout.F_DN){int sel=FloatPanel.dn;if(f==SettingsLayout.F_COUNT){sel=-1;for(int i=0;i<FloatPanel.COUNTS.length;i++)if(FloatPanel.COUNTS[i]==FloatPanel.count)sel=i;}
                     segTaps(t,k,f==SettingsLayout.F_COUNT?SettingsLayout.F_COUNTS:SettingsLayout.F_DN_NAMES,sel,b[2],b[1],b[3],SettingsLayout.F_SEG_W);}}
-            float w=FloatPanel.width(shape,FloatPanel.count,FloatPanel.size),h=FloatPanel.height(shape,FloatPanel.count,FloatPanel.size),z=SettingsLayout.floatPreviewScale(w,h),px=SettingsLayout.floatPreviewX(w,h),py=SettingsLayout.floatPreviewY(w,h);
+            float w=FloatPanel.outW(shape,FloatPanel.count,FloatPanel.size),h=FloatPanel.outH(shape,FloatPanel.count,FloatPanel.size),z=SettingsLayout.floatPreviewScale(w,h),px=SettingsLayout.floatPreviewX(w,h),py=SettingsLayout.floatPreviewY(w,h);
             float[][] cr=FloatPanel.cellRects(shape,FloatPanel.count,FloatPanel.size);int u=FloatPanel.used(shape,FloatPanel.count);   // the preview's cells: a tap opens its values
             for(int i=0;i<cr.length&&i<u;i++)t.add("float.cell"+i,FloatPanel.cells[i]<0?UiText.t("자동"):UiText.t(FloatPanel.name(FloatPanel.cells[i])),"",px+cr[i][0]*z,py+cr[i][1]*z,px+cr[i][2]*z,py+cr[i][3]*z,A);
             return t;}

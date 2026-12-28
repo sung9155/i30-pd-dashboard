@@ -2265,6 +2265,7 @@ public final class UiText {
         EN.put("영구","Permanent");
         EN.put("영구 코드","Permanent codes");
         EN.put("영문·숫자·공백·- 만 · 도트 번호판 폭까지 (숫자 5개 정도)","Letters, digits, space and - only · as wide as the pixel plate (about 5 digits)");
+        EN.put("영상 신호 없음","No video signal");
         EN.put("영상 재생기","Video player");
         EN.put("영점","Zero");
         EN.put("영점 · 정차 값 확인 중","Zero · checking while stopped");

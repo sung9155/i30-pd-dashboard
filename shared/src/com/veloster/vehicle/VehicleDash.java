@@ -256,6 +256,7 @@ public final class VehicleDash extends View implements Runnable {
             public String blocked(com.veloster.dashboard.RearGate.Stock s){long t=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,t);
                 return com.veloster.dashboard.RearPip.blocked(s,DATA.rearView(),v.valid?v.value:Float.NaN,DATA.lever(t));}
             public boolean covered(){return !resumed||picker||ownView(screen);}
+            public String driving(){long t=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,t);char l=DATA.lever(t);return (v.valid?Math.round(v.value)+" km/h ":"no speed ")+(l==0?"-":String.valueOf(l));}
             public void say(String text){VehicleDash.say(text);}
             public void released(){rear=null;renderer.rearOpen=false;invalidate();if(com.veloster.dashboard.RearPip.KEY.pressed()==0)rearBack();else post(rearTry);}};
     /** The back key: true when it left 내 차 / 네온 드라이브 or closed the open settings (the activity stays), false to let it go back as usual. */
@@ -2456,6 +2457,11 @@ public final class VehicleDash extends View implements Runnable {
                 String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused car: "+no);return;}
                 if(w.length>1){CarModel.bench=w[1].equals("off")?null:w[1];CarModel.use(android.os.Build.PRODUCT);if(d!=null){d.showCluster();d.postInvalidate();}}   // showCluster: off a screen that car has not
                 testLog("TEST car "+CarModel.current().tag()+", requests "+(CarModel.current().asks()?"open":"closed"));return;}
+            if(verb.equals("rear")){   // 후방 보기 as if the camera sent one colour (RearSignal), the camera itself as it is; bright bench's rules
+                String me=null;try{me=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* null: refused */}
+                String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused rear: "+no);return;}
+                String how=w.length>1?w[1]:"";int f=how.equals("black")?0:how.equals("blue")?0xff:how.equals("off")?-1:-2;
+                if(f!=-2)com.veloster.dashboard.RearPip.fake=f;testLog(f==-2?"TEST rear black | blue | off":"TEST rear "+how);return;}
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
             if(verb.equals("daynight")){String m=w.length>1?w[1]:"";int v=m.equals("night")?2:m.equals("day")?1:m.equals("auto")?DayNight.UNKNOWN:-9;   // the stock screen mode (DayNight.oemDim) as the car would send it: B 밤 · the floating window's day / night on a bench unit
                 if(v==-9){testLog("TEST daynight day | night | auto");return;}DayNight.oemDim=v;FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST daynight "+m);return;}

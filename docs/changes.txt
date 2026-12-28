@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1228m] 2026-12-28
+☆ · MODE 버튼으로 후방 카메라 (내 앱 1.78, 실차 미확인) | Rear camera on ☆ or MODE (My Apps 1.78, not car-tested)
+누르면 계기판과 함께 열고 다시 누르면 보던 화면으로 | Press: opens with the dashboard; again: back where you were
+기본은 예전 그대로 · 내 앱에서 버튼마다 고름 | Off by default; picked per button in My Apps
+
 [car test-1228l] 2026-12-28
 정비 → 상태 → ECU 번호: 눌렀을 때만 읽기 (실차 미확인) | Maintenance, Status: ECU numbers on tap (untested in car)
 엔진 · 변속기의 부품 번호 · 소프트웨어 · 보정 ID · CVN | Part number, software, calibration ID, CVN of both ECUs

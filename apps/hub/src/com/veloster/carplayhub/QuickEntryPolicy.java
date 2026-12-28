@@ -21,7 +21,8 @@ public final class QuickEntryPolicy {
     // ---- 돌아갈 길 (owner 12-08) ----
     /** After an install, an update or a settings restore / import: with every way back to the apps off (the dashboard's floating
      *  window, this app's edge button or notice, ☆ → 계기판, MODE → 계기판) the edge button is switched on. Only then: whatever
-     *  the user has on is left as it is, and nothing is ever switched off here. The one place this is decided. */
+     *  the user has on is left as it is, and nothing is ever switched off here. The one place this is decided.
+     *  ☆ or MODE on 후방 카메라 counts as well: the press opens the dashboard whether or not the camera may open, and it stays there. */
     public static boolean wayBackNeeded(boolean floatOn,int quickMode,boolean star,boolean modeKey){
         return !floatOn&&mode(quickMode)==OFF&&!star&&!modeKey;
     }
@@ -66,10 +67,15 @@ public final class QuickEntryPolicy {
     public static boolean modeHeld(int runningState){return runningState==1;}
     /** What one press opens: My Apps when it is held and MODE 길게 → 내 앱 is on; otherwise the picked app from the
      *  dashboard and the dashboard from anywhere else (a held press with the option off is as a short one). */
-    public static final int MODE_DASHBOARD=0,MODE_APP=1,MODE_HUB=2;
-    public static int modeOpens(boolean held,boolean holdOpensHub,boolean onDashboard){
-        return held&&holdOpensHub?MODE_HUB:onDashboard?MODE_APP:MODE_DASHBOARD;
+    public static final int MODE_DASHBOARD=0,MODE_APP=1,MODE_HUB=2,MODE_REAR=3;
+    /** 후방 카메라 (shortRear, holdRear: picked for that press) goes to the dashboard, which opens or closes it (RearKey there). */
+    public static int modeOpens(boolean held,boolean holdOpensHub,boolean holdRear,boolean shortRear,boolean onDashboard){
+        return held&&holdRear||shortRear&&!(held&&holdOpensHub)?MODE_REAR:held&&holdOpensHub?MODE_HUB:onDashboard?MODE_APP:MODE_DASHBOARD;
     }
+    /** 후방 카메라 among the choices of ☆ and MODE. Always as the dashboard's SettingsLayout.REAR_VIEW (정식: both false; QuickEntryPolicyTest). */
+    public static final boolean REAR_KEY=true;
+    /** 계기판에서는 ☆ 원래 기능 counts only while ☆ opens the dashboard: with 후방 카메라 on ☆ it has to stay ours there, to close the camera. */
+    public static boolean starLends(boolean toggle,boolean rear){return toggle&&!rear;}
     /** MODE opens the picked app only while the dashboard is known to be on screen; otherwise the dashboard. */
     public static boolean modeOnDashboard(long now,long shownUntil){return now<shownUntil;}
     /** The same press delivered again (to our second receiver): the service's time stamp when both have one, otherwise

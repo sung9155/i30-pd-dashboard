@@ -108,7 +108,8 @@ DO = {
     "carplay-front": ("카플레이가 앞에", [("sh", "am start -n com.daudio.app.dipo/.ui.DipoActivity 2>&1 | grep -q Error && am start -n com.daudio.app.dipo/k88.front.Front")]),
     "dash": ("계기판 열기", [("sh", f"am start -n {CAR}/.DashboardActivity")]),
     "home": ("홈", [("sh", "input keyevent HOME")]),
-    "mode-key": ("MODE 길게", ["mode-key"]),
+    "mode-key": ("MODE 길게", ["mode-key 1"]), "mode-short": ("MODE 짧게", ["mode-key 2"]),
+    "star-key": ("☆ 짧게", ["bcast com.veloster.carplayhub.STAR_KEY"]),
 }
 
 for _c, _what in (("pd", "i30"), ("ad", "아반떼 AD"), ("js", "벨로스터 JS"), ("lffl", "쏘나타 LF"), ("adpe", "아반떼 AD 후기형"), ("ig", "그랜저 IG"), ("os", "코나"), ("tlfl", "투싼 TL 후기형"), ("qx", "베뉴"), ("tm", "싼타페 TM"), ("ig19", "그랜저 IG 후기형")):
@@ -285,8 +286,8 @@ def do(d, names):
                 if isinstance(step, tuple):
                     d.sh(step[1]) if step[0] == "sh" else time.sleep(step[1])
                     continue
-                if step == "mode-key":   # held: the stock service's ordered broadcast
-                    step = f"bcast com.hkmc.intent.action.MODE_SHORTCUT_LONG com.hkmc.mode.TIMESTAMP=l:{int(float(d.sh('cat /proc/uptime').split()[0]) * 1000)} com.hkmc.mode.EXTRA_RUNNING_STATE=i:1"
+                if step.startswith("mode-key"):   # 1 held, 2 short: the stock service's ordered broadcast
+                    step = f"bcast com.hkmc.intent.action.MODE_SHORTCUT_LONG com.hkmc.mode.TIMESTAMP=l:{int(float(d.sh('cat /proc/uptime').split()[0]) * 1000)} com.hkmc.mode.EXTRA_RUNNING_STATE=i:{step[-1]}"
                 r = h.cmd(step)
                 if not r.startswith("ok"):
                     raise SystemExit(f"{n}: {step[:80]}: {r}")

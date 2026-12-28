@@ -226,17 +226,38 @@ public final class VehicleDash extends View implements Runnable {
     private com.veloster.dashboard.RearPip rear;
     private void rearTap(){
         if(rear!=null){rear.nextSize();return;}
-        final com.veloster.dashboard.RearPip.Host host=new com.veloster.dashboard.RearPip.Host(){
+        String no=picker?"설정 · 목록 닫고":rearHost.blocked(null);
+        if(no!=null){say(UiText.t(no));return;}
+        rearOpen(0);
+    }
+    /** key: when ☆ or MODE was pressed for it, 0 = the header's button. */
+    private void rearOpen(long key){
+        try{rear=new com.veloster.dashboard.RearPip(activity,rearHost,key);renderer.rearOpen=true;invalidate();}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","REAR no window",e);say(UiText.t("후방 영상 없음"));rearBack();}
+    }
+    /** ☆ · MODE → 후방 카메라 (RearKey): the press waiting is tried until it opens, is refused, or its time is over. UI thread. */
+    public static void rearKey(Activity a){VehicleDash d=current.get();if(d!=null&&d.activity==a)d.rearTry.run();}
+    private final Runnable rearTry=new Runnable(){public void run(){
+        com.veloster.dashboard.RearKey k=com.veloster.dashboard.RearPip.KEY;long now=SystemClock.elapsedRealtime(),at=k.pressed();
+        removeCallbacks(this);if(!resumed)return;   // onResume tries again
+        if(at==0){if(rear==null)rearBack();return;}
+        if(!HeaderTabs.rearOn){k.drop();say(UiText.t("후방 보기 꺼짐 · 설정 → 화면 옵션"));return;}
+        if(picker){closeSettingsNow();showCluster();}   // the settings or the list give way; so do 내 차 and 네온 드라이브, until the window is gone
+        if(ownView(screen)){int own=screen;exitOverlay.run();rearUnder=own;rearOver=screen;}
+        String no=k.next(now,rear==null&&activity.hasWindowFocus()&&!rearHost.covered(),rearHost.blocked(null));
+        if(no==null)rearOpen(at);
+        else if(no.length()==0)postDelayed(this,40);
+        else{android.util.Log.i("VehicleDash","REAR key refused +"+(now-at)+" ms: "+no);say(UiText.t(no));rearBack();}
+    }};
+    /** 내 차 or 네온 드라이브 as it was before the button took it down (-1: none), unless another screen was picked meanwhile. */
+    private int rearUnder=-1,rearOver;
+    private void rearBack(){int own=rearUnder;rearUnder=-1;if(own>=0&&screen==rearOver&&!picker){screen=own;showCluster();invalidate();}}
+    private final com.veloster.dashboard.RearPip.Host rearHost=new com.veloster.dashboard.RearPip.Host(){
             public String blocked(com.veloster.dashboard.RearGate.Stock s){long t=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,t);
                 return com.veloster.dashboard.RearPip.blocked(s,DATA.rearView(),v.valid?v.value:Float.NaN,DATA.lever(t));}
             public boolean covered(){return !resumed||picker||ownView(screen);}
             public void say(String text){VehicleDash.say(text);}
-            public void released(){rear=null;renderer.rearOpen=false;invalidate();}};
-        String no=picker?"설정 · 목록 닫고":host.blocked(null);
-        if(no!=null){say(UiText.t(no));return;}
-        try{rear=new com.veloster.dashboard.RearPip(activity,host);renderer.rearOpen=true;invalidate();}
-        catch(RuntimeException e){android.util.Log.w("VehicleDash","REAR no window",e);say(UiText.t("후방 영상 없음"));}
-    }
+            public void released(){rear=null;renderer.rearOpen=false;invalidate();if(com.veloster.dashboard.RearPip.KEY.pressed()==0)rearBack();else post(rearTry);}};
     /** The back key: true when it left 내 차 / 네온 드라이브 or closed the open settings (the activity stays), false to let it go back as usual. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
         if(d.overlayUp()){d.exitOverlay.run();return true;}

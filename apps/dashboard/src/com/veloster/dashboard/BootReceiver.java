@@ -19,6 +19,7 @@ public final class BootReceiver extends BroadcastReceiver {
         if(intent!=null&&com.veloster.vehicle.UsbDebugControl.AT_BOOT_QUERY.equals(intent.getAction())){
             if(isOrderedBroadcast())setResultCode(context.getSharedPreferences("pit_vehicle_ui",0).getBoolean(USB_AT_BOOT,false)?1:0);
             return;}
+        if(intent!=null&&RearKey.ACTION.equals(intent.getAction())){if(isOrderedBroadcast())setResultCode(rearKey(context,intent)?1:0);return;}
         if(intent!=null&&ICON_QUERY.equals(intent.getAction())){   // 앱 아이콘: 내 앱 takes the picture out of this app by the id answered
             if(isOrderedBroadcast()){String pick="",car=com.veloster.vehicle.CarModel.bench;try{pick=context.getSharedPreferences("pit_vehicle_ui",0).getString(com.veloster.vehicle.CarModel.ICON_KEY,"");}catch(ClassCastException e){/* 자동 */}
                 setResultCode(context.getResources().getIdentifier(com.veloster.vehicle.CarModel.iconFile(com.veloster.vehicle.CarModel.icon(pick,car!=null?car:android.os.Build.PRODUCT)),"drawable",context.getPackageName()));}
@@ -51,6 +52,21 @@ public final class BootReceiver extends BroadcastReceiver {
                 catch(Exception e){android.util.Log.w("VehicleDash","USB debugging at start-up failed: "+e);}
                 catch(LinkageError e){android.util.Log.w("VehicleDash","USB debugging at start-up failed: "+e);}
                 finally{done.finish();}}},"usb-at-boot").start();}
+    }
+    /** ☆ · MODE → 후방 카메라: 내 앱's press ("at", elapsedRealtime), or "enable": the owner picked it for a button there, so 후방 보기 goes on.
+     *  Only from 내 앱 signed as we are. This receiver is open to every app, so 내 앱 sends a PendingIntent of its own along ("from"): the
+     *  system, not the sender, says who made it. No signature permission: one is given only to an app installed after the app that names it. */
+    private static boolean rearKey(Context c,Intent i){
+        if(!com.veloster.vehicle.SettingsLayout.REAR_VIEW)return false;
+        try{android.os.Parcelable from=i.getParcelableExtra("from");
+            if(!(from instanceof android.app.PendingIntent)||!FloatService.HUB.equals(((android.app.PendingIntent)from).getTargetPackage())
+                ||c.getPackageManager().checkSignatures(FloatService.HUB,c.getPackageName())!=android.content.pm.PackageManager.SIGNATURE_MATCH){
+                android.util.Log.w("VehicleDash","REAR key: not from 내 앱");return false;}
+            if(i.getBooleanExtra("enable",false)){
+                if(!c.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("rear_view",true).commit())return false;
+                return com.veloster.vehicle.HeaderTabs.rearOn=true;}
+            return DashboardActivity.rearKey(c.getApplicationContext(),i.getLongExtra("at",0));}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","REAR key",e);return false;}
     }
     /** 돌아갈 길 (owner 12-08): tells 내 앱 whether the floating window is on; 내 앱 decides (QuickEntryPolicy.wayBackNeeded) and switches
      *  its edge button on when nothing else leads back. Sent on this app's update, when asked (WAY_BACK_ASK: 내 앱 after its own update,

@@ -11,8 +11,6 @@ public final class UiText {
     /** Each table is made when a text of its language is first asked for: Korean needs no English one (thousands of entries, at the app's start). */
     private static final class En{static final Map<String,String> EN=new HashMap<String,String>();static{
         EN.put("\n\nAP·IP는 상태와 iPhone에서 따로 확인","\n\nCheck AP and IP in the status and on the iPhone");
-        EN.put("\n\nMODE 버튼 → 계기판 ↔ 고른 앱(폰 프로젝션)\n순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음","\n\nMODE button → dashboard ↔ the chosen app (phone projection)\nThe stock MODE list must be empty\nWhile on, a long MODE press does not open the stock MODE screen (use the stock settings menu)\nAfter a force-stop of 'My Apps', open it again");
-        EN.put("\n\n☆ 짧게 → 계기판 · 끄면 원래 기능\n☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음","\n\n☆ short press → dashboard · off = its own function\nIf a long ☆ press (stock settings) unlinks it, turn it on here\nAfter a force-stop of 'My Apps', open it again");
         EN.put("\n\n시동 안내·동의 화면 자동 [확인]\n매 시동마다: 바로가기(가장자리 버튼·알림) 켜 두기 · 끄면 내비 완전 재시작 때만","\n\nStart-up notice auto [OK]\nEvery start: keep quick entry (edge button or notification) on · otherwise only on a full navi restart");
         EN.put("\n\n이 기기와 페어링할까요?","\n\nPair with this device?");
         EN.put("\nON: PC용 USB 디버깅\nOFF: 일반 USB · PC 연결 끊길 수 있음\n개발자 설정 USB 토글과 별개","\nON: USB debugging for a PC\nOFF: normal USB · the PC may disconnect\nSeparate from the developer USB toggle");
@@ -299,9 +297,9 @@ public final class UiText {
         EN.put("LED 막대","LED bar");
         EN.put("LED 매트릭스","LED matrix");
         EN.put("MAX 지움","Clear MAX");
-        EN.put("MODE 길게 → 내 앱","Hold MODE → My Apps");
-        EN.put("MODE 버튼 → 계기판","MODE button → Dashboard");
-        EN.put("MODE 버튼 → 계기판 필요","Turn on MODE first");
+        EN.put("MODE 길게","MODE held");
+        EN.put("MODE 짧게","MODE short press");
+        EN.put("MODE 짧게 먼저 켜기","Turn on MODE first");
         EN.put("MODE로 열 앱 없음","No app to open with MODE");
         EN.put("N","N");
         EN.put("N · 주차 브레이크 · 브레이크 2번 + 2초","N · parking brake · brake twice + 2 s");
@@ -421,16 +419,18 @@ public final class UiText {
         EN.put("● 차 연결됨","● Car connected");
         EN.put("★ 즐겨찾기 해제","★ Remove favorite");
         EN.put("★ 해제","★ Remove");
+        EN.put("☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음","If a long ☆ press (stock settings) unlinks it, turn it on again here\nAfter My Apps is force-stopped it may not work until opened again");
         EN.put("☆ 버튼","☆ button");
-        EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");
-        EN.put("☆ 버튼 → 계기판 필요","Turn on ☆ first");
         EN.put("☆ 버튼 설정 실패: ","☆ button setting failed: ");
         EN.put("☆ 버튼: ","☆ button: ");
         EN.put("☆ 설정 안 됨 · 이 내비 미지원일 수 있음","☆ not set · this navi may not support it");
         EN.put("☆ 원래 기능으로 되돌림","☆ back to its own function");
         EN.put("☆ 즐겨찾기","☆ Favorite");
         EN.put("☆ 즐겨찾기 추가","☆ Add favorite");
+        EN.put("☆ 짧게","☆ short press");
         EN.put("☆ 짧게 → 계기판","☆ short press → dashboard");
+        EN.put("☆ 짧게 → 후방 카메라","☆ short press → rear camera");
+        EN.put("☆ 짧게 먼저 켜기","Turn on ☆ first");
         EN.put("✓ 적용됨","✓ Applied");
         EN.put("가로","Landscape");
         EN.put("가로 · 세로 모두","Landscape and portrait");
@@ -545,6 +545,7 @@ public final class UiText {
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
         EN.put("계기판","Dashboard");
+        EN.put("계기판 ↔ 고른 앱","Dashboard ↔ picked app");
         EN.put("계기판 따라","Match screen");
         EN.put("계기판 따라 = 지금 계기판 화면의 스킨 (스킨이 없는 화면은 기본)","Follow the screen = the skin of the dashboard screen (Default where it has none)");
         EN.put("계기판 따라: 지금 계기판 화면과 같은 스킨","Follow the screen: the same skin as the dashboard screen");
@@ -559,6 +560,7 @@ public final class UiText {
         EN.put("계기판에서 MODE로 열 앱","App that MODE opens from the dashboard");
         EN.put("계기판에서 숨김","Hide on the dashboard");
         EN.put("계기판에서는 ☆ 원래 기능","☆ own function on the dashboard");
+        EN.put("계기판의 후방 보기도 켬","Rear view turned on in the dashboard too");
         EN.put("계기판이 보이는 동안 바로가기 버튼을 숨깁니다.","Hides the shortcut button while the dashboard is on screen.");
         EN.put("계기판이 아닌 화면 위에 값을 작게 띄움 · 끌어서 옮김 · 누르면 계기판","Readings in a small window over every other screen · drag to move · tap for the dashboard");
         EN.put("계단 현상 줄임 · 배터리 더 씀","Smoother edges · More battery");
@@ -773,6 +775,7 @@ public final class UiText {
         EN.put("꺼짐 · 아래 화면 고르면 켬","Off · picking a screen below turns it on");
         EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
+        EN.put("끄기 (원래 기능)","Off (its own function)");
         EN.put("끊기면 보통으로","Normal if it breaks up");
         EN.put("끊김","Disconnected");
         EN.put("끊김 기록 없음","No drops yet");
@@ -919,6 +922,7 @@ public final class UiText {
         EN.put("녹음 음원팩","Recorded sound pack");
         EN.put("높음","High");
         EN.put("누구 소리","Whose sound");
+        EN.put("누르고 0.75초 뒤, 떼기 전에 열림","Opens 0.75 s into the press, before release");
         EN.put("누르고 있기","Hold");
         EN.put("누르기","Tap");
         EN.put("누르기: 보기 · 길게: 올리기","Tap: view · Hold: put in use");
@@ -1845,6 +1849,7 @@ public final class UiText {
         EN.put("순정","Stock");
         EN.put("순정 MODE 목록에 소스 있음 · 동작 안 함","Stock MODE list has sources · not working");
         EN.put("순정 MODE 목록에 소스 있음 · 순정 설정에서 모두 해제 뒤 켜기","Stock MODE list has sources · clear them in stock settings first");
+        EN.put("순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음","The stock MODE list has to be empty\nWhile on, holding MODE does not open the stock setting (use the stock Settings menu)\nAfter My Apps is force-stopped it may not work until opened again");
         EN.put("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴","Factory, in-app and installed fonts");
         EN.put("순정 값으로 되돌림","Restored to stock");
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
@@ -2999,6 +3004,7 @@ public final class UiText {
         EN.put("짝 맺은 기기","Paired devices");
         EN.put("짝수단","Even");
         EN.put("짧게 눌러 계기판으로","Tap to come back here");
+        EN.put("짧게와 같음","Same as short");
         EN.put("짧은 주행","Short trips");
         EN.put("짧은 캡슐","Short pill");
         EN.put("짧은 펄스 · 낮게","Short pulse · low");
@@ -3301,7 +3307,6 @@ public final class UiText {
         EN.put("켜면 시계는 오른쪽으로","On: the clock moves right");
         EN.put("켜지면 대기","waits when on");
         EN.put("켜짐","On");
-        EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
         EN.put("켠 사용 화면 1개 이상 필요","At least one screen on");
         EN.put("켠 페이지 1개 이상 필요","At least one page on");
         EN.put("켬","On");
@@ -3670,6 +3675,7 @@ public final class UiText {
         EN.put("화면 옵션","Screen options");
         EN.put("화면 잠금 추적 불가 · 알림만","Lock state unknown · notification only");
         EN.put("화면 전환 효과","Screen transition");
+        EN.put("화면 준비 안 됨","Screen not ready");
         EN.put("화면 켜 두기","Keep screen on");
         EN.put("화면이 켜져 있어도 바로 열기","Open at once with the screen on too");
         EN.put("화이트","White");
@@ -3699,7 +3705,12 @@ public final class UiText {
         EN.put("후드 열림","Hood open");
         EN.put("후면 추적","Rear chase");
         EN.put("후방 보기","Rear view");
+        EN.put("후방 보기 꺼짐 · 설정 → 화면 옵션","Rear view is off · Settings → Screen options");
         EN.put("후방 영상 없음","No rear picture");
+        EN.put("후방 카메라","Rear camera");
+        EN.put("후방 카메라 = 누르면 계기판과 함께 열기, 다시 누르면 닫고 보던 화면으로\n계기판의 후방 보기도 함께 켜짐","Rear camera = a press opens it with the dashboard, another closes it and goes back\nRear view in the dashboard goes on with it");
+        EN.put("후방 카메라 없음 · 계기판 업데이트","No rear camera there · update the dashboard");
+        EN.put("후방 카메라일 땐 안 씀","Not used with Rear camera");
         EN.put("후진","Reverse");
         EN.put("후진 기어비 불일치","Incorrect reverse gear ratio");
         EN.put("후진 중 · 순정 화면","In reverse: stock view");

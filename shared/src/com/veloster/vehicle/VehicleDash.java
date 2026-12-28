@@ -2957,6 +2957,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(act==MaintenanceCluster.ACT_FIRST_REG){final MaintItems.Store s2=st;final Runnable done=after;
             MaintDialogs.dateDialog(activity,UiText.t("최초 등록일"),MaintItems.firstRegDate(st),new MaintDialogs.DateSink(){public void set(int d){MaintItems.setFirstRegDate(s2,d);done.run();}});}
         else if(act==MaintenanceCluster.ACT_DTC)DtcDialog.show(activity);
+        else if(act==MaintenanceCluster.ACT_ECU)EcuIdDialog.show(activity,st,DATA.profile().trans!=VehicleProfile.Trans.MT,after);
     }
     private void selectTab(int id){
         int s=header.screenAt(id);   // a tap on a tab shows that screen; a long press on the strip opens the list

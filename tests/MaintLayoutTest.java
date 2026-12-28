@@ -11,8 +11,8 @@ public final class MaintLayoutTest {
         check(MaintLayout.button(MaintLayout.BTN_L+5,MaintLayout.BTN_T+5)&&MaintLayout.hero(MaintLayout.BTN_L+5,MaintLayout.BTN_T+5),"the big card's button is inside the big card");
         check(MaintLayout.BTN_B-MaintLayout.BTN_T>=44&&MaintLayout.BTN_B<=MaintLayout.BOTTOM-20,"the button is tall enough to tap, with room for its caption");
         check(!MaintLayout.hero(MaintLayout.RIGHT_L+5,200)&&MaintLayout.HERO_R+8<=MaintLayout.RIGHT_L,"the big card stops before the right side");
-        // every count the three tabs can have: 교환 up to 10 beside the big card, 상태 up to 6 with the evidence block under them
-        for(float tail:new float[]{0,MaintLayout.TAIL_H})for(int n=0;n<=10;n++)for(int m=0;n+m<=(tail>0?7:11);m++){
+        // every count the three tabs can have: 교환 up to 10 beside the big card, 상태 up to 9 with the evidence block under them
+        for(float tail:new float[]{0,MaintLayout.TAIL_H})for(int n=0;n<=10;n++)for(int m=0;n+m<=(tail>0?9:11);m++){
             MaintLayout.Grid g=MaintLayout.grid(n,m,tail);String w=n+" cards, "+m+" chips, tail "+tail;
             check(g.cards.length==n&&g.chips.length==m,w+": a place each");
             float[][] all=new float[n+m][];for(int i=0;i<n;i++)all[i]=g.cards[i];for(int i=0;i<m;i++)all[n+i]=g.chips[i];

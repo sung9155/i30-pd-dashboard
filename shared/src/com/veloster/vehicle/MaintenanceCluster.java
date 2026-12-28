@@ -30,7 +30,7 @@ final class MaintenanceCluster extends ClusterKit {
     static volatile MaintItems.Id pendingEdit;
     static volatile int pendingAction;
     /** ACT_DONE comes with pendingEdit: the big card's 교환했어요 (a confirm, then the same as the dialog's 오늘 교환함). */
-    static final int ACT_MODE=1,ACT_FIRST_REG=2,ACT_DTC=3,ACT_DONE=4,ACT_CLUTCH=5;
+    static final int ACT_MODE=1,ACT_FIRST_REG=2,ACT_DTC=3,ACT_DONE=4,ACT_CLUTCH=5,ACT_ECU=6;
     /** Last trouble-code read (DtcDialog): count, ECUs not read and date, from the store. A count without the second was kept by an
      *  earlier build, which called "none" what it could not read: "not read yet". */
     static final String DTC_COUNT="maint_dtc_count_2",DTC_UNREAD="maint_dtc_unread";
@@ -57,6 +57,7 @@ final class MaintenanceCluster extends ClusterKit {
     /** 상태 → DCT 클러치 잔량 pressed: its trend (ClutchGraph) over the right side, baked into one bitmap when opened (and when
      *  the log, theme or language changes), so a frame only copies it; any tap closes it and frees the bitmap. */
     static volatile boolean detail;
+    private String ecuLog="";private EcuId.Log ecu=new EcuId.Log();
     private String lifeLog;private ClutchLife.Log life=ClutchLife.EMPTY;
     private android.graphics.Bitmap graph;private String graphLog,graphLang;private Theme graphTheme;
 
@@ -289,6 +290,9 @@ final class MaintenanceCluster extends ClusterKit {
                 fq.aside=String.format(java.util.Locale.US,"%02d-%02d",cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.DAY_OF_MONTH))+" · "+litres(fu);
                 if(fu.verdict.equals("점화 리타드 늘어남"))fq.state=SOON;}
             items.add(fq);}
+        if(s!=null&&CarModel.current().ids()){Row id=new Row();id.name=t("ECU 번호");id.icon=I_LAMP;id.action=ACT_ECU;String kept=s.get(EcuId.KEY);   // after its first read: the date, or what changed
+            if(!kept.equals(ecuLog)){ecuLog=kept;ecu=EcuId.Log.parse(kept);}
+            id.value=(ecu.date==0?t("조회 전"):ecu.changed>0?t("바뀐 항목")+" "+ecu.changed:EcuId.date(ecu.date))+"  ›";if(ecu.changed>0)id.state=SOON;items.add(id);}
         split(p,items);p.cardsHead=t("기록 · 측정");
         float seen=Float.isNaN(odo)||Float.isNaN(u.odoAtOil)||odo<=u.odoAtOil?Float.NaN:(float)(100*u.seenKm/(odo-u.odoAtOil));
         p.tail=new String[]{t("가혹 근거")+(vd.severe&&vd.reason.length()>0?": "+reason(vd.reason):"")+" · "+t("앱이 켜져 있던 동안 센 값"),

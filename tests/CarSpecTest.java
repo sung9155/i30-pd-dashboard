@@ -41,10 +41,10 @@ public final class CarSpecTest {
     public static void main(String[] a) {
         try {
             // the table: ids once per car, no box of another gearbox, the cars as sold in Korea
-            int[] want = {4, 8, 3, 6, 6, 5, 2, 2, 3, 2, 3}; String[] cars = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr"};
+            int[] want = {4, 8, 3, 6, 6, 5, 2, 2, 3, 2, 3, 3}; String[] cars = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr"};
             for (int i = 0; i < cars.length; i++) { CarSpec[] r = CarSpec.rows(cars[i]); check(r.length == want[i], cars[i] + " rows " + r.length);
-                java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check((s.trans == Trans.IVT) == s.id.equals("16g_ivt") && s.gears == (s.trans == Trans.DCT ? 7 : s.id.equals("20t_at") || s.trans == Trans.IVT || s.id.matches("30g_at|33g_at|22d_at|20d_at") ? 8 : 6), s.id + " gears"); } }
-            check(CarSpec.rows("adpe_kr2").length == 0 && CarSpec.rows("adpehev_kr").length == 0 && CarSpec.rows("ighev_kr").length == 0 && CarSpec.rows("lfflhev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0 && CarSpec.rows("osev_kr").length == 0 && CarSpec.rows("ig19_kr").length == 0, "not opened: no rows");
+                java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check((s.trans == Trans.IVT) == s.id.equals("16g_ivt") && s.gears == (s.trans == Trans.DCT ? 7 : s.id.equals("20t_at") || s.trans == Trans.IVT || s.id.matches("25g_at|30g_at|33g_at|22d_at|20d_at") ? 8 : 6), s.id + " gears"); } }
+            check(CarSpec.rows("adpe_kr2").length == 0 && CarSpec.rows("adpehev_kr").length == 0 && CarSpec.rows("ighev_kr").length == 0 && CarSpec.rows("lfflhev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0 && CarSpec.rows("osev_kr").length == 0 && CarSpec.rows("ighev19_kr").length == 0, "not opened: no rows");
 
             // 벨로스터 JS
             Car c = drive("js_kr", petrol(16, true, 11, 3, true, false), "16t_dct");
@@ -127,6 +127,14 @@ public final class CarSpecTest {
                 fresh("tm_kr"); p = new Telemetry().profile(); check(ids().equals("20d_at,22d_at,20t_at") && p.trans == Trans.AT && p.topGear == 8 && !CarModel.current().turbo(), "Santa Fe, nothing seen: the 8AT, boost '—'");
                 drive("tm_kr", diesel(20, true, 0), "20d_at"); for (int v : new int[]{21, 22}) { c = drive("tm_kr", diesel(v, true, 0), "22d_at"); check(c.t.profile().topGear == 8 && CarSpec.tankL() == 71, "Santa Fe 2.2 diesel"); }
                 c = drive("tm_kr", petrol(20, true, 0, 8, true, false), "20t_at"); check(c.t.sample(8, 20999).value == 8 && CarModel.current().turbo(), "Santa Fe 2.0T: 8th gear, boost");
+            }
+
+            // 그랜저 IG 후기형 (owner 12-28): three displacements, told apart at once
+            {
+                fresh("ig19_kr"); p = new Telemetry().profile(); check(ids().equals("25g_at,33g_at,30l_at") && p.trans == Trans.AT && !p.turbo && !CarModel.current().turbo() && Float.isNaN(CarSpec.tankL()), "IG facelift, nothing seen: an automatic, boost and tank '—'");
+                for (int v : new int[]{24, 25}) { c = drive("ig19_kr", petrol(v, true, 0, 8, false, false), "25g_at"); check(c.t.sample(8, 20999).value == 8 && c.t.profile().topGear == 8 && CarSpec.tankL() == 70 && CarSpec.massKg() == 1575 && CarSpec.redline() == 0 && CarSense.box() == -1, "IG facelift 2.5: 8th gear, 70 L, no redline or ratios"); }
+                c = drive("ig19_kr", petrol(33, true, 0, 5, false, false), "33g_at"); check(CarSpec.tankL() == 70 && CarSpec.massKg() == 1660, "IG facelift 3.3");
+                for (int v : new int[]{29, 30}) { c = drive("ig19_kr", petrol(v, true, 0, 5, false, false), "30l_at"); check(c.t.profile().topGear == 6 && CarSpec.current().lpg && CarSpec.tankL() == 64 && CarSpec.massKg() == 1640, "IG facelift 3.0 LPi: the 6AT, 64 L"); }
             }
 
             // ratios learned wrong fit no table: that alone never names the row whose table is not known (AD was shown as LPi)

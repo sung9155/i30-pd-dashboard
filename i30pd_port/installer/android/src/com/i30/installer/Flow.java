@@ -50,7 +50,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-28";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-28.2";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -77,8 +77,8 @@ final class Flow {
     static final String[] PROPS = {"ro.product.name", "ro.product.device", "ro.build.product", "ro.build.version.incremental",
             "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom",
             "ro.daudio.telematics.features", "ro.product.vcrm.model", "ro.product.vehicleinfo1", "ro.product.vehicleinfo2", "ro.product.name2"};   // other cars (owner 12-22): the stock CAN parser's inputs (CarModel)
-    /** Cars the apps go on: the PD, the AD, the Veloster JS, the LF Sonata facelift, the AD facelift, the Grandeur IG, the Kona (two products), the Tucson TL facelift, the Venue and the Santa Fe TM (CarModel 시험; from the JS on only builds with their table, tableIn). Others, the Veloster N (jsn_kr) too: 진단 기록 · 주행 기록 only. */
-    static final String[] CARS = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr"};
+    /** Cars the apps go on: the PD, the AD, the Veloster JS, the LF Sonata facelift, the AD facelift, the Grandeur IG, the Kona (two products), the Tucson TL facelift, the Venue, the Santa Fe TM and the Grandeur IG facelift (CarModel 시험; from the JS on only builds with their table, tableIn). Others, the Veloster N (jsn_kr) too: 진단 기록 · 주행 기록 only. */
+    static final String[] CARS = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr"};
     static final String JS_OLD = "이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 인터넷에 연결하고 새 버전을 다시 받으세요.";
     static final String LF_OLD = "이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
     static final String IG_OLD = "이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
@@ -88,7 +88,7 @@ final class Flow {
                 : "이 앱 파일에는 이 차(" + product + ")용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
     }
     static final String ADPE_OLD = "이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
-    /** The dashboard APK has this car's signal table: assets/cars/js_kr is in it from v1.36.2 on, lffl_kr from test-1225l on, adpe_kr from test-1225r on, ig_kr from test-1225s on, all three from v1.38.0 on, the Kona, the Tucson, the Venue and the Santa Fe from test-1228f on (names in a ZIP are not packed). A kept, older file has not. */
+    /** The dashboard APK has this car's signal table: assets/cars/js_kr is in it from v1.36.2 on, lffl_kr from test-1225l on, adpe_kr from test-1225r on, ig_kr from test-1225s on, all three from v1.38.0 on, the Kona, the Tucson, the Venue and the Santa Fe from test-1228f on, the Grandeur IG facelift from test-1228h on (names in a ZIP are not packed). A kept, older file has not. */
     static boolean tableIn(File apk, String product) throws IOException {
         return new String(Files.readAllBytes(apk.toPath()), StandardCharsets.ISO_8859_1).contains("assets/cars/" + product);
     }

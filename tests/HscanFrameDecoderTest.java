@@ -99,9 +99,13 @@ public final class HscanFrameDecoderTest {
         for (int[] w : igs) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1); check(got[0] == w[2] && size[0] == w[3], "Kona slot " + w[0]); }
         com.veloster.vehicle.CarModel.use("tm_kr"); got[0] = -1; lfd.accept(frame(0x53, new byte[6]), 0, 264, 1); check(got[0] == 0x19 && size[0] == 5, "Santa Fe SAS11: " + got[0] + " of " + size[0]);
         com.veloster.vehicle.CarModel.use("tlfl_kr"); got[0] = -1; lfd.accept(frame(0x53, new byte[6]), 0, 264, 1); check(got[0] == -1, "the Tucson's has 5");
+        // the Grandeur IG facelift: the AD facelift's slots, the gateway's speed / odometer / range, ACU13 at 0x7f; the cluster's messages dropped as the stock parser does
+        int[][] ig19 = {{0x20, 8, 0x08, 8}, {0x73, 8, 0x09, 8}, {0x5e, 8, 0x1d, 8}, {0x60, 8, 0x1f, 8}, {0x66, 6, 0x20, 6}, {0x66, 2, -1, 0}, {0x53, 5, 0x19, 5}, {0x53, 6, -1, 0}, {0x78, 8, 0x100, 8}, {0x79, 6, 0x101, 6}, {0x79, 8, -1, 0}, {0x7b, 6, 0x102, 6}, {0x7a, 2, -1, 0}, {0x10, 4, -1, 0}, {0x11, 4, -1, 0}, {0x12, 8, -1, 0}, {0x08, 8, -1, 0}};
+        com.veloster.vehicle.CarModel.use("ig19_kr");
+        for (int[] w : ig19) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1); check(got[0] == w[2] && size[0] == w[3], "IG facelift slot " + Integer.toHexString(w[0]) + " of " + w[1] + " bytes -> " + got[0] + " of " + size[0]); }
         // the table check, for the log: slots and lengths only
         HscanFrameDecoder.Sink off = new HscanFrameDecoder.Sink() { public void record(int function, byte[] data, long at) { } };
-        for (String p : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr"}) {
+        for (String p : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr"}) {
             com.veloster.vehicle.CarModel car1 = com.veloster.vehicle.CarModel.of(p); com.veloster.vehicle.CarModel.use(p); HscanFrameDecoder t = new HscanFrameDecoder(off);
             check(t.table().startsWith("TABLE " + p + ": unknown, 0 of "), t.table()); int n = 0;
             for (int f = 0; f < 256; f++) { int full = HscanFrameDecoder.expectedSize(car1.slot(f)); if (full < 0) continue; n++; t.accept(frame(f, new byte[car1.sent(car1.slot(f), full)]), 0, 264, 1); }

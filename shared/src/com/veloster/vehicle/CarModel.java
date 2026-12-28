@@ -9,7 +9,8 @@ package com.veloster.vehicle;
  *        no capture yet: hscan values only, no OBD (the PD's mode 22 formulas are the 1.6 T-GDi's), 시험 in 진단.
  *        The JS too (owner 12-25: open it, wrong values are fine): its own table (slot), 1.6 T-GDi with the 7DCT or the 6MT.
  *        The LF, the AD facelift and the Grandeur IG as well: their own tables. So the Kona, the Tucson TL facelift, the Venue and the
- *        Santa Fe TM (owner 12-28): each one's table is told from its own image's product features, never guessed.
+ *        Santa Fe TM (owner 12-28): each one's table is told from its own image's product features, never guessed. The Grandeur IG
+ *        facelift too (owner 12-28).
  * RECORD any other product: nothing decoded, every value '—'. The installers still make a 진단 기록 and a 주행 기록.
  *
  * trans, turbo: what the car is taken for until CarSense has recognised its engine and gearbox (CarSpec's rows); trans null =
@@ -32,7 +33,7 @@ public final class CarModel {
     private final int[] at;
 
     /** Short names by Build.PRODUCT (onebin <car>/mobis.prop, V141: hyundaiA pd · ad, hyundaiB js · lffl* · os · nc18, hyundaiC
-     *  tlfl · qx · tm · osev, hyundaiD ig · ighev, hyundaiF adpe · jsn · os19; ig19 · ighev19 by the update server's path only): 진단 and the installers. */
+     *  tlfl · qx · tm · osev, hyundaiD ig · ighev, hyundaiF adpe · jsn · os19, hyundaiG ig19 · ighev19): 진단 and the installers. */
     private static final String[][] NAMES = {{"pd_kr", "i30 PD"}, {"ad_kr", "아반떼 AD"}, {"adpe_kr", "아반떼 AD 후기형"},
         {"js_kr", "벨로스터 JS"}, {"jsn_kr", "벨로스터 N"}, {"os_kr", "코나"}, {"os19_kr", "코나"},
         {"lffl_kr", "쏘나타 뉴 라이즈"}, {"lfflhev_kr", "쏘나타 HEV"}, {"lfflphev_kr", "쏘나타 PHEV"},
@@ -42,7 +43,7 @@ public final class CarModel {
     static String known(String product) { for (String[] n : NAMES) if (n[0].equals(product)) return n[1]; return ""; }
     /** The logo: the PD's as before, the AD (early and facelift) "AD", the Veloster 1.6 "JS" (owner 12-22), every other 시험 car its code, else none. */
     private static final String[][] LOGOS = {{"pd_kr", "i30 PD"}, {"ad_kr", "AD"}, {"adpe_kr", "AD"}, {"js_kr", "JS"}, {"lffl_kr", "LF"}, {"ig_kr", "IG"},
-        {"os_kr", "OS"}, {"os19_kr", "OS"}, {"tlfl_kr", "TL"}, {"qx_kr", "QX"}, {"tm_kr", "TM"}};
+        {"os_kr", "OS"}, {"os19_kr", "OS"}, {"tlfl_kr", "TL"}, {"qx_kr", "QX"}, {"tm_kr", "TM"}, {"ig19_kr", "IG"}};
     static String logo(String product) { for (String[] l : LOGOS) if (l[0].equals(product)) return l[1]; return ""; }
 
     /** 설정 → 차 · 번호판 → 앱 아이콘 (owner 12-25): the picture that stands for this app in 내 앱 (its 계기판 card) and on the phone's update
@@ -99,6 +100,12 @@ public final class CarModel {
         0x0c, 0x09, 0x0d, 0x0a, 0x0e, 0x0b, 0x0f, 0x0c, 0x10, 0x0d, 0x11, 0x0e, 0x12, 0x0f, 0x13, 0x11, 0x14, 0x12, 0x15, 0x13, 0x16, 0x14, 0x17, 0x18,
         0x18, 0x19, 0x19, 0x1a, 0x1a, 0x1b, 0x1b, 0x1c, 0x1c, 0x1d, 0x1d, 0x1e, 0x1e, 0x1f, 0x1f, 0x20, 0x21, 0x21, 0x22, 0x22, 0x24, 0x25, 0x26, 0x27);
 
+    /** Can2B20DH19Message (hyundaiG V141, 2026-01-14: com.hkmc.software.vcrm makes its 2A feature 2B, a product "ig19.." is given the DH19 table),
+     *  by CAN id: the AD facelift's slots but ACU13's. Its parser (Can2BPCANCsm) takes the PD's bits from the messages both have, and does not
+     *  read CLU11 / 12 / 13: speed, odometer and range come from the gateway as on the early IG (GW_*), so those slots are dropped here too. */
+    private static final int[] IG19_AT = ig19();
+    private static int[] ig19() { int[] r = ADPE_AT.clone(); r[0x10] = r[0x11] = r[0x12] = -1; r[0x78] = GW_ODO; r[0x79] = GW_SPEED; r[0x7b] = GW_RANGE; r[0x7f] = 0x27; return r; }
+
     static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true, null);
     // the 1.6 GDi 6AT is the common trim (NA)
     static final CarModel AD = new CarModel("ad_kr", "아반떼 AD", TRIAL, VehicleProfile.Trans.AT, false, null);
@@ -120,7 +127,9 @@ public final class CarModel {
     static final CarModel QX = new CarModel("qx_kr", "베뉴", TRIAL, VehicleProfile.Trans.IVT, false, ADPE_AT);
     /** 싼타페 TM before the facelift (2018.2 ~ 2020.6; owner 12-28): always 8 gears. */
     static final CarModel TM = new CarModel("tm_kr", "싼타페 TM", TRIAL, VehicleProfile.Trans.AT, false, ADPE_AT);
-    private static final CarModel[] CARS = {PD, AD, JS, LF, ADPE, IG, OS, OS19, TL, QX, TM};
+    /** 그랜저 IG 후기형 (더 뉴 그랜저, 2019.11 ~ 2022; owner 12-28): 2.5, 3.3 or 3.0 LPi, no diesel. The hybrid is another product with the early hybrid's table: RECORD. */
+    static final CarModel IG19 = new CarModel("ig19_kr", "그랜저 IG 후기형", TRIAL, VehicleProfile.Trans.AT, false, IG19_AT);
+    private static final CarModel[] CARS = {PD, AD, JS, LF, ADPE, IG, OS, OS19, TL, QX, TM, IG19};
 
     public static CarModel of(String product) {
         for (CarModel c : CARS) if (c.product.equals(product)) return c;

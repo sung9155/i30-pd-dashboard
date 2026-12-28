@@ -91,6 +91,7 @@ public final class UiText {
         EN.put("2.0 터보 핫해치","2.0 turbo hot hatch");
         EN.put("2.2 디젤","2.2 diesel");
         EN.put("2.4 가솔린","2.4 petrol");
+        EN.put("2.5 가솔린","2.5 petrol");
         EN.put("2.6 직렬 6 터보","2.6 I6 turbo");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
         EN.put("24시간","24 h");

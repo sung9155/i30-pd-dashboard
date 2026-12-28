@@ -104,6 +104,10 @@ public final class CarSpec {
         diesel("tm_kr", "20d_at", "2.0 디젤", 20, Trans.AT),
         diesel("tm_kr", "22d_at", "2.2 디젤", 22, Trans.AT).fixed(0, 0, 71, 0, Float.NaN, Float.NaN),
         turbo("tm_kr", "20t_at", "2.0 터보", 20, Trans.AT, 8, -1),
+        // 그랜저 IG 후기형 (더 뉴 그랜저): no diesel was sold; the LPi tank is what it takes (80 % of 80 L)
+        petrol("ig19_kr", "25g_at", "2.5 가솔린", 25, Trans.AT, 8, -1).fixed(0, 0, 70, 1575, Float.NaN, Float.NaN),
+        petrol("ig19_kr", "33g_at", "3.3 가솔린", 33, Trans.AT, 8, -1).fixed(0, 0, 70, 1660, Float.NaN, Float.NaN),
+        lpi("ig19_kr", "30l_at", "3.0 LPi", 30, Trans.AT).fixed(0, 0, 64, 1640, Float.NaN, Float.NaN),
     };
     private static final CarSpec[] NONE = {};
     private static volatile String rowsOf = ""; private static volatile CarSpec[] rows = NONE;

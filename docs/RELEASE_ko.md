@@ -31,6 +31,17 @@ python -X utf8 scripts/release.py test --publish
 
 `release.py stable --notes N.md [--publish]`. 설치기 ZIP 3개와 벨로스터 모델 ZIP은 그 커밋에서 만들어 함께 올립니다. '내 앱', 휴대폰 설치 앱, 폰 앱은 `--asset 이름=경로`로 줍니다.
 
+**다음 정식에서 할 일: 새 시험 차종** (owner 2026-12-28)
+
+코나(`os_kr` · `os19_kr`) · 투싼 TL 후기형(`tlfl_kr`) · 베뉴(`qx_kr`) · 싼타페 TM(`tm_kr`)은 다음 정식에 **시험 차종으로 넣기로 했다**. 정식을 낼 때:
+
+- [ ] **그랜저 IG 후기형(`ig19_kr`)을 정식에도 넣을지 owner에게 묻는다.** 아직 정하지 않았다. 넣지 않으면 main에서 `CarModel.CARS`, `apps/dashboard/assets/cars/ig19_kr`, `UsbBundle.TABLED`, 설치기 셋의 차 목록에서 빼고 아래의 이름도 뺀다. `assets/cars/ig19_kr`이 APK에 남으면 설치기가 정식을 이 차에 설치한다.
+- [ ] main에 차종 표(`CarModel` · `CarSpec` · `CarSense` · `HscanFrameDecoder`)와 `apps/dashboard/assets/cars/<차종>`을 넣는다. 만든 APK 안에 그 파일이 차마다 있는지 본다. 없으면 설치기와 USB 업데이트가 그 차를 거절한다.
+- [ ] 설치기: PC용 ZIP 3개와 휴대폰 설치 앱을 2026-12-28 이상(IG 후기형은 2026-12-28.2 이상)으로 새로 만들어 올린다. 설치기 글의 "test-1228f부터"를 그 정식 버전으로 바꾸고 설치기 버전을 올린다. '내 앱'은 1.75 이상(IG 후기형은 1.77 이상).
+- [ ] 설치 안내의 차 목록(`scripts/install_page/src/index.html`의 되는 차 표와 `car:more` · `car:ig` 안내, `faq.html`)에서 "테스트 버전만"과 "테스트를 고르세요"를 빼고 "vX.Y.Z부터"로 바꾼다. `docs/install/kit/way.js`의 차 이름도 본다. `scripts/install_page/build.py`로 다시 만들고, 빠진 글자가 있으면 `scripts/install_page/tools/fonts.py`. 페이지는 main의 `docs/`만 배포되므로 main에 넣어야 바뀐다.
+- [ ] QR 신고 페이지 `docs/install/qr.html`의 `CARS`에 새 차 이름을 main에도 넣는다. main에는 `tlfl_kr` · `qx_kr` · `tm_kr` · `ig19_kr` 등이 아직 없다. 바꾼 뒤 배포된 페이지에서 새 차 코드 하나로 이름이 나오는지 본다.
+- [ ] 문서: `docs/OTHER_CARS_ko.md`의 "정식 아님"과 "**테스트**를 고릅니다", `INSTALL.md`와 `docs/USB_UPDATE.md`의 버전, `docs/changes.txt`의 `[car vX.Y.Z]` 묶음, 릴리스 노트(실차 확인 전, 운전에는 순정 계기판).
+
 **GPL-3.0을 처음 적용하는 정식에서 할 일** (main은 아직 MIT):
 
 - [ ] main에 `LICENSE`(GPL 원문) · `LICENSE-MIT.txt` · `NOTICE.md` · README 3개의 라이선스 문구 · 앱 정보(`AppInfo`)를 넣는다.

@@ -94,6 +94,24 @@ public final class HscanFrameDecoderTest {
         com.veloster.vehicle.CarModel.use("adpe_kr");
         for (int[] w : pe) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1);
             check(got[0] == w[2] && size[0] == w[3], "AD PE slot " + w[0] + " of " + w[1] + " bytes -> " + got[0] + " of " + size[0]); }
+        // the Kona on the IG's table; the Santa Fe's SAS11 of 6 bytes, handed on as the PD's 5
+        com.veloster.vehicle.CarModel.use("os_kr");
+        for (int[] w : igs) { got[0] = -1; size[0] = 0; lfd.accept(frame(w[0], new byte[w[1]]), 0, 264, 1); check(got[0] == w[2] && size[0] == w[3], "Kona slot " + w[0]); }
+        com.veloster.vehicle.CarModel.use("tm_kr"); got[0] = -1; lfd.accept(frame(0x53, new byte[6]), 0, 264, 1); check(got[0] == 0x19 && size[0] == 5, "Santa Fe SAS11: " + got[0] + " of " + size[0]);
+        com.veloster.vehicle.CarModel.use("tlfl_kr"); got[0] = -1; lfd.accept(frame(0x53, new byte[6]), 0, 264, 1); check(got[0] == -1, "the Tucson's has 5");
+        // the table check, for the log: slots and lengths only
+        HscanFrameDecoder.Sink off = new HscanFrameDecoder.Sink() { public void record(int function, byte[] data, long at) { } };
+        for (String p : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr"}) {
+            com.veloster.vehicle.CarModel car1 = com.veloster.vehicle.CarModel.of(p); com.veloster.vehicle.CarModel.use(p); HscanFrameDecoder t = new HscanFrameDecoder(off);
+            check(t.table().startsWith("TABLE " + p + ": unknown, 0 of "), t.table()); int n = 0;
+            for (int f = 0; f < 256; f++) { int full = HscanFrameDecoder.expectedSize(car1.slot(f)); if (full < 0) continue; n++; t.accept(frame(f, new byte[car1.sent(car1.slot(f), full)]), 0, 264, 1); }
+            check(t.table().equals("TABLE " + p + ": match, " + n + " of " + n + " as expected, differs -, silent -, unread -"), t.table());
+            t.accept(frame(0xfe, new byte[] {1, 2, 3}), 0, 264, 1); check(t.table().endsWith("unread fe:3") && t.table().contains(": match,"), "a slot the table does not read: " + t.table());
+        }
+        com.veloster.vehicle.CarModel.use("ig_kr"); HscanFrameDecoder t = new HscanFrameDecoder(off);   // the PD's stream on the IG's table
+        t.accept(frame(0x02, new byte[4]), 0, 264, 1); t.accept(frame(0x03, new byte[4]), 0, 264, 1); t.accept(frame(0x0b, new byte[8]), 0, 264, 1); t.accept(frame(0x04, new byte[8]), 0, 264, 1);
+        check(t.table().startsWith("TABLE ig_kr: differs, 1 of ") && t.table().contains(", differs 02:4/8 03:4/6, silent 00 06 07 ") && t.table().endsWith(", unread 04:8"), "the wrong table: " + t.table());
+        byte[] broken = frame(0x06, new byte[4]); broken[30] ^= 1; t.accept(broken, 0, 264, 1); check(!t.table().contains("06:4"), "a frame with a bad checksum is not counted");
         com.veloster.vehicle.CarModel.use("pd_kr");
         System.out.println("PASS " + checks + " synthetic HSCAN decoder checks");
     }

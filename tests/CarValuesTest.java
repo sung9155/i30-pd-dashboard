@@ -56,7 +56,7 @@ public final class CarValuesTest {
         for (String f : new String[]{"BootReceiver", "DashboardActivity"}) check(!read("apps/dashboard/src/com/veloster/dashboard/" + f + ".java").contains("setComponentEnabledSetting"), f + " switches no entry");
         // 앱 아이콘 (owner 12-25): a picture for each, 자동 = the car's, i30 where no picture is this car's
         for (String k : CarModel.ICONS) check(java.nio.file.Files.exists(java.nio.file.Paths.get("apps/dashboard/res/drawable-nodpi/" + CarModel.iconFile(k) + ".png")), "picture " + k);
-        String[][] icon = {{"pd_kr", "i30"}, {"ad_kr", "ad"}, {"adpe_kr", "ad"}, {"js_kr", "js"}, {"lffl_kr", "lf"}, {"ig_kr", "ig"}, {"ighev_kr", "i30"}, {"lfflhev_kr", "i30"}, {"jsn_kr", "i30"}, {"os_kr", "i30"}, {null, "i30"}};
+        String[][] icon = {{"pd_kr", "i30"}, {"ad_kr", "ad"}, {"adpe_kr", "ad"}, {"js_kr", "js"}, {"lffl_kr", "lf"}, {"ig_kr", "ig"}, {"ighev_kr", "i30"}, {"lfflhev_kr", "i30"}, {"jsn_kr", "i30"}, {"os_kr", "os"}, {"os19_kr", "os"}, {"tlfl_kr", "tl"}, {"qx_kr", "qx"}, {"tm_kr", "tm"}, {"osev_kr", "i30"}, {null, "i30"}};
         for (String[] c : icon) {
             check(CarModel.icon(c[0]).equals(c[1]) && CarModel.icon("", c[0]).equals(c[1]) && CarModel.icon("any", c[0]).equals(c[1]) && CarModel.icon(null, c[0]).equals(c[1]), "자동, icon of " + c[0]);
             String[] o = CarModel.iconOrder(c[0]);

@@ -274,7 +274,7 @@ public final class SettingsLayout {
     /** 변속기 (owner 12-22), the 18th tile (17 left one empty): 기본 (CarModel; the PD detects DCT / 6MT) · DCT · 자동 · 무단 · 수동, a tap steps (trans_pick). */
     public static final int PAINT_SKY=CarPaint.IDS.length,PAINT_WIDE_PLATE=PAINT_SKY+1,PAINT_NARROW_PLATE=PAINT_SKY+2,PAINT_TRANS=PAINT_SKY+3,PAINT_ICON=PAINT_SKY+4;
     /** 앱 아이콘 (owner 12-25): 자동 and CarModel.iconOrder's pictures side by side, cells this wide. */
-    public static final float ICON_SEG_W=60;
+    public static final float ICON_SEG_W=44;
     /** The width of row i's side by side choices. */
     public static float segW(int cat,int i){return cat==PAINT&&i==PAINT_ICON?ICON_SEG_W:SEG_W;}
     public static final int[] PAINT_ORDER={1,10,4,3, 0,9,7,5, 2,8,11,6, 13,12};

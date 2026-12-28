@@ -31,7 +31,7 @@ public final class CarModelTest {
             check(CarModel.current() == pd, "host default: the PD");
             check("ad_kr trial".equals(ad.tag()) && "js_kr trial".equals(js.tag()), "log tags");
             check("i30 PD".equals(pd.logo) && "AD".equals(ad.logo) && "JS".equals(js.logo) && "".equals(CarModel.of("jsn_kr").logo), "logo: the code only, AD / JS (owner 12-22)");
-            check("".equals(none.logo) && "".equals(CarModel.of("nc18_kr").logo) && "nc18_kr".equals(CarModel.of("nc18_kr").name), "logo: an unknown car leaves it empty, 진단 shows the product");
+            check("".equals(none.logo) && "".equals(CarModel.of("nc18_kr").logo) && "맥스크루즈".equals(CarModel.of("nc18_kr").name) && "zz_kr".equals(CarModel.of("zz_kr").name), "logo: any other car leaves it empty, 진단 shows an unknown product as it is");
             check("AD".equals(CarModel.of("adpe_kr").logo) && "아반떼 AD 후기형".equals(CarModel.of("adpe_kr").name) && "adpe_kr trial".equals(CarModel.of("adpe_kr").tag()), "AD PE: AD, 시험");
 
             // the Veloster N is another product with the upstream app: never the JS
@@ -92,10 +92,18 @@ public final class CarModelTest {
               g.hscanPd(0xc7, CarModel.GW_ODO, b(0, 0, 0, 0, 0, 0, 0, 0), at0); check(!g.sample(Telemetry.ODOMETER, at0).valid, "0: no odometer");
               g.hscanPd(0xc7, CarModel.GW_SPEED, b(100, 0, 0, 0, 0, 0), at0); check(g.sample(7, at0 + 2000).valid && !g.sample(7, at0 + 2600).valid, "no message for 2.5 s: '—', not the last speed");
               for (int no : new int[] {Telemetry.DRIVE_MODE, Telemetry.AVG_FUEL, Telemetry.STEER_TORQUE, Telemetry.BOOST}) check(!g.sample(no, at0).valid, "IG: '—' " + no); }
+            // owner 12-28: the Kona has the IG's table, the Tucson TL facelift, the Venue and the Santa Fe TM the AD facelift's; the TM's SAS11 is a byte longer
+            CarModel tm = CarModel.of("tm_kr"); String[][] later = {{"os_kr", "코나", "OS", "ig_kr", "DCT"}, {"os19_kr", "코나", "OS", "ig_kr", "DCT"}, {"tlfl_kr", "투싼 TL 후기형", "TL", "adpe_kr", "DCT"}, {"qx_kr", "베뉴", "QX", "adpe_kr", "IVT"}, {"tm_kr", "싼타페 TM", "TM", "adpe_kr", "AT"}};
+            for (String[] l : later) { CarModel m = CarModel.of(l[0]), as = CarModel.of(l[3]); CarModel.use(l[0]);
+                check((l[0] + " trial").equals(m.tag()) && l[1].equals(m.name) && l[2].equals(m.logo) && l[2].toLowerCase().equals(CarModel.icon(l[0])) && m.trans.name().equals(l[4]) && m == CarModel.current(), l[0] + ": 시험, name, logo, gearbox");
+                check(!m.turbo() && m.battery() && !m.asks() && !m.roots() && !m.model3d() && !m.pdGears(m.trans) && !m.pdGears(VehicleProfile.Trans.MT), l[0] + ": no boost until recognised, no requests, no 3D");
+                for (int f = 0; f < 256; f++) { check(m.slot(f) == as.slot(f), l[0] + " slot " + f); for (int n2 = 1; n2 < 9; n2++) check(m.size(f, n2) == (m == tm && f == 0x19 ? 6 : n2), l[0] + " length " + f); } }
+            for (String h : new String[] {"osev_kr", "os_kr2", "os20_kr", "tl_kr", "tlfl", "tmhev_kr", "tm_us", "qx", "vf_kr", "vfsd_kr", "nc18_kr", "aeev_kr", "aehev_kr", "aephev_kr", "ig19_kr", "ighev19_kr"}) check(CarModel.of(h).mode == CarModel.RECORD && CarModel.of(h).logo.isEmpty() && !CarModel.of(h).decodes(), h + ": 기록만");
+            for (CarModel m : new CarModel[] {pd, ad, js, lf, pe, ig, tm}) for (int f = 0; f < 256; f++) check(m.sent(f, 6) == (m == lf && f == 0x20 ? 2 : m.size(f, 6)), m.product + ": the length the table check wants");
             // no request and no root command on any 시험 or 기록만 car but the AD's way back (원래대로), and every way out asks the table
-            for (String h : new String[] {"ad_kr", "js_kr", "lffl_kr", "adpe_kr", "adpe_kr2", "jsn_kr", "ig_kr", "ighev_kr", "", null}) check(!CarModel.of(h).asks() && CarModel.of(h).roots() == "ad_kr".equals(h), h + ": no requests, no root");
+            for (String h : new String[] {"ad_kr", "js_kr", "lffl_kr", "adpe_kr", "adpe_kr2", "jsn_kr", "ig_kr", "ighev_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "osev_kr", "", null}) check(!CarModel.of(h).asks() && CarModel.of(h).roots() == "ad_kr".equals(h), h + ": no requests, no root");
             // the poller's gate is Build.PRODUCT itself unless a bench unit stands in for a car, which no head unit and no release can (UsbBundleTest, benchCar)
-            check(CarModel.bench == null, "no bench unless asked"); for (String h : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "ighev_kr", "", null}) check(CarModel.product(h) == h, h + ": the head unit's own product");
+            check(CarModel.bench == null, "no bench unless asked"); for (String h : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "ighev_kr", "os_kr", "tlfl_kr", "qx_kr", "tm_kr", "", null}) check(CarModel.product(h) == h, h + ": the head unit's own product");
             String[][] gate = {{"shared/src/com/veloster/vehicle/DtcReader.java", "if(!CarModel.current().asks())throw"}, {"shared/src/com/veloster/vehicle/ObdLive.java", "!\"pd_kr\".equals(CarModel.product(android.os.Build.PRODUCT)))return;"},
                 {"shared/src/com/veloster/vehicle/FontManager.java", "if(!CarModel.of(android.os.Build.PRODUCT).roots())throw"}, {"apps/dashboard/src/com/veloster/navipatch/NaviPatchService.java", "CarModel.of(android.os.Build.PRODUCT).asks()"},
                 {"apps/hub/src/com/veloster/carplayhub/StatsRepair.java", "if(!\"pd_kr\".equals(car)&&!\"ad_kr\".equals(car))return;"}};

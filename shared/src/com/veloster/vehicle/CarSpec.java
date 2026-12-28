@@ -87,6 +87,23 @@ public final class CarSpec {
         petrol("ig_kr", "33g_at", "3.3 가솔린", 33, Trans.AT, 8, -1),
         diesel("ig_kr", "22d_at", "2.2 디젤", 22, Trans.AT),
         lpi("ig_kr", "30l_at", "3.0 LPi", 30, Trans.AT),
+
+        // 코나, two products of one car; its 7DCT is the i30's (Hyundai's ratios), its tyre, weight and drag have no two sources
+        turbo("os_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1).fixed(0, 0, 50, 0, Float.NaN, Float.NaN),
+        diesel("os_kr", "16d_dct", "1.6 디젤", 16, Trans.DCT),
+        turbo("os19_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, GearRpm.D7GF1).fixed(0, 0, 50, 0, Float.NaN, Float.NaN),
+        diesel("os19_kr", "16d_dct", "1.6 디젤", 16, Trans.DCT),
+        // 투싼 TL 후기형
+        diesel("tlfl_kr", "20d_at", "2.0 디젤", 20, Trans.AT),
+        diesel("tlfl_kr", "16d_dct", "1.6 디젤", 16, Trans.DCT).fixed(0, 0, 62, 0, Float.NaN, Float.NaN),
+        turbo("tlfl_kr", "16t_dct", "1.6 터보", 16, Trans.DCT, 7, -1).fixed(0, 0, 62, 0, Float.NaN, Float.NaN),
+        // 베뉴
+        petrol("qx_kr", "16g_ivt", "1.6 가솔린", 16, Trans.IVT, 8, -1).fixed(0, 0, 45, 0, Float.NaN, Float.NaN),
+        petrol("qx_kr", "16g_mt", "1.6 가솔린", 16, Trans.MT, 6, -1).fixed(0, 0, 45, 0, Float.NaN, Float.NaN),
+        // 싼타페 TM
+        diesel("tm_kr", "20d_at", "2.0 디젤", 20, Trans.AT),
+        diesel("tm_kr", "22d_at", "2.2 디젤", 22, Trans.AT).fixed(0, 0, 71, 0, Float.NaN, Float.NaN),
+        turbo("tm_kr", "20t_at", "2.0 터보", 20, Trans.AT, 8, -1),
     };
     private static final CarSpec[] NONE = {};
     private static volatile String rowsOf = ""; private static volatile CarSpec[] rows = NONE;

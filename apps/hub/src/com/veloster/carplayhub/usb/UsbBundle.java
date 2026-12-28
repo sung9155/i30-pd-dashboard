@@ -115,11 +115,11 @@ public final class UsbBundle {
     }
 
     /** The bundle is for this head unit. The PD's bundle goes on CarModel's 시험 cars too (owner 12-25): releases from
-     *  AD_FIRST on an AD, from JS_FIRST on a Veloster JS, on an LF, an AD facelift and a Grandeur IG
+     *  AD_FIRST on an AD, from JS_FIRST on a Veloster JS, on every other one (TABLED)
      *  any dashboard with its table in it: older ones have no signal table for it. */
     public void checkDevice(String liveProduct, int liveSdk) throws IOException {
         needs = null;
-        if (("ad_kr".equals(liveProduct) || "js_kr".equals(liveProduct)) && release(release) < 0 || "lffl_kr".equals(liveProduct) || "adpe_kr".equals(liveProduct) || "ig_kr".equals(liveProduct)) needs = "assets/cars/" + liveProduct;   // a test build's name does not say it: checkApk looks
+        if (("ad_kr".equals(liveProduct) || "js_kr".equals(liveProduct)) && release(release) < 0 || tabled(liveProduct)) needs = "assets/cars/" + liveProduct;   // a test build's name does not say it: checkApk looks
         if ("ad_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) {   // 아반떼 AD (owner 12-25): its table is in from AD_FIRST on
             if (release(release) >= 0 && release(release) < release(AD_FIRST)) throw new IOException(AD_OLD);
             return;
@@ -128,10 +128,13 @@ public final class UsbBundle {
             if (release(release) >= 0 && release(release) < release(JS_FIRST)) throw new IOException(JS_OLD);
             return;
         }
-        if (("lffl_kr".equals(liveProduct) || "adpe_kr".equals(liveProduct)) && "pd_kr".equals(product) && sdk == liveSdk) return;   // 쏘나타 뉴 라이즈, 아반떼 AD 후기형 (owner 12-25): no version number, checkCar looks for its table in every build
-        if ("ig_kr".equals(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) return;   // 그랜저 IG (owner 12-25): the same
+        if (tabled(liveProduct) && "pd_kr".equals(product) && sdk == liveSdk) return;   // no version number: checkApk looks for its table in every build
         require(product.equals(liveProduct) && sdk == liveSdk, "made for " + product + " / API " + sdk);
     }
+
+    /** The 시험 cars after the AD and the JS (CarModel, owner 12-25 and 12-28): 쏘나타 뉴 라이즈, 아반떼 AD 후기형, 그랜저 IG, 코나 (two products), 투싼 TL 후기형, 베뉴, 싼타페 TM. */
+    private static final String[] TABLED = {"lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr"};
+    private static boolean tabled(String car) { for (String c : TABLED) if (c.equals(car)) return true; return false; }
 
     public static final String AD_FIRST = "v1.35.8", JS_FIRST = "v1.36.2";
     /** The dashboard must have this file in it (a 시험 car and a build whose name does not say it), or null. */
@@ -143,7 +146,7 @@ public final class UsbBundle {
      *  or the head unit itself never. */
     public static String benchRefuse(String appName, String product) {
         if (appName == null || release(appName) >= 0) return "release build " + appName;
-        if ("pd_kr".equals(product) || "ad_kr".equals(product) || "js_kr".equals(product) || "lffl_kr".equals(product) || "adpe_kr".equals(product) || "ig_kr".equals(product)) return "the head unit itself (" + product + ")";   // CarModel's 시험 cars, cars too
+        if ("pd_kr".equals(product) || "ad_kr".equals(product) || "js_kr".equals(product) || tabled(product)) return "the head unit itself (" + product + ")";   // CarModel's 시험 cars, cars too
         return null;
     }
 

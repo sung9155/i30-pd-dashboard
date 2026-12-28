@@ -219,6 +219,7 @@
 | `... \| obd <항목별 ok/sent [마지막 나쁜 답] [retry Ns]>` | 5 s status·1분 진단 줄 | OBD 실제 주기·무응답, `retry Ns` = 쉬는 중인 값과 다음 재시도까지 남은 초 | 0x43·01A4 ≈ 1 s |
 | `... \| pair mil O/H fuel O/H` (obd 요약 맨 끝, 12-20) | 5 s status·1분 진단 줄 | OBD 값과 같은 신호일 수 있는 hscan 바이트 나란히: MIL = 01 01 A bit7 / EMS14(0x0a) b0 bit1(opendbc L_MIL), 연료 = 01 2F A / 슬롯 0x0f b5(정체 미확정). 기록으로 같다고 확인되기 전엔 화면은 OBD 그대로(`Telemetry.pair*`). -1 = 아직 없음 | 주행 기록에서 두 값이 늘 같은지(MIL 켜짐 포함) |
 | `LINK state bin on` (폰, tag `SecondDisplay`, 12-20) | 폰 MainActivity.linkLoop | 차가 주행값을 바뀐 값만 바이너리로 보내기 시작(연결 때 폰 `{"cmd":"sbin","on":1}`, `StateBin`). 연결마다 첫 프레임은 전체, 폰은 차의 JSON 줄로 되살려 기록·재생 그대로. 옛 차는 명령을 무시하고 JSON | 연결마다 1번 |
+| `TABLE <차종>: match\|differs\|unknown, N of M as expected, differs <자리:온/원래> , silent <자리>, unread <자리:길이>` | HscanDataClient 해독 스레드 (첫 데이터 10초 뒤, 그 뒤 1분, 타이머 없음, 12-28) | 고른 차종 표가 실제로 온 자리 · 길이와 맞는지. 값은 없음, 진단 기록에만 쓰고 화면 · 차종 선택에는 안 씀 | 표가 맞으면 `match`, `differs -` |
 | `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
 | `OBD acc <상태>: paused` / `OBD acc 0: ask in N s[ (on since boot)]`, obd 요약 끝 ` \| acc hold A` | ObdLive (`ObdSchedule.AccHold`) | ACC 꺼진 동안과 켠 뒤 12초(2-2, 12-23) 묻지 않음. `on since boot` = 시동으로 켜진 부팅(보통 `ask in 0 s`) | ACC가 바뀔 때마다 1번 |
 | `OBD first ask N.N s after acc on\|boot: <번호> answered\|none` | ObdLive | 시동 뒤 첫 요청이 몇 초에 나갔고 답이 왔는지 | 시동마다 1번, N ≥ 12(boot는 90 안팎), `answered` |

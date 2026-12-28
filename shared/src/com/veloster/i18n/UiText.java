@@ -635,6 +635,8 @@ public final class UiText {
         EN.put("그랜드 투어러","Grand tourer");
         EN.put("그랜저 IG","Grandeur IG");
         EN.put("그랜저 IG HEV","Grandeur IG HEV");
+        EN.put("그랜저 IG 후기형","Grandeur IG FL");
+        EN.put("그랜저 IG 후기형 HEV","Grandeur IG FL HEV");
         EN.put("그레인 길이","Grain length");
         EN.put("그리기 오류","Draw error");
         EN.put("그린","Green");
@@ -1196,6 +1198,7 @@ public final class UiText {
         EN.put("맞추면 보정","Match with");
         EN.put("맞춤","Fitted");
         EN.put("맞춤 소리 화면","Match-sound screens");
+        EN.put("맥스크루즈","Maxcruz");
         EN.put("맨 뒤","Last");
         EN.put("맨 아래 칸","Last cell");
         EN.put("맨 앞","First");
@@ -1389,6 +1392,7 @@ public final class UiText {
         EN.put("번호판","Plate");
         EN.put("범위","Range");
         EN.put("범위 밖","Out of range");
+        EN.put("베뉴","Venue");
         EN.put("베스트","Best");
         EN.put("벨로스터 JS","Veloster JS");
         EN.put("벨로스터 JS는 v1.36.2부터","Veloster JS: v1.36.2 or later");
@@ -1950,6 +1954,7 @@ public final class UiText {
         EN.put("실행할 화면 없음: ","No launchable activity: ");
         EN.put("심야 %s시 최대 %d%%","Night %s h up to %d%%");
         EN.put("심야 할증 ","Night surcharge ");
+        EN.put("싼타페 TM","Santa Fe TM");
         EN.put("쌍둥이 노브","Twin Knobs");
         EN.put("쏘나타 HEV","Sonata HEV");
         EN.put("쏘나타 PHEV","Sonata PHEV");
@@ -1963,6 +1968,9 @@ public final class UiText {
         EN.put("아반떼 AD는 v1.35.8부터","Avante AD: v1.35.8 or later");
         EN.put("아이스","Ice");
         EN.put("아이언 그레이","Iron Grey");
+        EN.put("아이오닉 EV","Ioniq EV");
+        EN.put("아이오닉 HEV","Ioniq HEV");
+        EN.put("아이오닉 PHEV","Ioniq PHEV");
         EN.put("아주 어둡게","Extra dark");
         EN.put("아주 크게","Extra large");
         EN.put("아직 잡힌 값 없음","Not caught yet");
@@ -3248,6 +3256,7 @@ public final class UiText {
         EN.put("켬","On");
         EN.put("켬 (☆ 원래 기능 없음)","On (☆ had no function)");
         EN.put("코나","Kona");
+        EN.put("코나 EV","Kona EV");
         EN.put("코너","Corner");
         EN.put("코너 최대 G","Corner max G");
         EN.put("코너 최저 속도","Corner min speed");
@@ -3386,6 +3395,7 @@ public final class UiText {
         EN.put("통화 중 · 쉼","In a call · silent");
         EN.put("통화는 늘 멈춤","Calls always stop it");
         EN.put("투명도","Opacity");
+        EN.put("투싼 TL 후기형","Tucson TL FL");
         EN.put("튕기는 테이프","Bouncing tape");
         EN.put("트랙","Track");
         EN.put("트랙 엔진 공용 조절 값 · 이 엔진만의 조절 값","Shared Track sliders · this engine's own");

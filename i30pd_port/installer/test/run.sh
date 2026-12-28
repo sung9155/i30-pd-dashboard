@@ -88,12 +88,13 @@ grep -q '^\[앱 오류 기록\]' "$D" && grep -q 'VN-ERROR 1 1794880000000 rear_
 NO="$(head -1 "$D" | grep -aoE '신고 번호: [2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}')"; [ -n "$NO" ] && grep -qaF "$NO (답은" $F/out.txt || fail "4 diag starts with a report number, said on the screen too"
 cp "$D" "$F/diag_$WHO.txt"; rm -f "$D"
 grep -q 'support Can2BPDMessage' "$F/diag_$WHO.txt" && ! grep -q '9999-8888\|Unable to open' "$F/diag_$WHO.txt" && grep -q '^ro.daudio.telematics.features: ' "$F/diag_$WHO.txt" || fail "4 diag keeps only the CAN table line, with the features prop"
+grep -q '^ro.product.vehicleinfo1: ' "$F/diag_$WHO.txt" && grep -q '^ro.product.vehicleinfo2: ' "$F/diag_$WHO.txt" && grep -q '^ro.product.name2: ' "$F/diag_$WHO.txt" || fail "4 diag has the car's model codes"
 # another car (owner 12-22, CarModel): 진단 기록 yes, install no
 export FAKE_PRODUCT=jsn_kr   # the Veloster N: not the JS, never installed
 if [ $WHO = win ]; then run -Diag; else run --diag; fi
 D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"
 [ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: jsn_kr' "$D" && grep -q '다른 차종: jsn_kr (기록만)' $F/out.txt || fail "4b another car's diag"
-rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr2 adpehev_kr adpe ad_kr2 pd_kr2 js_kr2 lfflhev_kr lfflphev_kr lffl_kr2 ighev_kr ig19_kr ig_kr2 ig; do   # look-alike names too: only exactly pd_kr, ad_kr, js_kr, lffl_kr, adpe_kr and ig_kr; the hybrids not
+rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr2 adpehev_kr adpe ad_kr2 pd_kr2 js_kr2 lfflhev_kr lfflphev_kr lffl_kr2 ighev_kr ig19_kr ig_kr2 ig osev_kr os_kr2 nc18_kr; do   # look-alike names too: only exactly the cars in CarModel; the hybrids and EVs not
   run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log || fail "4c no install on another car ($FAKE_PRODUCT)"; done
 export FAKE_PRODUCT=ad_kr; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ad_kr (시험 · 실차에서 확인 전)' $F/out.txt || fail "4d the AD (시험) installs"
 # the Veloster JS (시험, owner 12-25): only apps with its signal table (assets/cars/js_kr, v1.36.2 on), from either channel or from beside the installer
@@ -119,6 +120,10 @@ export FAKE_PRODUCT=ig_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 
 printf 'assets/cars/ig_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH test
 [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ig_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4n the Grandeur IG (시험) installs a test build"
 reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4o the Grandeur IG: a 정식 build with its table"
+# the Kona and the Venue (시험, owner 12-28; the Tucson and the Santa Fe go the same way, FlowTest and the name list): one text for the cars opened later
+for FAKE_PRODUCT in os19_kr qx_kr; do reset; run "${A[@]}" $CH test; [ "$(cat $F/rc)" != 0 ] && grep -q "이 차($FAKE_PRODUCT)용 신호 표가 없습니다" $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4p $FAKE_PRODUCT: no app without its table"
+printf "assets/cars/$FAKE_PRODUCT" >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH test
+[ "$(cat $F/rc)" = 0 ] && grep -q "다른 차종: $FAKE_PRODUCT (시험 · 실차에서 확인 전)" $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4q $FAKE_PRODUCT (시험) installs a build with its table"; done
 export FAKE_PRODUCT=ad_kr; reset; run "${A[@]}"   # the apps are back for what follows
 unset FAKE_PRODUCT
 if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed

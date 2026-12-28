@@ -111,7 +111,7 @@ DO = {
     "mode-key": ("MODE 길게", ["mode-key"]),
 }
 
-for _c, _what in (("pd", "i30"), ("ad", "아반떼 AD"), ("js", "벨로스터 JS"), ("lffl", "쏘나타 LF"), ("adpe", "아반떼 AD 후기형"), ("ig", "그랜저 IG")):
+for _c, _what in (("pd", "i30"), ("ad", "아반떼 AD"), ("js", "벨로스터 JS"), ("lffl", "쏘나타 LF"), ("adpe", "아반떼 AD 후기형"), ("ig", "그랜저 IG"), ("os", "코나"), ("tlfl", "투싼 TL 후기형"), ("qx", "베뉴"), ("tm", "싼타페 TM")):
     # both sides: the signal table sent, and the car the dashboard reads it as from its next start
     DO["car-" + _c] = (_what + " 신호표 (계기판 새로)", [f"car {_c}_kr", ("sh", f"setprop debug.i30pd.car {_c}_kr; am force-stop {CAR}")])
 

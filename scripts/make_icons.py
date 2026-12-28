@@ -66,6 +66,6 @@ def grid():
     body.paste(gloss(masked(lin((N, N), (120, 230, 255, 255), (0, 130, 170, 255)), acc), acc), (0, 0), acc)
     return glow(body)
 
-icons = {'ic_launcher': car('i30'), 'hub': grid(), **{'ic_launcher_' + n.lower(): car(n) for n in ('AD', 'JS', 'LF', 'IG')}}
+icons = {'ic_launcher': car('i30'), 'hub': grid(), **{'ic_launcher_' + n.lower(): car(n) for n in ('AD', 'JS', 'LF', 'IG', 'OS', 'TL', 'QX', 'TM')}}
 for k, v in icons.items():
     v.resize((128, 128), Image.LANCZOS).save(f'{OUT}/{k}.png')

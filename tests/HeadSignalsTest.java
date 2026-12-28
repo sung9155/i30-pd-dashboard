@@ -14,7 +14,7 @@ public final class HeadSignalsTest {
         public int car(int pd){for(int i=0;i<256;i++)if(car.slot(i)==pd)return i;return -1;}
         public int size(int pd,int full){return car.size(pd,full);}};}
     public static void main(String[] a){
-        try{for(String product:new String[]{"pd_kr","ad_kr","js_kr","lffl_kr","adpe_kr","ig_kr"}){
+        try{for(String product:new String[]{"pd_kr","ad_kr","js_kr","lffl_kr","adpe_kr","ig_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr"}){
             CarModel.use(product);CarModel car=CarModel.current();if(!car.product.equals(product))throw new AssertionError(product);
             final Telemetry t=new Telemetry();
             HscanFrameDecoder d=new HscanFrameDecoder(new HscanFrameDecoder.Sink(){public void record(int f,byte[] b,long at){t.hscanPd(0xc7,f,b,at);}});

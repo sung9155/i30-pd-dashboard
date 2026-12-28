@@ -17,7 +17,7 @@ if (mine.acts["q-bring"] && !mine.cable) tick("q-cable");   // on the way since 
 let cur, unit, solids = {}, showing = 0, show; const calm = matchMedia("(prefers-reduced-motion:reduce)");
 // ---- one card
 const label = $("#where");
-const NAMES = {car: {dct: t("i30 1.6 터보 DCT", "i30 1.6 turbo DCT"), mt: t("i30 1.6 터보 수동", "i30 1.6 turbo manual"), 14: t("i30 1.4 터보", "i30 1.4 turbo"), diesel: t("i30 디젤", "i30 diesel"), ad: t("아반떼 AD", "Avante AD"), adpe: t("아반떼 AD 후기형", "Avante AD facelift"), js: t("벨로스터 JS", "Veloster JS"), lf: t("쏘나타 LF 뉴 라이즈", "Sonata LF New Rise"), ig: t("그랜저 IG", "Grandeur IG")}, env: {win: t("윈도우 노트북", "Windows laptop"), phone: t("안드로이드 폰", "Android phone"), mac: t("맥", "Mac"), linux: t("리눅스", "Linux")}};
+const NAMES = {car: {dct: t("i30 1.6 터보 DCT", "i30 1.6 turbo DCT"), mt: t("i30 1.6 터보 수동", "i30 1.6 turbo manual"), 14: t("i30 1.4 터보", "i30 1.4 turbo"), diesel: t("i30 디젤", "i30 diesel"), ad: t("아반떼 AD", "Avante AD"), adpe: t("아반떼 AD 후기형", "Avante AD facelift"), js: t("벨로스터 JS", "Veloster JS"), lf: t("쏘나타 LF 뉴 라이즈", "Sonata LF New Rise"), ig: t("그랜저 IG", "Grandeur IG"), more: t("코나 · 투싼 · 베뉴 · 싼타페", "Kona, Tucson, Venue, Santa Fe")}, env: {win: t("윈도우 노트북", "Windows laptop"), phone: t("안드로이드 폰", "Android phone"), mac: t("맥", "Mac"), linux: t("리눅스", "Linux")}};
 function paint() {
   const all = list(), here = all.filter(c => step(c) === step(cur) && asks(c) === asks(cur)), s = step(cur), i = all.indexOf(cur);
   for (const c of cards) c.classList.toggle("on", c === cur);

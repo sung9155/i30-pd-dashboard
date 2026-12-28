@@ -69,7 +69,7 @@ public final class GridPaneTest {
             pane(SettingsLayout.NAVI);for(int s=0;s<6;s++){p.navi.state=s;p.navi.hud=s%2==0;draw("navi"+s+x);}p.navi.state=1;p.navi.hud=false;
             // 차 · 번호판: 앱 아이콘 of every car, each pick, with its pictures and (not read yet) their names; a choice hits itself
             pane(SettingsLayout.PAINT);int ip=SettingsLayout.PAINT_ICON;float ir=SettingsLayout.left(SettingsLayout.PAINT,ip)+SettingsLayout.itemW(SettingsLayout.PAINT,ip);
-            for(String car:new String[]{"pd_kr","ad_kr","js_kr","lffl_kr","ig_kr","jsn_kr"}){CarModel.use(car);String[] o=CarModel.iconOrder(car);
+            for(String car:new String[]{"pd_kr","ad_kr","js_kr","lffl_kr","ig_kr","os_kr","tlfl_kr","qx_kr","tm_kr","jsn_kr"}){CarModel.use(car);String[] o=CarModel.iconOrder(car);
                 for(int k=0;k<=o.length;k++){CarModel.iconPick=k==0?"":o[k-1];
                     for(int b=0;b<2;b++){PitRenderer.iconPics=null;if(b==1){android.graphics.Bitmap[] pic=new android.graphics.Bitmap[CarModel.ICONS.length];for(int i=0;i<pic.length;i++)pic[i]=android.graphics.BitmapFactory.decodeStream(new java.io.FileInputStream("apps/dashboard/res/drawable-nodpi/"+CarModel.iconFile(CarModel.ICONS[i])+".png"));PitRenderer.iconPics=pic;}
                         p.rows=null;draw("paint_"+car+k+b+x,ip,k,o.length+1);}

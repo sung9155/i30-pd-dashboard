@@ -43,7 +43,7 @@ public final class QrReportPageTest {
         check(!SettingsBackup.setting(SettingsBackup.PREFS,QrReportPage.KEY),"the last number is not in a settings file");
         int pages=0;
         for(String lang:new String[]{"ko","en"})for(int night=0;night<2;night++){UiText.configure(lang,"ko");look(night==1);
-            for(String car:new String[]{"pd_kr","ad_kr","adpe_kr","js_kr","jsn_kr","os_kr","lffl_kr","lfflhev_kr","lfflphev_kr","ig_kr","ighev_kr","nc18_kr"}){CarModel.use(car);
+            for(String car:new String[]{"pd_kr","ad_kr","adpe_kr","js_kr","jsn_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","osev_kr","lffl_kr","lfflhev_kr","lfflphev_kr","ig_kr","ighev_kr","nc18_kr"}){CarModel.use(car);
                 for(VehicleProfile.Fuel f:new VehicleProfile.Fuel[]{VehicleProfile.Fuel.PETROL,VehicleProfile.Fuel.DIESEL})for(VehicleProfile.Trans g:VehicleProfile.Trans.values()){
                     VehicleProfile v=VehicleProfile.car(f,g);String w=lang+(night==1?" night ":" day ")+car+" "+f+" "+g;
                     QrReport r=QrReportPage.report("ABCD-2345","test-1226d-0123abcd",BUILD,s,v,true,dir);

@@ -88,7 +88,7 @@ public final class Micom extends Binder {
   else{for(int i=0;i<4;i++)d.readByte();ask(d.readByte()&0x7f,d.createByteArray());}
   r.writeNoException();return true;}
  private void ask(int ecu,byte[] q){
-  long now=Clock.up();int id=q.length>2?(q[1]&255)<<8|q[2]&255:q[1]&255;asked.add(new long[]{now,ecu,q[0],id});
+  long now=Clock.up();int id=q.length>2?(q[1]&255)<<8|q[2]&255:q.length>1?q[1]&255:0;asked.add(new long[]{now,ecu,q[0],id});
   if(power&&now-onAt<GUARD&&!locked){locked=true;reply(30,0x2f,new byte[]{0,1,(byte)0x96});}   // taken for an outside tester
   if(!power||locked)return;
   if(ecu==EMS&&(outside==2||outside==1&&dice.nextInt(10)==0))return;
@@ -182,11 +182,17 @@ public final class Start {
  /** The diagnostic service comes late: tried again, then as usual. */
  static void late_service(){boot(1);ServiceManager.diagFrom=130*S;acc(19*S,true,200);watch(75*S);run(BOOT,400*S);check(after(OIL,BOOT)<65*S&&after(OIL,BOOT)>40*S,"oil "+after(OIL,BOOT));}
  /** 고장코드 읽기 goes through the same gate: it waits the 12 s out, and sends nothing while ACC is off. */
- static void trouble_codes() throws Exception {boot(1);acc(19*S,true,200);watch(75*S);final long on=320*S;acc(300*S,false,300);acc(on,true,1200);final List<List<DtcReader.Result>> r=new ArrayList<List<DtcReader.Result>>();
+ static void trouble_codes() throws Exception {boot(1);acc(19*S,true,200);watch(75*S);final long on=320*S;acc(300*S,false,300);acc(on,true,1200);final List<List<Dtc.Ecu>> r=new ArrayList<List<Dtc.Ecu>>();
   Runnable read=new Runnable(){public void run(){try{r.add(DtcReader.readAll(null));}catch(Exception e){throw new RuntimeException(e);}}};
   Clock.end=600*S;try{Clock.sleep(305*S);read.run();check(m.asked.isEmpty(),"ACC off: nothing sent");check(r.get(0).size()==6&&r.get(0).get(0).error!=null,"every ECU: no reply");
    Clock.sleep(on+3*S-Clock.up());read.run();}catch(Clock.Stop e){check(false,"never came back");}
-  long first=m.first(0);check(!m.locked&&first>=on+12*S&&first<on+14*S,"first request "+(first-on)+" ms after ACC on");check(r.get(1).get(0).error==null,"the engine answered");}
+  long first=m.first(0);check(!m.locked&&first>=on+12*S&&first<on+14*S,"first request "+(first-on)+" ms after ACC on");Dtc.Ecu e=r.get(1).get(0);check(e.error==null,"the engine answered");
+  // the lamp and the permanent codes: once a read, to the engine alone; this one is silent on the multi-PID ask and refuses 0A
+  StringBuilder own=new StringBuilder();for(long[] q:m.asked)if(q[2]!=0x19&&q[2]!=0x18)own.append(String.format("%X:%X/%X ",q[1],q[2],q[3]));
+  check(own.toString().equals("27:1/121 27:1/1 27:A/0 "),"asked besides the lists: "+own);check(e.lamp&&e.obd!=null&&e.obd.clearKm<0&&e.permanent<0,"lamp in, the rest unknown");
+  check(!r.get(0).get(0).lamp||r.get(0).get(0).obd==null,"ACC off: nothing known");
+  java.lang.reflect.Method p=ObdLive.class.getDeclaredMethod("passive",int.class,byte[].class);p.setAccessible(true);   // our own read's replies are no other tester
+  for(boolean busy:new boolean[]{true,false}){ObdLive.diagBusy=busy;for(int i=0;i<3;i++)p.invoke(live,Micom.EMS,new byte[]{0x59,0x02,(byte)0xff});check(ObdLive.listening(Clock.up())!=busy,"listen only, our read "+busy);}ObdLive.diagBusy=false;}
 
  /** The head unit's clock is put back on the way (by hand, by GPS), a reply under way too: the requests go on as they were, none waits
   *  for the clock to catch up. Forward again: no burst. */

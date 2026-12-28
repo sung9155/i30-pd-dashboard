@@ -6,6 +6,7 @@ public final class DtcTest {
     static int checks;
     static void check(boolean ok,String m){checks++;if(!ok)throw new AssertionError(m);}
     static byte[] b(int... v){byte[] r=new byte[v.length];for(int i=0;i<v.length;i++)r[i]=(byte)v[i];return r;}
+    static String rows(List<Dtc.Ecu> rs){StringBuilder s=new StringBuilder();for(Dtc.Row r:Dtc.report(rs))s.append(r.text).append('|');return s.toString();}
     public static void main(String[] a){
         com.veloster.i18n.UiText.configure("en",null);   // the texts go through UiText: English first, then Korean for the rest
         check(new Dtc("P0301",0x13,0x09).description().equals("Cylinder 1 misfire detected")&&new Dtc("P0301",0x13,0x09).failureText().equals("Open circuit")
@@ -71,6 +72,55 @@ public final class DtcTest {
         check(new Dtc("P1690",-1,-1).description().startsWith("이모빌라이저"),"P1690");
         check(new Dtc("P0301",0x55,8).failureText().equals("구성(코딩) 안 됨"),"FTB table");
         check(new Dtc("P0301",0xee,8).failureText().equals("유형 EE"),"unknown FTB shows its byte");
+        // 12-10: more generic codes, the engine's lamp and counters, permanent codes, the list rows
+        check(new Dtc("P0351",-1,-1).description().equals("1번 점화 코일 회로 이상")&&new Dtc("P2261",-1,-1).description().equals("터보 바이패스 밸브 기계적 이상")
+            &&new Dtc("U0184",-1,-1).description().startsWith("오디오"),"new generic codes");
+        Dtc.Obd ob=Dtc.parseMode1(b(0x41, 0x01,0x82,0x07,0x65,0x00, 0x21,0x00,0x0c, 0x31,0x04,0xd2, 0x4d,0x00,0x23, 0x4e,0x11,0xd7));
+        check(ob!=null&&ob.mil==1&&ob.milKm==12&&ob.clearKm==1234&&ob.milMin==35&&ob.clearMin==4567,"multi-PID 01 reply");
+        Dtc.Obd only=Dtc.parseMode1(b(0x41,0x01,0x00,0x07,0x65,0x00));
+        check(only!=null&&only.mil==0&&only.clearKm==-1&&only.clearMin==-1,"PID 01 alone: lamp off, no counters");
+        check(Dtc.parseMode1(b(0x7f,0x01,0x11))==null&&Dtc.parseMode1(null)==null&&Dtc.parseMode1(b(0x41,0x31,0x04))==null,"refused / short");
+        check(Dtc.duration(35).equals("35분")&&Dtc.duration(125).equals("2시간 5분")&&Dtc.duration(4567).equals("3일 4시간"),"durations "+Dtc.duration(4567));
+        List<Dtc> eng=Dtc.parseUds(b(0x59,0x02,0xff, 0x03,0x01,0x00,0x89, 0x01,0x71,0x00,0x04, 0x22,0x61,0x00,0x08, 0x1a,0x23,0x00,0x00));
+        Dtc.markPermanent(eng,Dtc.parseObd(b(0x4a,0x02, 0x22,0x61, 0x04,0x20)));
+        check(eng.size()==5&&eng.get(2).permanent&&eng.get(2).statusText().equals("확정 · 영구")&&eng.get(4).code.equals("P0420")&&eng.get(4).statusText().equals("영구"),"mode 0A marks and adds");
+        check(eng.get(0).color()==0xffff8a80&&eng.get(1).color()==0xffffd54f&&eng.get(3).color()==0xff90a4ae&&eng.get(4).color()==0xffffd54f&&new Dtc("B1650",-1,-1).color()==0xffffffff,"colours");
+        java.util.List<Dtc.Ecu> rs=new java.util.ArrayList<Dtc.Ecu>();
+        Dtc.Ecu e=new Dtc.Ecu("엔진 (EMS)",eng,null,null);e.lamp=true;e.obd=ob;e.permanent=2;rs.add(e);
+        rs.add(new Dtc.Ecu("변속기 (TCU)",new java.util.ArrayList<Dtc>(),null,null));
+        rs.add(new Dtc.Ecu("조향 (MDPS)",null,"읽기 거부","7F 19 11"));
+        String t=rows(rs);
+        check(t.startsWith("고장코드 5 · 1곳 읽지 못함|엔진 (EMS) — 5|엔진 경고등 켜짐|경고등 켜진 뒤 12 km · 35분|코드 지운 뒤 1,234 km · 3일 4시간|영구 코드 2|P0301   현재 고장 · 확정 · 경고등 요청|"),t);
+        check(t.contains("변속기 (TCU) — 없음")&&t.contains("조향 (MDPS) — 읽기 거부 (7F 19 11)")&&t.endsWith("읽기 전용 · 삭제는 정비소 진단기로|"),t);
+        e.obd=Dtc.parseMode1(b(0x41,0x01,0x00,0x00,0x00,0x00, 0x31,0xff,0xff));
+        t=rows(rs);
+        check(t.contains("엔진 경고등 꺼짐|코드 지운 뒤 65,535 km+|")&&!t.contains("경고등 켜진 뒤"),"lamp off, capped counter: "+t);
+        // what does not come is "—" on its own line, the codes stay
+        e.obd=null;e.permanent=-1;t=rows(rs);
+        check(t.contains("|엔진 경고등 —|경고등 켜진 뒤 —|코드 지운 뒤 —|영구 코드 —|P0301"),"refused or no answer: "+t);
+        e.obd=Dtc.parseMode1(b(0x41,0x01,0x81,0,0,0));e.permanent=0;t=rows(rs);
+        check(t.contains("|엔진 경고등 켜짐|경고등 켜진 뒤 —|코드 지운 뒤 —|영구 코드 없음|P0301"),"lamp alone: "+t);
+        e.obd=Dtc.parseMode1(b(0x41,0x01,0x00,0x00,0x00,0x00, 0x31,0xff,0xff));
+        // the untested ones stay out, also here; a permanent code is never one of them
+        List<Dtc> mix=Dtc.parseUds(b(0x59,0x02,0xff, 0x07,0x3f,0x71,0x40, 0x03,0x01,0x00,0x40, 0x04,0x20,0x00,0x20));
+        mix=Dtc.markPermanent(mix,Dtc.parseObd(b(0x4a,0x01,0x03,0x01)));
+        check(Dtc.pick(mix,true).size()==1&&Dtc.pick(mix,false).size()==2&&mix.get(1).statusText().equals("영구")&&mix.get(1).color()==0xffffd54f&&mix.get(1).severity()>mix.get(2).severity(),"permanent and not tested yet: shown");
+        check(mix.get(2).color()==0xff90a4ae&&new Dtc("P0420",-1,0x60).color()==0xffffffff,"UDS history is grey; KWP's 60 is not called history by colour");
+        // the engine refuses its list but names a permanent code: shown, and the engine still counts as unread
+        List<Dtc.Ecu> no=new java.util.ArrayList<Dtc.Ecu>();no.add(new Dtc.Ecu("엔진 (EMS)",Dtc.markPermanent(null,Dtc.parseObd(b(0x4a,0x01,0x04,0x20))),"읽기 거부","7F 19 12"));
+        check(rows(no).startsWith("고장코드 1 · 1곳 읽지 못함|엔진 (EMS) — 읽기 거부 (7F 19 12)|P0420   영구|"),rows(no));
+        check(Dtc.markPermanent(null,Dtc.parseObd(b(0x4a,0x00)))==null&&Dtc.markPermanent(null,null)==null,"nothing permanent: still unread");
+        // the head: green "none" only when every unit was read
+        List<Dtc.Ecu> h=new java.util.ArrayList<Dtc.Ecu>();h.add(new Dtc.Ecu("엔진 (EMS)",new java.util.ArrayList<Dtc>(),null,null));h.add(new Dtc.Ecu("변속기 (TCU)",Dtc.parseUds(b(0x59,0x02,0xff,0x07,0x3f,0x71,0x40)),null,null));
+        check(Dtc.report(h).get(0).text.equals("저장된 고장코드 없음")&&Dtc.report(h).get(0).color==0xff69f0ae,"all read, none: "+rows(h));
+        h.get(0).lamp=true;h.get(0).obd=Dtc.parseMode1(b(0x41,0x01,0x80,0,0,0));check(Dtc.report(h).get(0).color!=0xff69f0ae,"the lamp is on: not green");
+        h.get(0).obd=null;h.add(new Dtc.Ecu("제동 (ABS/ESC)",null,"읽기 거부","7F 19 12"));h.add(new Dtc.Ecu("에어백 (ACU)",null,"읽기 거부","7F 19 7F"));
+        check(Dtc.report(h).get(0).text.equals("읽은 제어기에는 없음 · 2곳 읽지 못함")&&Dtc.report(h).get(0).color==0xffffffff,"two refuse: "+rows(h));
+        h.remove(0);h.remove(0);check(rows(h).startsWith("응답한 제어기 없음"),rows(h));
+        com.veloster.i18n.UiText.configure("en",null);
+        t=rows(rs);
+        check(!t.matches("(?s).*[가-힣].*")&&new Dtc("P2261",-1,-1).description().equals("Turbo bypass valve mechanical")&&Dtc.duration(4567).equals("3 d 4 h"),"English rows: "+t);
+        com.veloster.i18n.UiText.configure("ko",null);
         System.out.println("PASS "+checks+" trouble code checks");
     }
 }

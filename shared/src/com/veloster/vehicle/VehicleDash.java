@@ -2253,8 +2253,8 @@ public final class VehicleDash extends View implements Runnable {
         android.util.Log.i("VehicleDash","Maintenance reminder: "+due);
         return text;
     }
-    /** The last trouble-code read's count (DtcDialog), for 정비's 상태 tab. */
-    static void maintDtc(int count){MaintItems.Store st=maintStore;if(st==null)return;st.put(MaintenanceCluster.DTC_COUNT,String.valueOf(count));st.put("maint_dtc_date",String.valueOf(MaintItems.today()));}
+    /** The last trouble-code read's count and how many ECUs it could not read (DtcDialog), for 정비's 상태 tab. */
+    static void maintDtc(int count,int unread){MaintItems.Store st=maintStore;if(st==null)return;st.put(MaintenanceCluster.DTC_COUNT,String.valueOf(count));st.put(MaintenanceCluster.DTC_UNREAD,String.valueOf(unread));st.put("maint_dtc_date",String.valueOf(MaintItems.today()));}
     /** Opens a screen from outside (the floating window's reminder): DashboardActivity's intent extra "screen". */
     // --- 설정 → 내비 (from upstream 76f968f 9d73c74 32729a1 0e8a0be; our settings rows) ---
     /** The navigation's OSDs on the dashboard (NaviOsd, needs the patched navigation) and the turn card (NaviHud, from the
@@ -2284,6 +2284,8 @@ public final class VehicleDash extends View implements Runnable {
         catch(RuntimeException e){android.util.Log.w("VehicleDash","navi patch state: "+e);}
         n.state=Math.max(0,naviState);n.version=naviVersion;n.latest=com.veloster.navipatch.NaviPatcher.VERSION;n.osd=naviOsd;n.hud=naviHud;n.mini=naviMini;n.safety=naviSafety;n.alpha=naviAlpha;n.driving=driving();n.map=naviMap;n.mapIn=naviMapIn;
     }
+    /** 정비's rule (MaintDialogs.parked): 고장코드 asks the car nothing then. */
+    static boolean moving(){return !MaintDialogs.parked(DATA.sample(7,SystemClock.elapsedRealtime()));}
     /** Moving (speed above 3 km/h): no navigation patch install or removal then. */
     private boolean driving(){Telemetry.Sample sp=DATA.sample(7,SystemClock.elapsedRealtime());return sp.valid&&sp.value>3;}
     private void naviTap(int i,float x,SharedPreferences.Editor e){

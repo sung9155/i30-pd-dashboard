@@ -165,7 +165,7 @@ public final class ObdLive {
      *  log the first reply of each kind (ECU + first three bytes) once, up to 40 kinds, so a record shows who else asks. */
     private void passive(int ecu,byte[] r){
         ObdSchedule s=current;Sink k=sink;
-        if(r==null||r.length<2)return;
+        if(r==null||r.length<2||diagBusy)return;   // our own trouble-code read's replies: not another tester (a read used to start a 30 s listen-only spell)
         ObdSchedule.Poll p=s==null?null:s.match(ecu,r);boolean own=late(ecu,r);
         if(!own&&(p==null||p.key!=Telemetry.DID_E001))ObdSchedule.otherTesterAt=SystemClock.elapsedRealtime();   // not the N Mode feeder's oil ask
         if((r[0]&255)==0x7f)return;

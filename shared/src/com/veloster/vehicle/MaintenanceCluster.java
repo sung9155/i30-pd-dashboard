@@ -31,10 +31,11 @@ final class MaintenanceCluster extends ClusterKit {
     static volatile int pendingAction;
     /** ACT_DONE comes with pendingEdit: the big card's 교환했어요 (a confirm, then the same as the dialog's 오늘 교환함). */
     static final int ACT_MODE=1,ACT_FIRST_REG=2,ACT_DTC=3,ACT_DONE=4,ACT_CLUTCH=5;
-    /** Last trouble-code read (DtcDialog): count and date, from the store. A new key: the old maint_dtc_count also held codes whose
-     *  test had not run, so of it only 0 still stands; anything else reads as "not read yet". */
-    static final String DTC_COUNT="maint_dtc_count_2";
-    static int dtcCount(MaintItems.Store s){String v=s==null?"":s.get(DTC_COUNT);if(s!=null&&v.length()==0&&"0".equals(s.get("maint_dtc_count")))v="0";try{return v.length()==0?-1:Integer.parseInt(v);}catch(NumberFormatException e){return -1;}}
+    /** Last trouble-code read (DtcDialog): count, ECUs not read and date, from the store. A count without the second was kept by an
+     *  earlier build, which called "none" what it could not read: "not read yet". */
+    static final String DTC_COUNT="maint_dtc_count_2",DTC_UNREAD="maint_dtc_unread";
+    static int dtcCount(MaintItems.Store s){return kept(s,DTC_UNREAD)<0?-1:kept(s,DTC_COUNT);}
+    private static int kept(MaintItems.Store s,String k){try{return s==null?-1:Integer.parseInt(s.get(k));}catch(NumberFormatException e){return -1;}}
 
     private static final int BG=0xff040506,PANEL=0xff101315,TRACK=0xff1d2326,WHITE=0xffe1edf2,SOFT=0xffc9d2d6,MUTED=0xff91a5ae,BLUE=0xffa4d9ef,AMBER=0xffffb84d,EDGE=0xff2c363b;
     private static final String[] TABS={"교환","타이어","상태"};
@@ -259,9 +260,9 @@ final class MaintenanceCluster extends ClusterKit {
 
         p=reset(2);   // 상태
         Row dt=new Row();dt.name=t("고장코드 · 경고등");dt.icon=I_LAMP;dt.action=ACT_DTC;int dc=dtcCount(s);float mil=v(Telemetry.MIL);
-        dt.value=Float.isNaN(mil)?"—":t(mil>0?"경고등 켜짐":"경고등 꺼짐");dt.aside=dc<0?t("조회 기록 없음"):dc==0?t("코드 없음"):dc+t("개");   // the lamp not asked yet, or no answer: unknown, not "off"
+        dt.value=Float.isNaN(mil)?"—":t(mil>0?"경고등 켜짐":"경고등 꺼짐");dt.aside=dc<0?t("조회 기록 없음"):Dtc.found(dc,kept(s,DTC_UNREAD),"코드 없음",dc+t("개"));   // the lamp not asked yet, or no answer: unknown, not "off"
         int dd=num(s==null?"":s.get("maint_dtc_date"));if(dd>0&&dc>=0)dt.sub=t("마지막 조회")+" "+date(dd);
-        dt.state=mil>0||dc>0?PAST:Float.isNaN(mil)?INFO:OK;p.hero=dt;p.heroHead=t("차 상태");p.button=t("지금 조회");p.caption=t("정차 중에만");p.buttonIcon=false;
+        dt.state=mil>0||dc>0?PAST:Float.isNaN(mil)||dc>=0&&kept(s,DTC_UNREAD)>0?INFO:OK;p.hero=dt;p.heroHead=t("차 상태");p.button=t("지금 조회");p.caption=t("정차 중에만");p.buttonIcon=false;
         items.clear();items.add(item(MaintItems.Id.BATTERY,s,vd,odo,today,first));
         Row bv=new Row();bv.name=t("배터리 전압");bv.icon=I_BATTERY;
         if(Float.isNaN(u.restV)&&Float.isNaN(u.startV))bv.value=t("아직 잡힌 값 없음");

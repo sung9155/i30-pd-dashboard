@@ -2866,7 +2866,7 @@
   "산소센서 신호 농후 쪽 고착 (촉매 뒤)": "O2 sensor stuck rich (downstream)",
   "흡기 계통 공기 샘": "Intake air leak",
   "브레이크·가속 페달 동시 작동": "Brake and accelerator pressed together",
-  "DPF 재생 너무 잦음": "DPF regenerating too often",
+  "DPF 재생 주기 이상": "DPF regeneration frequency",
   "산소센서 범위·성능 이상 (촉매 앞)": "O2 sensor range / performance (upstream)",
   "고속 CAN 통신 성능 이상": "High speed CAN bus performance",
   "통신 버스 꺼짐 (버스 오프)": "Communication bus off",
@@ -3698,5 +3698,8 @@
   "4단 체결 불가": "Unable to engage gear 4",
   "5단 체결 불가": "Unable to engage gear 5",
   "6단 체결 불가": "Unable to engage gear 6",
-  "7단 체결 불가": "Unable to engage gear 7"
+  "7단 체결 불가": "Unable to engage gear 7",
+  "영구 코드": "Permanent codes",
+  "읽은 제어기에는 없음": "None in the units read",
+  "%d곳 읽지 못함": "%d not read"
 }

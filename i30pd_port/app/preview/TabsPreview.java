@@ -903,7 +903,7 @@ public final class TabsPreview {
          r=new MaintItems.Rec();r.km=odo-9500;MaintItems.save(mst,MaintItems.Id.TIRE_ROTATE,r);
          r=new MaintItems.Rec();r.km=odo-37000;MaintItems.save(mst,MaintItems.Id.AIR,r);   // 3,000 of 40,000 km left: under 10 %, amber before the reminder's 1,000 km
          r=new MaintItems.Rec();r.km=odo+900;MaintItems.save(mst,MaintItems.Id.SPARK,r);   // a record above the odometer
-         MaintItems.setFirstRegDate(mst,20180301);mst.put(MaintenanceCluster.DTC_COUNT,"0");mst.put("maint_dtc_date",String.valueOf(today));
+         MaintItems.setFirstRegDate(mst,20180301);mst.put(MaintenanceCluster.DTC_COUNT,"0");mst.put(MaintenanceCluster.DTC_UNREAD,"0");mst.put("maint_dtc_date",String.valueOf(today));
          mst.put(ClutchLife.KEY,"20240310 61000 75.0 83.3;20240702 66200 73.1 82.4;20241015 71800 70.4 80.6;20250120 76400 67.6 79.6;20250503 80900 65.7 77.8;20250811 85300 63.0 75.9;20251102 89700 60.2 74.1;20260214 110000 55.6 70.4;20260520 115000 53.7 69.4;20260830 120000 51.9 68.5;20261210 123456 50.0 66.7;");   // made-up DCT 클러치 잔량 추이 (상태 card, its graph below)
          MaintenanceCluster.store=mst;
          String[] mtn={"9v_maint_change","9v_maint_tires","9v_maint_status"};

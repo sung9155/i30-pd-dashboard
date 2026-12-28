@@ -31,6 +31,7 @@ public final class UiText {
         EN.put(" 화면 없음 또는 실행 불가"," unavailable or cannot be opened");
         EN.put("%,d원","%,d won");
         EN.put("%d개 전송됨 · 정차 시 적용","%d sent · applied when stopped");
+        EN.put("%d곳 읽지 못함","%d not read");
         EN.put("%d랩","Lap %d");
         EN.put("%d번 칸","Cell %d");
         EN.put("%d번 칸 값","Cell %d value");
@@ -244,10 +245,10 @@ public final class UiText {
         EN.put("DPF 온도","DPF temperature");
         EN.put("DPF 재생","DPF regeneration");
         EN.put("DPF 재생 간격","DPF regen interval");
-        EN.put("DPF 재생 너무 잦음","DPF regenerating too often");
         EN.put("DPF 재생 시간 초과","DPF regeneration time exceeded");
         EN.put("DPF 재생 알림","DPF regeneration chime");
         EN.put("DPF 재생 알림 / Cell","DPF regen");
+        EN.put("DPF 재생 주기 이상","DPF regeneration frequency");
         EN.put("DPF 재생 중","DPF regenerating");
         EN.put("DPF 재생 트리거","DPF regeneration trigger");
         EN.put("DPF 재생 후 거리","DPF km since regen");
@@ -2239,6 +2240,7 @@ public final class UiText {
         EN.put("열린 채 고착","Stuck open");
         EN.put("영 수 증","RECEIPT");
         EN.put("영구","Permanent");
+        EN.put("영구 코드","Permanent codes");
         EN.put("영문·숫자·공백·- 만 · 도트 번호판 폭까지 (숫자 5개 정도)","Letters, digits, space and - only · as wide as the pixel plate (about 5 digits)");
         EN.put("영상 재생기","Video player");
         EN.put("영점","Zero");
@@ -2550,6 +2552,7 @@ public final class UiText {
         EN.put("읽기 거부","refused");
         EN.put("읽기 실패","Read failed");
         EN.put("읽기 전용 · 삭제는 정비소 진단기로","Read only · clear with a workshop scanner");
+        EN.put("읽은 제어기에는 없음","None in the units read");
         EN.put("입체","3D");
         EN.put("잎 1개 = 20점","1 leaf = 20 points");
         EN.put("자동","Auto");

@@ -12,7 +12,7 @@ typedef struct{double cut;Biquad hp[2];double env;}Tone;
 struct Rig{
     double sr,p[P_N];int kind,unit,engine;A *a;B *b;
     Conv *cv[2];Comp *cp[2];Biquad f1,f2,f3,f4;double fz[3],gz[6];int fxInit;    /* fz: filter Hz / dB now, gz: gains now */
-    double raw,slope,interval,since,rpm,erpm,n0,thr,load,boost,bov,fuel,pedal,realBoost,v,redline,lead,shT,shift,hold,blipT,limT,duck,master,held,per[9];
+    double raw,slope,rise,interval,since,at,rpm,erpm,n0,thr,load,boost,bov,fuel,pedal,realBoost,v,redline,lead,shT,shift,hold,blipT,limT,duck,master,held,per[9];
     int on,gear,lastGear,dct,over,limiting,limCut,armed,ev,swapping,hits;double geared,arm;int was;   /* 변속음: how long the last gear number stood, how long an upshift still waits for the rpm to fall, the gear until then */
     Lap *lap;Tone t,old;int fading,toned;double mean;
 };
@@ -46,6 +46,9 @@ void rig_param(Rig *r,const double *q){
     else r->swapping=1;                    /* another engine: down first (the page cut it off, a click), as the racing one does */
 }
 static Spec spec(const Rig *r){int e=(int)r->p[P_ENGINE];if(!r->kind)return a_spec(r->engine<0?e:r->engine);SpecB b=b_spec(e);Spec s={b.idle,b.red,b.shift};return s;}
+/* 지연 보정, RpmProjection.java's rules (from upstream 812410bd): a sample is new by its time, not its value (the same rpm again: levelled
+ * out); a gear change or GAP s without one ends the trend. rise: the climb as it was last seen, for the rev-match only. */
+#define GAP .2
 /* 변속음 (owner 12-26). The car's records: a DCT's gear number comes 0 to 0.45 s before the rpm falls (it is the gear being taken, 1-2
  * the slowest), so the sound waits for the first lower rpm after it, which is as early as the shift itself can be known. That also
  * leaves out a gear number misread for a moment: the one before must have stood SHIFT_STOOD, a step back takes it off. The whole shift (the
@@ -58,23 +61,26 @@ void rig_car(Rig *r,const Car *c){
     if(r->lap)return;
     int run=!isnan(c->rpm)&&c->rpm>300,g=c->gear>=1&&c->gear<=8?c->gear:0;double pd=isnan(c->pedal)?0:clampd(c->pedal,0,1);
     int up=0,down=0;if(run&&g&&r->lastGear){up=g>r->lastGear;down=g<r->lastGear;}
-    if(!run||down)r->arm=0;else if(up&&shifts(r)&&c->dct&&g<=r->lastGear+2&&(r->arm>0||r->geared>=SHIFT_STOOD)){if(r->arm<=0)r->was=r->lastGear;r->arm=SHIFT_WAIT;up=0;}
+    int turn=up||down;if(!run||down)r->arm=0;else if(up&&shifts(r)&&c->dct&&g<=r->lastGear+2&&(r->arm>0||r->geared>=SHIFT_STOOD)){if(r->arm<=0)r->was=r->lastGear;r->arm=SHIFT_WAIT;up=0;}
     if(g?g!=r->lastGear:!run)r->geared=0;if(g||!run)r->lastGear=g;
     r->redline=c->redline>2000?c->redline:6500;r->lead=clampd(isnan(c->lead)?0:c->lead,0,.5);r->v=isnan(c->speed)?0:fmax(0,c->speed)/3.6;r->realBoost=c->boost;r->dct=c->dct;
     /* rpm for each km/h in each gear, learned while it pulls in one (for a race car's upshifts) */
     if(g!=r->gear)r->held=0;
     if(run&&g&&r->held>1.2&&pd>.1&&c->rpm>1000&&c->speed>20)r->per[g]+=(c->rpm/c->speed-r->per[g])*(r->per[g]>0?.05:1);
     if(run){
-        if(isnan(r->raw)){r->slope=0;r->since=0;if(r->master<1e-4)r->rpm=c->rpm;r->raw=c->rpm;}
-        else if(c->rpm!=r->raw){
-            double sl=r->since>0?(c->rpm-r->raw)/r->since:0;r->slope=fabs(sl)>5000?0:sl;r->interval=r->since;
+        int timed=c->at>0;
+        if(isnan(r->raw)){r->slope=r->rise=0;r->since=timed?c->age:0;r->at=timed?c->at:0;if(r->master<1e-4)r->rpm=c->rpm;r->raw=c->rpm;}
+        else if(c->rpm!=r->raw||(timed&&c->at!=r->at)){
+            double el=timed?(r->at>0?(c->at-r->at)*.001:0):r->at>0?0:r->since,sl=el>0?(c->rpm-r->raw)/el:0,age=timed?c->age:0;
+            if(c->rpm!=r->raw)r->rise=fabs(sl)>5000?0:sl;
+            r->slope=turn||el>GAP||age>GAP||fabs(sl)>5000?0:sl;r->interval=el;
             if(r->arm>0&&c->rpm<r->raw-SHIFT_FELL){r->arm=0;up=1;if(r->hold<=0)r->ev|=EV_SHIFT;}
             if(!c->dct&&-sl>5000&&r->pedal>.5&&r->raw>3000){up=1;if(r->hold<=0)r->ev|=EV_SHIFT;}   /* a manual's worked-out gear comes too late: its rpm drop is the upshift */
-            r->raw=c->rpm;r->since=0;
-        }
+            r->raw=c->rpm;r->since=age;r->at=timed?c->at:0;
+        }else{if(timed)r->since=c->age;if(turn)r->slope=0;}
         if(up&&r->hold<=0){r->ev|=EV_UP;r->shT=0;r->hold=.4;}
         if(down&&pd<.3){r->ev|=EV_DOWN;r->blipT=.45;}
-    }else{r->raw=NAN;r->slope=0;}
+    }else{r->raw=NAN;r->slope=r->rise=0;}
     if(run&&!r->on)r->shT=9;
     r->on=run;r->gear=g;r->pedal=pd;
     r->limiting=run&&c->rpm>=LIMIT_AT*r->redline&&pd>LIMIT_PEDAL;
@@ -93,7 +99,7 @@ static Frame step(Rig *r,Spec s,double dt){
     if(r->lap){Frame f;lap_step(r->lap,r->kind?b_now(r->b):a_now(r->a),dt,r->kind?0:a_phase(r->a),&f);r->erpm=r->rpm=f.rpm;if(f.ev&EV_UP)f.ev|=EV_SHIFT;return f;}
     Frame f;memset(&f,0,sizeof f);int e=(int)r->p[P_ENGINE];
     if(r->on){
-        double ahead=fmin(r->since+r->lead,r->lead+1.5*r->interval),to=r->raw+(r->lead>0?clampd(r->slope*ahead,-400,400):0);
+        double ahead=fmin(r->since+r->lead,r->lead+1.5*r->interval),to=r->raw+(r->lead>0&&r->since<=GAP?clampd(r->slope*ahead,-400,400):0);
         if(r->kind&&!shifts(r)&&r->per[r->gear]>0&&r->shT<.35&&r->v>3&&b_spec(e).race)to=fmin(to,r->v*3.6*r->per[r->gear]);   /* a race car is on the next gear's rpm at once: the car's own fall takes about 0.25 s, which 변속음 fills */
         r->rpm+=(to-r->rpm)*lerpT(r->lead>0?.03:.08,dt);
     }
@@ -103,7 +109,7 @@ static Frame step(Rig *r,Spec s,double dt){
     int cut=r->on&&r->shT<s.shift*1.15&&!shifts(r),lim=0;f.ev=r->ev;r->ev=0;
     if(r->limiting){double c=LIMIT_CUT+LIMIT_RUN;lim=fmod(r->limT,c)<LIMIT_CUT;if(lim&&!r->limCut)f.ev|=EV_LIM;r->limT+=dt;}else r->limT=0;
     r->limCut=lim;
-    double want=r->on?r->pedal:0;if(cut)want*=.4;else if(r->blipT>0&&r->slope>500&&r->pedal<.3)want=1;   /* the car's own rev-match */
+    double want=r->on?r->pedal:0;if(cut)want*=.4;else if(r->blipT>0&&r->rise>500&&r->pedal<.3)want=1;   /* the car's own rev-match */
     r->thr+=(want-r->thr)*fmin(1,dt/(want>r->thr?.035:.028));double th=r->thr;if(th<1e-6)th=r->thr=0;
     r->over=r->on&&th<.02&&r->rpm>CAR_IDLE*(r->over?1.45:1.9);
     f.fired=r->on&&!cut&&!lim&&!r->over;

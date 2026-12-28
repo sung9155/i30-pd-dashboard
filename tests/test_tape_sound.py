@@ -140,7 +140,7 @@ class TapeSoundTest(unittest.TestCase):
                 p.write_text(body, encoding='utf-8')
                 sources.append(p)
             sources += [ROOT / 'shared/src' / V / (n + '.java') for n in (
-                'EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
+                'EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'RpmProjection', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
                 'EngineSamplePack', 'LoopEngine', 'LaunchWatch', *USERS, 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch', 'ShiftBeep', 'TapeSound')]
             built = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(built.returncode, 0, built.stderr)

@@ -51,6 +51,10 @@ class Native(unittest.TestCase):
             r = subprocess.run([str(exe), "laps", str(ROOT / "tests/native/lap_flow.txt"), tmp], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout)
 
+            # 지연 보정: the rpm levels off, a gear change, nothing comes: no trend left over
+            r = subprocess.run([str(exe), "ahead"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout)
+
             # 변속음 (12-26): the owner's pick on the listening page; none on a downshift, a gentle shift, a gear number misread
             r = subprocess.run([str(exe), "shift", str(ROOT / "tests/native/shift_levels.txt"), tmp], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout)

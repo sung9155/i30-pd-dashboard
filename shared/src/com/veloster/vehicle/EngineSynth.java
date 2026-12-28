@@ -207,11 +207,10 @@ public final class EngineSynth {
     private double flameHold;
     /** Latency compensation in seconds (0 = off). */
     public volatile double lead;
-    private double lastRaw=Double.NaN,slope,interval;
-    private double sinceNew;
+    private final RpmProjection ahead;
 
     public EngineSynth(){this(RATE,voice(0,0));}
-    public EngineSynth(double rate,Voice v){this.rate=rate;interval=rate*.05;use(v);}
+    public EngineSynth(double rate,Voice v){this.rate=rate;ahead=new RpmProjection(rate);use(v);}
 
     /** Switches the voice in place: inputs, phase and smoothing carry on, so there is no gap. */
     public void use(Voice v){
@@ -237,27 +236,19 @@ public final class EngineSynth {
      *  (an upshift there is the crack's cue; a 6MT's gear is worked out from rpm and speed, too late for it). */
     public void set(double rpm,double pedal,double boost,int gear,boolean dct){set(rpm,pedal,boost,gear,dct,Double.NaN);}
     /** With the speed, km/h (NaN = unknown): only a 사용자 기여 engine hears it (its gear whine and shifts). */
-    public void set(double rpm,double pedal,double boost,int gear,boolean dct,double kmh){
+    public void set(double rpm,double pedal,double boost,int gear,boolean dct,double kmh){set(rpm,pedal,boost,gear,dct,kmh,0,0);}
+    /** With when the rpm came (RpmProjection; 0: not known). A 사용자 기여 engine predicts by itself, as it was made. */
+    void set(double rpm,double pedal,double boost,int gear,boolean dct,double kmh,long at,long ageMs){
         UserSynth U=user;if(U!=null){U.limiterVol=limiterVol;U.crackVol=crackVol;U.bubbleVol=bubbleVol;U.popLen=popLen;U.redline=UserSynth.maxRpm();U.set(rpm,pedal,boost,gear,dct,kmh);return;}
         running=!Double.isNaN(rpm)&&rpm>300;
         double pd0=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal));
         int g=gear>=1&&gear<=8?gear:0;boolean up=false,down=false;
         if(running&&g>0&&lastGear>0){up=g>lastGear;down=g<lastGear;}
         if(g>0||!running)lastGear=g;
-        if(running){
-            targetRpm=rpm;
-            if(rpm!=lastRaw){   // a new CAN sample (held values repeat between frames)
-                if(!Double.isNaN(lastRaw)&&sinceNew>0){
-                    // A step faster than 5000 rpm/s is a gear change or a clutch event, not a trend: hold it.
-                    double sl=(rpm-lastRaw)/sinceNew;
-                    slope=Math.abs(sl)*rate>5000?0:sl;interval=sinceNew;
-                    boolean drop=-sl*rate>5000&&lastPedal>.5&&lastRaw>3000;
-                    if(drop&&p.brap>0&&shiftHold<=0){brapT=.12;shiftCracks++;}   // a flat-out upshift: ignition cut
-                    if(drop&&!dct&&crackVol>0&&p.brap<=0&&shiftHold<=0)crack();   // 6MT: the same rpm drop is the upshift
-                }
-                lastRaw=rpm;sinceNew=0;
-            }
-        }else{lastRaw=Double.NaN;slope=0;}
+        boolean drop=ahead.update(running?rpm:Double.NaN,up||down,at,ageMs)&&lastPedal>.5;
+        if(running)targetRpm=rpm;
+        if(drop&&p.brap>0&&shiftHold<=0){brapT=.12;shiftCracks++;}   // a flat-out upshift: ignition cut
+        if(drop&&!dct&&crackVol>0&&p.brap<=0&&shiftHold<=0)crack();   // 6MT: the same rpm drop is the upshift
         double pd=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal)),b=Double.isNaN(boost)?0:boost;
         if(lastPedal-pd>.25&&Math.max(b,peakBoost)>.3)blowoff=Math.min(1,Math.max(b,peakBoost));
         if(lastPedal>.2&&pd<.05)liftTimer=p.popWindow*popLen;
@@ -297,11 +288,7 @@ public final class EngineSynth {
         if(cutNow||crackN>0)cut=Math.min(cut,crackN>0?.15:.4);
         double lv=Math.min(2,limiterVol),cv=Math.min(2,crackVol),uv=Math.min(2,bubbleVol);
         for(int i=0;i<n;i++){
-            if(leadN>0&&running&&!Double.isNaN(lastRaw)){   // predicted rpm, never more than 400 rpm from the last sample
-                double ahead=Math.min(sinceNew+leadN,leadN+1.5*interval);
-                targetRpm=lastRaw+Math.max(-400,Math.min(400,slope*ahead));
-            }
-            sinceNew++;
+            if(leadN>0&&running)targetRpm=ahead.target(leadN,i);
             rpm+=(targetRpm-rpm)*kr;pedal+=(targetPedal-pedal)*(targetPedal>pedal?ka:k);/* pressing follows in 25 ms, lifting eases off over 80 ms */boost+=(targetBoost-boost)*k;
             master+=((running?1:0)-master)*ke;
             double f=rpm/120;   // half-order frequency: one cycle per two revolutions
@@ -388,6 +375,7 @@ public final class EngineSynth {
             s+=(softclip((body*1.7+punch*PUNCH)*1.3)*.85+cr)*P.popGain*master*ev;
             out[off+i]=(float)(softclip(s*P.drive*(volume>1?volume:1))*(volume<1?volume:1));
         }
+        ahead.advance(n);
     }
     /** 소리 크기 for the early-cam engine: it was made at 150 % where the others were at 70 %, and turns itself up past the cam (to 200 %). */
     static double camVolume(double v){return Math.min(2,Math.round(v*1e4*150/70)/1e4);}

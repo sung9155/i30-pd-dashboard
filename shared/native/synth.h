@@ -112,8 +112,9 @@ Rig *rig_open(int kind,double sr,int unit,int full);   /* kind 0: A, 1: B; unit:
 #define rig_new(kind,sr,unit) rig_open(kind,sr,unit,0)
 void rig_free(Rig*);
 void rig_param(Rig*,const double *p);
-/* rpm NaN: off. boost NaN: none measured (the page's own spool model). redline: the car's. lead in seconds. */
-typedef struct{double rpm,pedal,boost,speed,redline,lead;int gear,dct;}Car;
+/* rpm NaN: off. boost NaN: none measured (the page's own spool model). redline: the car's. lead in seconds.
+ * at: when the rpm came (ms, any clock; 0: not known, then only another value is a new one), age: how long ago, s. */
+typedef struct{double rpm,pedal,boost,speed,redline,lead;int gear,dct;double at,age;}Car;
 void rig_car(Rig*,const Car*);
 /* volume 0..2; y0..y1: the voices' yield, before the beep; cut: the synthesizers' own 저음 in Hz, 0 = none, the page's sound;
  * tone: 자동's output, all of it at CEIL_SRC so that the music it joins has room; g0..g1: the output's fades. */

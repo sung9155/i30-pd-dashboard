@@ -28,8 +28,8 @@ final class SynthRig {
         return lib>0;
     }
     /** render's in: the car now, then the output stage. */
-    static final int RPM=0,PEDAL=1,BOOST=2,SPEED=3,REDLINE=4,LEAD=5,GEAR=6,DCT=7,VOLUME=8,Y0=9,Y1=10,CUT=11,G0=12,G1=13,TONE=14;
-    final double[] in=new double[15];
+    static final int RPM=0,PEDAL=1,BOOST=2,SPEED=3,REDLINE=4,LEAD=5,GEAR=6,DCT=7,VOLUME=8,Y0=9,Y1=10,CUT=11,G0=12,G1=13,TONE=14,AT=15,AGE=16;   // AT, AGE: when the rpm came (ms) and how long ago (s), as RpmProjection; AT 0: not known
+    final double[] in=new double[17];
     final int kind,rate,unit;private long rig;private int[] had;private double[] p;int pops;
     /** What the bank in use, and the one being made, were made of (engine, muffler, pipe, loops or ramps); null: none. */
     private double[] have,making;private volatile Object[] made;private Thread baker;private long changed;

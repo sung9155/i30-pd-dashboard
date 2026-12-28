@@ -10,8 +10,8 @@ from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 RIG = '''package com.veloster.vehicle; final class SynthRig {
- static final int RPM=0,PEDAL=1,BOOST=2,SPEED=3,REDLINE=4,LEAD=5,GEAR=6,DCT=7,VOLUME=8,Y0=9,Y1=10,CUT=11,G0=12,G1=13,TONE=14;
- final double[] in=new double[15];final int unit;int pops;static volatile int refused;
+ static final int RPM=0,PEDAL=1,BOOST=2,SPEED=3,REDLINE=4,LEAD=5,GEAR=6,DCT=7,VOLUME=8,Y0=9,Y1=10,CUT=11,G0=12,G1=13,TONE=14,AT=15,AGE=16;
+ final double[] in=new double[17];final int unit;int pops;static volatile int refused;
  private SynthRig(int u){unit=u;}static boolean there(){return true;}static boolean neon(){return false;}
  static SynthRig open(int kind,int rate,int unit){return new SynthRig(unit);}
  void set(int[] v,long now){}double rpmNow(){return 2000;}void close(){}
@@ -93,7 +93,7 @@ class RingLateTests(unittest.TestCase):
             p.write_text(body, encoding='utf-8')
             sources.append(p)
         sources += [ROOT / 'shared/src/com/veloster/vehicle' / (n + '.java') for n in (
-            'EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
+            'EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'RpmProjection', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
             'EngineSamplePack', 'LoopEngine', 'LaunchWatch', *USERS, 'ExhaustEngine', 'CpuWatch', 'RingTail', 'SourceWatch')]
         r = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
         if r.returncode:

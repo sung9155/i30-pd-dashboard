@@ -24,7 +24,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `set obd_acc_wait 15` | 숨은 값: 시동(ACC) 뒤 OBD를 묻기까지 초(기본 12, 0 = 안 기다림). 바로 적용, 다음 시동부터 보면 됨. 로그 `OBD acc 0: ask in 15 s` · `OBD first ask 15.2 s after acc on: 43 answered` |
 | `set boot_hscan false` | 숨은 값: 부팅 90초 전 플로팅에 회전수·속도·냉각수를 바로 받기(기본 `true`). 다음 부팅부터. 로그 `Float: first value …` |
 | `set open_at_start true` | 시동 때 계기판 열기(기본 꺼짐). 시동을 안 기다리고 판정만: `adb shell am broadcast -n com.veloster.dashboard/.BootReceiver -a com.veloster.dashboard.OPEN_AT_START` (순정 홈에서). 로그 `OPEN at start: …` |
-| `set rear_view true` | 후방 보기 버튼(기본 꺼짐). 바로 보임, 누르기는 `press head.rear`. K88: `k88head.py cmd "set pgs.isReverseStatus 0"`처럼 `pgs.getCameraVariantCode`·`isReverseStatus`·`isFrontViewOn`, `mode.isRearViewOn`·`isCallingStatus`를 모두 0으로 답하게 해야 열린다. ☆·MODE로 여는 것은 `k88head.py do star-key`·`mode-short`·`mode-key`('내 앱'에서 후방 카메라를 고른 뒤). 로그 `REAR …` |
+| `set rear_view true` | 후방 보기 버튼(기본 꺼짐). 바로 보임, 누르기는 `press head.rear`. K88: `k88head.py cmd "set pgs.isReverseStatus 0"`처럼 `pgs.getCameraVariantCode`·`isReverseStatus`·`isFrontViewOn`, `mode.isRearViewOn`·`isCallingStatus`를 모두 0으로 답하게 해야 열린다. 로그 `REAR …` |
 | `obd probe` | 안 쓰는 진단 번호 19개를 한 번씩 묻는다(읽기만, 약 10초). 결과는 로그 `OBD probe …`와 5초 상태 줄의 `\| probe …`. 계기판이나 플로팅이 켜져 있고 시동 뒤 12초가 지나야 나간다 |
 | `synthbench` · `synthbench a` · `synthbench b 22050` · `synthbench java`(기존 엔진 셋과 사용자 기여) | 두 합성기의 CPU를 엔진마다 잰다(소리 없음, 메모리에만). 주행 중이면 거절. `TEST synthbench b V10: 물리, 루프, 그레인, bake 굽는 시간`이 엔진마다 한 줄(소리 1초당 ms), 끝에 `TEST synthbench done in S s` |
 | `restart` | 앱 다시 시작(언어·소리처럼 시작 때만 읽는 값) |

@@ -22,8 +22,6 @@ import android.util.Log;
  * mode service (it steps the source) and there is nothing for us to receive: the list has to be empty, which the switch
  * checks when it is turned on and shows in its status after.
  *
- * 후방 카메라 can be picked for the short and for the held press instead (RearCall).
- *
  * MODE 길게 → 내 앱 (a second switch, default off): a held MODE opens My Apps. A held press sends the same broadcast
  * (about 0.75 s into the press, before the release) with another EXTRA_RUNNING_STATE: QuickEntryPolicy.modeHeld.
  *
@@ -48,14 +46,11 @@ public final class ModeKey extends BroadcastReceiver {
     static boolean works(Context context){boolean on=on(context);return QuickEntryPolicy.modeWorks(on,on?list(context):null);}
     /** MODE 길게 → 내 앱 (a second switch, default off, only with the first on): a held MODE opens My Apps instead. */
     static boolean hold(Context context){return prefs(context).getBoolean("hold",false);}
-    /** 후방 카메라 (RearCall) for a short and for a held MODE. */
-    static boolean rear(Context context){return prefs(context).getBoolean("rear",false);}
-    static boolean holdRear(Context context){return prefs(context).getBoolean("hold_rear",false);}
-    static void hold(Context context,boolean hub,boolean rear){prefs(context).edit().putBoolean("hold",hub).putBoolean("hold_rear",rear).commit();}
+    static void hold(Context context,boolean on){prefs(context).edit().putBoolean("hold",on).commit();}
     /** The app MODE opens from the dashboard (a package name). */
     static String app(Context context){return prefs(context).getString("app","");}
-    static void set(Context context,boolean on,boolean rear,String app){
-        prefs(context).edit().putBoolean("on",on).putBoolean("rear",rear).putString("app",app==null?"":app).commit();
+    static void set(Context context,boolean on,String app){
+        prefs(context).edit().putBoolean("on",on).putString("app",app==null?"":app).commit();
         start(context);
     }
     /** The stock MODE list (ModeManager.getModeKeySetting), or null when it cannot be read. Read only. */
@@ -73,7 +68,6 @@ public final class ModeKey extends BroadcastReceiver {
     static String status(Context context,boolean on,int[] list){
         if(!on)return UiText.t("꺼짐");
         if(QuickEntryPolicy.modeListBlocks(list))return UiText.t("순정 MODE 목록에 소스 있음 · 동작 안 함");
-        if(rear(context))return UiText.t("후방 카메라")+(list==null?" ("+UiText.t("확인 불가")+")":"");
         return UiText.t("계기판")+" ↔ "+label(context,app(context))+(list==null?" ("+UiText.t("확인 불가")+")":"");
     }
     /** Registers the running receiver once per process while the switch is on: from My Apps, the 바로가기 버튼 service
@@ -100,7 +94,7 @@ public final class ModeKey extends BroadcastReceiver {
         boolean held=QuickEntryPolicy.modeHeld(state);
         String did;
         if(QuickEntryPolicy.modeSamePress(stamp,lastStamp,now,lastAt))did="same press";
-        else{lastStamp=stamp;lastAt=now;did=open(context,QuickEntryPolicy.modeOpens(held,hold(context),holdRear(context),rear(context),QuickEntryPolicy.modeOnDashboard(now,shownUntil)));}
+        else{lastStamp=stamp;lastAt=now;did=open(context,QuickEntryPolicy.modeOpens(held,hold(context),QuickEntryPolicy.modeOnDashboard(now,shownUntil)));}
         Log.i(TAG,"mode key: "+path+" ordered="+ordered+" "+(held?"held":"short")+" (state "+state+") -> "+did);
     }
     /** Android Auto's state from the stock GpmManager (read only: one getGpmStatus to the "gpm" service, what the stock
@@ -123,7 +117,6 @@ public final class ModeKey extends BroadcastReceiver {
                 context.startActivity(new Intent(context,HubActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));
                 return "my apps";
             }
-            if(what==QuickEntryPolicy.MODE_REAR){RearCall.press(context);return "rear camera";}
             if(what==QuickEntryPolicy.MODE_DASHBOARD){context.startActivity(QuickEntryService.dashboardIntent());return "dashboard";}
             String name=app(context);
             Intent launch=name.length()==0?null:context.getPackageManager().getLaunchIntentForPackage(name);

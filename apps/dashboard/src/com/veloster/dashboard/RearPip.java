@@ -38,8 +38,6 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         void say(String text);
         void released();
     }
-    /** ☆ · MODE → 후방 카메라: the press being served (main thread). */
-    public static final RearKey KEY=new RearKey();
     /** The window holding, or about to hold, the camera; null: none. */
     private static volatile RearPip up;
     /** When the stock side last said R or a camera view, 0 never; the micom's last lever event. */
@@ -53,7 +51,6 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     static void leave(){RearPip p=up;if(p!=null)p.closeNow("pause");}
     /** The dashboard lost the focus, or the back key: true when there was a window to close. */
     static boolean shut(String why){RearPip p=up;if(p==null||p.stopping)return false;p.close(why);return true;}
-    static boolean isOpen(){RearPip p=up;return p!=null&&!p.stopping;}
     /** RearGate with the events above; stock null: only what is here already. */
     public static String blocked(RearGate.Stock stock,int view,float kmh,char lever){
         long at=stockAt,ago=at==0?-1:SystemClock.elapsedRealtime()-at;
@@ -66,7 +63,7 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
 
     private final Activity activity;private final Host host;private final FrameLayout parent,panel;private final TextureView video;
     private final TextView status,size;private final Handler ui=new Handler(),worker;private final HandlerThread thread=new HandlerThread("vn-rear",android.os.Process.THREAD_PRIORITY_DISPLAY);
-    private final int slop;private final RearBox box;private final long started=now(),key;
+    private final int slop;private final RearBox box;private final long started=now();
     private long frame;private SurfaceTexture texture;                       // UI thread
     private RearStock stock;private volatile Camera camera;                 // vn-rear
     /** From just before Camera.open until the release came back. */
@@ -74,9 +71,8 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     private volatile long opening,stopAt,beat;private volatile boolean stopping;private volatile String why;
 
     private static long now(){return SystemClock.elapsedRealtime();}
-    /** pressed: the ☆ or MODE press it opens for, 0 none (the log only). */
-    public RearPip(Activity a,Host h,long pressed){
-        activity=a;host=h;key=pressed;parent=(FrameLayout)a.findViewById(android.R.id.content);
+    public RearPip(Activity a,Host h){
+        activity=a;host=h;parent=(FrameLayout)a.findViewById(android.R.id.content);
         if(!parent.isHardwareAccelerated()||parent.getWidth()==0||parent.getHeight()==0)throw new IllegalStateException("no texture");
         slop=ViewConfiguration.get(a).getScaledTouchSlop();box=new RearBox(parent.getWidth(),parent.getHeight());
         panel=new FrameLayout(a);GradientDrawable bg=new GradientDrawable();bg.setColor(Look.S1);bg.setCornerRadius(box.bar*.3f);bg.setStroke(box.border,Look.LINE);panel.setBackgroundDrawable(bg);
@@ -120,7 +116,7 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(texture!=s)return true;close("texture gone");return false;}   // the camera may still draw into it: let go after the release
     public void onSurfaceTextureUpdated(SurfaceTexture s){
         if(stopping||texture!=s)return;
-        if(frame==0){status.setVisibility(View.GONE);Log.i("VehicleDash","REAR first frame +"+(now()-started)+" ms"+(key==0?"":", key +"+(now()-key)+" ms"));}
+        if(frame==0){status.setVisibility(View.GONE);Log.i("VehicleDash","REAR first frame +"+(now()-started)+" ms");}
         frame=now();
     }
 
@@ -157,13 +153,9 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     private void end(){
         Log.e("VehicleDash","REAR camera not back, ending the app: "+(why==null?"open "+(now()-opening)+" ms":why+" "+(now()-stopAt)+" ms"));
         android.os.Process.killProcess(android.os.Process.myPid());}
-    public void close(String reason){
-        if(!stopping){
-            if("focus".equals(reason)||"pause".equals(reason)||"covered".equals(reason)&&!activity.hasWindowFocus()){if(key!=0&&frame==0)KEY.again(key);}
-            else if("tap".equals(reason)||"back".equals(reason)||"covered".equals(reason))KEY.stay();}
-        stop(reason,false);}
+    public void close(String reason){stop(reason,false);}
     /** Leaving the dashboard: waits for the camera to be back (Android 4.2 slows the threads of an app that is behind). */
-    public void closeNow(String reason){close(reason);await(RearGate.RELEASE_MS);}
+    public void closeNow(String reason){stop(reason,false);await(RearGate.RELEASE_MS);}
     private void await(long ms){for(long end=now()+ms;held&&now()<end;)SystemClock.sleep(5);}
     /** Any thread, once. tell: the reason is shown (the driver did not ask for this close). */
     private void stop(final String reason,final boolean tell){

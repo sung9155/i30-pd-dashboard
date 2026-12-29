@@ -24,8 +24,7 @@ public final class StarKey extends BroadcastReceiver {
         String action=intent==null?null:intent.getAction();
         ModeKey.start(context);   // MODE 버튼 → 계기판: a process brought back by the dashboard's signal listens again
         if(QuickEntryPolicy.STAR_ACTION.equals(action)){
-            if(rear(context))RearCall.press(context);
-            else RearCall.dashboard(context);
+            try{context.startActivity(QuickEntryService.dashboardIntent());}catch(RuntimeException e){Log.w("VNCarPlayHub","star key: dashboard not opened",e);}
         }else if(QuickEntryPolicy.WAY_BACK.equals(action)&&intent.hasExtra("float_on")){
             wayBack(context,intent.getBooleanExtra("float_on",true));
         }else if(QuickEntryService.HIDE_ACTION.equals(action)&&"dashboard".equals(intent.getStringExtra("from"))){
@@ -52,9 +51,6 @@ public final class StarKey extends BroadcastReceiver {
     private static SharedPreferences prefs(Context context){return context.getSharedPreferences("star_key",Context.MODE_PRIVATE);}
     static boolean toggle(Context context){return prefs(context).getBoolean("toggle",false);}
     static void toggle(Context context,boolean on){prefs(context).edit().putBoolean("toggle",on).commit();}
-    /** ☆ 짧게 = 후방 카메라 (RearCall), not only the dashboard. */
-    static boolean rear(Context context){return prefs(context).getBoolean("rear",false);}
-    static void rear(Context context,boolean on){prefs(context).edit().putBoolean("rear",on).commit();}
     /** ☆ had a stock function before us: without one the toggle has nothing to hand back. */
     static boolean lendable(Context context){return QuickEntryPolicy.starLendable(prefs(context).getString("previous",null));}
     /** The dashboard came on screen (shown) or left it. Also called with false when My Apps itself is in front and after
@@ -62,7 +58,7 @@ public final class StarKey extends BroadcastReceiver {
     static void dashboard(Context context,boolean shown){
         try{
             SharedPreferences prefs=prefs(context);
-            boolean on=QuickEntryPolicy.starLends(prefs.getBoolean("toggle",false),prefs.getBoolean("rear",false)),lent=prefs.getBoolean("lent",false);
+            boolean on=prefs.getBoolean("toggle",false),lent=prefs.getBoolean("lent",false);
             if(!lent&&!(shown&&on))return;   // nothing of ours to move: the mode service is not asked every 20 s
             String next=QuickEntryPolicy.starToggle(on,shown,get(context),prefs.getString("previous",null),lent);
             boolean moved=next!=null&&put(context,next);
@@ -71,7 +67,7 @@ public final class StarKey extends BroadcastReceiver {
         }catch(Exception e){Log.w("VNCarPlayHub","star key: toggle not applied",e);}
     }
     static String status(Context context){
-        try{return QuickEntryPolicy.STAR_ACTION.equals(get(context))?UiText.t(rear(context)?"후방 카메라":"계기판"):UiText.t("꺼짐");}
+        try{return QuickEntryPolicy.STAR_ACTION.equals(get(context))?UiText.t("켜짐 (짧게 누르면 계기판)"):UiText.t("꺼짐");}
         catch(Exception e){return UiText.t("확인 불가");}
     }
     /** On: remember the current action, then point ☆ at us. Off: put the remembered action back, only if ☆ is still ours. */

@@ -58,16 +58,9 @@ public final class QuickEntryPolicyTest {
         check(QuickEntryPolicy.modeSamePress(-1,2340658,5100,5000)&&!QuickEntryPolicy.modeSamePress(-1,-1,5400,5000)&&!QuickEntryPolicy.modeSamePress(2340658,-1,5400,5000),"without a stamp: within 300 ms is the same press");
         // a held MODE: running state 1 in the broadcast (2 for the short press); it opens My Apps only with its option on
         check(QuickEntryPolicy.modeHeld(1)&&!QuickEntryPolicy.modeHeld(2)&&!QuickEntryPolicy.modeHeld(-1)&&!QuickEntryPolicy.modeHeld(0),"held is running state 1; 2, none and anything else are a short press");
-        check(QuickEntryPolicy.modeOpens(true,true,false,false,false)==QuickEntryPolicy.MODE_HUB&&QuickEntryPolicy.modeOpens(true,true,false,false,true)==QuickEntryPolicy.MODE_HUB,"held with the option on: My Apps, from the dashboard too");
-        check(QuickEntryPolicy.modeOpens(true,false,false,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(true,false,false,false,true)==QuickEntryPolicy.MODE_APP,"held with the option off: as a short press");
-        check(QuickEntryPolicy.modeOpens(false,true,false,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(false,true,false,false,true)==QuickEntryPolicy.MODE_APP&&QuickEntryPolicy.modeOpens(false,false,false,false,true)==QuickEntryPolicy.MODE_APP,"short: the dashboard, or the picked app from the dashboard, whatever the option");
-        // 후방 카메라 picked for the short, the held or both presses, wherever the driver is
-        for(boolean dash:new boolean[]{false,true}){
-            check(QuickEntryPolicy.modeOpens(false,false,false,true,dash)==QuickEntryPolicy.MODE_REAR&&QuickEntryPolicy.modeOpens(true,false,false,true,dash)==QuickEntryPolicy.MODE_REAR,"short = camera: a held press without its own choice too");
-            check(QuickEntryPolicy.modeOpens(true,true,false,true,dash)==QuickEntryPolicy.MODE_HUB,"short = camera, held = My Apps");
-            check(QuickEntryPolicy.modeOpens(true,false,true,false,dash)==QuickEntryPolicy.MODE_REAR&&QuickEntryPolicy.modeOpens(false,false,true,false,dash)==(dash?QuickEntryPolicy.MODE_APP:QuickEntryPolicy.MODE_DASHBOARD),"held = camera, short as before");}
-        check(QuickEntryPolicy.starLends(true,false)&&!QuickEntryPolicy.starLends(true,true)&&!QuickEntryPolicy.starLends(false,false),"☆ = camera is never lent to its stock function: it has to close the camera");
-        check(QuickEntryPolicy.REAR_KEY==com.veloster.vehicle.SettingsLayout.REAR_VIEW,"내 앱 offers 후방 카메라 exactly where the dashboard has it");
+        check(QuickEntryPolicy.modeOpens(true,true,false)==QuickEntryPolicy.MODE_HUB&&QuickEntryPolicy.modeOpens(true,true,true)==QuickEntryPolicy.MODE_HUB,"held with the option on: My Apps, from the dashboard too");
+        check(QuickEntryPolicy.modeOpens(true,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(true,false,true)==QuickEntryPolicy.MODE_APP,"held with the option off: as a short press");
+        check(QuickEntryPolicy.modeOpens(false,true,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(false,true,true)==QuickEntryPolicy.MODE_APP&&QuickEntryPolicy.modeOpens(false,false,true)==QuickEntryPolicy.MODE_APP,"short: the dashboard, or the picked app from the dashboard, whatever the option");
         check(QuickEntryPolicy.modeProjection("com.daudio.app.dipo")&&QuickEntryPolicy.modeProjection("com.example.AndroidAuto")&&!QuickEntryPolicy.modeProjection("com.android.settings")&&!QuickEntryPolicy.modeProjection(null),"phone projection apps by name");
         check(QuickEntryPolicy.modeProjection(QuickEntryPolicy.ANDROID_AUTO),"Android Auto (com.google.android.projection.sink) is a projection app");
         // Android Auto's label on this unit is "HKMC_GPM": shown and sorted as Android Auto, next to Apple CarPlay

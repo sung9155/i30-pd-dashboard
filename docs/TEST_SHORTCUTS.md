@@ -25,7 +25,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `set open_at_start true` | 시동 때 계기판 열기(기본 꺼짐). 시동을 안 기다리고 판정만: `adb shell am broadcast -n com.veloster.dashboard/.BootReceiver -a com.veloster.dashboard.OPEN_AT_START` (순정 홈에서). 로그 `OPEN at start: …` |
 | `set rear_view true` | 후방 보기 버튼(기본 꺼짐). 바로 보임, 누르기는 `press head.rear`. K88: `k88head.py cmd "set pgs.isReverseStatus 0"`처럼 `pgs.getCameraVariantCode`·`isReverseStatus`·`isFrontViewOn`, `mode.isRearViewOn`·`isCallingStatus`를 모두 0으로 답하게 해야 열린다. 로그 `REAR …` |
 | `obd probe` | 안 쓰는 진단 번호 19개를 한 번씩 묻는다(읽기만, 약 10초). 결과는 로그 `OBD probe …`와 5초 상태 줄의 `\| probe …`. 계기판이나 플로팅이 켜져 있고 시동 뒤 12초가 지나야 나간다 |
-| `synthbench` · `synthbench a` · `synthbench b 22050` · `synthbench java`(기존 엔진 셋과 사용자 기여) | 두 합성기의 CPU를 엔진마다 잰다(소리 없음, 메모리에만). 주행 중이면 거절. `TEST synthbench b V10: 물리, 루프, 그레인, bake 굽는 시간`이 엔진마다 한 줄(소리 1초당 ms), 끝에 `TEST synthbench done in S s` |
+| `synthbench` · `synthbench a` · `synthbench b 22050` | 두 합성기의 CPU를 엔진마다 잰다(소리 없음, 메모리에만). 주행 중이면 거절. `TEST synthbench b V10: 물리, 루프, 그레인, bake 굽는 시간`이 엔진마다 한 줄(소리 1초당 ms), 끝에 `TEST synthbench done in S s` |
 | `restart` | 앱 다시 시작(언어·소리처럼 시작 때만 읽는 값) |
 | `daynight night` · `daynight day` · `daynight auto` | 순정 화면 모드(낮·밤)를 차가 보낸 것처럼 바꿈: B 밤 모습·플로팅 낮/밤 확인. `auto` = 차 값(조명·시계)으로 |
 | `bright bench [분]` · `bright off` · `bright` | 시험 밝게: K88처럼 PD가 아닌 시험 기기에서 저녁(시계 = 밤)에도 낮 모습(B 밤 어둡게 끔). `btup bench`와 같은 규칙: 정식 빌드·헤드유닛(pd_kr)은 `TEST refused bright bench: …`, 기본 30분·최대 120분, 메모리에만(앱 재시작·시간 끝에 원래대로). `bright` = 켜짐·남은 분·지금 밤 여부 |

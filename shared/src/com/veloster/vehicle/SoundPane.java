@@ -22,9 +22,6 @@ public final class SoundPane {
     public static void go(int k){tab=k==0?ENGINE:k==3?PLAY:TUNE;if(tab==TUNE)fine=k-1;}
     /** The pane opens on the engine that plays. */
     public static void open(){tab=ENGINE;fine=0;fam=SettingsLayout.soundKind();}
-    public static void open(int old){open();if(fam==SynthSet.OLD&&SettingsLayout.user(old))fam=USER;}
-    /** The chip after them: the 사용자 기여 engines. Only a list of its own (fam): they are 기존 소리's kind, numbered on from its. */
-    public static final int USER=3;
 
     public static final int TAB=0,CHIP=1,TILE=2,WIDE=3,CARD=4,SLIDE=5,SWITCH=6,STEP=7,CYCLE=8,RESET=9,NOTE=10,LISTEN=11;
     public static final class Cell {
@@ -91,11 +88,7 @@ public final class SoundPane {
         if(!SettingsLayout.TRIAL_SOUNDS){float h=54;   // 정식: one family, no chips
             for(int e=0;e<SettingsLayout.engines();e++){float x=col(3,e%3),y=CHIP_T+(e/3)*(h+G);int id=SettingsLayout.engineAt(e);
                 Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,-1,x,y,x+w(3),y+h,SettingsLayout.engineName(id)));q.kind=SynthSet.OLD;q.k=id;}}
-        else for(int i=0;i<4;i++){int f=i<3?KINDS[i]:USER;Cell c=add(o,new Cell(CHIP,SettingsLayout.SOUND_KIND,ENGINE,-1,col(4,i),CHIP_T,col(4,i)+w(4),CHIP_T+CHIP_H,f==USER?"사용자 기여":SynthSet.KINDS[f]));c.kind=f;c.k=i;
-            if(f==USER){c.count=SettingsLayout.USER_NAMES.length;
-                for(int e=0;e<c.count;e++){Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,USER,col(3,e),BODY,col(3,e)+w(3),BODY+74,SettingsLayout.USER_NAMES[e]));
-                    q.kind=SynthSet.OLD;q.k=SettingsLayout.USER_FIRST+e;q.note=SettingsLayout.USER_NOTES[e];}
-                continue;}
+        else for(int i=0;i<3;i++){int f=KINDS[i];Cell c=add(o,new Cell(CHIP,SettingsLayout.SOUND_KIND,ENGINE,-1,col(3,i),CHIP_T,col(3,i)+w(3),CHIP_T+CHIP_H,SynthSet.KINDS[f]));c.kind=f;c.k=i;
             int n=c.count=f==SynthSet.OLD?SettingsLayout.engines():SynthSet.engine(f).names.length,cols=f==SynthSet.OLD?4:3;float h=f==SynthSet.OLD?44:n>9?57:74;
             for(int e=0;e<n;e++){float x=col(cols,e%cols),y=BODY+(e/cols)*(h+G);int id=f==SynthSet.OLD?SettingsLayout.engineAt(e):e;
                 Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,f,x,y,x+w(cols),y+h,f==SynthSet.OLD?SettingsLayout.engineName(id):SynthSet.engine(f).names[e]));
@@ -109,12 +102,9 @@ public final class SoundPane {
             loud(o,0,i,y);
         }else{
             if(kind==SynthSet.OLD){
-                if(!SettingsLayout.soundUnused(SettingsLayout.SOUND_EXHAUST,old))wide(o,SettingsLayout.SOUND_EXHAUST,"배기",SettingsLayout.SOUND_EXHAUSTS,92);
-                else add(o,new Cell(NOTE,-1,TUNE,0,L,CHIP_T,R,CHIP_T+54,"배기 · 변속 소리 포함")).note="이 엔진에 맞춘 소리";
-                int i=0;
+                wide(o,SettingsLayout.SOUND_EXHAUST,"배기",SettingsLayout.SOUND_EXHAUSTS,92);int i=0;
                 for(int r=SettingsLayout.SOUND_MIX;r<=SettingsLayout.SOUND_BOV;r++)if(!SettingsLayout.soundUnused(r,old))oldSlide(o,r,0,i++,CHIP_T+60);
-                bass(o,1,0,y);i=1;for(int r=SettingsLayout.SOUND_POP_LEN;r<=SettingsLayout.SOUND_BUBBLE;r++)if(!SettingsLayout.soundUnused(r,old))oldSlide(o,r,1,i++,y);
-                if(!SettingsLayout.soundUnused(SettingsLayout.SOUND_LAUNCH,old))add(o,half(SWITCH,SettingsLayout.SOUND_LAUNCH,1,i++,y,"런치 소리")).note="N · 주차 브레이크 · 브레이크 2번 + 2초";
+                bass(o,1,0,y);i=1;for(int r=SettingsLayout.SOUND_POP_LEN;r<=SettingsLayout.SOUND_BUBBLE;r++)oldSlide(o,r,1,i++,y);
                 loud(o,1,i,y);y+=3*(ROW+G);
             }else{int i=0;float h=SynthSet.main(v).length>7?54:ROW;   // 2.0 직렬 4기통 and the race car have more: four rows
                 for(SoundSettings.Row q:SynthSet.main(v))if(q.kind==SoundSettings.CHOICE)wide(o,q,q.names.length>3?76:84);else slide(o,q,0,i++,CHIP_T+60,h);

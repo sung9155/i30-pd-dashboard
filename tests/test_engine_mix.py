@@ -140,7 +140,7 @@ public class StreamTypeParameter {
  public static VehicleProfile of(Fuel f,Trans t){VehicleProfile p=ALL[f.ordinal()][t.ordinal()];if(p==null){p=new VehicleProfile();p.fuel=f;p.trans=t;ALL[f.ordinal()][t.ordinal()]=p;}return p;}
 }''',
     'com/veloster/vehicle/Telemetry.java': '''package com.veloster.vehicle; public class Telemetry {
- public static final int BOOST=17,GEAR_SELECTOR=30,PARK_BRAKE=35,BRAKE_SWITCH=43;public static final long FAST_STALE_MS=2500;
+ public static final int BOOST=17,GEAR_SELECTOR=30;public static final long FAST_STALE_MS=2500;
  public static class Sample {public boolean valid=true;public float value;public long ageMs;Sample(float f){value=f;}
   public Sample(float v,boolean ok,boolean diff,boolean seen,boolean old,long age){value=v;valid=ok;ageMs=age;}public long age(long at){return ageMs;}}
  private final VehicleProfile p=new VehicleProfile();public VehicleProfile profile(){return p;}
@@ -562,11 +562,11 @@ public class EngineMixRuntime {
   *  carry every setting, beep and state as the app had them. */
  static void process()throws Exception{
   // the records: settings (내 차 녹음 = engine 18), values with REV held, state back
-  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;EngineSound.smooth=.5;EngineSound.ring44=true;EngineSound.loud=false;EngineSound.lateOld=true;EngineSound.toneCut=90;EngineSound.launch=true;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
+  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;EngineSound.smooth=.5;EngineSound.ring44=true;EngineSound.loud=false;EngineSound.lateOld=true;EngineSound.toneCut=90;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
    java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();java.io.DataOutputStream o=new java.io.DataOutputStream(bo);SoundLink.settings(o,a);
-   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.lateOld=false;EngineSound.toneCut=150;EngineSound.launch=false;
+   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.lateOld=false;EngineSound.toneCut=150;
    java.io.DataInputStream in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bo.toByteArray()));check(in.readByte()=='S',"S");SoundLink.applySettings(in,b);
-   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7&&EngineSound.smooth==.5&&EngineSound.ring44&&!EngineSound.loud&&EngineSound.lateOld&&EngineSound.toneCut==90&&EngineSound.launch,"statics carried");EngineSound.launch=false;
+   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7&&EngineSound.smooth==.5&&EngineSound.ring44&&!EngineSound.loud&&EngineSound.lateOld&&EngineSound.toneCut==90,"statics carried");
    check(b.volume==1.5f&&b.voiceEngine==SettingsLayout.SOUND_MYCAR&&b.voiceExhaust==1&&b.popRate==.8&&b.lead==.12&&b.engineMix==.3&&b.popLen==1.4,"the synth's settings carried");
    check(in.available()==0,"settings record read whole");
    EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.lateOld=false;EngineSound.toneCut=150;
@@ -667,19 +667,6 @@ public class EngineMixRuntime {
   EngineSound.Beep b=sound.beep.get();b.pos=1000;short[] end=b.end(100).pcm;check(end.length==100&&end[0]==7000&&end[99]==70&&end[50]==3500,"down to nothing over the block");
   next(t,50);next(t,50);next(t,50);check(sound.beep.get()==null,"gone within two blocks");closed(sound,t);
  }
- static EngineSound.Val val(float v,long age){EngineSound.Val x=new EngineSound.Val();x.value=v;x.valid=true;x.ageMs=age;return x;}
- /** 런치 소리: every condition is needed, each value no older than 2.5 s; a 사용자 기여 engine plays, and on the drive's 60 km/h there is no launch. */
- static void launch()throws Exception{
-  VehicleProfile dct=new VehicleProfile(),mt=new VehicleProfile();mt.trans=VehicleProfile.Trans.MT;
-  check(EngineSound.launchReady(dct,val(0,80),val(1,80),val(2,80),val(0,80)),"standing, parking brake, N");
-  check(!EngineSound.launchReady(mt,val(0,80),val(1,80),val(2,80),val(0,80)),"a manual");
-  check(!EngineSound.launchReady(dct,val(1,80),val(1,80),val(2,80),val(0,80)),"rolling");
-  check(!EngineSound.launchReady(dct,val(0,80),val(0,80),val(2,80),val(0,80)),"no parking brake");
-  for(int g=0;g<5;g++)check(EngineSound.launchReady(dct,val(0,80),val(1,80),val(g,80),val(0,80))==(g==2),"lever "+g);
-  for(int k=0;k<4;k++){EngineSound.Val[] v={val(0,80),val(1,80),val(2,80),val(0,80)};v[k].ageMs=2600;check(!EngineSound.launchReady(dct,v[0],v[1],v[2],v[3]),"old value "+k);
-   v[k].ageMs=80;v[k].valid=false;check(!EngineSound.launchReady(dct,v[0],v[1],v[2],v[3]),"no value "+k);}
-  reset();EngineSound.launch=true;EngineSound s=sound();s.voice(20,0);s.play(0);AudioTrack t=track(1);check(audible(heard(t)),"engine 20 plays");EngineSound.launch=false;closed(s,t);
- }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
   reset();EngineSound sound=sound();sound.voice(EngineSynth.engines(),0);sound.play(0);Thread.sleep(100);
@@ -688,7 +675,7 @@ public class EngineMixRuntime {
  }
  public static void main(String[] args)throws Exception{
   EngineSound.SOURCE_POLL_MS=20;
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();launch();process();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -713,13 +700,13 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'RaceVoice', 'LaunchWatch', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch')]
+                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-Dvn.assets=' + str(ROOT / 'apps/dashboard/assets'), '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 54 engine mix cases', result.stdout)
+            self.assertIn('PASS 53 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

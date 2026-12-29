@@ -19,7 +19,7 @@ public final class TrialSoundsTest {
             check(v[SynthSet.KIND.at]==SynthSet.OLD,"never a synthesizer: "+kind);
             check(plays==(e>=0&&e<11||e==SettingsLayout.SOUND_CALM?e:0),"engine "+e+" plays "+plays);
             CarOutlet.config(m,"ko");String cfg=CarOutlet.cfgLine(CarOutlet.cfg,null);
-            check(!cfg.contains(SoundSettings.LAUNCH)&&SoundSettings.remote(SoundSettings.LAUNCH)==null&&!cfg.contains("engine_sound_kind")&&!cfg.contains("engine_sound_b")&&cfg.contains("\"engine_sound_engine\":"+plays+",")&&cfg.contains("\"engine_sound_volume\":90"),"what a phone hears of it: "+cfg);
+            check(!cfg.contains("engine_sound_kind")&&!cfg.contains("engine_sound_b")&&cfg.contains("\"engine_sound_engine\":"+plays+",")&&cfg.contains("\"engine_sound_volume\":90"),"what a phone hears of it: "+cfg);
             check(m.equals(was),"nothing saved is touched");
             int n=0;boolean own=false;
             for(SoundPane.Cell c:SoundPane.cells(v,plays)){check(c.type!=SoundPane.CHIP||c.in!=SoundPane.ENGINE,"no 로드 · 트랙 chip");
@@ -33,12 +33,12 @@ public final class TrialSoundsTest {
         SettingsLayout.TRIAL_SOUNDS=true;int[] v=SynthSet.read(saved(2,17));
         check(v[SynthSet.KIND.at]==SynthSet.B&&v[SynthSet.ENGINE_B.at]==7&&SettingsLayout.engine(17)==17,"a test build finds its sound again");SettingsLayout.TRIAL_SOUNDS=false;
         // the phone's rows, and edits from a phone on the test channel
-        SoundSettings.Row r=SoundSettings.row("engine_sound_engine");check(r.names.length==12&&r.ok(19)&&!r.ok(11)&&!r.ok(17)&&!r.ok(18)&&!r.ok(20)&&r.clamp(18)==0&&r.clamp(14)==0,"the engines a phone may set");
+        SoundSettings.Row r=SoundSettings.row("engine_sound_engine");check(r.names.length==12&&r.ok(19)&&!r.ok(11)&&!r.ok(17)&&!r.ok(18)&&r.clamp(18)==0&&r.clamp(14)==0,"the engines a phone may set");
         for(SoundSettings.Row x:SynthSet.ROWS)check(SoundSettings.remote(x.key)==null&&!CarOutlet.synced(x.key),"not taken from a phone: "+x.key);
         check(CarOutlet.command("{\"cmd\":\"pack\",\"a\":\"ask\"}")==null,"the recordings' pack: no answer, as an older car");
         // this phone app and a car on the test channel
         Map<String,Object> car=new TreeMap<String,Object>(saved(1,0));check(SoundSettings.beyond(car),"로드 in the car");
-        check(SoundSettings.beyond(saved(0,13))&&SoundSettings.beyond(saved(0,17))&&SoundSettings.beyond(saved(0,18))&&SoundSettings.beyond(saved(0,21)),"a recording, 물리 모델, 내 차 녹음 in the car");
+        check(SoundSettings.beyond(saved(0,13))&&SoundSettings.beyond(saved(0,17))&&SoundSettings.beyond(saved(0,18)),"a recording, 물리 모델, 내 차 녹음 in the car");
         check(!SoundSettings.beyond(saved(0,3))&&!SoundSettings.beyond(saved(0,19))&&!SoundSettings.beyond(new HashMap<String,Object>()),"a sound both have");
         System.out.println("TrialSoundsTest: "+checks+" checks");
     }

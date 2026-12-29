@@ -17,7 +17,7 @@ import java.io.OutputStream;
  * '탁', 12-22 report engine_glitch). A small process with little to allocate has short pauses. After de22ev-ves, whose vesd
  * runs without UI (android/src/ves/android/Vesd.java:24-30); here the app still reads hscan (one reader, SimCar and the
  * hscan cut test reach the sound too) and sends what the sound needs over one abstract local socket, the app's own uid only.
- * <p>Records (DataOutputStream, big-endian), app to :sound: 'V' the values of SIGS and the profile (every VALUES_MS), 'S' the
+ * <p>Records (DataOutputStream, big-endian), app to :sound: 'V' the six values and the profile (every VALUES_MS), 'S' the
  * settings (every SETTINGS_MS), 'P' route and restart count (on change), 'B' a beep's PCM, 'b' a tape sound's, 'C' stop that one. :sound to app: 'T' its state
  * (every STATE_MS). The app's UI thread never touches the socket: one "sound-link" thread writes and reads, so a stuck
  * :sound can block only it.
@@ -25,8 +25,8 @@ import java.io.OutputStream;
 final class SoundLink {
     static final String NAME="com.veloster.dashboard.sound";
     static final String SERVICE="com.veloster.dashboard.SoundService";
-    /** The signals EngineSound.run reads (rpm, pedal, boost, selector, gear, speed; 런치 소리: brake, parking brake). */
-    static final int[] SIGS={0,9,Telemetry.BOOST,Telemetry.GEAR_SELECTOR,8,7,Telemetry.BRAKE_SWITCH,Telemetry.PARK_BRAKE};
+    /** The signals EngineSound.run reads (rpm, pedal, boost, selector, gear, speed). */
+    static final int[] SIGS={0,9,Telemetry.BOOST,Telemetry.GEAR_SELECTOR,8,7};
     static final long VALUES_MS=25,SETTINGS_MS=250,STATE_MS=100;
     /** :sound closes its output when no 'V' came for this long (the app hung). The synth fades long before: EngineSound plays
      *  rpm older than 1 s as engine off, as for hscan, so until then the track only plays silence. 10 s, not 3: the car's
@@ -161,7 +161,7 @@ final class SoundLink {
         out.writeByte('S');
         out.writeBoolean(EngineSound.fast);out.writeInt(EngineSound.yieldMode);out.writeInt(EngineSound.boostLevel);out.writeInt(EngineSound.place);
         out.writeInt(EngineSound.ringLead);out.writeInt(EngineSound.ringFade);out.writeBoolean(EngineSound.leadAuto);out.writeInt(EngineSound.stage);
-        out.writeDouble(EngineSound.bass);out.writeDouble(EngineSound.toneCut);out.writeDouble(EngineSound.smooth);out.writeBoolean(EngineSound.ring44);out.writeBoolean(EngineSound.loud);out.writeBoolean(EngineSound.lateOld);out.writeBoolean(EngineSound.launch);
+        out.writeDouble(EngineSound.bass);out.writeDouble(EngineSound.toneCut);out.writeDouble(EngineSound.smooth);out.writeBoolean(EngineSound.ring44);out.writeBoolean(EngineSound.loud);out.writeBoolean(EngineSound.lateOld);
         out.writeFloat(s.volume);out.writeInt(s.voiceEngine);out.writeInt(s.voiceExhaust);
         out.writeDouble(s.popRate);out.writeDouble(s.turboVol);out.writeDouble(s.bovVol);out.writeDouble(s.lead);out.writeDouble(s.engineMix);
         out.writeDouble(s.limiterVol);out.writeDouble(s.crackVol);out.writeDouble(s.bubbleVol);out.writeDouble(s.popLen);
@@ -171,7 +171,7 @@ final class SoundLink {
     static void applySettings(DataInputStream in,EngineSound s)throws IOException{
         EngineSound.fast=in.readBoolean();EngineSound.yieldMode=in.readInt();EngineSound.boostLevel=in.readInt();EngineSound.place=in.readInt();
         EngineSound.ringLead=in.readInt();EngineSound.ringFade=in.readInt();EngineSound.leadAuto=in.readBoolean();EngineSound.stage=in.readInt();
-        EngineSound.bass=in.readDouble();EngineSound.toneCut=in.readDouble();EngineSound.smooth=in.readDouble();EngineSound.ring44=in.readBoolean();EngineSound.loud=in.readBoolean();EngineSound.lateOld=in.readBoolean();EngineSound.launch=in.readBoolean();
+        EngineSound.bass=in.readDouble();EngineSound.toneCut=in.readDouble();EngineSound.smooth=in.readDouble();EngineSound.ring44=in.readBoolean();EngineSound.loud=in.readBoolean();EngineSound.lateOld=in.readBoolean();
         s.volume=in.readFloat();int e=in.readInt(),x=in.readInt();if(e!=s.voiceEngine||x!=s.voiceExhaust)s.voice(e,x);
         s.popRate=in.readDouble();s.turboVol=in.readDouble();s.bovVol=in.readDouble();s.lead=in.readDouble();s.engineMix=in.readDouble();
         s.limiterVol=in.readDouble();s.crackVol=in.readDouble();s.bubbleVol=in.readDouble();s.popLen=in.readDouble();

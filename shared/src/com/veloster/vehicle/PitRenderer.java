@@ -179,7 +179,7 @@ public final class PitRenderer {
             case SettingsLayout.SOUND_ON:return !soundOn?0:SettingsLayout.floatSound?2:1;
             case SettingsLayout.SOUND_PLACE:return SettingsLayout.placeIndex(EngineSound.place);
             case SettingsLayout.SOUND_YIELD:return EngineSound.yieldMode;case SettingsLayout.SOUND_BOOST:return EngineSound.boostLevel;
-            case SettingsLayout.SOUND_FAST:return EngineSound.fast?1:0;case SettingsLayout.SOUND_LOUD:return EngineSound.loud?1:0;case SettingsLayout.SOUND_LAUNCH:return EngineSound.launch?1:0;
+            case SettingsLayout.SOUND_FAST:return EngineSound.fast?1:0;case SettingsLayout.SOUND_LOUD:return EngineSound.loud?1:0;
             case SettingsLayout.SOUND_ROUTE:return soundRoute;case SettingsLayout.SOUND_EXHAUST:return soundExhaust;
             case SettingsLayout.SOUND_BASS:return SettingsLayout.bassIndex((int)EngineSound.toneCut);
             case SettingsLayout.SOUND_REV:return RevPreview.held?1:0;}
@@ -191,7 +191,6 @@ public final class PitRenderer {
             case SettingsLayout.SOUND_PLACE:return soundRoute!=0?"출력 경로 기본일 때":null;
             case SettingsLayout.SOUND_FAST:return EngineSound.onMusic&&onMusic()?"음악 스피커에서는 효과 없음":null;
             case SettingsLayout.SOUND_BASS:case SettingsLayout.SOUND_LOUD:return onMusic()?null:"스피커 자동일 때";
-            case SettingsLayout.SOUND_LAUNCH:return profile.trans==VehicleProfile.Trans.MT?"자동 변속기만":null;
             case SettingsLayout.SOUND_LEAD:return SettingsLayout.soundKind()==SynthSet.OLD&&SettingsLayout.soundUnused(c.row,soundEngine)?"이 엔진에는 안 쓰임":null;}
         return null;}
     private String[] soundText=new String[0];private int[] soundFor=new int[0];private Object soundTextOf;private String soundLang;
@@ -1146,11 +1145,10 @@ public final class PitRenderer {
                 line(c,nm,cx,cy+6,16,w-24,sel?WHITE:MUTED,sel,true);return;}
             case SoundPane.CHIP:{round(c,q.l,q.t,q.r,q.b,Look.R_BTN,sel?T(0xff1c303b):Look.S1);
                 line(c,nm,cx,cy+5,15,w-60,sel?BLUE:MUTED,sel,true);if(q.kind==SynthSet.B&&!sel&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE))NewMarks.draw(c,paint,q.r-8,cy,1);
-                if(q.kind==SoundPane.USER&&!sel&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_KIND))NewMarks.draw(c,paint,q.r-8,cy,1);
                 if(q.count>0){paint.setTypeface(face(15,sel));paint.setTextSize(15);text(c,q.count<COUNTS.length?COUNTS[q.count]:"",cx+Math.min(w-60,NumText.width(nm,paint))/2+7,cy+5,12,MUTED,false);}return;}
             case SoundPane.TILE:{round(c,q.l,q.t,q.r,q.b,Look.R_CARD,sel?T(0xff1c303b):Look.S1);if(sel)ring(c,q.l,q.t,q.r,q.b,Look.R_CARD,2,T(BLUE));
                 boolean gone=q.kind==SynthSet.OLD&&q.k>=SettingsLayout.SOUND_SYNTH&&q.k<SettingsLayout.SOUND_LOOPS&&!EnginePackIn.ready;
-                if(q.kind==SynthSet.OLD&&q.note==null){line(c,nm,q.l+10,gone?cy-1:cy+5,15,w-18,sel?BLUE:gone?MUTED:WHITE,sel,false);if(gone)line(c,UiText.t("음원팩 없음"),q.l+10,cy+14,11,w-18,MUTED,false,false);}   // a recording whose pack the phone has not brought: silent
+                if(q.kind==SynthSet.OLD){line(c,nm,q.l+10,gone?cy-1:cy+5,15,w-18,sel?BLUE:gone?MUTED:WHITE,sel,false);if(gone)line(c,UiText.t("음원팩 없음"),q.l+10,cy+14,11,w-18,MUTED,false,false);}   // a recording whose pack the phone has not brought: silent
                 else{boolean fresh=q.kind==SynthSet.B&&q.k==SynthSet.RACE&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE);if(fresh)NewMarks.draw(c,paint,q.r-8,cy+13.5f,1);line(c,nm,q.l+13,cy-2,17,w-24,sel?BLUE:WHITE,sel,false);line(c,UiText.t(q.note),q.l+13,cy+18,13,w-24,sel?WHITE:MUTED,false,false);}
                 return;}
             case SoundPane.WIDE:if(q.in>=0){round(c,q.l,q.t,q.r,q.b,Look.R_CARD,Look.S1);line(c,nm,q.l+14,cy+6,17,q.sl-q.l-26,ink,false,false);}soundSeg(c,q,dim);return;

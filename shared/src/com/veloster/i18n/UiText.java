@@ -63,7 +63,6 @@ public final class UiText {
         EN.put("1.4 터보","1.4 turbo");
         EN.put("1.6 가솔린","1.6 petrol");
         EN.put("1.6 디젤","1.6 diesel");
-        EN.put("1.6 랠리 터보 · 촘촘한 팝","1.6 rally turbo · quick pops");
         EN.put("1.6 터보","1.6 turbo");
         EN.put("1.6 터보 4기통","1.6 turbo I4");
         EN.put("1.7 디젤","1.7 diesel");
@@ -88,7 +87,6 @@ public final class UiText {
         EN.put("2.0 박서 터보","2.0 Boxer turbo");
         EN.put("2.0 직렬 4기통","2.0 Inline-4");
         EN.put("2.0 터보","2.0 turbo");
-        EN.put("2.0 터보 · 기어 울음","2.0 turbo · gear whine");
         EN.put("2.0 터보 핫해치","2.0 turbo hot hatch");
         EN.put("2.2 디젤","2.2 diesel");
         EN.put("2.4 가솔린","2.4 petrol");
@@ -300,7 +298,6 @@ public final class UiText {
         EN.put("MODE 버튼 → 계기판 필요","Turn on MODE first");
         EN.put("MODE로 열 앱 없음","No app to open with MODE");
         EN.put("N","N");
-        EN.put("N · 주차 브레이크 · 브레이크 2번 + 2초","N · parking brake · brake twice + 2 s");
         EN.put("N 계기판","N Dashboard");
         EN.put("N 로고","N logo");
         EN.put("N 에이펙스","N Apex");
@@ -360,7 +357,6 @@ public final class UiText {
         EN.put("V6 트윈터보","V6 twin-turbo");
         EN.put("V8 크로스","V8 cross-plane");
         EN.put("V8 크로스플레인","V8 cross-plane");
-        EN.put("V8 트윈터보 · 감속 팝","V8 twin turbo · overrun pops");
         EN.put("V8 플랫","V8 flat-plane");
         EN.put("V8 플랫플레인","V8 flat-plane");
         EN.put("V트윈 45°","V-twin 45°");
@@ -980,7 +976,6 @@ public final class UiText {
         EN.put("다이얼","Dial");
         EN.put("단","gear");
         EN.put("단 / Gear label","Gear");
-        EN.put("단 내릴 때 블립","Blip on downshifts");
         EN.put("단 없음","No gears");
         EN.put("단별 RPM","RPM per gear");
         EN.put("단선","Open circuit");
@@ -1138,7 +1133,6 @@ public final class UiText {
         EN.put("랩 기록","Saved laps");
         EN.put("랩 타이머","Lap timer");
         EN.put("랩 타임","Lap time");
-        EN.put("런치 소리","Launch sound");
         EN.put("레드","Red");
         EN.put("레드라인","Redline");
         EN.put("레드라인에서 점화 컷 · 0 %면 끔","Ignition cut at the redline · 0 % = off");
@@ -1352,7 +1346,6 @@ public final class UiText {
         EN.put("배","x");
         EN.put("배경","Scene");
         EN.put("배기","Exhaust");
-        EN.put("배기 · 변속 소리 포함","Exhaust and shifts included");
         EN.put("배기 온도 (DPF 앞·산화촉매 앞 묶음)","Exhaust temperatures (before the DPF and the catalyst)");
         EN.put("배기 캠 위상(CVVT) 작동기 회로 이상","Exhaust cam phaser (CVVT) actuator circuit malfunction");
         EN.put("배기 캠 타이밍 과지각","Exhaust cam timing over-retarded");
@@ -1419,9 +1412,7 @@ public final class UiText {
         EN.put("변경됨","Changed");
         EN.put("변속","Shifting");
         EN.put("변속 RPM","Shift RPM");
-        EN.put("변속 · 감속 팝","Pops on shifts and lifts");
         EN.put("변속 권장","Shift hint");
-        EN.put("변속 때 점화컷","Ignition cut on upshifts");
         EN.put("변속 램프","Shift light");
         EN.put("변속 레버","Shift lever");
         EN.put("변속 레버 위치 센서 범위·성능 이상","Gear selector sensor range / performance");
@@ -1611,7 +1602,6 @@ public final class UiText {
         EN.put("사용 화면 초기화","Reset screens in use");
         EN.put("사용 화면 편집","Edit in use");
         EN.put("사용 화면 형식 오류","Not a screens file");
-        EN.put("사용자 기여","From a user");
         EN.put("사운드","Sound");
         EN.put("사이드","Side");
         EN.put("사이버펑크 네온","Cyberpunk neon");
@@ -2461,7 +2451,6 @@ public final class UiText {
         EN.put("이 소스는 음악 제어 불가","This source has no music control");
         EN.put("이 앱 켜 두기","Keep this app open");
         EN.put("이 엔진만","This engine only");
-        EN.put("이 엔진에 맞춘 소리","Made for this engine");
         EN.put("이 엔진에는 안 쓰임","Not used by this engine");
         EN.put("이 엔진은 차에서만 · 폰은 기본 소리","Car only · default sound here");
         EN.put("이 엔진의 슬라이더 · 회전수","This engine's sliders and rpm range");
@@ -2549,7 +2538,6 @@ public final class UiText {
         EN.put("자동 (주행 기록으로 판단)","Auto (from driving)");
         EN.put("자동 · 가장 가까운 서킷","Auto · nearest circuit");
         EN.put("자동 · 가장 가까운 코스","Auto · nearest road");
-        EN.put("자동 변속기만","Automatics only");
         EN.put("자동 실행 켬","Auto open on");
         EN.put("자동 왕복 A","Auto round A");
         EN.put("자동 왕복 B","Auto round B");

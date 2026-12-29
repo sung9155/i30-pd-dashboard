@@ -361,7 +361,6 @@ public final class TabsPreview {
             for(String[] l:new String[][]{ko,eng}){com.veloster.i18n.UiText.configure(l[0],l[1]);String x=l==eng?"_en":"";
                 for(int k=0;k<3;k++){m.put("engine_sound_kind",k);SynthSet.vals=SynthSet.read(m);SoundPane.open();save(out,"9_settings_sound"+k+"_engines"+x,rec,model,now,false,false);
                     SoundPane.go(1);save(out,"9_settings_sound"+k+"_tune"+x,rec,model,now,false,false);SoundPane.go(2);save(out,"9_settings_sound"+k+"_fine"+x,rec,model,now,false,false);}
-                m.put("engine_sound_kind",0);SynthSet.vals=SynthSet.read(m);rec.setSound(true,0,21,0,SettingsLayout.SOUND_DEFAULT);SoundPane.open(21);save(out,"9_settings_sound3_engines"+x,rec,model,now,false,false);SoundPane.go(1);save(out,"9_settings_sound3_tune"+x,rec,model,now,false,false);SoundPane.go(2);save(out,"9_settings_sound3_fine"+x,rec,model,now,false,false);rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
                 SoundPane.go(3);save(out,"9_settings_sound_play"+x,rec,model,now,false,false);}
             com.veloster.i18n.UiText.configure("ko","ko");
             m.put("engine_sound_kind",0);SynthSet.vals=SynthSet.read(m);rec.setSound(false,0,12,0,new int[]{70,100,100,100,100,80,100,0,0,0});SoundPane.open();SoundPane.go(1);save(out,"9_settings_sound_recording",rec,model,now,false,false);

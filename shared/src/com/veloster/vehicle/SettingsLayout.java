@@ -187,11 +187,11 @@ public final class SettingsLayout {
     public static final boolean VOLUME_KNOB=true;
     /** 카세트 테이프 소리 (TapeSound, FX_TAPE): 차에서 음악이 작아지는지 확인하기 전이라 정식(main)은 false — 알림음 줄이 빠지고, 저장된
      *  켬도 무시. beta·test는 true. */
-    public static final boolean TAPE_SOUND=true;
+    public static final boolean TAPE_SOUND=false;
     /** 내비 → 지도 자주 그리기 (NAVI_MAP, NaviMapPatch): 차에서 CPU·끊김을 재기 전이라 정식(main)은 false — 줄이 빠지고, 저장된 켬도 무시되어
      *  패치는 전과 같음. beta·test는 true, 그래도 처음은 끔. */
-    public static final boolean MAP_PACE=true;
-    /** 화면 옵션 → 후방 보기 (MODE_REAR, RearPip): i30 실차 확인 전이라 정식(main)은 false — 줄과 버튼이 빠지고 저장된 켬도 무시되어 카메라를 열 길이 없다. */
+    public static final boolean MAP_PACE=false;
+    /** 화면 옵션 → 후방 보기 (MODE_REAR, RearPip): 정식은 v1.40.0부터 켬(owner 12-29), 처음은 끔. false면 줄과 버튼이 빠지고 저장된 켬도 무시되어 카메라를 열 길이 없다. */
     public static final boolean REAR_VIEW=true;
     /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold

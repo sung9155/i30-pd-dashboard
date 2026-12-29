@@ -36,9 +36,7 @@ public final class NewMarks {
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_REAR,         "1227e",null},   // 후방 보기
-        {ROW ,SettingsLayout.NAVI,SettingsLayout.NAVI_MAP,          "1227c",null},   // 지도 자주 그리기
         {PART,ClusterPicker.CASSETTE,1,                             "1226e",null},   // 데크 5종
-        {ROW ,SettingsLayout.FX,SettingsLayout.FX_TAPE,             "1226e",null},   // 테이프 소리
         {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_ICON,       "1226a",null},   // 앱 아이콘
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE,     "1225t",null},   // 트랙 → 레이스카 6기통
         {ROW ,PHONE+4,1,                                            null,"2.58"},    // the same on the phone: 소리 → 엔진음

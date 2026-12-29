@@ -183,7 +183,7 @@ final class CarUpdateUi {
     }
     /** 업데이트's top rows of the car (owner 12-10, never folded): 속도 측정 (취소 while it runs, how far under it), and the line
      *  gaps of a send or test under way. */
-    static final boolean SPEED_PROBE=true;   // 속도 측정's button: hidden in 정식 (false there, owner 12-21)
+    static final boolean SPEED_PROBE=false;   // 속도 측정's button: hidden in 정식 (false there, owner 12-21)
     void probeRows(List<String> it,List<Runnable> ac){
         final boolean busy=busy(),on=busy&&"probe".equals(job);
         if(!SPEED_PROBE){}

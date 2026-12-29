@@ -12,7 +12,7 @@
 Copyright (c) 2026 Veloster N Dashboard contributors
 Copyright (c) 2026 sung9155 (i30 PD Dashboard) 와 이 레포의 기여자
 
-기여: EddieHyun(PR #7~#9), icq4ever(PR #5·#6)의 코드와 문서는 당시 레포의 MIT로 들어왔고, 그 허가는 그대로입니다. 인치범 님의 소리는 GPL-3.0으로 기여했습니다(아래 "사용자 기여 엔진 소리").
+기여: EddieHyun(PR #7~#9), icq4ever(PR #5·#6)의 코드와 문서는 당시 레포의 MIT로 들어왔고, 그 허가는 그대로입니다.
 
 ## 원작
 
@@ -41,10 +41,6 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 ## 후방 보기
 
 후방 보기(`RearPip`·`RearBox`·`RearStock`)와 카메라 버튼은 원작(reikop/veloster-n-dashboard, 커밋 679fa54c·97329c37·2144cb42, MIT)의 `RearPip`·`RearPipPolicy`·`RearPipInput`을 옮겨 고친 것입니다. 여는 조건(`RearGate`)과 카메라 반납 감시는 이 포크에서 더했습니다.
-
-## 사용자 기여 엔진 소리
-
-엔진 사운드의 **사용자 기여** 다섯 가지 소리와 거기에 쓰인 자료(녹음 조각, 잰 표, `user_v6.bin`)는 인치범 님이 직접 만들어 **GPL-3.0으로 기여**했고, 공개를 허락했습니다(2026-12-28 확인). 소리 코드(`User*.java`)는 받은 것을 이름만 바꿔 그대로 옮겼습니다.
 
 ## 서킷 지도
 

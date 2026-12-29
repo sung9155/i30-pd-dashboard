@@ -35,7 +35,6 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
-        {ROW ,SettingsLayout.FLOAT,SettingsLayout.F_REAL,          "1229c",null},   // 플로팅: 실제 크기로 보기
         {ROW ,SettingsLayout.RPM,SettingsLayout.RPM_BEEP,           "1228e",null},   // 변속 알림음 RPM
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_USER,       "1227h",null},   // 엔진 사운드 → 사용자 기여 (1227g: the first three)
         {PART,ClusterPicker.MUSIC,1,                                "1227f","2.69"}, // 라디오 방송 버튼, 랜덤 · 반복
@@ -55,6 +54,7 @@ public final class NewMarks {
         {LOOK,ClusterPicker.CLASSIC,4,                              "1223v","2.24"}, // 입체
         {SCREEN,ClusterPicker.TRIPLE,0,                             "1223q","2.18"},
         {LOOK,ClusterPicker.RETRO8,8,                               "1223q","2.18"}, // VFD
+        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAPE,         "1223c",null},
     };
     static final int MAX=20;
 

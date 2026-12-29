@@ -262,8 +262,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The back key: true when it left 내 차 / 네온 드라이브 or closed the open settings (the activity stays), false to let it go back as usual. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
         if(d.overlayUp()){d.exitOverlay.run();return true;}
-        if(!(d.picker&&d.editing))return false;if(d.realOpen()){d.floatReal.cancel();d.floatEdit=-1;d.invalidate();return true;}   // 실제 크기로 보기: back to the 플로팅 page
-        d.closeSettingsNow();return true;}
+        if(!(d.picker&&d.editing))return false;d.closeSettingsNow();return true;}
     // ---- 내 차 (com.veloster.car3d) and 네온 드라이브 (com.veloster.neondrive): their own views over the whole dashboard, like
     // upstream's; fed from DATA (PdSignals). Their back button or the back key returns to the screen before. ----
     private com.veloster.car3d.CarPage carPage;private com.veloster.neondrive.NeonDrivePage neonPage;
@@ -1344,29 +1343,6 @@ public final class VehicleDash extends View implements Runnable {
     private void pickForm(int f){
         if(FloatPanel.shape==FloatPanel.OFF)FloatPanel.lastShape=f;else FloatPanel.shape=f;FloatPanel.count=FloatPanel.fitCount(f,FloatPanel.count);   // never a count the shape leaves a hole in
         floatSel=Math.min(floatSel,FloatPanel.used(f,FloatPanel.count)-1);}
-    private static void floatScale(int d){FloatPanel.scale=FloatPanel.stepScale(d);FloatPanel.scaleY=0;}
-    /** The floating window's saved places (FloatPlace), from the dashboard's preferences: FloatService and 실제 크기로 보기. */
-    public static FloatPlace.Store places(final SharedPreferences p){return new FloatPlace.Store(){
-        public int get(String k,int none){return p.getInt(k,none);}
-        public void put(String kx,int x,String ky,int y){p.edit().putInt(kx,x).putInt(ky,y).apply();}};}
-    private final FloatPlace floatReal=new FloatPlace();private int realDown=FloatPlace.NONE;
-    private boolean realOpen(){return picker&&editing&&pickSlot<0&&settingsCat==SettingsLayout.FLOAT&&floatEdit==SettingsLayout.REAL_SHEET;}
-    private FloatPlace.Store places(){return places(activity.getSharedPreferences("pit_vehicle_ui",0));}
-    /** 실제 크기로 보기 has every touch: its buttons (over the window), then the window. */
-    private void realTouch(MotionEvent e,float x,float y){
-        switch(e.getActionMasked()){
-            case MotionEvent.ACTION_DOWN:realDown=floatReal.button(x,y);if(!floatReal.onBar(x,y))floatReal.down(x,y);return;
-            case MotionEvent.ACTION_MOVE:if(floatReal.move(x,y))invalidate();return;
-            case MotionEvent.ACTION_POINTER_DOWN:case MotionEvent.ACTION_CANCEL:floatReal.cancel();realDown=FloatPlace.NONE;invalidate();return;
-            case MotionEvent.ACTION_UP:{int b=realDown;realDown=FloatPlace.NONE;
-                if(b==FloatPlace.NONE)floatReal.up(places());else if(b==floatReal.button(x,y))realPress(b);
-                invalidate();}}
-    }
-    private void realPress(int b){
-        if(b==FloatPlace.CLOSE)floatEdit=-1;
-        else if(b==FloatPlace.DAY||b==FloatPlace.NIGHT)floatReal.night=b==FloatPlace.NIGHT;
-        else{floatScale(b==FloatPlace.MINUS?-1:1);SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();}
-    }
     private void floatTap(float x,float y){
         VehicleProfile prof=DATA.profile();
         if(floatEdit==SettingsLayout.FORM_SHEET){int i=SettingsLayout.hitForm(x,y,SettingsLayout.FORM_SLOTS);if(i!=SettingsLayout.hitForm(downX,downY,SettingsLayout.FORM_SLOTS))return;
@@ -1394,13 +1370,12 @@ public final class VehicleDash extends View implements Runnable {
         float fw=FloatPanel.outW(shape,FloatPanel.count,FloatPanel.size),fh=FloatPanel.outH(shape,FloatPanel.count,FloatPanel.size);float[][] cr=FloatPanel.cellRects(shape,FloatPanel.count,FloatPanel.size);
         int t=SettingsLayout.floatHit(x,y,fw,fh,cr);
         if(t<0||t!=SettingsLayout.floatHit(downX,downY,fw,fh,cr))return;
-        if(t==SettingsLayout.F_REAL){floatEdit=SettingsLayout.REAL_SHEET;floatReal.open(DayNight.HOLD.night);return;}
         int z=0;float[] bx=SettingsLayout.floatBox(t);
         if(SettingsLayout.floatEnds(t)!=0){z=SettingsLayout.part(bx[0],bx[2],false,x);if(z!=SettingsLayout.part(bx[0],bx[2],false,downX))return;}   // 1 the left button, 2 the right one, 3 the name between
         int d=z==1?-1:1;
         if(t==SettingsLayout.F_SIZE||t==SettingsLayout.F_SCALE||t==SettingsLayout.F_ALPHA){if(z==3)return;   // − / +: one stop, kept at the ends
             if(t==SettingsLayout.F_SIZE)FloatPanel.size=Math.max(0,Math.min(SettingsLayout.F_SIZES.length-1,FloatPanel.size+d));
-            else if(t==SettingsLayout.F_SCALE)floatScale(d);
+            else if(t==SettingsLayout.F_SCALE){FloatPanel.scale=FloatPanel.stepScale(d);FloatPanel.scaleY=0;}
             else FloatPanel.alpha=Math.max(0,Math.min(SettingsLayout.F_ALPHAS.length-1,FloatPanel.alpha+d));}
         else if(t==SettingsLayout.F_ON){if(off)FloatPanel.shape=FloatPanel.lastShape;else{FloatPanel.lastShape=FloatPanel.shape;FloatPanel.shape=FloatPanel.OFF;}}
         else if(t==SettingsLayout.F_HIDE)FloatPanel.hideButton=!FloatPanel.hideButton;
@@ -2084,7 +2059,6 @@ public final class VehicleDash extends View implements Runnable {
         if(!fadeCapture){NewMarks.tick(screen,PitRenderer.look(screen),picker&&!editing,picker&&editing,settingsCat,hidden|ClusterPicker.missing());if(NewMarks.dirty)post(newSave);}
         renderer.setPicker(picker,editing,hidden);renderer.setOrder(order,settingsScroll);renderer.setFav(fav);renderer.setScreenDrag(dragRow,dragY);
         renderer.setModeOptions(modeColor,modeScreen);
-        if(realOpen())floatReal.sync(places());renderer.real=floatReal;
         if(picker&&editing){renderer.setFloatEdit(floatEdit,floatSel,floatEditSig,floatEditGraph,floatEditTab);renderer.setSettings(settingsCat,LanguageSettings.selection(activity),pickSlot,modeTargets);renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);renderer.setBeep(beepOn,beepSound,beepVol,downSounds,downScope);renderer.shiftSet=shiftTarget!=0;renderer.redSet=redline!=0;
             if(settingsCat==SettingsLayout.FONT&&pickSlot<0){if(fontSnap==null&&!fontBusy&&!fontTried)fontScan();renderer.setFonts(fontView());}
             if(settingsCat==SettingsLayout.DIAG&&SystemClock.elapsedRealtime()-usbReadAt>2000)usbRefresh();
@@ -2819,7 +2793,6 @@ public final class VehicleDash extends View implements Runnable {
                 if(f==SettingsLayout.F_COUNT||f==SettingsLayout.F_DN){int sel=FloatPanel.dn;if(f==SettingsLayout.F_COUNT){sel=-1;for(int i=0;i<FloatPanel.COUNTS.length;i++)if(FloatPanel.COUNTS[i]==FloatPanel.count)sel=i;}
                     segTaps(t,k,f==SettingsLayout.F_COUNT?SettingsLayout.F_COUNTS:SettingsLayout.F_DN_NAMES,sel,b[2],b[1],b[3],SettingsLayout.F_SEG_W);}}
             float w=FloatPanel.outW(shape,FloatPanel.count,FloatPanel.size),h=FloatPanel.outH(shape,FloatPanel.count,FloatPanel.size),z=SettingsLayout.floatPreviewScale(w,h),px=SettingsLayout.floatPreviewX(w,h),py=SettingsLayout.floatPreviewY(w,h);
-            {float[] b=SettingsLayout.floatBox(SettingsLayout.F_REAL);t.add("float.real",UiText.t("실제 크기로 보기"),"",b[0],b[1],b[2],b[3],A);}
             float[][] cr=FloatPanel.cellRects(shape,FloatPanel.count,FloatPanel.size);int u=FloatPanel.used(shape,FloatPanel.count);   // the preview's cells: a tap opens its values
             for(int i=0;i<cr.length&&i<u;i++)t.add("float.cell"+i,FloatPanel.cells[i]<0?UiText.t("자동"):UiText.t(FloatPanel.name(FloatPanel.cells[i])),"",px+cr[i][0]*z,py+cr[i][1]*z,px+cr[i][2]*z,py+cr[i][3]*z,A);
             return t;}
@@ -2883,9 +2856,6 @@ public final class VehicleDash extends View implements Runnable {
      *  sheetTab · sheetValue · sheetGraph · lyricSizeBox), and the margin that closes it. */
     private void sheet(Taps t){
         int A=Taps.TAP;VehicleProfile prof=DATA.profile();float[] b;
-        if(floatEdit==SettingsLayout.REAL_SHEET){String[][] k={{"minus","배율 −"},{"plus","배율 +"},{"day","낮"},{"night","밤"},{"close","닫기"}};   // the whole screen
-            for(int i=0;i<k.length;i++){b=floatReal.box(i);t.add("real."+k[i][0],i<2?UiText.t("배율")+(i==0?" −":" +"):UiText.t(k[i][1]),i==(floatReal.night?FloatPlace.NIGHT:FloatPlace.DAY)?"selected":"",b[0],b[1],b[2],b[3],A);}
-            t.add("real.window",floatReal.x+","+floatReal.y+" "+floatReal.w+"x"+floatReal.h+" "+FloatPanel.scaleText(),"",floatReal.x,floatReal.y,floatReal.x+floatReal.w,floatReal.y+floatReal.h,Taps.SWIPE);return;}
         if(floatEdit==SettingsLayout.FORM_SHEET){int cur=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;
             for(int i=0;i<FloatPanel.FORMS.length;i++){b=SettingsLayout.tile5(SettingsLayout.FORM_SLOTS[i]);t.add("sheet.shape."+i,UiText.t(FloatPanel.SHAPE_NAMES[FloatPanel.FORMS[i]]),FloatPanel.FORMS[i]==cur?"selected":"",b[0],b[1],b[2],b[3],A);}
             t.add("sheet.close",UiText.t("닫기"),"",0,SettingsLayout.SH_T,SettingsLayout.F_SH_L-1,SettingsLayout.SH_B,A);return;}
@@ -3025,7 +2995,6 @@ public final class VehicleDash extends View implements Runnable {
     private boolean overviewCovered(float y){return y>=347&&mediaState.notice(SystemClock.elapsedRealtime());}
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
-        if(realOpen()){realTouch(event,x,y);return true;}
         if(event.getAction()==MotionEvent.ACTION_DOWN)inPane=x>=SettingsLayout.PANE_L-6&&y>=SettingsLayout.TOP;
         if(inPane){fingerAt=SystemClock.elapsedRealtime();finger=event.getAction()!=MotionEvent.ACTION_UP&&event.getAction()!=MotionEvent.ACTION_CANCEL;}   // not the tap that opens the list
         if(neonPage!=null&&neonPage.view().getParent()!=null)neonPage.keepBar();   // a touch here came through 네온 드라이브's header gap

@@ -500,8 +500,6 @@ public final class PitRenderer {
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
         shiftTarget=st.shiftTarget;cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;
         c.save();c.scale(width/800f,height/480f);
-        if(picker&&editing&&settingsCat==SettingsLayout.FLOAT&&pickSlot<0&&floatEdit==SettingsLayout.REAL_SHEET&&real!=null){drawFloatReal(c);c.restore();return;}   // the whole screen: nothing under it is drawn
-        if(realMap!=null||realWin!=null)realDrop();
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);
         chrome(c,width,height,cluster,!behind&&still==0&&!TachoCluster.clear());   // a still page carries the background in its bitmap
@@ -681,7 +679,7 @@ public final class PitRenderer {
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
     public void trim(){restyle();EcoCluster.drop();}
     /** Settings came in at once (the phone's): every picture that follows one is drawn again. */
-    void restyle(){realDrop();stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;pills=ClusterKit.recycle(pills);head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);java.util.Arrays.fill(thumbAsk,null);maker=null;ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
+    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;pills=ClusterKit.recycle(pills);head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);java.util.Arrays.fill(thumbAsk,null);maker=null;ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){return canvasBitmap(old,w,h,Bitmap.Config.ARGB_8888);}
     /** RGB_565 for the page body (gradient edge to edge): half the memory (from upstream 5dae7c40). The still page and the settings backdrop stay 32-bit: cells quantised in 565 moved up to 14 levels from the page drawn whole (StillLayerTest). */
     private static Bitmap canvasBitmap(Bitmap old,int w,int h,Bitmap.Config config){
@@ -1311,9 +1309,7 @@ public final class PitRenderer {
         if(off){box(c,px,py,px+w*k,py+h*k,0xb0040506);centered(c,UiText.t("꺼져 있음"),px+w*k/2,py+h*k/2+6,16,MUTED,true);}
         else{paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(BLUE));
             if(FloatPanel.round()){c.save();c.translate(sx,sy);c.scale(1,ch/cw);c.drawCircle(cw*k/2,cw*k/2,cw*k/2,paint);c.restore();}else c.drawRect(sx+2,sy+2,sx+cw*k-2,sy+ch*k-2,paint);paint.setStyle(Paint.Style.FILL);}
-        {String t=UiText.t("칸을 누르면 값 바꾸기"),z=k<.999f?UiText.t("축소"):k>1.001f?UiText.t("확대"):null;   // two lines beside the button
-            text(c,t,SettingsLayout.FW_L+8,SettingsLayout.FW_B-(z==null?18:25),roomFor(t,11,false,114),MUTED,false);if(z!=null)text(c,z,SettingsLayout.FW_L+8,SettingsLayout.FW_B-10,11,MUTED,false);}
-        {float[] b=SettingsLayout.floatBox(SettingsLayout.F_REAL);chip(c,b,UiText.t("실제 크기로 보기")+"  ›",null,false,false);if(NewMarks.row(SettingsLayout.FLOAT,SettingsLayout.F_REAL))NewMarks.draw(c,paint,b[2]-4,b[1],1);}
+        text(c,UiText.t("칸을 누르면 값 바꾸기")+(k<.999f?" · "+UiText.t("축소"):k>1.001f?" · "+UiText.t("확대"):""),SettingsLayout.FW_L+10,SettingsLayout.FW_B-5,11,MUTED,false);
         // the page's cells (SettingsLayout.F_TARGETS)
         for(int t:SettingsLayout.F_TARGETS)if(t!=SettingsLayout.F_POWER||SettingsLayout.POWER_ON)floatCell(c,t,off,shape,n,size,sel);
         if(floatEdit==SettingsLayout.SKIN_SHEET||floatEdit==SettingsLayout.SKIN_SHEET_DAY||floatEdit==SettingsLayout.FORM_SHEET)cachedSheet(c,floatEdit);
@@ -1341,52 +1337,16 @@ public final class PitRenderer {
         paneCell(c,b[0],b[1],b[2]-b[0],b[3]-b[1],ends,UiText.t(name),sub==null?null:UiText.t(sub),value==null?null:UiText.t(value),sw,seg,pick,SettingsLayout.F_SEG_W,dim,null,at,false);
     }
     private static int ends(int k,int n){return (k<=0?1:0)|(k>=n-1?2:0);}
-    // ---- 실제 크기로 보기 (owner 12-29, 방식 A; the idea from upstream b28a97ab): the example map over the whole screen and the window on it at
-    // its real size and place, drawn by the floating window's own code; both are bitmaps, made again only when what they show changes,
-    // so a drag moves a picture. VehicleDash keeps the place (FloatPlace) and takes the touches.
-    /** The view, while it may be open (VehicleDash). */
-    public FloatPlace real;
-    private Bitmap realMap,realWin;private int realMapNight=-1,realKey;
-    private void realDrop(){realMap=ClusterKit.recycle(realMap);realWin=ClusterKit.recycle(realWin);realMapNight=-1;realKey=0;}
-    private void drawFloatReal(Canvas c){
-        FloatPlace f=real;int nt=f.night?1:0;boolean was=b(true);
-        if(realMap==null||realMapNight!=nt){realMap=canvasBitmap(realMap,800,480,Bitmap.Config.RGB_565);FloatMap.draw(new Canvas(realMap),!f.night);realMapNight=nt;}
-        c.drawBitmap(realMap,0,0,null);
-        int n=FloatPanel.count,size=FloatPanel.size,key=((floatKey(nt)*31+FloatPanel.scaleY)*31+f.w)*31+f.h;
-        if(realWin==null||realKey!=key){boolean car=DayNight.HOLD.night;
-            realWin=canvasBitmap(realWin,Math.max(1,f.w),Math.max(1,f.h));Canvas b=new Canvas(realWin);b.scale(FloatPanel.outX(f.shape,n,size),FloatPanel.outY(f.shape,n,size));
-            DayNight.HOLD.night=f.night;   // the car's day or night as picked here, for this drawing only
-            try{FloatPanel.drawStill(b,f.shape,n,size,FloatPanel.example(),profile,frameTime);}finally{DayNight.HOLD.night=car;Look.sync(car);}
-            realKey=key;}
-        c.drawBitmap(realWin,f.x,f.y,null);
-        if(!f.dragging()){int l=f.barL(),t=f.barT();   // not under a finger's way
-            round(c,l,t,l+FloatPlace.BAR_W,t+FloatPlace.BAR_H,Look.R_CARD,Look.S1);
-            boolean one=FloatPanel.scaleY==0;int at=FloatPanel.shownX();
-            for(int i=0;i<5;i++){boolean on=i==FloatPlace.CLOSE||i==(f.night?FloatPlace.NIGHT:FloatPlace.DAY),end=one&&(i==FloatPlace.MINUS&&at<=FloatPanel.minScale()||i==FloatPlace.PLUS&&at>=FloatPanel.maxScale());
-                float[] b=f.box(i);
-                if(i<=FloatPlace.PLUS){round(c,b[0],b[1],b[2],b[3],Look.R_BTN,Look.S2);centered(c,i==FloatPlace.MINUS?"−":"+",(b[0]+b[2])/2,(b[1]+b[3])/2+9,26,end?0xff566068:WHITE,false);}
-                else chip(c,b,UiText.t(REAL_KEYS[i]),null,on,false);}
-            float mid=(f.box(FloatPlace.MINUS)[2]+f.box(FloatPlace.PLUS)[0])/2;String sc=FloatPanel.scaleText(),note=f.note(),line=f.w+" × "+f.h+(note==null?"":"  ·  "+UiText.t(note));
-            centered(c,UiText.t("배율"),mid,t+25,12,MUTED,false);centered(c,sc,mid,t+47,roomFor(sc,16,true,120),BLUE,true);
-            centered(c,line,l+FloatPlace.BAR_W/2f,t+70,roomFor(line,12,false,FloatPlace.BAR_W-20),note==null?MUTED:WHITE,false);}
-        bBack(was);
-    }
-    private static final String[] REAL_KEYS={"","","낮","밤","닫기"};
-    /** What a picture of the floating window depends on. */
-    private int floatKey(int which){
+    /** The 모양 / 색감 sheets draw 17-20 small windows: drawn once into a bitmap and shown from it until something they show changes
+     *  (a tap on the sheet redrew every window and lagged). */
+    private Bitmap sheetBmp;private int sheetKey;
+    private void cachedSheet(Canvas c,int which){
         int key=which;key=key*31+FloatPanel.shape;key=key*31+FloatPanel.lastShape;key=key*31+FloatPanel.count;key=key*31+FloatPanel.size;key=key*31+FloatPanel.scale;
         key=key*31+FloatPanel.skin;key=key*31+FloatPanel.skinNow();key=key*31+FloatPanel.color;key=key*31+FloatPanel.alpha;
         key=key*31+FloatPanel.dn;key=key*31+FloatPanel.skinDay;key=key*31+FloatPanel.skinNight;
         key=key*31+(FloatPanel.musicStrip?1:0)+(FloatPanel.powerStrip?2:0)+FloatPanel.lyricBar*4;key=key*31+FloatPanel.lyricSize;key=key*31+java.util.Arrays.hashCode(FloatPanel.cells);key=key*31+java.util.Arrays.hashCode(FloatPanel.graphs);
         key=key*31+Theme.current().id.hashCode();key=key*31+UiText.language().hashCode();key=key*31+(profile==null?0:profile.hashCode());key=key*31+(samples==null?0:1);
         key=key*31+FloatMusic.sheetKey();   // not the position: the progress bars in the sheet stay where they were drawn
-        return key;
-    }
-    /** The 모양 / 색감 sheets draw 17-20 small windows: drawn once into a bitmap and shown from it until something they show changes
-     *  (a tap on the sheet redrew every window and lagged). */
-    private Bitmap sheetBmp;private int sheetKey;
-    private void cachedSheet(Canvas c,int which){
-        int key=floatKey(which);
         if(sheetBmp==null||sheetKey!=key){
             if(sheetBmp==null)sheetBmp=Bitmap.createBitmap(800,480,Bitmap.Config.ARGB_8888);else sheetBmp.eraseColor(0);
             Canvas sc=new Canvas(sheetBmp);if(which==SettingsLayout.FORM_SHEET)drawFormSheet(sc);else drawSkinSheet(sc,which==SettingsLayout.SKIN_SHEET_DAY);sheetKey=key;}

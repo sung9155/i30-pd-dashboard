@@ -986,7 +986,6 @@ public final class VehicleDash extends View implements Runnable {
         try{Wx.iceOn=p.getBoolean("ice_warn",true);}catch(ClassCastException e){Wx.iceOn=true;}
         try{TunnelAlert.on=p.getBoolean("tunnel_alert",true);}catch(ClassCastException e){TunnelAlert.on=true;}   // 터널 내기 알림 (item 291)
         try{PitRenderer.screenFx=p.getBoolean("screen_fx",false);}catch(ClassCastException e){PitRenderer.screenFx=false;}   // 화면 전환 효과 (owner 12-18): read with these, at start and from the phone
-        try{PitRenderer.openAtStart=p.getBoolean(com.veloster.dashboard.OpenAtStart.KEY,false);}catch(ClassCastException e){PitRenderer.openAtStart=false;}   // 시동 때 계기판 열기 (owner 12-25)
         try{HeaderTabs.rearOn=SettingsLayout.REAR_VIEW&&p.getBoolean("rear_view",false);}catch(ClassCastException e){HeaderTabs.rearOn=false;}   // 후방 보기
         try{CarModel.iconPick=p.getString(CarModel.ICON_KEY,"");}catch(ClassCastException e){CarModel.iconPick="";}   // 앱 아이콘 (owner 12-25)
         try{CassetteCluster.tapeMotion=p.getBoolean("tape_motion",true);}catch(ClassCastException e){CassetteCluster.tapeMotion=true;}   // 테이프 교체 움직임 (owner 12-23)
@@ -3106,7 +3105,6 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_FX){PitRenderer.screenFx=!PitRenderer.screenFx;e.putBoolean("screen_fx",PitRenderer.screenFx);if(!PitRenderer.screenFx)renderer.cancelEntry();}   // 화면 전환 효과 (owner 12-18)
                     else if(i==SettingsLayout.MODE_TUNNEL){TunnelAlert.on=!TunnelAlert.on;e.putBoolean("tunnel_alert",TunnelAlert.on);}
                     else if(i==SettingsLayout.MODE_TAXI){TaxiCluster.launchStart=!TaxiCluster.launchStart;e.putBoolean("taxi_launch",TaxiCluster.launchStart);}
-                    else if(i==SettingsLayout.MODE_OPEN){PitRenderer.openAtStart=!PitRenderer.openAtStart;e.putBoolean(com.veloster.dashboard.OpenAtStart.KEY,PitRenderer.openAtStart);}   // owner 12-25
                     else if(i==SettingsLayout.MODE_REAR){HeaderTabs.rearOn=!HeaderTabs.rearOn;e.putBoolean("rear_view",HeaderTabs.rearOn);}   // 후방 보기
                     else if(i==SettingsLayout.MODE_TAPE){CassetteCluster.tapeMotion=!CassetteCluster.tapeMotion;e.putBoolean("tape_motion",CassetteCluster.tapeMotion);}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){int n=SettingsLayout.TRIPLE_COLORS.length,sg=(PitRenderer.look(ClusterPicker.TRIPLE)+(cz==1?n-1:1))%n;

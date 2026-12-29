@@ -42,7 +42,6 @@ public final class NewMarks {
         {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_ICON,       "1226a",null},   // 앱 아이콘
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE,     "1225t",null},   // 트랙 → 레이스카 6기통
         {ROW ,PHONE+4,1,                                            null,"2.58"},    // the same on the phone: 소리 → 엔진음
-        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_OPEN,         "1225q",null},   // 시동 때 계기판 열기
         {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1225n",null},   // 엔진 · 변속기: 구성 목록
         {VIEW,0,0,                                                  "1225d",null},   // 화면 목록: 묶음 | 내 순서
         {SCREEN,ClusterPicker.CARAUDIO,0,                           "1225c",null},

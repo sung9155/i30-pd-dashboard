@@ -9,6 +9,10 @@ final class AmpSpectrum {
     }
     final int session;
     final boolean asPlayed;   // the capture asks for the playing level (카세트's music needles), else the default
+    /** A full bar goes down in 96 ms, its cap is held 100 ms and goes down in 180 (from upstream e3adaba9 · 11dfd9ee; N앰프 too since
+     *  310a875b, there times fall, its slider). deck: 카세트 · 카오디오, always at 1. */
+    final boolean deck;
+    private static final float FALL=1/96f,CAP_FALL=1/180f;
     volatile float fall=1;
     private final float[] bars=new float[BANDS],peaks=new float[BANDS];
     private final long[] hold=new long[BANDS];
@@ -43,8 +47,9 @@ final class AmpSpectrum {
     }
     private boolean hasWave;
     private long stamp=-1;
-    AmpSpectrum(int id){this(id,false);}
-    AmpSpectrum(int id,boolean asPlayed){session=id;this.asPlayed=asPlayed;}
+    AmpSpectrum(int id){this(id,false,false);}
+    AmpSpectrum(int id,boolean asPlayed){this(id,asPlayed,true);}
+    AmpSpectrum(int id,boolean asPlayed,boolean deck){session=id;this.asPlayed=asPlayed;this.deck=deck;}
 
     // Visualizer stores DC and Nyquist in bytes 0 and 1, then signed real/imaginary pairs.
     synchronized void accept(byte[] fft,byte[] wave,int hz,long now){
@@ -71,6 +76,7 @@ final class AmpSpectrum {
             instantDb=db(peak/128f);
             if(reset||now>=peakUntil||instantDb>=peakDb){peakDb=instantDb;peakUntil=now+HOLD_MS;}
         }else peakUntil=0;
+        float speed=deck?1:fall,drop=dt*FALL*speed;
         for(int i=0;i<BANDS;i++){
             int power=0;
             for(int k=edge[i];k<edge[i+1];k++){
@@ -78,9 +84,9 @@ final class AmpSpectrum {
                 power=Math.max(power,re*re+im*im);
             }
             float level=power==0?0:Math.min(1,(float)(Math.log1p(power)/9.7));
-            bars[i]=reset?level:Math.max(level,bars[i]-dt*.0028f*fall);
-            if(reset||bars[i]>=peaks[i]){peaks[i]=bars[i];hold[i]=now+230;}
-            else if(now>=hold[i])peaks[i]=Math.max(bars[i],peaks[i]-dt*.0018f*fall);
+            bars[i]=reset?level:Math.max(level,bars[i]-drop);
+            if(reset||bars[i]>=peaks[i]){peaks[i]=bars[i];hold[i]=now+HOLD_MS;}
+            else if(now>=hold[i])peaks[i]=Math.max(bars[i],peaks[i]-Math.min(dt,now-hold[i])*CAP_FALL*speed);
         }
     }
     synchronized int copy(float[] levels,float[] caps,float[] samples,long now){

@@ -88,6 +88,17 @@ public final class HeaderTabsTest {
         check(cut>0&&!h.shown(cut)&&h.hit((h.x(cut)+h.visR())/2,gy)==-1&&h.shown(0),"a cut tab is not drawn nor taken, the current one is");
         h.down(400,gy);h.move(380,gy,10);check(h.moving()&&h.shown(cut),"while the strip is dragged the cut tabs slide in");
         h.up();check(!h.moving(),"a slow drag ends at rest");HeaderTabs.chip(0);
+        // 후방 보기's button: beside the list button, nothing under it, in every header there is (logo, 12-hour clock, chip, the list's 묶음 | 내 순서)
+        for(boolean on:new boolean[]{false,true}){HeaderTabs.rearOn=on;float rx=HeaderTabs.REAR_L+HeaderTabs.GEAR_W/2;
+            check(HeaderTabs.rear(rx,gy)==on&&!HeaderTabs.rear(rx,60)&&!HeaderTabs.rear(lx,gy)&&!HeaderTabs.list(rx,gy),"the mirror is hit only while it is there");
+            for(boolean h12:new boolean[]{false,true})for(float logo:new float[]{0,HeaderTabs.LOGO_W}){float cell=HeaderClock.cell(h12);
+                if(logo>0)HeaderTabs.logoLayout(cell,logo);else HeaderTabs.clockCell(cell);
+                float end=on?HeaderTabs.REAR_L:HeaderTabs.LIST_L;String at="rear "+on+" 12h "+h12+" logo "+logo;
+                HeaderTabs.chip(0);check(HeaderTabs.RIGHT<=end-4&&(logo==0||HeaderClock.right()<=end),at+": the strip and the clock end before it");
+                HeaderTabs.chip(HeaderTabs.CHIP_W);check(HeaderTabs.END<=end-4&&HeaderTabs.RIGHT-HeaderTabs.LEFT>=60&&!(on&&HeaderTabs.onChip(rx,gy)),at+": the chip too, "+(HeaderTabs.RIGHT-HeaderTabs.LEFT)+" left for the tabs");
+                HeaderTabs.chip(0);check(HeaderTabs.viewL(0)>=HeaderTabs.LEFT&&!(on&&HeaderTabs.view(rx,gy)>=0),at+": the list's two buttons");}
+        }
+        HeaderTabs.rearOn=false;HeaderTabs.clockCell(HeaderClock.cell(false));HeaderTabs.chip(0);
         System.out.println("PASS "+checks+" header tab checks");
     }
 }

@@ -148,6 +148,14 @@ final class ArtFind {
             try{long at=Long.parseLong(l.substring(t+1).trim());if(now-at<MISS_MS)m.put(l.substring(0,t),at);}catch(NumberFormatException e){/* a broken line */}}
         return m;
     }
+    /** What failed on the way (a timeout, no answer: not "none found"): asked again after a minute, or when the network is back. */
+    static final class Retry{
+        static final long WAIT_MS=60000;
+        private final Map<String,Long> at=new java.util.HashMap<String,Long>();
+        synchronized void failed(String k,long now){at.put(k,now);}
+        synchronized boolean waits(String k,long now){Long t=at.get(k);return t!=null&&now-t<WAIT_MS;}
+        synchronized void clear(){at.clear();}
+    }
     static String missedLine(String key,long at){return key.replace('\n',' ').replace('\t',' ')+"\t"+at+"\n";}
     static String noLyricsLine(String key){StringBuilder b=new StringBuilder(80).append("{\"cmd\":\"nolyr\",\"k\":");com.veloster.vehicle.MediaLine.json(b,key);return b.append('}').toString();}
     /** {"cmd":"inf","k","al","yr","g"} for the car (CarOutlet.info): one short line. */

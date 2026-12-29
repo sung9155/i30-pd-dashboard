@@ -21,13 +21,16 @@ public final class QuickEntryPolicy {
     // ---- 돌아갈 길 (owner 12-08) ----
     /** After an install, an update or a settings restore / import: with every way back to the apps off (the dashboard's floating
      *  window, this app's edge button or notice, ☆ → 계기판, MODE → 계기판) the edge button is switched on. Only then: whatever
-     *  the user has on is left as it is, and nothing is ever switched off here. The one place this is decided. */
+     *  the user has on is left as it is, and nothing is ever switched off here. The one place this is decided.
+     *  ☆ or MODE on 후방 카메라 counts as well: the press opens the dashboard whether or not the camera may open, and it stays there. */
     public static boolean wayBackNeeded(boolean floatOn,int quickMode,boolean star,boolean modeKey){
         return !floatOn&&mode(quickMode)==OFF&&!star&&!modeKey;
     }
     /** dashboard → 내 앱: its floating window setting (extra float_on), sent on its update, after a settings restore / import, and
      *  when asked. 내 앱 → dashboard (also the PC installer, adb): ask for it. */
     public static final String WAY_BACK="com.veloster.carplayhub.WAY_BACK",WAY_BACK_ASK="com.veloster.dashboard.WAY_BACK_ASK";
+    /** 내 앱 → dashboard, ordered: the drawable id of the picture picked in 설정 → 차 · 번호판 → 앱 아이콘 as the result code; 0 = an older dashboard. */
+    public static final String ICON_QUERY="com.veloster.dashboard.ICON_QUERY";
     // ---- MODE 버튼 → 계기판 (ModeKey) ----
     /** The dashboard says it is on screen every 20 s: a little longer without it and it is taken as gone (killed while showing). */
     public static final long MODE_SHOWN_FOR=25000;
@@ -64,10 +67,15 @@ public final class QuickEntryPolicy {
     public static boolean modeHeld(int runningState){return runningState==1;}
     /** What one press opens: My Apps when it is held and MODE 길게 → 내 앱 is on; otherwise the picked app from the
      *  dashboard and the dashboard from anywhere else (a held press with the option off is as a short one). */
-    public static final int MODE_DASHBOARD=0,MODE_APP=1,MODE_HUB=2;
-    public static int modeOpens(boolean held,boolean holdOpensHub,boolean onDashboard){
-        return held&&holdOpensHub?MODE_HUB:onDashboard?MODE_APP:MODE_DASHBOARD;
+    public static final int MODE_DASHBOARD=0,MODE_APP=1,MODE_HUB=2,MODE_REAR=3;
+    /** 후방 카메라 (shortRear, holdRear: picked for that press) goes to the dashboard, which opens or closes it (RearKey there). */
+    public static int modeOpens(boolean held,boolean holdOpensHub,boolean holdRear,boolean shortRear,boolean onDashboard){
+        return held&&holdRear||shortRear&&!(held&&holdOpensHub)?MODE_REAR:held&&holdOpensHub?MODE_HUB:onDashboard?MODE_APP:MODE_DASHBOARD;
     }
+    /** 후방 카메라 among the choices of ☆ and MODE. Always as the dashboard's SettingsLayout.REAR_VIEW (정식: both false; QuickEntryPolicyTest). */
+    public static final boolean REAR_KEY=true;
+    /** 계기판에서는 ☆ 원래 기능 counts only while ☆ opens the dashboard: with 후방 카메라 on ☆ it has to stay ours there, to close the camera. */
+    public static boolean starLends(boolean toggle,boolean rear){return toggle&&!rear;}
     /** MODE opens the picked app only while the dashboard is known to be on screen; otherwise the dashboard. */
     public static boolean modeOnDashboard(long now,long shownUntil){return now<shownUntil;}
     /** The same press delivered again (to our second receiver): the service's time stamp when both have one, otherwise
@@ -119,9 +127,19 @@ public final class QuickEntryPolicy {
     }
     /** USB debugging away from stock: the port runs adb now, or (PD, no ium) an older build saved a debug boot.
      *  null when neither property could be read. Same reading as UsbDebugControl.status(). */
-    /** 대시보드 앱 삭제 puts back ☆ only. USB debugging stays as it is (owner 12-06: a PC or Pi may be on it); the hotspot needs its own screen.
+    /** 대시보드 앱 삭제 puts back ☆, the brightness and 곡 바뀜 알림. USB debugging stays as it is (owner 12-06: a PC or Pi may be on it); the hotspot needs its own screen.
      *  바꾼 순정 설정's [되돌리기] still restores each one. */
-    public static boolean restoredOnRemove(String key){return "star".equals(key)||"brightness".equals(key);}
+    public static boolean restoredOnRemove(String key){return "star".equals(key)||"brightness".equals(key)||"notice".equals(key);}
+    /** 곡 바뀜 알림: changed by us, off now and we switched it off (value: the stock setting, 1 on, 0 off, -1 not there). */
+    public static Boolean noticeChanged(int value,boolean ours){return value<0?null:Boolean.valueOf(value==0&&ours);}
+    /** 바로 열기 on My Apps' first screen: which phone projection is connected (DiPO status 4, GPM status 3 and up). */
+    public static final int NONE=0,CARPLAY=1,AUTO=2;
+    public static int projection(int dipo,int gpm){return dipo==4?CARPLAY:gpm>=3?AUTO:NONE;}
+    /** The stock service's own shortcut broadcast. */
+    public static String openAction(int projection){return "com.hkmc.intent.action."+(projection==CARPLAY?"DIPO":"GPM")+"_CUSTOM_SHORTCUT";}
+    /** Its CarPlayMode for 지도, 재생 중, 전화 (the same extra, but other numbers on the two sides); Android Auto has no 전화. */
+    private static final int[][] OPEN={{},{1,5,2},{1,2}};
+    public static int[] openModes(int projection){return OPEN[projection];}
     public static Boolean usbChanged(String usbConfig,String dipoState,boolean immediate){
         if(usbConfig!=null&&usbConfig.contains("adb"))return Boolean.TRUE;
         if(!immediate&&"debug".equals(dipoState))return Boolean.TRUE;

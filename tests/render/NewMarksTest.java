@@ -11,7 +11,7 @@ public final class NewMarksTest {
     static final int[] OLD=ordered(39);   // the order v1.35.8 saves: every screen it had, none of the later ones
     static int[] ordered(int below){int[] d=ClusterPicker.defaultOrder();int n=0;for(int s:d)if(s<below)n++;int[] o=new int[n];n=0;for(int s:d)if(s<below)o[n++]=s;return o;}
     static final int DAY=20000;
-    static final int CL=ClusterPicker.CLASSIC,OV=ClusterPicker.OVERVIEW,TR=ClusterPicker.TRIPLE,NA=ClusterPicker.NAMP;
+    static final int CL=ClusterPicker.CLASSIC,OV=ClusterPicker.OVERVIEW,TR=ClusterPicker.TRIPLE,NA=ClusterPicker.CARAUDIO;
     static void car(String saved,boolean before,String prev,int[] order){NewMarks.load(saved,before,prev,order,1000,DAY,false);}
     static int left(){String[] p=NewMarks.state().split("\\|",-1);return p[3].length()==0?0:p[3].split(",").length;}
     static boolean any(){return left()>0||NewMarks.list()||NewMarks.gear();}
@@ -29,12 +29,12 @@ public final class NewMarksTest {
         car(null,true,null,OLD);check(left()==lines(false),"a build before 업데이트 내역 (no news_seen): every line");
         car(null,true,"v1.35.8",ClusterPicker.defaultOrder());check(!NewMarks.tab(TR)&&!NewMarks.tab(NA)&&NewMarks.tile(CL),"screens the saved order already names are not new, the rest is");
         NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)&&NewMarks.cat(NewMarks.PHONE+4),"phone 2.03: every line of the phone");
-        SettingsLayout.TRIAL_SOUNDS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-1&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
+        SettingsLayout.TRIAL_SOUNDS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-2&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
         String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
-        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==4,"a test user on 1223q: only what came after it (1223r, 1223v, 1224o, 1225n), "+left());
+        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==15&&NewMarks.view(),"a test user on 1223q: only what came after it (1224o, 1225c, 1225d, 1225n, 1225q, 1225t, 1226a, 1226e x2, 1227c, 1227e, 1227f, 1227h, 1228e, 1229c), "+left());
         car(null,true,"test-1230z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
-        NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==3,"phone 2.18: 2.19, 2.24 and 2.37 only, "+left());
+        NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==5,"phone 2.18: 2.19, 2.24, 2.37, 2.58 and 2.69 only, "+left());
         NewMarks.load(null,true,"9.99",null,1000,DAY,true);check(!any(),"the newest phone build: none");
         check(NewMarks.after("0105a","test-1230b",false)&&!NewMarks.after("1230b","test-0105a",false),"over new year");
         check(NewMarks.after("1224za","test-1224z",false)&&!NewMarks.after("1224z","test-1224za",false)&&!NewMarks.after("1224c","test-1224c",false),"z, then za; the same build is not after itself");
@@ -45,6 +45,11 @@ public final class NewMarksTest {
         car(known,true,"test-1223p",ClusterPicker.defaultOrder());check(!NewMarks.tab(TR),"(in the saved order already: no)");
         car(known,true,"test-1223p",OLD);check(NewMarks.tab(TR)&&left()==1,"a line it did not know, later than the build it ran: marked");
 
+        car(null,true,"test-1227g",ClusterPicker.defaultOrder());check(left()==3&&NewMarks.row(SettingsLayout.FLOAT,SettingsLayout.F_REAL)&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_USER)&&NewMarks.row(SettingsLayout.RPM,SettingsLayout.RPM_BEEP),"from 1227g: the two engines after its three, 변속 알림음 RPM and 플로팅 실제 크기로 보기");
+        // ---- the list's own buttons (묶음 | 내 순서): ☷ until the list opens, the buttons while it is open that once
+        car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==13&&NewMarks.list()&&NewMarks.view()&&NewMarks.cat(SettingsLayout.PAINT)&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"an update to it: ☷ and the buttons, and the settings rows of 1225n, 1225q, 1225t, 1226a and 1226e, and the 카세트 decks, and 1227c, 1227e, 1227f and 1227h");
+        page(OV);check(NewMarks.view(),"a page: stays");NewMarks.tick(OV,0,true,false,-1,0);check(!NewMarks.list()&&NewMarks.view(),"the list open: on the buttons");
+        page(OV);check(!NewMarks.view()&&left()==12,"closed: gone, the settings rows stay");
         // ---- opened
         car(null,true,"v1.35.8",OLD);
         check(NewMarks.tab(TR)&&NewMarks.tile(TR)&&NewMarks.tile(CL)&&!NewMarks.tab(CL)&&NewMarks.look(CL,4)&&!NewMarks.look(CL,0),"a new screen: tab and tile. A look: the tile and its dot, no tab");
@@ -55,20 +60,18 @@ public final class NewMarksTest {
         NewMarks.tick(OV,0,true,false,-1,0);check(!NewMarks.list()&&NewMarks.tile(TR)&&NewMarks.tab(TR),"the list open: ☷ clears, its tiles keep theirs");
         page(TR);check(!NewMarks.tab(TR)&&!NewMarks.tile(TR)&&NewMarks.tab(NA),"the new screen shown: its tab and tile clear, the other's stay");
         NewMarks.tick(OV,0,false,true,-1,0);check(!NewMarks.gear()&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"settings open: ⚙ clears, the categories keep theirs");
-        NewMarks.tick(OV,0,false,true,SettingsLayout.MODE,0);check(!NewMarks.cat(SettingsLayout.MODE)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_TAPE),"화면 옵션 open: its mark clears, the row shows its own");
-        NewMarks.tick(OV,0,false,true,SettingsLayout.MODE,0);check(NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_TAPE),"the row keeps it while the category is open");
-        NewMarks.tick(OV,0,false,true,SettingsLayout.SOUND,0);check(!NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_TAPE)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_TAXI)&&!NewMarks.cat(SettingsLayout.SOUND),"left: the row that was drawn clears, one further down does not; 엔진 사운드 opened: cleared");
+        NewMarks.tick(OV,0,false,true,SettingsLayout.MODE,0);check(!NewMarks.cat(SettingsLayout.MODE)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_OPEN),"화면 옵션 open: its mark clears, the row shows its own");
+        NewMarks.tick(OV,0,false,true,SettingsLayout.MODE,0);check(NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_OPEN),"the row keeps it while the category is open");
+        NewMarks.tick(OV,0,false,true,SettingsLayout.SOUND,0);check(!NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_OPEN)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_REAR)&&!NewMarks.cat(SettingsLayout.SOUND),"left: the row that was drawn clears, one further down does not; 엔진 사운드 opened: cleared");
         car(null,true,"v1.35.8",OLD);
         for(int i=0;i<42;i++)NewMarks.tick(ClusterPicker.has(i)?i:OV,4,false,false,-1,0);PitRenderer.look(ClusterPicker.RETRO8,8);NewMarks.tick(ClusterPicker.RETRO8,8,false,false,-1,0);
-        for(int c=0;c<SettingsLayout.CATS.length;c++){NewMarks.tick(OV,0,false,true,c,0);for(int i=0;i<20;i++)NewMarks.row(c,i);}
-        NewMarks.tick(OV,0,false,false,-1,0);check(!any(),"everything opened: nothing left, "+NewMarks.state());
+        for(int c=0;c<SettingsLayout.CATS.length;c++){NewMarks.tick(OV,0,false,true,c,0);for(int i=0;i<30;i++)NewMarks.row(c,i);NewMarks.row(c,SettingsLayout.F_REAL);}
+        NewMarks.tick(OV,0,true,false,-1,0);NewMarks.tick(OV,0,false,false,-1,0);check(!any(),"everything opened: nothing left, "+NewMarks.state());
 
         // ---- what this owner cannot open lights no button
-        car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA)|(1L<<ClusterPicker.CARAUDIO)|(1L<<ClusterPicker.MUSIC);NewMarks.tick(OV,0,false,false,-1,off);
-        check(!NewMarks.list(),"only switched-off screens are new: ☷ stays plain");
+        car(null,true,"test-1223p",OLD);long off=(1L<<TR)|(1L<<ClusterPicker.RETRO8)|(1L<<CL)|(1L<<NA)|(1L<<ClusterPicker.MUSIC);NewMarks.tick(OV,0,false,false,-1,off);
+        NewMarks.tick(OV,0,true,false,-1,off);NewMarks.tick(OV,0,false,false,-1,off);check(!NewMarks.list(),"only switched-off screens are new: ☷ stays plain");
         NewMarks.tick(OV,0,false,false,-1,0);check(NewMarks.list(),"switched on again: marked");
-        SettingsLayout.diesel=false;car(null,true,"v1.35.8",OLD);check(!NewMarks.cat(SettingsLayout.FX),"DPF 알림 in a petrol car: 알림음 stays plain");SettingsLayout.diesel=true;
-        check(NewMarks.cat(SettingsLayout.FX),"in a diesel: marked");
 
         // ---- never opened: 3 updates and 14 days, both
         car(null,true,"v1.35.8",OLD);s=NewMarks.state();int all=left();
@@ -90,7 +93,7 @@ public final class NewMarksTest {
      *  the settings rows' highest number + 1 on 2026-12-24. Do not raise these: a new one gets its line in NewMarks.TABLE. */
     static final int LOOKS_NAMP=6;   // N앰프: its low 3 bits, the film of each look sits above them
     static final int[][] LOOKS={{ClusterPicker.TACHO,5},{ClusterPicker.RETRO8,8},{ClusterPicker.POWER,5},{ClusterPicker.MAINT,3},{ClusterPicker.CLASSIC,3},{ClusterPicker.NIGHT,4},{ClusterPicker.NEON,2},
-        {ClusterPicker.MANUAL,3},{ClusterPicker.APEX,6},{ClusterPicker.TAXI,2},{ClusterPicker.BOOST,10},{ClusterPicker.CIRCUIT,2},{ClusterPicker.NAMP,LOOKS_NAMP},{ClusterPicker.CASSETTE,2},{ClusterPicker.TRIPLE,4},{ClusterPicker.CARAUDIO,6}};
+        {ClusterPicker.MANUAL,3},{ClusterPicker.APEX,6},{ClusterPicker.TAXI,2},{ClusterPicker.BOOST,10},{ClusterPicker.CIRCUIT,2},{ClusterPicker.NAMP,LOOKS_NAMP},{ClusterPicker.CASSETTE,12},{ClusterPicker.TRIPLE,4},{ClusterPicker.CARAUDIO,6}};
     static final int[][] ROWS={{SettingsLayout.MODE,16},{SettingsLayout.PAINT,18},{SettingsLayout.LANG,9},{SettingsLayout.RPM,8},{SettingsLayout.FX,14},{SettingsLayout.NAVI,8},{SettingsLayout.DIAG,7}};
     static final String ADD=" has no line in NewMarks.TABLE (shared/src/com/veloster/vehicle/NewMarks.java): add one with the first build that has it";
     static boolean line(int kind,int a,int b){for(Object[] t:NewMarks.TABLE)if((Integer)t[0]==kind&&(Integer)t[1]==a&&(b<0||(Integer)t[2]==b))return true;return false;}
@@ -104,8 +107,8 @@ public final class NewMarksTest {
             check(t[4]==null||((String)t[4]).matches("[0-9]+\\.[0-9]{2}"),k+": the phone's version is 2.18");
             if(kind==NewMarks.SCREEN||kind==NewMarks.PART||kind==NewMarks.LOOK)check(ClusterPicker.has(x),k+": no such screen");
             if(kind==NewMarks.LOOK){int was=PitRenderer.look(x);PitRenderer.look(x,b);check(PitRenderer.look(x)==b,k+": no such look");PitRenderer.look(x,was);}
-            if(kind==NewMarks.ROW&&x<NewMarks.PHONE){boolean f=false;for(int p=0;p<SettingsLayout.count(x);p++)f|=SettingsLayout.row(x,p)==b;check(f,k+": no such row in "+SettingsLayout.CATS[x]);}}
-        for(int s:ClusterPicker.defaultOrder())if(s>=ClusterPicker.NAMP)check(line(NewMarks.SCREEN,s,0),"screen "+s+" "+ClusterPicker.NAMES[s]+ADD);
+            if(kind==NewMarks.ROW&&x<NewMarks.PHONE){boolean f=x==SettingsLayout.SOUND&&b==SettingsLayout.SOUND_USER;if(x==SettingsLayout.SOUND)for(SoundPane.Cell c:SoundPane.cells(SynthSet.vals,0))f|=c.row==b;for(int p=0;p<SettingsLayout.count(x);p++)f|=SettingsLayout.row(x,p)==b;if(x==SettingsLayout.FLOAT){float[] q=SettingsLayout.floatBox(b);f=q!=null&&SettingsLayout.floatHit((q[0]+q[2])/2,(q[1]+q[3])/2,2,2,124,64)==b;}check(f,k+": no such row in "+SettingsLayout.CATS[x]);}}
+        for(int s:ClusterPicker.defaultOrder())if(s>ClusterPicker.NAMP)check(line(NewMarks.SCREEN,s,0),"screen "+s+" "+ClusterPicker.NAMES[s]+ADD);
         for(int s:PitRenderer.LOOK_SCREENS){if(s==ClusterPicker.ANALOG)continue;   // its style is any number, wrapped when drawn
             int base=-1;for(int[] l:LOOKS)if(l[0]==s)base=l[1];check(base>=0,"screen "+s+" got looks: add its count to LOOKS here");
             int was=PitRenderer.look(s),n=0;for(int v=0;v<(s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO?8:100);v++){PitRenderer.look(s,v);if(PitRenderer.look(s)==v&&(n++)>=base)check(line(NewMarks.LOOK,s,v),"look "+v+" of "+ClusterPicker.NAMES[s]+ADD);}

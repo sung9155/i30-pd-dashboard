@@ -13,18 +13,16 @@ import java.util.Collections;
  * -XX:HeapMaxFree it takes about a minute and a half. Writes the dex and its progress (0..100, one line) to files.
  *
  *   dalvikvm -Xms160m -Xmx256m -XX:HeapMinFree=32m -XX:HeapMaxFree=96m -cp <dashboard apk>
- *       com.veloster.navipatch.NaviPatchMain <odex> <framework dir> <bridge.dex> <out.dex> <progress file>
+ *       com.veloster.navipatch.NaviPatchMain <odex> <framework dir> <bridge.dex> <out.dex> <progress file> [pace.dex]
  */
 public final class NaviPatchMain {
     private NaviPatchMain() {}
 
     public static void main(String[] a) throws IOException {
-        if (a.length != 5) throw new IllegalArgumentException("odex frameworkDir bridge.dex out.dex progressFile");
-        RandomAccessFile b = new RandomAccessFile(a[2], "r");
-        byte[] bridge = new byte[(int) b.length()];
-        try { b.readFully(bridge); } finally { b.close(); }
+        if (a.length != 5 && a.length != 6) throw new IllegalArgumentException("odex frameworkDir bridge.dex out.dex progressFile [pace.dex]");
+        byte[] bridge = read(a[2]), pace = a.length > 5 ? read(a[5]) : null;
         final File progress = new File(a[4]);
-        NaviPatcher.Result r = NaviPatcher.patch(new File(a[0]), Collections.singletonList(a[1]), bridge, new NaviPatcher.Log() {
+        NaviPatcher.Result r = NaviPatcher.patch(new File(a[0]), Collections.singletonList(a[1]), bridge, pace, new NaviPatcher.Log() {
             public void line(String s) { System.out.println(s); }
             public void progress(int p) { write(progress, (p + "\n").getBytes()); }
         });
@@ -33,6 +31,11 @@ public final class NaviPatchMain {
         if (!part.renameTo(out)) throw new IOException("rename " + part);
         out.setReadable(true, false);
         System.out.println("VN_PATCH_OK " + r.dex.length);
+    }
+
+    private static byte[] read(String path) throws IOException {
+        RandomAccessFile f = new RandomAccessFile(path, "r");
+        try { byte[] b = new byte[(int) f.length()]; f.readFully(b); return b; } finally { f.close(); }
     }
 
     static void write(File f, byte[] data) {

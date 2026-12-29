@@ -315,11 +315,11 @@ final class PixelCluster extends ClusterKit {
     private float mpW(){return mpWide()?312:200;}
     private float mpOff(){return artwork!=null?-10:-42;}                     // narrow box: rows rise when there is no cover
     private float mpH(){return mpWide()?122:176+mpOff();}
-    /** The three keys: left edge of key i, key width, top and bottom. */
-    private float keyX(int i){return mpWide()?mpL()+12+i*99:mpL()+10+i*62;}
-    private float keyW(){return mpWide()?90:56;}
-    private float keyT(){return mpT()+(mpWide()?82:132+mpOff());}
-    private float keyB(){return mpT()+(mpWide()?112:166+mpOff());}
+    /** The three keys: left edge of key i, key width, top and bottom. Upright on the phone: at the right of the track's own window (track). */
+    private float keyX(int i){return upright()?800+extR*4-190+i*52:mpWide()?mpL()+12+i*99:mpL()+10+i*62;}
+    private float keyW(){return upright()?48:mpWide()?90:56;}
+    private float keyT(){return upright()?480+extB*4-94:mpT()+(mpWide()?82:132+mpOff());}
+    private float keyB(){return upright()?480+extB*4-50:mpT()+(mpWide()?112:166+mpOff());}
     private long mpPressAt;private int mpPress=9;private String mpTrack="";private long mpSince;
     private void drawMusic(Canvas c){
         boolean pl=music.playState==1,art=artwork!=null,wide=mpWide();int ac=pl?0xff4ad66d:0xff9a9aaa;
@@ -345,6 +345,9 @@ final class PixelCluster extends ClusterKit {
         if(music.artist!=null&&music.artist.length()>0)flow(c,music.artist,tx,ay,tw,12,0xff9a9aaa,Typeface.DEFAULT,sy*34);
         fill(c,tx,by0,tx+tw,by0+6,0xff2a2a3a);
         if(music.hasProgress())fill(c,tx,by0,tx+tw*clamp(music.progress(),0,1),by0+6,ac);
+        keys(c,pl,ac);
+    }
+    private void keys(Canvas c,boolean pl,int ac){
         String[] lab={"◀◀",pl?"❚❚":"▶","▶▶"};
         int n=MediaState.keys(music);
         for(int i=0;i<n;i++){float[] e=key(n,i);float x=e[0],w=e[1]-e[0],kt=keyT(),kb=keyB();int cmd=MediaState.keyCmd(n,i);boolean hot=mpPress==cmd&&now-mpPressAt<220;
@@ -363,8 +366,10 @@ final class PixelCluster extends ClusterKit {
     }
     /** Previous / play-pause / next drive the media (VehicleDash reads CassetteCluster's key command). */
     @Override void taps(Taps t){if(!musicPanel())return;String[] k={"previous (sound: no test)","play / pause (sound: no test)","next (sound: no test)"};
-        int n=MediaState.keys(music);
-        for(int i=0;i<n;i++){int c=MediaState.keyCmd(n,i)+1;float[] e=key(n,i);t.add("8bit.key"+c,k[c],"",e[0]-3,keyT()-6,e[1]+3,keyB()+6,Taps.TAP);}}
+        int n=MediaState.keys(music);float at=upright()?0:hudR();   // the phone's wider scene: the box at its edge
+        for(int i=0;i<n;i++){int c=MediaState.keyCmd(n,i)+1;float[] e=key(n,i);t.add("8bit.key"+c,k[c],"",e[0]-3+at,keyT()-6,e[1]+3+at,keyB()+6,Taps.TAP);}}
+    /** A key pressed on the phone (sent to the car): lit as on the car. */
+    void press(int cmd){mpPress=cmd;mpPressAt=now;}
     /** Key i of the n the track's source takes (MediaState.keys): the two centred where ▶/❚❚ is not drawn. */
     private float[] key(int n,int i){float w=keyW();float[] l={keyX(0),keyX(1),keyX(2)},r={l[0]+w,l[1]+w,l[2]+w};return MediaState.keyX(l,r,n,i);}
     @Override boolean tap(float x,float y){
@@ -765,15 +770,17 @@ final class PixelCluster extends ClusterKit {
         for(int i=0;i<5;i++)heart(c,x0+i*36,y+h/2-12,clamp(hearts-i,0,1),4);
         sh(c,"KM",x1,y+h/2+14,13,W,Paint.Align.RIGHT);sh(c,Float.isNaN(range)?"---":Fmt.f("%d",Math.round(range)),x1-28,y+h/2+14,34,Y,Paint.Align.RIGHT);
     }
-    /** The track in a window of its own: cover, title, artist, the bar. No keys: the phone cannot press the car's player here. */
+    /** The track in a window of its own: cover, title, artist, the keys, the bar. */
     private void track(Canvas c,float l,float t,float r,float b){
         boolean pl=music.playState==1;int ac=pl?0xff4ad66d:0xff9a9aaa;window(c,l,t,r,b);
         String trk=music.title+"|"+music.artist;if(!trk.equals(mpTrack)){mpTrack=trk;mpSince=now;}
         float x=l+20,e=r-22,sy=Math.max(0,now-mpSince-1500)/1000f;
         if(artwork!=null){blit(c,artwork,0,0,artwork.getWidth(),artwork.getHeight(),x,t+18,x+60,t+78);x+=74;}
-        flow(c,music.title,x,t+38,e-x,21,W,Typeface.DEFAULT_BOLD,sy*40);
-        if(music.artist!=null&&music.artist.length()>0)flow(c,music.artist,x,t+59,e-x,15,0xff9a9aaa,Typeface.DEFAULT,sy*34);
+        int n=MediaState.keys(music);float tw=(n>0?key(n,0)[0]-12:e)-x;
+        flow(c,music.title,x,t+38,tw,21,W,Typeface.DEFAULT_BOLD,sy*40);
+        if(music.artist!=null&&music.artist.length()>0)flow(c,music.artist,x,t+59,tw,15,0xff9a9aaa,Typeface.DEFAULT,sy*34);
         fill(c,x,b-26,e,b-18,0xff2a2a3a);if(music.hasProgress())fill(c,x,b-26,x+(e-x)*clamp(music.progress(),0,1),b-18,ac);
+        keys(c,pl,ac);
     }
     /** The game's HUD: hearts and distance, best, the wheel (a lit block, yellow past 90 deg where it stops), speed, and the
      *  banner: the countdown, GO!, CRASH!, GAME OVER. */

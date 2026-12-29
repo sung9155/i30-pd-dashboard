@@ -64,11 +64,11 @@ final class VehicleDataClient implements Runnable {
         if(active)return;
         HscanDataClient.yields=false;if(hscan==null)VehicleDash.ignition(false);   // values from blank, but not early's
         active=true;generation++;ignition=false;retryMs=2000;
-        com.veloster.vehicle.ObdLive.watch(context);   // before anything can ask the micom (the boot receiver came first, unless the dashboard was opened sooner)
+        BootReceiver.watchStarts(context);com.veloster.vehicle.ObdLive.watch(context);   // before anything can ask the micom (the boot receiver came first, unless the dashboard was opened sooner)
         run();VehicleDash.engine(context,true);}   // CarEngine's tick runs with the client, no sooner
     private boolean accepts(int token){return active&&token==generation&&(ignition||ignitionUnknown);}
     /** i30 PD has no BCM service: after the first miss, stop asking (the lookup runs on the UI thread). */
-    private boolean bcmAbsent(){return ignitionUnknown&&com.veloster.vehicle.CarModel.of(android.os.Build.PRODUCT).decodes();}   // ad_kr: the same image (CarModel)
+    private boolean bcmAbsent(){return ignitionUnknown&&com.veloster.vehicle.CarModel.of(com.veloster.vehicle.CarModel.product(android.os.Build.PRODUCT)).decodes();}   // ad_kr: the same image (CarModel)
     public synchronized void run(){
         if(!active)return;
         handler.removeCallbacks(this);   // one pending retry at most
@@ -107,12 +107,15 @@ final class VehicleDataClient implements Runnable {
         }catch(RuntimeException e){releaseNmode();log("NMode",e);}catch(LinkageError e){releaseNmode();log("NMode",e);}
         if(vehicle==null)try{
             vehicle=new VehicleInfoManager(context);
-            vlistener=new VehicleInfoListener(){public void onVehicleSpeedChanged(int speed){if(vlistener==this&&accepts(token))VehicleDash.speed(speed);}};
+            vlistener=new VehicleInfoListener(){public void onVehicleSpeedChanged(int speed){if(vlistener==this&&accepts(token))VehicleDash.speed(speed);}
+                public void onGearStatus(int gear){if(vlistener==this)RearPip.gear(gear);}};   // 후방 보기 gives the camera back at R
             vehicle.addListener(vlistener);
         }catch(RuntimeException e){releaseVehicle();log("speed",e);}catch(LinkageError e){releaseVehicle();log("speed",e);}
         if(rear==null)try{
             rear=new PgsManager(context);
-            rlistener=new PgsStatusListener(){public void onRVMViewStatusChanged(int view){if(rlistener==this&&accepts(token))VehicleDash.rearView(view);}};
+            rlistener=new PgsStatusListener(){public void onRVMViewStatusChanged(int view){if(rlistener!=this)return;RearPip.stock(view!=0);if(accepts(token))VehicleDash.rearView(view);}
+                public void onRearViewStatusChanged(boolean on){if(rlistener==this)RearPip.stock(on);}
+                public void onRearCameraReady(){if(rlistener==this){RearPip.stock(true);RearPip.stock(false);}}};   // an event, not a state
             rear.registerPgsStatusListener(rlistener);
         }catch(RuntimeException e){releaseRear();log("rear view",e);}catch(LinkageError e){releaseRear();log("rear view",e);}
         if(video==null)try{   // the stock screen mode and illumination: FloatPanel reads the two ints (events only, no polling)

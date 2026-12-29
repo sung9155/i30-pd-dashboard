@@ -223,7 +223,7 @@ def snap_cmd(d, how, name, out):
 
 # ---- 소리 없이 (owner: no sound tests anywhere) -----------------------------------------------------------------------
 QUIET = {"shift_beep": "false", "engine_sound": "false", "float_beep": "false", "float_sound": "false", "speed_chime_kmh": "0",
-         "drag_sound": "false", "dpf_chime": "false", "cassette_click": "false", "eco_coin_sound": "false", "downshift_sound_1": "-1",
+         "drag_sound": "false", "dpf_chime": "false", "cassette_click": "false", "tape_sound": "false", "eco_coin_sound": "false", "downshift_sound_1": "-1",
          "downshift_sound_2": "-1", "downshift_sound_3": "-1"}
 
 

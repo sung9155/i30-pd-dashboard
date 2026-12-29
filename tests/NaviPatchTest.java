@@ -77,6 +77,10 @@ public class NaviPatchTest {
    check(wrap.getImplementation().getRegisterCount()==w.params.length&&(wrap.getAccessFlags()&0x9)==0x9,"wrapper is public static with its parameters only: "+w.name);
   }
   check(ms.containsKey(NaviPatcher.POPUP+"->requestScreenCapture")&&!ms.containsKey(NaviPatcher.POPUP+"->vnOrigRequestScreenCapture"),"other methods untouched");
+  {   // asked for on a navigation without the map loop: the same dex as without it, guidance kept
+   final List<String> said=new ArrayList<String>();byte[] pace=dex(Collections.<ClassDef>singletonList(new ImmutableClassDef(NaviMapPatch.PACE,0x11,"Ljava/lang/Object;",null,null,null,null,null,Collections.<Method>emptyList(),null)));
+   NaviPatcher.Result u=NaviPatcher.rewrite(classes,null,null,bridge,pace,new NaviPatcher.Log(){public void line(String s){said.add(s);}public void progress(int p){}});
+   check(Arrays.equals(u.dex,r.dex)&&!NaviPatcher.hasMapPace(u.dex)&&said.toString().contains("factory timing kept"),"map pacing that does not fit: the plain patch, byte for byte");}
   try{NaviPatcher.rewrite(classes.subList(1,classes.size()),null,null,bridge,new NaviPatcher.Log(){public void line(String s){}public void progress(int p){}});check(false,"a missing class must be refused");}
   catch(NaviPatcher.Refused expected){}
   try{List<ClassDef> twice=new ArrayList<ClassDef>(classes);twice.add(new DexBackedDexFile(Opcodes.forApi(17),bridge).getClasses().iterator().next());
@@ -146,6 +150,14 @@ public class NaviPatchTest {
   check(!NaviPatcher.canReuse(mk,"a","o2","b")&&!NaviPatcher.canReuse(mk,"a2","o","b")&&!NaviPatcher.canReuse(mk,"a","o","b2")&&!NaviPatcher.canReuse(mk,"","o","b"),"another odex, apk or bridge: patch again");
   Properties older=(Properties)mk.clone();older.remove("bridge_sha256");check(!NaviPatcher.canReuse(older,"a","o","b"),"a patch from before bridge_sha256: patch again");
   older=(Properties)mk.clone();older.setProperty("version",String.valueOf(NaviPatcher.VERSION-1));check(!NaviPatcher.canReuse(older,"a","o","b"),"an older patch version: patch again");
+  // 지도 자주 그리기: off leaves the marker, the reuse and the state as they were; on asks for a new install once
+  check(NaviPatcher.VERSION==2&&NaviPatcher.mapPaceLines(null,false).isEmpty()&&NaviPatcher.mapPace(mk)==NaviPatcher.MAP_NONE&&!NaviPatcher.mapPaceStale(false,NaviPatcher.MAP_NONE)&&NaviPatcher.canReuse(mk,"a","o","b",null),"map pacing off: no new marker line, no reinstall asked, the kept patch reused");
+  check(NaviPatcher.mapPaceStale(true,NaviPatcher.MAP_NONE)&&!NaviPatcher.canReuse(mk,"a","o","b","p"),"switched on: 다시 설치, not the kept patch");
+  Properties on=(Properties)mk.clone();on.load(new java.io.StringReader(NaviPatcher.mapPaceLines("p",true)));
+  check(NaviPatcher.mapPace(on)==NaviPatcher.MAP_ON&&!NaviPatcher.mapPaceStale(true,NaviPatcher.MAP_ON)&&NaviPatcher.canReuse(on,"a","o","b","p")&&!NaviPatcher.canReuse(on,"a","o","b","p2"),"in: nothing to do; another pace.dex: patch again");
+  check(NaviPatcher.mapPaceStale(false,NaviPatcher.MAP_ON)&&!NaviPatcher.canReuse(on,"a","o","b",null),"switched off again: 다시 설치 without it");
+  Properties unfit=(Properties)mk.clone();unfit.load(new java.io.StringReader(NaviPatcher.mapPaceLines("p",false)));
+  check(NaviPatcher.mapPace(unfit)==NaviPatcher.MAP_UNFIT&&!NaviPatcher.mapPaceStale(true,NaviPatcher.MAP_UNFIT)&&!NaviPatcher.mapPaceStale(false,NaviPatcher.MAP_UNFIT)&&NaviPatcher.canReuse(unfit,"a","o","b","p")&&NaviPatcher.canReuse(unfit,"a","o","b",null),"does not fit this navigation: the plain patch, never asked again");
   System.out.println("PASS: navigation patch wrappers on stand-in classes ("+NaviPatcher.WRAPS.size()+"), refusals, V1 signature");
  }
 }

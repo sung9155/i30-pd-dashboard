@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.carplayhub" android:versionCode="71" android:versionName="1.72">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.carplayhub" android:versionCode="77" android:versionName="1.78">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.REBOOT" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />   <!-- 곡 바뀜 알림 (StockChanges.NOTICE) -->
     <!-- 이 앱들 지우기: removes the dashboard and this app (signature|system: granted to the platform-signed build) -->
     <uses-permission android:name="android.permission.DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -52,7 +53,7 @@
         <receiver android:name="com.veloster.carplayhub.UsbUpdateDone" android:exported="false">
             <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
         </receiver>
-        <!-- ☆ button broadcast from the OEM mode service (no permission on its side); only opens the dashboard.
+        <!-- ☆ button broadcast from the OEM mode service (no permission on its side); opens the dashboard, or 후방 카메라 through it (RearCall).
              QUICK_ENTRY_HIDE: the dashboard's "on screen / gone" signal, for the ☆ toggle (계기판에서는 ☆ 원래 기능). -->
         <receiver android:name="com.veloster.carplayhub.StarKey" android:exported="true">
             <intent-filter><action android:name="com.veloster.carplayhub.STAR_KEY" /><action android:name="com.veloster.carplayhub.QUICK_ENTRY_HIDE" /><action android:name="com.veloster.carplayhub.WAY_BACK" /></intent-filter>

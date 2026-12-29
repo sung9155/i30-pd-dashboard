@@ -83,18 +83,28 @@ public final class HubActivity extends Activity {
     protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); showIntent(intent); }
     /** adb/USB install while My Apps stays in front: no pause/resume, so the status line kept the old dashboard version (car 12-06). */
     private final android.content.BroadcastReceiver packages=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){
-        if(!isFinishing()&&prefs!=null&&!busy)render();}};
+        if(!isFinishing()&&prefs!=null&&!busy){render();askIcon();}}};
     protected void onResume() { super.onResume(); LanguageSettings.init(this);
         android.content.IntentFilter pf=new android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED);pf.addAction(Intent.ACTION_PACKAGE_REPLACED);pf.addAction(Intent.ACTION_PACKAGE_REMOVED);pf.addDataScheme("package");
-        registerReceiver(packages,pf); front(true); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();
+        registerReceiver(packages,pf); front(true); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();askIcon();
         StockChanges.usbAtBoot(this,new StockChanges.Answer(){public void answer(int on){
             boolean news=on!=usbAtBoot;usbAtBoot=on;if(news&&!isFinishing()&&!busy&&"stock".equals(page))render();}});
+    }
+    private android.graphics.drawable.Drawable dashIcon;private android.widget.ImageView dashPic;
+    /** The 계기판 card's picture: the one picked there, an older dashboard's own icon, none without a dashboard. Asked on every resume. */
+    private void askIcon(){
+        try{sendOrderedBroadcast(new Intent(QuickEntryPolicy.ICON_QUERY).setClassName(SupportLog.DASHBOARD,"com.veloster.dashboard.BootReceiver").addFlags(32),null,   // 32 = FLAG_INCLUDE_STOPPED_PACKAGES
+            new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){int id=getResultCode();dashIcon=null;
+                try{PackageManager pm=getPackageManager();if(id>0)try{dashIcon=pm.getResourcesForApplication(SupportLog.DASHBOARD).getDrawable(id);}catch(android.content.res.Resources.NotFoundException e){/* updated meanwhile */}
+                    if(dashIcon==null)dashIcon=pm.getApplicationIcon(SupportLog.DASHBOARD);}catch(PackageManager.NameNotFoundException e){/* no dashboard */}
+                if(dashPic!=null)dashPic.setImageDrawable(dashIcon);}},null,0,null,null);}
+        catch(RuntimeException e){/* no picture */}
     }
     /** The dashboard's 시동 때 USB 디버깅 켜기: 1 on, 0 off, -1 unknown (no dashboard, or one without the query). Asked on every resume. */
     private int usbAtBoot = -1;
     /** Said wherever USB debugging is switched off: the dashboard's own setting turns it back on at the next start. */
     private String usbAtBootNote(){
-        return usbAtBoot==1?"\n\n"+UiText.t("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단에서 끄기"):"";
+        return usbAtBoot==1?"\n\n"+UiText.t("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단 → 개발자 항목에서 끄기"):"";
     }
     // onResume's StarKey.dashboard(false): My Apps in front = the dashboard is not on screen
     protected void onPause(){
@@ -245,10 +255,13 @@ public final class HubActivity extends Activity {
     /** An app's name in these lists (Android Auto by that name, not its label "HKMC_GPM"). */
     private String name(ResolveInfo r){return QuickEntryPolicy.appName(r.activityInfo.packageName,r.loadLabel(getPackageManager()));}
     private void appsPage(LinearLayout right) {
-        LinearLayout dash=new LinearLayout(this);dash.setOrientation(1);dash.setGravity(android.view.Gravity.CENTER_VERTICAL);dash.setPadding(20,0,12,0);
+        LinearLayout dash=new LinearLayout(this),words=new LinearLayout(this);words.setOrientation(1);dash.setGravity(android.view.Gravity.CENTER_VERTICAL);dash.setPadding(20,0,12,0);
         dash.setBackgroundDrawable(look(ACC,0,14));tap(dash,new Runnable(){public void run(){openDashboard();}});
-        dash.addView(label(UiText.t("계기판"),30,Look.ON_ACC,true));TextView sub=label(UiText.t("대시보드 열기"),14,0xff23323a,false);sub.setPadding(0,2,0,0);dash.addView(sub);
-        content.addView(dash,new LinearLayout.LayoutParams(-1,80));
+        words.addView(label(UiText.t("계기판"),30,Look.ON_ACC,true));TextView sub=label(UiText.t("대시보드 열기"),14,0xff23323a,false);sub.setPadding(0,2,0,0);words.addView(sub);
+        final int projection=projection();final boolean bare=projection==QuickEntryPolicy.NONE;if(!bare)sub.setVisibility(View.GONE);   // the row below takes its height
+        dash.addView(words,new LinearLayout.LayoutParams(0,-2,1));dashPic=new android.widget.ImageView(this);dashPic.setImageDrawable(dashIcon);dash.addView(dashPic,new LinearLayout.LayoutParams(bare?64:50,bare?64:50));   // 앱 아이콘 (askIcon)
+        content.addView(dash,new LinearLayout.LayoutParams(-1,bare?80:58));
+        if(!bare)openRow(projection);
         final List<ResolveInfo> all = new ArrayList<ResolveInfo>();
         for(ResolveInfo item:launchable())
             if(!"com.veloster.dashboard".equals(item.activityInfo.packageName)&&!"com.hkmc.app.nmode.ui".equals(item.activityInfo.packageName)&&!"com.hkmc.system.app.engineering".equals(item.activityInfo.packageName))all.add(item);
@@ -291,18 +304,18 @@ public final class HubActivity extends Activity {
         // a row whose switch it depends on is off: the tap says so instead of flipping a value the row does not show
         settingRow(set,UiText.t("계기판에서 숨김"),UiText.t(!button?"바로가기 버튼 필요":hod?"켬":"끔"),hod&&button,new Runnable(){public void run(){if(button)hideOnDash();else fail(UiText.t("바로가기 버튼 필요"));}});
         String star=StarKey.status(this);
-        final boolean starOn=!star.equals(UiText.t("꺼짐"))&&!star.equals(UiText.t("확인 불가")),starToggle=StarKey.toggle(this);
-        settingRow(set,UiText.t("☆ 버튼 → 계기판"),star,starOn,new Runnable(){public void run(){starKey();}});
+        final boolean starOn=!star.equals(UiText.t("꺼짐"))&&!star.equals(UiText.t("확인 불가")),starRear=StarKey.rear(this),starToggle=QuickEntryPolicy.starLends(StarKey.toggle(this),starRear);
+        settingRow(set,UiText.t("☆ 짧게"),star,starOn,new Runnable(){public void run(){starKey();}});
         // ☆ toggle: with the dashboard on screen ☆ does the stock function it had before; one tap, like 계기판에서 숨김
-        settingRow(set,UiText.t("계기판에서는 ☆ 원래 기능"),UiText.t(!starOn?"☆ 버튼 → 계기판 필요":!starToggle?"끔":StarKey.lendable(this)?"켬":"켬 (☆ 원래 기능 없음)"),starOn&&starToggle,
-            new Runnable(){public void run(){if(!starOn){fail(UiText.t("☆ 버튼 → 계기판 필요"));return;}StarKey.toggle(HubActivity.this,!StarKey.toggle(HubActivity.this));render();}});
+        settingRow(set,UiText.t("계기판에서는 ☆ 원래 기능"),UiText.t(!starOn?"☆ 짧게 먼저 켜기":starRear?"후방 카메라일 땐 안 씀":!starToggle?"끔":StarKey.lendable(this)?"켬":"켬 (☆ 원래 기능 없음)"),starOn&&starToggle,
+            new Runnable(){public void run(){if(!starOn||starRear){fail(UiText.t(starOn?"후방 카메라일 땐 안 씀":"☆ 짧게 먼저 켜기"));return;}StarKey.toggle(HubActivity.this,!StarKey.toggle(HubActivity.this));render();}});
         // MODE (steering wheel) goes between the dashboard and one picked app; needs the stock MODE list empty (read here, shown in the row)
         final boolean modeOn=ModeKey.on(this);final int[] modeList=modeOn?ModeKey.list(this):null;
-        settingRow(set,UiText.t("MODE 버튼 → 계기판"),ModeKey.status(this,modeOn,modeList),modeOn&&!QuickEntryPolicy.modeListBlocks(modeList),new Runnable(){public void run(){modeKey();}});
-        // a held MODE opens My Apps instead; one tap, like 계기판에서는 ☆ 원래 기능
-        final boolean modeHold=ModeKey.hold(this);
-        settingRow(set,UiText.t("MODE 길게 → 내 앱"),UiText.t(!modeOn?"MODE 버튼 → 계기판 필요":modeHold?"켬":"끔"),modeOn&&modeHold,
-            new Runnable(){public void run(){if(!modeOn){fail(UiText.t("MODE 버튼 → 계기판 필요"));return;}ModeKey.hold(HubActivity.this,!ModeKey.hold(HubActivity.this));render();}});
+        settingRow(set,UiText.t("MODE 짧게"),ModeKey.status(this,modeOn,modeList),modeOn&&!QuickEntryPolicy.modeListBlocks(modeList),new Runnable(){public void run(){modeKey();}});
+        // a held MODE opens My Apps or the rear camera instead
+        final int modeHold=ModeKey.holdRear(this)?2:ModeKey.hold(this)?1:0;
+        settingRow(set,UiText.t("MODE 길게"),UiText.t(!modeOn?"MODE 짧게 먼저 켜기":modeHold==2?"후방 카메라":modeHold==1?"내 앱":"짧게와 같음"),modeOn&&modeHold>0,
+            new Runnable(){public void run(){if(!modeOn){fail(UiText.t("MODE 짧게 먼저 켜기"));return;}modeHoldKey(modeHold);}});
         int changed=StockChanges.count(this);
         settingRow(set,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 변경됨 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}},false);
         // 차를 넘기기 전: dashboard and My Apps removed, ☆ and the edge button put back; two steps, the second a 3 s hold (SelfRemove)
@@ -310,6 +323,24 @@ public final class HubActivity extends Activity {
         remove.setSingleLine(true);remove.setEllipsize(android.text.TextUtils.TruncateAt.END);tap(remove,new Runnable(){public void run(){SelfRemove.ask(HubActivity.this);}});
         cell(gridRow(set,2),remove);
         // ponytail: 시동 안내 화면 건너뛰기 hidden (did not confirm the notice in the car); consentSkip() and ConsentSkip kept to retry
+    }
+    /** 카플레이 · 안드로이드 오토 바로 열기 (owner 12-27): a row under the 계기판 card, only while one is connected (read when this
+     *  screen is drawn and again at the tap). The stock service opens it, and does nothing in a call, an emergency or with the rear camera on. */
+    private int projection(){
+        int dipo=-1;try{Object m=getSystemService("dipo");if(m!=null)dipo=((Integer)m.getClass().getMethod("getDiPOConnectStatus").invoke(m)).intValue();}
+        catch(Exception e){/* not this unit */}catch(LinkageError e){/* the same */}
+        return QuickEntryPolicy.projection(dipo,dipo==4?-1:ModeKey.gpmStatus(this));
+    }
+    private void openRow(final int projection){
+        LinearLayout row=new LinearLayout(this);row.setBaselineAligned(false);
+        TextView n=label(UiText.t(projection==QuickEntryPolicy.CARPLAY?"카플레이":"Android Auto"),13,MUT,false);n.setSingleLine(true);n.setGravity(android.view.Gravity.CENTER_VERTICAL);n.setPadding(4,8,0,0);row.addView(n,new LinearLayout.LayoutParams(-2,54));
+        String[] names={"지도","재생 중","전화"};int[] modes=QuickEntryPolicy.openModes(projection);
+        for(int i=0;i<modes.length;i++){final int mode=modes[i];
+            card(row,UiText.t(names[i]),CARD,LINE,TXT,46,1,new Runnable(){public void run(){
+                if(projection()!=projection){fail(UiText.t("연결 없음"));render();return;}
+                sendBroadcast(new Intent(QuickEntryPolicy.openAction(projection)).putExtra("CarPlayMode",mode));
+                android.util.Log.i("VNCarPlayHub","open "+QuickEntryPolicy.openAction(projection)+" "+mode);}});}
+        content.addView(row);
     }
     /** 더 보기: the apps past the 6th, as a list to start one. */
     private void moreApps(final List<ResolveInfo> apps){
@@ -337,31 +368,54 @@ public final class HubActivity extends Activity {
     /** 계기판에서 숨김: the edge button steps aside while the dashboard is on screen. */
     private void hideOnDash(){QuickEntryService.hideOnDash(this,!QuickEntryService.hideOnDash(this));render();}   // one tap, like any switch
     private void starKey(){
-        new com.veloster.vehicle.Win(this).setTitle(UiText.t("☆ 버튼 → 계기판"))
-            .setMessage(UiText.t("현재: ")+StarKey.status(this)+UiText.t("\n\n☆ 짧게 → 계기판 · 끄면 원래 기능\n☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음"))
-            .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestStar(true);}})
-            .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestStar(false);}})
-            .setNeutralButton(UiText.t("취소"),null).show();
+        keyPick("☆ 짧게",new String[]{"끄기 (원래 기능)","계기판"},!StarKey.on(this)?0:StarKey.rear(this)?2:1,
+            "☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음",
+            new Picked(){public void picked(int what){if(what==0)requestStar(false,StarKey.rear(HubActivity.this));else requestStar(true,what==2);}},new Runnable(){public void run(){starKey();}});
+    }
+    private void rearOn(int what){if(what==2)com.veloster.vehicle.Win.toast(this,UiText.t("계기판의 후방 보기도 켬"),true);}
+    private interface Picked{void picked(int what);}
+    /** What a button does: the choices given, and 후방 카메라 as the third where the dashboard has it. 후방 카메라 turns the dashboard's own
+     *  후방 보기 on with it (it is what was just asked for, and said in the message); a dashboard that cannot: nothing is changed. */
+    private void keyPick(final String title,String[] first,int now,final String help,final Picked done,final Runnable again){
+        final boolean rear=QuickEntryPolicy.REAR_KEY;
+        String[] names=new String[rear?3:2];for(int i=0;i<2;i++)names[i]=UiText.t(first[i]);if(rear)names[2]=UiText.t("후방 카메라");
+        final int[] selected={Math.min(now,names.length-1)};
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t(title))
+            .setSingleChoiceItems(names,selected[0],new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int which){selected[0]=which;}})
+            .setPositiveButton(UiText.t("저장 / Save"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){
+                if(selected[0]<2){done.picked(selected[0]);return;}
+                RearCall.enable(HubActivity.this,new RearCall.Answer(){public void taken(boolean yes){
+                    if(isFinishing())return;
+                    if(yes)done.picked(2);else fail(UiText.t("후방 카메라 없음 · 계기판 업데이트"));}});}})
+            .setNegativeButton(UiText.t("취소 / Cancel"),null)
+            .setNeutralButton(UiText.t("설명 / Help"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){
+                new com.veloster.vehicle.Win(HubActivity.this).setMessage((rear?UiText.t("후방 카메라 = 누르면 계기판과 함께 열기, 다시 누르면 닫고 보던 화면으로\n계기판의 후방 보기도 함께 켜짐")+"\n\n":"")+UiText.t(help))
+                    .setPositiveButton(UiText.t("설정으로 / Back"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface e,int m){again.run();}}).show();}}).show();
     }
     /** MODE 버튼 → 계기판: the switch. Off needs nothing put back: the feature changes nothing on the unit. */
     private void modeKey(){
         final boolean on=ModeKey.on(this);
-        new com.veloster.vehicle.Win(this).setTitle(UiText.t("MODE 버튼 → 계기판"))
-            .setMessage(UiText.t("현재: ")+ModeKey.status(this,on,on?ModeKey.list(this):null)+UiText.t("\n\nMODE 버튼 → 계기판 ↔ 고른 앱(폰 프로젝션)\n순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음"))
-            .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestModeKey();}})
-            .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){ModeKey.set(HubActivity.this,false,ModeKey.app(HubActivity.this));render();}})
-            .setNeutralButton(UiText.t("취소"),null).show();
+        keyPick("MODE 짧게",new String[]{"끄기 (원래 기능)","계기판 ↔ 고른 앱"},!on?0:ModeKey.rear(this)?2:1,
+            "순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음",
+            new Picked(){public void picked(int what){if(what==0){ModeKey.set(HubActivity.this,false,ModeKey.rear(HubActivity.this),ModeKey.app(HubActivity.this));render();}else requestModeKey(what==2);rearOn(what);}},
+            new Runnable(){public void run(){modeKey();}});
+    }
+    private void modeHoldKey(int now){
+        keyPick("MODE 길게",new String[]{"짧게와 같음","내 앱"},now,"누르고 0.75초 뒤, 떼기 전에 열림",
+            new Picked(){public void picked(int what){ModeKey.hold(HubActivity.this,what==1,what==2);render();rearOn(what);}},
+            new Runnable(){public void run(){modeHoldKey(ModeKey.holdRear(HubActivity.this)?2:ModeKey.hold(HubActivity.this)?1:0);}});
     }
     /** On: the stock MODE list is read first and has to be empty (with sources in it MODE never reaches us); then the app
      *  MODE opens from the dashboard is picked from the launchable apps, starting on the one picked before or a phone
      *  projection app. A list that cannot be read does not stop the switch; its row then says so. */
-    private void requestModeKey(){
+    private void requestModeKey(boolean rear){
         int[] list=ModeKey.list(this);
         if(QuickEntryPolicy.modeListBlocks(list)){
             new com.veloster.vehicle.Win(this).setMessage(UiText.t("순정 MODE 목록에 소스 있음 · 순정 설정에서 모두 해제 뒤 켜기")+"\n\n"+QuickEntryPolicy.modeNames(list))
                 .setPositiveButton(UiText.t("확인"),null).show();
             return;
         }
+        if(rear){ModeKey.set(this,true,true,ModeKey.app(this));render();return;}   // no app to pick: MODE opens and closes the camera
         final List<ResolveInfo> apps=new ArrayList<ResolveInfo>();String current=ModeKey.app(this);
         for(ResolveInfo item:launchable())
             if(!"com.veloster.dashboard".equals(item.activityInfo.packageName)&&QuickEntryPolicy.modeListed(item.activityInfo.packageName,name(item),current))apps.add(item);
@@ -377,7 +431,7 @@ public final class HubActivity extends Activity {
         new com.veloster.vehicle.Win(this).setTitle(UiText.t("계기판에서 MODE로 열 앱"))
             .setSingleChoiceItems(names,selected[0],new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int which){selected[0]=which;}})
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){
-                ModeKey.set(HubActivity.this,true,apps.get(selected[0]).activityInfo.packageName);render();}})
+                ModeKey.set(HubActivity.this,true,false,apps.get(selected[0]).activityInfo.packageName);render();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private void consentSkip(){
@@ -387,9 +441,9 @@ public final class HubActivity extends Activity {
             .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){ConsentSkip.set(HubActivity.this,false);render();}})
             .setNeutralButton(UiText.t("취소"),null).show();
     }
-    private void requestStar(boolean on){
-        String result;
-        try{result=StarKey.set(this,on)?(on?UiText.t("☆ 짧게 → 계기판"):UiText.t("☆ 원래 기능으로 되돌림"))
+    private void requestStar(boolean on,boolean rear){
+        String result;StarKey.rear(this,rear);   // before the value moves: the toggle must not lend a ☆ that is to close the camera
+        try{result=StarKey.set(this,on)?(on?(rear?UiText.t("☆ 짧게 → 후방 카메라")+"\n"+UiText.t("계기판의 후방 보기도 켬"):UiText.t("☆ 짧게 → 계기판")):UiText.t("☆ 원래 기능으로 되돌림"))
             :UiText.t("☆ 설정 안 됨 · 이 내비 미지원일 수 있음");}
         catch(Exception e){result=UiText.t("☆ 버튼 설정 실패: ")+e.getClass().getSimpleName();}
         render();
@@ -503,8 +557,8 @@ public final class HubActivity extends Activity {
             try{boolean now=UsbDebugControl.immediate();
                 result=!UsbDebugControl.request(HubActivity.this,on)?UiText.t("USB 모드 전환 거부됨")
                     :now?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료 · PC 연결은 따로 확인")
-                    :on?UiText.t("USB 디버깅 ON 보냄(Factory Test와 같은 명령) · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)")
-                    :UiText.t("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시");}
+                    :on?UiText.t("USB 디버깅 켜는 중 · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)")
+                    :UiText.t("USB 디버깅 끄는 중 · 안 끊기면 시동 다시");}
             catch(Exception e){result=UiText.t("USB 모드 전환 실패: ")+e.getClass().getSimpleName();}
             final String answer=on?result:result+usbAtBootNote();usbBusy=false;
             runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new com.veloster.vehicle.Win(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
@@ -568,6 +622,7 @@ public final class HubActivity extends Activity {
             String note=change.state(this);
             if(change==StockChanges.USB)note+=usbAtBootNote();
             text(note);
+            if(change==StockChanges.NOTICE&&StockChanges.NOTICE.canOff(this))add(content,UiText.t("알림 끄기"),new Runnable(){public void run(){if(!StockChanges.NOTICE.off(HubActivity.this))fail(UiText.t("바꾸기 실패"));render();}});
             if(!Boolean.TRUE.equals(on))continue;
             if(!change.automatic()){add(content,UiText.t("복구 화면 열기"),new Runnable(){public void run(){page="radio";render();}});continue;}
             add(content,UiText.t("되돌리기"),new Runnable(){public void run(){restoreStock(change);}});

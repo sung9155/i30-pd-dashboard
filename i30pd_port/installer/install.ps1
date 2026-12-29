@@ -127,7 +127,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-25.7'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-28.2'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -145,7 +145,7 @@ $Apps = @(
 )
 # -Launch: 띄울 앱의 시작 화면(두 앱 매니페스트의 MAIN/LAUNCHER). 계기판은 열리면 플로팅을 닫고(onResume) 나가면 켜 둔 플로팅을
 # 다시 띄운다(onPause FloatService.startIfOn) — 그냥 띄우면 플로팅 설정은 그대로다. 전체 메뉴 아이콘은 넣지 않는다(owner 12-05).
-$PrevTmp = '/data/local/tmp/i30pd-prev.apk'; $PrevCar = '/data/data/com.veloster.dashboard/files/bt-prev/prev.apk'
+$PrevTmp = '/data/local/tmp/i30pd-prev.apk'; $PrevNew = '/data/local/tmp/i30pd-prev.new'; $PrevCar = '/data/data/com.veloster.dashboard/files/bt-prev/prev.apk'
 $LaunchApps = @{ dash = @('com.veloster.dashboard', '.DashboardActivity', '계기판'); hub = @('com.veloster.carplayhub', '.HubActivity', "'내 앱'") }
 function LaunchArgs([string]$w){ $a = $LaunchApps[$w]; return @('shell', 'am', 'start', '-n', "$($a[0])/$($a[1])") }
 $script:adbExe = $null
@@ -175,7 +175,14 @@ $LogDir = Join-Path $env:LOCALAPPDATA 'i30pd-installer'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log = Join-Path $LogDir ("install_{0}.log" -f (Get-Date -Format yyyyMMdd_HHmmss))
 
-function Log($m){ Add-Content -LiteralPath $Log -Value $m -Encoding UTF8 }   # 기록 파일에만 (문제 제보용)
+# 기록 파일에 PC 사용자 폴더 이름과 PC 이름은 쓰지 않는다(보내 달라고 하는 파일). 나머지는 그대로: 원인을 찾는 데 쓴다.
+function MaskPc([string]$t){
+  if($env:USERPROFILE){ foreach($p in $env:USERPROFILE, $env:USERPROFILE.Replace('\','/')){ $t = $t -replace ('(?i)' + [regex]::Escape($p) + '(?![^\\/\s"''])'),'%USERPROFILE%' } }
+  $t = $t -replace '(?i)\b([A-Z]:[\\/]+Users[\\/]+)[^\\/\s"''<>|:*?]+(?=[\\/])','$1<사용자>'   # 짧은 이름(KIM~1)·다른 계정
+  if("$env:COMPUTERNAME".Length -ge 3){ $t = $t -replace ('(?i)(?<![A-Za-z0-9-])' + [regex]::Escape($env:COMPUTERNAME) + '(?![A-Za-z0-9-])'),'<PC>' }
+  return $t
+}
+function Log($m){ Add-Content -LiteralPath $Log -Value (MaskPc $m) -Encoding UTF8 }   # 기록 파일에만 (문제 제보용)
 function Note($m,[string]$c='Gray'){ Write-Host $m -ForegroundColor $c; Log $m }
 function Head($m){ $t = Get-Date -Format HH:mm:ss; Write-Host ''; if($Gui){ Write-Host "@@STEP $m" }; Write-Host "$m   [$t]" -ForegroundColor Cyan; Log "== $m == $t" }
 function Die($m,$code){
@@ -189,7 +196,7 @@ function Die($m,$code){
 function Done([string]$m = ''){ if($Gui){ Write-Host (("@@DONE ok $m").TrimEnd()) }; exit 0 }   # 창 설치기: 완료 칸에 $m
 function Cancel(){ Note '사용자 취소.' Yellow; if($Gui){ Write-Host '@@DONE fail 사용자 취소' }; exit 1 }
 function UsbOffNote(){
-  Note 'USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02' Gray
+  Note 'USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 ''시동 때 USB 디버깅 켜기''가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02' Gray
   Note "  (또는 '내 앱' → USB 디버깅 → OFF). 끄면 노트북 연결이 끊깁니다." Gray
 }
 # 진단 기록에서 사람을 가릴 수 있는 것: MAC 주소, 휴대폰 번호, 메일 주소, adb 기기 번호, 경로 속 Windows 사용자 이름.
@@ -208,7 +215,7 @@ function Ask($m){
   if($Yes){ return $true }; $r = Read-Host "$m [Y/n]"; return ($r -eq '' -or $r -match '^[Yy]') }
 function Adb([Parameter(ValueFromRemainingArguments=$true)]$a){
   $o = & $script:adbExe @a 2>&1 | Out-String
-  Add-Content -LiteralPath $Log -Value ("> adb " + ($a -join ' ') + "`n" + $o) -Encoding UTF8
+  Log ("> adb " + ($a -join ' ') + "`n" + $o)
   return $o
 }
 # 오래 걸릴 수 있는 adb(전송·설치)는 제한 시간 안에서 돌리고, 기다리는 동안 경과 초를 같은 줄에 찍는다:
@@ -399,7 +406,7 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
     if($Yes -or $Gui){ $Channel = 'stable' } else {
       Head '설치할 버전'
       Note ('  1) 정식 (권장)' + $(if($Rel.stable){ " $($Rel.stable.title)" }) + ' — 실차에서 확인된 버전') Gray
-      Note ('  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + ' — 새 기능, 아직 실차 검증 전. 문제가 있으면 정식으로 다시 설치하면 됩니다') Gray
+      Note ('  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + ' — 새 기능, 아직 실차 검증 전. 정식으로 돌아갈 때는 [삭제]한 뒤 정식 설치') Gray
       Note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다' Gray
       Note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)' Gray
       Note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다' Gray
@@ -754,13 +761,13 @@ function Wait($m,[string]$c='Gray'){
 function WaitEnd(){ if($script:waitMsg){ if(-not $Gui){ Write-Host '' }; $script:waitMsg = $null } }
 while(-not $serial){
   $dl = & $script:adbExe devices -l 2>&1 | Out-String
-  Add-Content -LiteralPath $Log -Value $dl -Encoding UTF8
+  Log $dl
   $pd = @(); $others = @()
   foreach($line in ($dl -split "`r?`n")){
     if($line -match '^(\S+)\s+device\b'){
       $sn = $Matches[1]   # capture before the next -match overwrites $Matches
-      # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): ad_kr·js_kr·lffl_kr·adpe_kr·ig_kr(시험)도 앱 설치·삭제(js_kr·lffl_kr·adpe_kr·ig_kr은 신호 표가 든 앱만, 아래), 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
-      if($line -match 'product:pd_kr(\s|$)' -or ($line -match 'product:(ad|js|lffl|adpe|ig)_kr(\s|$)' -and -not $BootFast -and -not $BootFastRemove) -or ($Diag -and $line -match 'device:daudioplus')){ $pd += $sn } else { $others += $sn }
+      # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): 아래 정규식의 차(시험)도 앱 설치·삭제(ad_kr 말고는 신호 표가 든 앱만, 아래), 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
+      if($line -match 'product:pd_kr(\s|$)' -or ($line -match 'product:(ad|js|lffl|adpe|ig|os|os19|tlfl|qx|tm|ig19)_kr(\s|$)' -and -not $BootFast -and -not $BootFastRemove) -or ($Diag -and $line -match 'device:daudioplus')){ $pd += $sn } else { $others += $sn }
     }
   }
   if($pd.Count -gt 0){ $serial = $pd[0]; break }
@@ -821,20 +828,21 @@ Note "차 연결됨: $serial" Green
 $pv = @{}
 foreach($k in 'ro.product.name','ro.product.device','ro.build.product','ro.build.version.incremental','ro.build.fingerprint',
               'sys.usb.config','sys.usb.state','persist.sys.usb.config','persist.sys.dipo.state','persist.sys.key.custom',
-              'ro.daudio.telematics.features','ro.product.vcrm.model'){   # 순정 CAN 표를 고르는 값 (다른 차종, CarModel)
+              'ro.daudio.telematics.features','ro.product.vcrm.model','ro.product.vehicleinfo1','ro.product.vehicleinfo2','ro.product.name2'){   # 순정 CAN 표를 고르는 값 (다른 차종, CarModel)
   $pv[$k] = (Adb '-s' $serial 'shell' 'getprop' $k).Trim()
 }
 $build = $pv['ro.build.version.incremental']; $device = $pv['ro.product.device']
 $board = if($device -match 'daudiopluslow'){ 'D-Audio Plus LOW (블루링크 없음)' } elseif($device -match 'daudioplus'){ 'D-Audio Plus (블루링크)' } else { "확인 안 됨 ($device)" }
 Note "내비: $board / 빌드 $build / USB $($pv['sys.usb.state'])" DarkGray
-if($pv['ro.product.name'] -ne 'pd_kr'){ Note "다른 차종: $($pv['ro.product.name']) $(if($pv['ro.product.name'] -in 'ad_kr','js_kr','lffl_kr','adpe_kr','ig_kr'){ '(시험 · 실차에서 확인 전)' } else { '(기록만)' })" Yellow }
+if($pv['ro.product.name'] -ne 'pd_kr'){ Note "다른 차종: $($pv['ro.product.name']) $(if($pv['ro.product.name'] -in 'ad_kr','js_kr','lffl_kr','adpe_kr','ig_kr','os_kr','os19_kr','tlfl_kr','qx_kr','tm_kr','ig19_kr'){ '(시험 · 실차에서 확인 전)' } else { '(기록만)' })" Yellow }
 # v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터.
-if($pv['ro.product.name'] -in 'js_kr','lffl_kr','adpe_kr','ig_kr' -and -not $NoApps -and
+# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터. 코나(os_kr·os19_kr)·투싼 TL 후기형(tlfl_kr)·베뉴(qx_kr)·싼타페 TM(tm_kr)은 test-1228f부터, 그랜저 IG 후기형(ig19_kr)은 test-1228h부터.
+if($pv['ro.product.name'] -in 'js_kr','lffl_kr','adpe_kr','ig_kr','os_kr','os19_kr','tlfl_kr','qx_kr','tm_kr','ig19_kr' -and -not $NoApps -and
    -not [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes(($Apps | Where-Object { $_.pkg -eq 'com.veloster.dashboard' }).path)).Contains("assets/cars/$($pv['ro.product.name'])")){
   if($pv['ro.product.name'] -eq 'lffl_kr'){ Die '이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1 }
   if($pv['ro.product.name'] -eq 'ig_kr'){ Die '이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1 }
   if($pv['ro.product.name'] -eq 'adpe_kr'){ Die '이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1 }
+  if($pv['ro.product.name'] -ne 'js_kr'){ Die "이 앱 파일에는 이 차($($pv['ro.product.name']))용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요." 1 }
   Die '이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1 }
 $cur = Versions
 Note "차에 설치된 버전: $cur" DarkGray
@@ -1110,18 +1118,28 @@ foreach($app in $Apps){
     Note "$($app.name): 이미 같은 버전이 설치돼 있습니다 — 건너뜀" Green; continue
   }
   Note ("{0} ({1} KB)" -f $app.name, [math]::Round((Get-Item $apk).Length / 1KB)) White
-  if($app.pkg -eq 'com.veloster.dashboard' -and $pp -match '^/.+\.apk$'){   # 이전 버전으로: 바꾸기 전 계기판 하나 남김(9번)
-    AdbWait 60 '이전 버전 남기기' @('-s',$serial,'shell','cat',$pp,'>',$PrevTmp) | Out-Null }
   # 전송 중 1초마다 차에 쌓인 파일 크기를 읽어 진행 바로 (adb push는 화면이 아니면 진행을 찍지 않는다)
   $size = (Get-Item $apk).Length; $adbX = $script:adbExe; $sr = $serial
   $sent = { $l = [string](& $adbX -s $sr shell ls -l $remote 2>$null); if($l -match '\s(\d+)\s+\d{4}-\d\d-\d\d'){ [int]([int64]$Matches[1] * 100 / $size) } }.GetNewClosure()
   $o = AdbWait 60 '① 전송 (USB)' @('-s',$serial,'push',$apk,$remote) $sent
   if($null -eq $o){ Stuck "$($app.name) ① 전송" $pushHint }
   if($o -match 'error|failed|No such'){ Die "$($app.name) 전송 실패:`n$($o.Trim())" 1 }
+  # 이전 버전으로(9번): 바꾸기 전 계기판을 옆 이름으로 남기고, 설치가 된 뒤에만 먼저 남긴 것과 바꾼다. 잘린 복사(공간 부족)는 버린다.
+  $kept = $false
+  if($app.pkg -eq 'com.veloster.dashboard' -and $pp -match '^/.+\.apk$' -and (Test-Path $have)){
+    AdbWait 60 '이전 버전 남기기' @('-s',$serial,'shell',"cat $pp > $PrevNew") | Out-Null
+    $kept = ([string](Adb '-s' $serial 'shell' 'ls' '-l' $PrevNew)) -match "\s$((Get-Item $have).Length)\s+\d{4}-"
+    if(-not $kept){ AdbWait 15 '정리' @('-s',$serial,'shell','rm','-f',$PrevNew) | Out-Null; Note '이전 버전: 이번 것은 못 남김 (먼저 남긴 것은 그대로)' Gray }
+  }
   Bar '② 설치 (내비)' -1   # 창 설치기: 내비는 끝날 때까지 아무것도 알려 주지 않아 흐르는 막대
   $o = AdbWait 120 '② 설치 (내비)' @('-s',$serial,'shell','pm','install','-r',$remote)
   BarEnd
   if($null -eq $o){ Stuck "$($app.name) ② 설치" $pmHint }
+  if($kept -and $o -match 'INSUFFICIENT_STORAGE'){   # 공간 부족: 방금 남긴 것을 비우고 한 번 더
+    AdbWait 15 '정리' @('-s',$serial,'shell','rm','-f',$PrevNew) | Out-Null; $kept = $false
+    $o = AdbWait 120 '② 설치 (내비)' @('-s',$serial,'shell','pm','install','-r',$remote)
+    if($null -eq $o){ Stuck "$($app.name) ② 설치" $pmHint }
+  }
   # Only a signature clash is fixed by uninstalling; any other failure (storage full, ...) must not remove the working app.
   if($o -match 'INCONSISTENT_CERTIFICATES|UPDATE_INCOMPATIBLE'){
     Note "$($app.name): 기존에 다른 서명으로 설치돼 있습니다." Yellow
@@ -1134,6 +1152,7 @@ foreach($app in $Apps){
     }
   }
   AdbWait 15 '정리' @('-s',$serial,'shell','rm','-f',$remote) | Out-Null
+  if($kept){ $mv = $(if($o -match 'Success'){ @('mv',$PrevNew,$PrevTmp) } else { @('rm','-f',$PrevNew) }); AdbWait 15 '정리' (@('-s',$serial,'shell') + $mv) | Out-Null }
   if($o -match 'Success'){ Note "$($app.name) 설치 완료" Green }
   elseif($o -match 'VERSION_DOWNGRADE'){ Die "$($app.name) 설치 실패:`n$($o.Trim())`n정식으로 돌아가려면 [삭제] 뒤 설치" 1 }   # 테스트 → 정식: 내 앱 versionCode가 내려감(-d는 실차 확인 뒤, owner 12-12)
   else { Die "$($app.name) 설치 실패:`n$($o.Trim())" 1 }

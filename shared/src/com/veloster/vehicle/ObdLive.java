@@ -56,10 +56,15 @@ public final class ObdLive {
     private static void acc(int st,boolean first){
         if(st<0)return;   // not said (a bench unit)
         long now=SystemClock.elapsedRealtime();boolean boot=first&&st==0&&now<BOOT_MS&&bootedByAcc();
-        if(!ACC.acc(st,boot?Math.min(now,ObdSchedule.AccHold.BOOT_ON_MS):now))return;
+        int was=ACC.acc();if(!ACC.acc(st,boot?Math.min(now,ObdSchedule.AccHold.BOOT_ON_MS):now))return;
         android.util.Log.i("VehicleDash","OBD acc "+st+(st!=0?": paused":": ask in "+Math.max(0,ACC.on()+waitMs()-now)/1000+" s"+(boot?" (on since boot)":"")));
         if(st==0)ObdSchedule.show(ObdSchedule.missing(null));   // the engine starts again: every slow value reads "—" by now
+        Runnable r=started;if(r!=null&&st==0&&was>0)r.run();   // off before: known. A new process that finds it on (an update, a crash) saw no start
     }
+    /** Run when the ignition comes on again in this process's life (시동 때 계기판 열기, BootReceiver.watchStarts). Main thread. */
+    public static volatile Runnable started;
+    /** The stock ACC status: 0 on, more off, -1 not said. */
+    public static int accNow(){return ACC.acc();}
     private static final long BOOT_MS=180000;
     /** The stock boot reason: 1 BOOT_NORMAL = the ignition (every cold start in the logs), 2 a door, 5 a remote start. By name: its
      *  number differs between firmwares. Not to be had: false, the 12 s are waited. */
@@ -72,7 +77,7 @@ public final class ObdLive {
     static volatile boolean asking;
     /** Our last request that timed out: its reply, arriving late, is ours and not another tester's. */
     private volatile int lateEcu=-1;private volatile byte[] lateReq;private volatile long lateUntil;private static final long LATE_MS=3000;
-    private boolean late(int ecu,byte[] r){byte[] q=lateReq;if(q==null||ecu!=lateEcu||System.currentTimeMillis()>=lateUntil)return false;
+    private boolean late(int ecu,byte[] r){byte[] q=lateReq;if(q==null||ecu!=lateEcu||SystemClock.elapsedRealtime()>=lateUntil)return false;
         boolean ours=positive(r,q)||r.length>=2&&(r[0]&255)==0x7f&&(r[1]&255)==(q[0]&255);if(ours)lateReq=null;return ours;}
 
     private static final String SERVICE="com.hkmc.micom.hscanmicomservice";
@@ -113,10 +118,10 @@ public final class ObdLive {
     /** When the requests began to go unanswered (0: answered), for the "replies back" line. */
     private static volatile ObdSchedule current;
     /** The live requests' tally for the diagnostics line; empty before the poller starts (or off the PD). */
-    public static String summary(){ObdSchedule s=current;if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary(System.currentTimeMillis()));
+    public static String summary(){ObdSchedule s=current;if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary(SystemClock.elapsedRealtime()));
         if(passive>0)b.append(" | passive ").append(passive);
         if(held())b.append(" | acc hold ").append(ACC.acc());
-        if(listening(System.currentTimeMillis()))b.append(" | listen ").append(sharedHeard).append('/').append(sharedSent);
+        if(listening(SystemClock.elapsedRealtime()))b.append(" | listen ").append(sharedHeard).append('/').append(sharedSent);
         synchronized(RAW){if(!RAW.isEmpty()){java.util.List<String> keys=new java.util.ArrayList<String>(RAW.keySet());   // two raw blocks a line, in turn
             for(int i=0;i<Math.min(2,keys.size());i++){String k=keys.get((rawTurn+i)%keys.size());b.append(" | raw ").append(k).append(": ").append(RAW.get(k));}
             rawTurn+=2;}}
@@ -142,14 +147,14 @@ public final class ObdLive {
         if(ecu!=EMS||r==null||r.length<4||(r[0]&255)!=0x62)return;
         int did=(r[1]&255)<<8|(r[2]&255);if(did==Telemetry.DID_DPF||did==Telemetry.DID_SOOT)return;   // decoded, and logged by dpfLog
         String k=String.format("%02X %02X %02X %02X",ecu,r[0]&255,r[1]&255,r[2]&255);StringBuilder b=new StringBuilder();
-        for(int i=3;i<r.length;i++)b.append(String.format("%02X",r[i]&255));
+        ObdSchedule.hex(b,r,3,false);
         synchronized(RAW){if(RAW.containsKey(k)||RAW.size()<8)RAW.put(k,b.toString());}
     }
     /** Another tester on the engine: three of its replies within 10 s, and for 30 s after the last one ObdSchedule.shared decides
      *  whether the engine is asked (a HUD: yes; a DAG3 polls it nonstop and it then answers none of ours, 2026-11-07/08: once in 10 s). */
     private static volatile long foreignLast,foreignAt=Long.MIN_VALUE/2;private static int foreignN;
     private static void noteForeign(int ecu){
-        if(ecu!=EMS)return;long now=System.currentTimeMillis();
+        if(ecu!=EMS)return;long now=SystemClock.elapsedRealtime();
         if(now-foreignLast>10000)foreignN=0;foreignLast=now;if(++foreignN>=3)foreignAt=now;
     }
     static boolean listening(long now){return now-foreignAt<30000;}
@@ -160,9 +165,9 @@ public final class ObdLive {
      *  log the first reply of each kind (ECU + first three bytes) once, up to 40 kinds, so a record shows who else asks. */
     private void passive(int ecu,byte[] r){
         ObdSchedule s=current;Sink k=sink;
-        if(r==null||r.length<2)return;
+        if(r==null||r.length<2||diagBusy)return;   // our own trouble-code read's replies: not another tester (a read used to start a 30 s listen-only spell)
         ObdSchedule.Poll p=s==null?null:s.match(ecu,r);boolean own=late(ecu,r);
-        if(!own&&(p==null||p.key!=Telemetry.DID_E001))ObdSchedule.otherTesterAt=System.currentTimeMillis();   // not the N Mode feeder's oil ask
+        if(!own&&(p==null||p.key!=Telemetry.DID_E001))ObdSchedule.otherTesterAt=SystemClock.elapsedRealtime();   // not the N Mode feeder's oil ask
         if((r[0]&255)==0x7f)return;
         // The stock N Mode app's feeder asks E001 (oil) itself when it hears no one else ask it: its replies are not a tester
         // holding the engine, so they do not count towards listening (a DAG3 asks other blocks too).
@@ -176,7 +181,7 @@ public final class ObdLive {
     }
 
     public void start(final Sink sink,final Gate gate){
-        if(running||!"pd_kr".equals(android.os.Build.PRODUCT))return;
+        if(running||!"pd_kr".equals(CarModel.product(android.os.Build.PRODUCT)))return;
         running=true;
         thread=new Thread(new Runnable(){public void run(){loop(sink,gate);}},"n-obd-poll");
         thread.setDaemon(true);thread.start();
@@ -201,17 +206,17 @@ public final class ObdLive {
                 if(diagBusy||gate==null||!gate.open()||held()){nap(500);continue;}
                 if(probeNow){probeNow=false;probe(svc);continue;}
                 sched.diesel=VehicleDash.profileNow().fuel==VehicleProfile.Fuel.DIESEL;
-                long now=System.currentTimeMillis();
+                long now=SystemClock.elapsedRealtime();
                 float rpm=VehicleDash.now(0),ped=VehicleDash.now(9);
                 if(ped>=BURST_PEDAL||rpm>=BURST_RPM)burstUntil=now+BURST_HOLD;
-                if(now<burstUntil&&now>=nextBurst&&burstLines<BURST_MAX&&!listening(now)){burst(svc);long end=System.currentTimeMillis();nextBurst=end+Math.max(BURST_EVERY,2*(end-now));continue;}   // from its end, and two thirds of the time to the schedule: one burst takes longer than BURST_EVERY, so counted from its start the next was always due and nothing scheduled (clutch, oil, catalyst) was asked while driving hard
+                if(now<burstUntil&&now>=nextBurst&&burstLines<BURST_MAX&&!listening(now)){burst(svc);long end=SystemClock.elapsedRealtime();nextBurst=end+Math.max(BURST_EVERY,2*(end-now));continue;}   // from its end, and two thirds of the time to the schedule: one burst takes longer than BURST_EVERY, so counted from its start the next was always due and nothing scheduled (clutch, oil, catalyst) was asked while driving hard
                 ObdSchedule.Poll p=sched.next(now);
                 if(p==null){long w=sched.untilNext(now);nap(w<0?1000:Math.min(w,500));continue;}
                 boolean beside=p.ecu==EMS&&listening(now);   // another tester on the engine: ask it too, unless it leaves us no answer
                 if(beside){p=sched.shared(p,now);if(p==null)continue;sharedSent++;}
-                long sentAt=System.currentTimeMillis();
+                long sentAt=SystemClock.elapsedRealtime();
                 byte[] r=askRaw(svc,p.ecu,p.req,p.req[0]==0x01?REPLY_MS:SLOW_REPLY_MS);
-                long deadAt=ObdSchedule.deadAt;if(r!=null&&deadAt!=0){android.util.Log.i("VehicleDash","OBD replies back after "+(System.currentTimeMillis()-deadAt)/1000+" s");ObdSchedule.deadAt=0;}
+                long deadAt=ObdSchedule.deadAt;if(r!=null&&deadAt!=0){android.util.Log.i("VehicleDash","OBD replies back after "+(SystemClock.elapsedRealtime()-deadAt)/1000+" s");ObdSchedule.deadAt=0;}
                 if(beside&&r!=null)sharedHeard++;
                 if(sched.silent(r!=null||listening(now))){   // nothing heard for a while, another tester's replies included: register again
                     if(ObdSchedule.deadAt==0)ObdSchedule.deadAt=sentAt;
@@ -222,7 +227,7 @@ public final class ObdLive {
                 boolean ok=positive(r,p.req);
                 if(p.dropAfter()>0&&p.ecu==EMS)dpfLog(p,r,ok);   // the diesel-only PIDs
                 if(!ok){StringBuilder x=new StringBuilder();if(r!=null)for(int i=0;i<Math.min(3,r.length);i++)x.append(i==0?"":" ").append(String.format("%02X",r[i]&255));p.bad=r==null?"none":x.toString();}
-                sched.done(p,sentAt,System.currentTimeMillis(),ok,ObdSchedule.refusedNrc(r,p.req));
+                sched.done(p,sentAt,SystemClock.elapsedRealtime(),ok,ObdSchedule.refusedNrc(r,p.req));
                 if(ok){keepTcu(p.ecu,r);byte[] d=new byte[r.length-p.req.length];System.arraycopy(r,p.req.length,d,0,d.length);sink.value(p.key,d);}
                 nap(ObdSchedule.gapAfter(r==null?0:r.length));
             }
@@ -234,16 +239,16 @@ public final class ObdLive {
     private static final java.util.Map<String,String> TCU_RAW=new java.util.TreeMap<String,String>();
     static void keepTcu(int ecu,byte[] r){
         if(ecu!=TCU||r==null||r.length<4||(r[0]&255)!=0x62||(r[1]&255)!=0x01)return;int did=r[2]&255;if(did<0xA5||did>0xA9)return;
-        StringBuilder b=new StringBuilder(2*r.length);for(int i=3;i<r.length;i++)b.append(String.format("%02X",r[i]&255));
+        StringBuilder b=new StringBuilder(2*r.length);ObdSchedule.hex(b,r,3,false);
         synchronized(TCU_RAW){TCU_RAW.put(String.format("01%02X",did),b.toString());}
     }
     static String tcuRaw(String did){synchronized(TCU_RAW){return TCU_RAW.get(did);}}
     private void dpfLog(ObdSchedule.Poll p,byte[] r,boolean ok){
-        long now=System.currentTimeMillis();int k=p.key&255;
+        long now=SystemClock.elapsedRealtime();int k=p.key&255;
         if(ok&&now-dpfLogged[k]<10000)return;
         if(!ok&&p.misses()!=p.dropAfter()-1)return;   // log only the miss that drops it, with its 7F code if any
         dpfLogged[k]=now;StringBuilder b=new StringBuilder();
-        if(r!=null)for(byte x:r)b.append(String.format("%02X ",x&255));
+        if(r!=null)ObdSchedule.hex(b,r,0,true);
         android.util.Log.i("VehicleDash","OBD "+String.format("%02X",p.key)+(ok?": "+b.toString().trim():": "+(r==null?"no reply":b.toString().trim())+" "+p.dropAfter()+"x, dropped"));
     }
     static boolean positive(byte[] r,byte[] req){return ObdSchedule.positive(r,req);}
@@ -251,11 +256,11 @@ public final class ObdLive {
     private void probe(IBinder svc){
         for(int[] p:PROBE){
             if(!running||diagBusy)return;
-            if(p[0]==EMS&&listening(System.currentTimeMillis()))continue;   // the engine is another tester's for now: keep the last answer
+            if(p[0]==EMS&&listening(SystemClock.elapsedRealtime()))continue;   // the engine is another tester's for now: keep the last answer
             byte[] req=new byte[p.length-1];for(int i=1;i<p.length;i++)req[i-1]=(byte)p[i];
             byte[] r=askRaw(svc,p[0],req,1200);keepRaw(p[0],r);keepTcu(p[0],r);
             StringBuilder b=new StringBuilder();
-            if(r!=null)for(byte x:r)b.append(String.format("%02X ",x&255));
+            if(r!=null)ObdSchedule.hex(b,r,0,true);
             StringBuilder q=new StringBuilder();for(int i=1;i<p.length;i++)q.append(String.format(i==2?" %02X":"%02X",p[i]));
             String what=String.format("ecu %02X ",p[0])+q+": "+(r==null?"no reply":b.toString().trim()+" ("+r.length+" B)");
             android.util.Log.i("VehicleDash","OBD probe "+what);
@@ -269,7 +274,7 @@ public final class ObdLive {
         int n=burstStep++%10==0?3:2;
         for(int i=0;i<n&&running&&!diagBusy;i++){
             byte[] r=askRaw(svc,EMS,BURST[i],SLOW_REPLY_MS);
-            StringBuilder b=new StringBuilder();if(r!=null)for(byte x:r)b.append(String.format("%02X ",x&255));
+            StringBuilder b=new StringBuilder();if(r!=null)ObdSchedule.hex(b,r,0,true);
             android.util.Log.i("VehicleDash",String.format("OBD burst rpm %.0f ped %.0f boost %.2f 22 %02X%02X: ",
                 VehicleDash.now(0),VehicleDash.now(9),VehicleDash.now(Telemetry.BOOST),BURST[i][1]&255,BURST[i][2])+(r==null?"no reply":b.toString().trim()));
             burstLines++;
@@ -301,7 +306,7 @@ public final class ObdLive {
             svc.transact(3,in,out,0);out.readException();
         }catch(Throwable e){asking=false;return null;}
         finally{in.recycle();out.recycle();}
-        long end=System.currentTimeMillis()+waitMs;List<byte[]> heard=new ArrayList<byte[]>();
+        long end=SystemClock.elapsedRealtime()+waitMs;List<byte[]> heard=new ArrayList<byte[]>();
         synchronized(lock){
             try{
                 while(true){
@@ -312,8 +317,8 @@ public final class ObdLive {
                         if(a.length>=1&&(a[0]&255)==sid+0x40){passive(ecu,a);continue;}
                         heard.add(a);   // a refusal may be another tester's (a HUD's): keep waiting for ours, ObdSchedule.pick
                     }
-                    long left=end-System.currentTimeMillis();
-                    if(left<=0){byte[] got=ObdSchedule.pick(heard,req);if(got==null){lateEcu=ecu;lateReq=req;lateUntil=System.currentTimeMillis()+LATE_MS;}return got;}
+                    long left=end-SystemClock.elapsedRealtime();
+                    if(left<=0){byte[] got=ObdSchedule.pick(heard,req);if(got==null){lateEcu=ecu;lateReq=req;lateUntil=SystemClock.elapsedRealtime()+LATE_MS;}return got;}
                     lock.wait(left);
                 }
             }catch(InterruptedException e){return ObdSchedule.pick(heard,req);}

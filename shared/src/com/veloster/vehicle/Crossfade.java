@@ -30,6 +30,10 @@ public final class Crossfade {
     }
     /** The old frame is in: fade from now. */
     public void start(long now){if(bmp!=null)startAt=now;}
+    /** The old frame, whole, below y (a screen whose face is still being made on its thread: VehicleDash.held). */
+    public void over(Canvas c,float y){if(bmp==null)return;paint.setAlpha(255);c.save();c.clipRect(0,y,bmp.getWidth(),bmp.getHeight());c.drawBitmap(bmp,0,0,paint);c.restore();}
+    /** Lets its bitmap go, unless a colour change is under way. */
+    public void drop(){if(startAt<0&&bmp!=null){bmp.recycle();bmp=null;canvas=null;}}
     public boolean running(long now){return startAt>=0&&alpha(now-startAt)>0;}
     /** Over the new look; true while another frame is wanted. */
     public boolean draw(Canvas c,long now){

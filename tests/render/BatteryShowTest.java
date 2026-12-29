@@ -11,7 +11,7 @@ import java.util.List;
 
 /** 배터리 충전율 · 전류 · 온도 (owner 12-23) in every place they can be picked, 참고 and not: 전체 조망 at each size and style, its 항목
  *  list, the floating window's shapes, looks and sizes, 게이지 · 그래프, the phone's card and 칸 배치 tiles: no text over another, none
- *  outside. The car's screens at their defaults are the same with the sensor as without. With -Dbat.out=DIR: the pictures. */
+ *  outside. The car's screens at their defaults are the same with the sensor as without, 전체 조망's 배터리 card apart. With -Dbat.out=DIR: the pictures. */
 public final class BatteryShowTest {
     static final int SOC=Telemetry.BAT_SOC,A=Telemetry.BAT_CURRENT,T=Telemetry.BAT_TEMP;static final int[] ALL={SOC,A,T};
     static final StringBuilder bad=new StringBuilder();static int bads;
@@ -80,7 +80,8 @@ public final class BatteryShowTest {
                 PitRenderer p=new PitRenderer();if(page==ClusterPicker.GAUGES)p.setGaugeLayout(new GaugeLayout());else if(page==ClusterPicker.GRAPHS)p.setGraphLayout(new GraphLayout());else if(page>0){p.setSymmetric(true);p.setPage(ClusterPicker.page(page));}
                 CarEngine.state=null;p.draw(new Canvas(two[q].createGraphics()),800,480,false,m,at,0,false,null);}
             PitRenderer.look(sc,0);screens++;if(sc==ClusterPicker.RETRO8)save(two[1],"retro"+look);
-            for(int y=52;y<480;y++)for(int x=0;x<800;x++)if(two[0].getRGB(x,y)!=two[1].getRGB(x,y)){save(two[0],"was");save(two[1],"now");throw new AssertionError("screen "+sc+" look "+look+" differs at "+x+","+y);}}
+            OverviewLayout ov=new OverviewLayout();int V=Telemetry.BAT_VOLTAGE;   // but 전체 조망's 배터리 card (owner 12-24, BatteryCardTest); F1 without its page switch draws 전체 조망 here
+            for(int y=52;y<480;y++)for(int x=0;x<800;x++)if(!((sc==0||sc==ClusterPicker.F1)&&x>=ov.left(V)-1&&x<=ov.left(V)+ov.width(V)+1&&y>=ov.top(V)-1&&y<=ov.top(V)+ov.height(V)+1)&&two[0].getRGB(x,y)!=two[1].getRGB(x,y)){save(two[0],"was");save(two[1],"now");throw new AssertionError("screen "+sc+" look "+look+" differs at "+x+","+y);}}
         check(bads==0,bads+" places:\n"+bad);
         System.out.println("BatteryShowTest ok, "+n+" places, "+tiles+" tiles, "+screens+" screens unchanged");
     }

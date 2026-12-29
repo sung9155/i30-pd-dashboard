@@ -26,29 +26,35 @@ public final class NewMarks {
     /** The preference (car: pit_vehicle_ui, phone: sd). Not a setting: an import leaves it (SettingsBackup.setting). */
     public static final String KEY="new_marks";
     /** SCREEN: a new screen (its tab and tile). PART: new inside an old screen without look dots (its tile). LOOK: a new look
-     *  (the tile and its dot). ROW: a settings row (⚙, its category, the row). CAT: a whole category made anew. */
-    static final int SCREEN='s',PART='p',LOOK='l',ROW='r',CAT='c';
+     *  (the tile and its dot). ROW: a settings row (⚙, its category, the row). CAT: a whole category made anew.
+     *  VIEW: the list's own buttons, 묶음 | 내 순서 (☷, then the buttons for one opening of the list). */
+    static final int SCREEN='s',PART='p',LOOK='l',ROW='r',CAT='c',VIEW='v';
     /** The phone's settings groups, apart from the car's categories. */
     public static final int PHONE=100;
     static final int UPDATES=3,DAYS=14;
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {ROW ,SettingsLayout.FLOAT,SettingsLayout.F_REAL,          "1229c",null},   // 플로팅: 실제 크기로 보기
+        {ROW ,SettingsLayout.RPM,SettingsLayout.RPM_BEEP,           "1228e",null},   // 변속 알림음 RPM
+        {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_USER,       "1227h",null},   // 엔진 사운드 → 사용자 기여 (1227g: the first three)
+        {PART,ClusterPicker.MUSIC,1,                                "1227f","2.69"}, // 라디오 방송 버튼, 랜덤 · 반복
+        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_REAR,         "1227e",null},   // 후방 보기
+        {ROW ,SettingsLayout.NAVI,SettingsLayout.NAVI_MAP,          "1227c",null},   // 지도 자주 그리기
+        {PART,ClusterPicker.CASSETTE,1,                             "1226e",null},   // 데크 5종
+        {ROW ,SettingsLayout.FX,SettingsLayout.FX_TAPE,             "1226e",null},   // 테이프 소리
+        {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_ICON,       "1226a",null},   // 앱 아이콘
+        {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE,     "1225t",null},   // 트랙 → 레이스카 6기통
+        {ROW ,PHONE+4,1,                                            null,"2.58"},    // the same on the phone: 소리 → 엔진음
+        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_OPEN,         "1225q",null},   // 시동 때 계기판 열기
         {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1225n",null},   // 엔진 · 변속기: 구성 목록
+        {VIEW,0,0,                                                  "1225d",null},   // 화면 목록: 묶음 | 내 순서
         {SCREEN,ClusterPicker.CARAUDIO,0,                           "1225c",null},
         {PART,ClusterPicker.MUSIC,0,                                "1224o","2.37"}, // 가사 전체 화면
-        {CAT ,SettingsLayout.SOUND,0,                               "1223r",null},   // 엔진 사운드: 로드 · 트랙, 탭
         {ROW ,PHONE+4,0,                                            null,"2.19"},    // 폰 소리 → 엔진음
         {LOOK,ClusterPicker.CLASSIC,4,                              "1223v","2.24"}, // 입체
         {SCREEN,ClusterPicker.TRIPLE,0,                             "1223q","2.18"},
         {LOOK,ClusterPicker.RETRO8,8,                               "1223q","2.18"}, // VFD
-        {ROW ,SettingsLayout.LANG,SettingsLayout.UNIT_GRADE,        "1223h",null},
-        {PART,ClusterPicker.CASSETTE,0,                             "1223c",null},   // 새 배치 · 바늘
-        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAPE,         "1223c",null},
-        {PART,ClusterPicker.CIRCUIT,0,                              "1222t",null},   // 와인딩
-        {ROW ,SettingsLayout.FX,SettingsLayout.FX_DPF,              "1222n",null},
-        {SCREEN,ClusterPicker.NAMP,0,                               "1222c","1.97"},
-        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAXI,         "1221g",null},
     };
     static final int MAX=20;
 
@@ -120,12 +126,13 @@ public final class NewMarks {
 
     // ---- what shows a mark ----------------------------------------------------------------------------------------
     private static boolean screen(Left x){return x.kind==SCREEN||x.kind==PART||x.kind==LOOK;}
+    private static boolean row(Left x){return x.kind==ROW||x.kind==CAT;}
     /** Its place is there to be opened: a screen that is on, a row this car has. */
     private static boolean there(Left x){
         if(screen(x))return ClusterPicker.has(x.a)&&(hidden&(1L<<x.a))==0;
-        if(x.a>=PHONE)return true;
+        if(x.a>=PHONE||x.kind==VIEW)return true;
         if(!SettingsLayout.shown(x.a))return false;
-        if(x.kind==CAT)return true;
+        if(x.kind==CAT)return true;if(x.a==SettingsLayout.SOUND)return SettingsLayout.TRIAL_SOUNDS;   // 엔진 사운드 has cells, not rows (SoundPane); 트랙 only on trial
         for(int p=0,n=SettingsLayout.count(x.a);p<n;p++)if(SettingsLayout.row(x.a,p)==x.b)return true;
         return false;}
     /** Whether a mark is left at all. */
@@ -137,11 +144,13 @@ public final class NewMarks {
     /** Screen s's look i (its dot). */
     public static boolean look(int s,int i){if(quiet)return false;for(Left x:left)if(x.kind==LOOK&&x.a==s&&x.b==i)return true;return false;}
     /** The list's button ☷. */
-    public static boolean list(){for(Left x:left)if(screen(x)&&!x.road&&there(x))return true;return false;}
+    public static boolean list(){for(Left x:left)if(!row(x)&&!x.road&&there(x))return true;return false;}
+    /** The list's 묶음 | 내 순서. */
+    public static boolean view(){for(Left x:left)if(x.kind==VIEW)return true;return false;}
     /** The settings' button ⚙. */
-    public static boolean gear(){for(Left x:left)if(!screen(x)&&!x.road&&there(x))return true;return false;}
+    public static boolean gear(){for(Left x:left)if(row(x)&&!x.road&&there(x))return true;return false;}
     /** A settings category (the phone: PHONE + group). */
-    public static boolean cat(int c){for(Left x:left)if(!screen(x)&&x.a==c&&!x.cat&&there(x))return true;return false;}
+    public static boolean cat(int c){for(Left x:left)if(row(x)&&x.a==c&&!x.cat&&there(x))return true;return false;}
     /** Row i of category c, being drawn: seen, it goes when the category is left. */
     public static boolean row(int c,int i){for(Left x:left)if(x.kind==ROW&&x.a==c&&x.b==i){x.drawn=true;return true;}return false;}
 
@@ -156,7 +165,8 @@ public final class NewMarks {
     private static synchronized void seen(int screen,int look,boolean list,boolean settings,int cat){
         boolean change=false;int gone=0;Left[] l=left;
         for(int i=0;i<l.length;i++){Left x=l[i];boolean drop=false;
-            if(screen(x)){
+            if(x.kind==VIEW){if(list&&!x.road)change=x.road=true;else if(!list&&x.road)drop=true;}
+            else if(screen(x)){
                 if(list&&!x.road&&there(x))change=x.road=true;
                 if(!list&&!settings&&x.a==screen&&(x.kind!=LOOK||x.b==look))drop=true;
             }else{

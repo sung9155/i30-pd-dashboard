@@ -210,6 +210,7 @@ final class PageCeremony {
                 rail(c,286,782,343,delay(t,.23f),accent);
                 break;
             case CASSETTE:
+                if(CassetteCluster.deck()>0){int[] g=DeckFace.lid(CassetteCluster.deck());if(t>.49f)glint(c,g[0],52+g[1],g[2],52+g[3],delay(t,.49f));break;}
                 if(t>.49f)glint(c,31,81,390,293,delay(t,.49f));
                 rim(c,506,184,59,207,126,delay(t,.12f),GOLD);
                 rim(c,692,184,59,207,126,delay(t,.18f),GOLD);

@@ -44,7 +44,33 @@ final class NAmpCluster extends ClusterKit {
     private long second=Long.MIN_VALUE,total=Long.MIN_VALUE,position=-1;
     private boolean remaining,scope=true;boolean playing,eq=true,playlist=true;
     private float fall=1;
-    private float sensitivity;
+    /** The bars' and the waveform's height, -1 to 1: a finger up / down on the picture (gain), its slider only where there is no volume. */
+    private float sensitivity,gainFrom;private long gainUntil;
+    /** The finger down now moves the height: the rest of its way is no swipe (VehicleDash). */
+    boolean gaining;
+    /** The car's volume on this face (from upstream 310a875b), as 카오디오's knob: VOLUME_KNOB on and the service answering; volume 0-45, -1 VOL —. */
+    boolean knob;int volume=-1;
+    private final boolean sample=Example.on();   // the screen list's own copy
+    private int volShown=-1;private String volText="VOL —";
+    boolean vol(){return sample?SettingsLayout.VOLUME_KNOB&&!phone:knob;}
+    int level(){return sample?18:volume;}
+    String volText(){int v=level();if(v!=volShown){volShown=v;volText="VOL "+(v<0?"—":Integer.toString(v));}return volText;}
+    /** Where a finger takes the volume ({l, t, r, b}), or null: the whole gesture is the volume's (KnobDrag.slide). */
+    float[] volBox(){return !vol()?null:style==0?VOL_BOX:faces.volBox(style);}
+    private static final float[] VOL_BOX={187,148,316,181};
+    /** A finger down at (downX, downY) now at (x, y): up / down on the bars or the waveform sets their height. */
+    boolean gain(float downX,float downY,float x,float y){
+        if(!gaining){
+            if(style!=0||!onPicture(downX,downY)||Math.abs(y-downY)<12||Math.abs(y-downY)<1.5f*Math.abs(x-downX))return false;
+            gaining=true;gainFrom=sensitivity;
+        }
+        sensitivity=clamp(gainFrom+(downY-y)/80,-1,1);gainUntil=now+1200;return true;
+    }
+    private boolean onPicture(float x,float y){
+        shape();
+        if(!playlist&&(ey>0?y>=pt:x>=pl))return y>=pt+36&&y<pb-(status>=0?97:67);
+        return x<185&&y>=134&&y<=176||!eq&&x>=15&&x<=473+wx&&y>=294&&y<=467+eh;
+    }
     AmpSpectrum spectrum;
 
     @Override boolean showsMusic(){return true;}
@@ -98,7 +124,7 @@ final class NAmpCluster extends ClusterKit {
     private int listRows(){return Math.max(2,VISIBLE_ROWS+(pb-pt-424)/ROW_HEIGHT);}   // two fit the shortest window (a tablet upright)
     private float keyX(int i){return pl+13+i*(pr-pl-21)/5f;}
     // The fixed face is printed once at the native head-unit resolution.
-    private android.graphics.Bitmap face;
+    private android.graphics.Bitmap face;private boolean faceVol;
     private static final int EDGE=0xff08080f,RIM=0xff64647c,STEEL=0xffb6c2cb,
             WHITE=0xffe5ecf5,SHADE=0xff687789,BLUE=0xff0000ce;
     private void gradient(Canvas c,int l,int y,int r,int b,int a,int z){
@@ -164,9 +190,10 @@ final class NAmpCluster extends ClusterKit {
         well(c,193,126,256,147);well(c,291,126,327,147);
         bold(c,"SRC",261,142,12,WHITE,Paint.Align.LEFT);
         bold(c,"kHz",332,142,12,WHITE,Paint.Align.LEFT);
-        bold(c,"mono",376+wx,141,13,HI,Paint.Align.LEFT);
-        // The source widget carries no bitrate, channel count or volume.
-        bold(c,"stereo",421+wx,141,14,HI,Paint.Align.LEFT);
+        if(vol())well(c,378,126,469,147);
+        else{bold(c,"mono",376+wx,141,13,HI,Paint.Align.LEFT);
+            // The source widget carries no bitrate or channel count.
+            bold(c,"stereo",421+wx,141,14,HI,Paint.Align.LEFT);}
         for(int j=0;j<5;j++)bold(c,"OAITV".substring(j,j+1),27,106+14*j,10,HI,Paint.Align.CENTER);
         for(int i=0;i<38;i++)for(int j=0;j<7;j++)fill(c,41+3.55f*i,141+4*j,42+3.55f*i,142+4*j,0xff17331b);
         well(c,194,160,311,168);well(c,323,160,373,168);
@@ -233,19 +260,23 @@ final class NAmpCluster extends ClusterKit {
         }
         shape();
         if(ex!=0||ey!=0){face=recycle(face);still(c,phone?1:0);}   // a phone's shape: kept at its px
-        else{if(stale(face,800,428)){
+        else{if(stale(face,800,428)||faceVol!=vol()){
             // The dashboard draws its own 52 px header. Store only the area we blit.
             face=recycle(face);face=sheet(800,428,true);
-            Canvas fixed=on(face);
-            fixed.translate(0,-52);
-            printFace(fixed);
+            faceVol=vol();String k=faceVol?"vol":"";
+            if(!stored(face,"namp",k)){
+                Canvas fixed=on(face);
+                fixed.translate(0,-52);
+                printFace(fixed);
+                store(face,"namp",k);
+            }
         }
         put(c,face,0,52,800,428);}
         player(c);
         if(eq)equalizer(c);else{well(c,15,294,473+wx,467+eh);analyzer(c,20,300,448+wx,162+eh);}
         if(playlist)list(c);else analyzer(c,pl+21,pt+51,pr-pl-49,pb-pt-(status<0?128:156));
         statusKeys(c);
-        lookBanner(c,AmpFaces.NAMES[0],0,LOOKS,lookUntil);
+        if(now<gainUntil)banner(c,t("막대 높이")+" "+Math.round((1+.8f*sensitivity)*100)+" %");else lookBanner(c,AmpFaces.NAMES[0],0,LOOKS,lookUntil);
     }
     @Override boolean lookStep(int dir){
         if(lookArmed(this,now))style=stepped(style,dir,LOOKS);
@@ -256,11 +287,13 @@ final class NAmpCluster extends ClusterKit {
         int k=faces.hit(x,y);
         if(k==AmpFaces.PREV||k==AmpFaces.NEXT)return lookStep(k==AmpFaces.PREV?-1:1);
         if(k==AmpFaces.PICTURE){film[style]=(film[style]+1)%AmpFaces.FILMS;filmUntil=now+1800;}
+        else if(k==AmpFaces.VOLUME)return true;   // its gesture is VehicleDash's (volBox)
         else if(k>=AmpFaces.BUTTON)switch(k-AmpFaces.BUTTON){case 0:film[1]=AmpFaces.WAVE;break;case 1:film[1]=AmpFaces.BARS;break;case 2:eq=!eq;break;default:playlist=!playlist;}
         else{cmd=k;faces.press(k);}
         return true;
     }
     @Override void taps(Taps t){
+        float[] b=volBox();if(b!=null)t.add("vol.bar","",volText(),b[0],b[1],b[2],b[3],Taps.TAP|Taps.SWIPE);
         if(style>0){faces.taps(t);return;}
         shape();t.add("look.prev","previous look","",2,52,244+wx/2,88,Taps.TAP);t.add("look.next","next look","",244+wx/2,52,486+wx,88,Taps.TAP);
     }
@@ -272,16 +305,18 @@ final class NAmpCluster extends ClusterKit {
         digits(c,time);
         if(rate==0)mono(c,scope?"WAVE":"FFT",107,158,12,0xff778886,Paint.Align.CENTER);
         else if(scope){
+            float k=13*(1+.8f*sensitivity);
             for(int j=1;j<76;j++)
-                line(c,40+(j-1)*1.79f,153-wave[4*j-4]*13,40+j*1.79f,153-wave[4*j]*13,1.7f,WHITE);
+                line(c,40+(j-1)*1.79f,153-clamp(wave[4*j-4]*k,-17,17),40+j*1.79f,153-clamp(wave[4*j]*k,-17,17),1.7f,WHITE);
         }else analyzer(c,40,140,136,26);
         String title=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;
         marquee(c,title,197,113,267+wx,17,GREEN,Typeface.DEFAULT_BOLD,36);
         bold(c,source.isEmpty()?"---":source,224,142,source.length()>6?11:15,GREEN,Paint.Align.CENTER);
         mono(c,rate==0?"--":Integer.toString(rate/1000),309,142,15,GREEN,Paint.Align.CENTER);
-        int x=197+(int)(95*(sensitivity+1)*.5f);
-        fill(c,196,162,x+5,166,0xffb64c3c);
-        grip(c,x,155);grip(c,325+(int)((fall-.5f)*18),155);
+        boolean vol=vol();int x=197+(vol?Math.round(95f*level()/VehicleVolume.MAX):(int)(95*(sensitivity+1)*.5f));
+        if(vol)mono(c,volText(),424,142,15,level()<0?HI:GREEN,Paint.Align.CENTER);
+        if(!vol||level()>=0){fill(c,196,162,x+5,166,0xffb64c3c);grip(c,x,155);}
+        grip(c,325+(int)((fall-.5f)*18),155);
         indicator(c,391+wx,163,eq);indicator(c,436+wx,163,playlist);
         int thumb=31+(int)((386+wx)*(music==null?0:music.progress()));
         metal(c,thumb,183,thumb+46,200,false);
@@ -488,10 +523,10 @@ final class NAmpCluster extends ClusterKit {
             }
         }
     }
-    /** The sensitivity and fall sliders: a tap puts the grip there. */
+    /** The sensitivity (the volume's on the car: volBox) and fall sliders: a tap puts the grip there. */
     private boolean slider(float x,float y){
         if(y<151||y>177)return false;
-        if(x>=187&&x<=315){sensitivity=clamp((x-252)/48,-1,1);scope=false;return true;}
+        if(x>=187&&x<=315){if(vol())return true;sensitivity=clamp((x-252)/48,-1,1);scope=false;return true;}
         if(x>=317&&x<=378){fall=.5f+1.5f*clamp((x-333)/27,0,1);scope=false;return true;}
         return false;
     }

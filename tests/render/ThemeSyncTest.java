@@ -48,6 +48,8 @@ public final class ThemeSyncTest {
         Theme.modeThemeOn=false;Theme.mode(1);Theme.show(Theme.forMode(1));
         check(Theme.current().map(ACCENT)==SPORT&&Theme.chosen()==g,"따라가기 off: back to 모드 색 over 그라파이트, the choice kept");
         // the phone following the car (차량 설정 따르기): the same colours in the same mode
+        {RemoteConfig c=new RemoteConfig();java.util.Map<String,Object> m=new java.util.TreeMap<String,Object>();m.put("engine_sound_kind",2);c.merge(m,true);check(c.car.get("engine_sound_b_i4_pops").equals(35),"a car from before: the page's");
+            m.put("engine_sound_b_i4_pops",200);c.merge(m,true);check(c.car.get("engine_sound_b_i4_pops").equals(200),"a car that says it");c.merge(new java.util.TreeMap<String,Object>(),true);check(c.car.isEmpty(),"no synthesizers: none added");}
         RemoteConfig cfg=new RemoteConfig();Map<String,Object> v=new HashMap<String,Object>(car.prefs);v.put("mode_color",Boolean.TRUE);cfg.merge(v,true);
         Telemetry.Sample sport=new Telemetry.Sample(1,true,false,true,false,0);
         Theme.select("n");Theme.mode(-1);Theme.show(null);

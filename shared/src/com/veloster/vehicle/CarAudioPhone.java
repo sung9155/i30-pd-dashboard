@@ -4,7 +4,8 @@ import android.graphics.*;
 
 /** A 카오디오 front panel in the phone's own shape (owner 12-26): the same six decks, their materials and keys (CarAudioFace), stacked for a
  *  standing phone and widened for a lying one, W x H car px. Never made in the car.
- *  The phone hears no sound and cannot turn the car's volume: no knob, and what was the analyser shows the car. BARS: the rpm, a
+ *  The phone hears no sound and cannot turn the car's volume: no knob, and what was the analyser shows the track or the car, picked on
+ *  this phone (CarAudioCluster.PHONE). SONG, the first: album, length, time left. BARS: the rpm, a
  *  column every 1/32 of the scale; MIRROR: the pedal's last 3 s, about the middle line; NEEDLE: rpm and boost (or throttle). The
  *  speed, the gear and the rpm stand in that window; nothing else of the car does. */
 final class CarAudioPhone extends CarAudioFace {
@@ -109,7 +110,7 @@ final class CarAudioPhone extends CarAudioFace {
         for(int[] k:keys)bakeKey(c,k);
         if(pad!=null)bakePad(c);
         if(mode==NEEDLE)for(int i=0;i<needles();i++)dialFace(c,i);
-        else{
+        else if(mode!=SONG){
             for(int i=0;i<32;i++)column(c,G[0]+i*bw,i,false);
             if(mode==BARS)for(int k=1;k<max/1000;k++)text(c,""+k,G[0]+32*bw*k*1000/max,G[3]-2,17,k*1000>=red?hot():alpha(lamp,200),C,B);
             else{text(c,t("가속 페달"),G[0],G[3]-2,17,alpha(lamp,200),L,B);}
@@ -190,6 +191,21 @@ final class CarAudioPhone extends CarAudioFace {
             float h2=Math.min(44,a*.24f),b2=Math.min(D[3]-22,b+34+h2);text(c,d,D[2],b2,h2*1.36f,ink,R,B);text(c,m?"M":"GEAR",D[2],b2+20,17,dim,R,B);}   // no rpm number: the scope beside it is the rpm
         p.setColor(alpha(ink,50));p.setStyle(Paint.Style.FILL);if(row())c.drawRect(D[0],D[3]+3,D[2],D[3]+4.5f,p);else c.drawRect(D[2]+8,D[1]+4,D[2]+9.5f,D[3]-4,p);
     }
+    /** Album over length and time left, large, in the deck's own figures; what is not known leaves its place to the rest. */
+    private void song(Canvas c,CarAudioCluster u){
+        boolean al=u.album.length()>0,ln=u.length.length()>0,lf=u.left.length()>0;int n=(al?1:0)+(ln||lf?1:0),dim=alpha(ink,deck==BLUE?235:205);
+        float x=G[0],w=G[2]-x,h=G[3]-G[1];
+        if(n==0){text(c,en?"No track info":"곡 정보 없음",x+w/2,G[1]+h/2+9,26,dim,C,B);return;}
+        int rows3=(al?1:0)+(ln?1:0)+(lf?1:0);boolean tall=ln&&lf&&h/rows3>=120;// standing long: one under another, so the width does not hold the figures small
+        if(tall)n=rows3;
+        float rh=h/n,v=Math.min(up()?64:54,rh*(n==1?.36f:.44f)),s=Math.max(17,Math.min(24,v*.42f)),y=G[1]+(rh-s-v*.9f-10)/2+s*.8f;
+        if(al){text(c,en?"ALBUM":"앨범",x,y,s,dim,L,B);float q=v;while(q>v*.6f&&width(u.album,q,B)>w)q-=2;marquee(c,u.album,x,y+10+v*.9f,w,q,ink,B,34);y+=rh;}
+        for(int i=1;i<n;i++)fill(c,x,G[1]+rh*i-1,G[2],G[1]+rh*i+.5f,alpha(ink,60));
+        if(tall){float f=Math.min(120,Math.min(rh*.56f,w/2.8f)),d=(f-v)*.45f;for(int i=0;i<2;i++,y+=rh){text(c,i==0?en?"LENGTH":"곡 길이":en?"TIME LEFT":"남은 시간",x,y-d,s,dim,L,B);figure(c,i==0?u.length:u.left,x,y+10+v*.9f+d*.6f,f*.74f,true);}return;}
+        float z=Math.min(v,(ln&&lf?w/2-12:w)/2.8f),b=y+10+v*.9f;
+        if(ln){text(c,en?"LENGTH":"곡 길이",x,y,s,dim,L,B);figure(c,u.length,x,b,z*.74f,true);}
+        if(lf){float x2=ln?x+w/2+6:x;text(c,en?"TIME LEFT":"남은 시간",x2,y,s,dim,L,B);figure(c,u.left,x2,b,z*.74f,true);}
+    }
     private void words(Canvas c,CarAudioCluster u){
         float l=T[0]+14,rr=T[2]-14,h=T[3]-T[1],z=up()?36:30,z2=up()?23:20,all=z*.75f+z2+12+18,y=T[1]+(h-all)/2+z*.75f;int dim=alpha(ink,deck==BLUE?235:205);
         float tw=tube()?seg7W("00:00",z*.86f):width("00:00",z*.92f,N);
@@ -200,7 +216,8 @@ final class CarAudioPhone extends CarAudioFace {
     @Override void live(Canvas c,CarAudioCluster u){
         now=u.now;scope=S;if(panel==null)bake();
         put(c,panel,0,0,W,H);
-        if(mode==NEEDLE)for(int i=0;i<needles();i++)needle(c,i,u);
+        if(mode==SONG)song(c,u);
+        else if(mode==NEEDLE)for(int i=0;i<needles();i++)needle(c,i,u);
         else if(mode==BARS){float n=u.v(0);if(!Float.isNaN(n)&&n>0)show(c,0,Math.max(1,Math.min(32,Math.round(n/max*32))),0,rows);}
         else{for(int i=0;i<32;i++){int k=Math.max(1,Math.round(u.trace[i]*rows/2f)),m=rows/2;show(c,i,i+1,m-k,m+k);}
             text(c,fmt("%.0f",u.v(9))+" %",G[0]+32*bw,G[3]-2,17,ink,R,B);}

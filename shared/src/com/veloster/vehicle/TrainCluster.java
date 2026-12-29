@@ -59,7 +59,7 @@ final class TrainCluster extends ClusterKit {
     private int accent(){int m=Theme.modeAccent();return m!=0?0xff000000|m:Theme.current().accent;}
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
     private float raw(int i){return i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)?s[i].value:Float.NaN;}
-    private boolean gearsFresh(){int i=Telemetry.DCT_GEAR_ODD;return i<s.length&&s[i].valid&&s[i].ageMs<=GearRpm.GEARS_FRESH_MS;}
+    private boolean gearsFresh(){int i=Telemetry.DCT_GEAR_ODD;return i<s.length&&s[i].valid;}   // valid: under GEARS_FRESH_MS old (Telemetry.staleMs)
     private boolean dct(){return prof.trans==VehicleProfile.Trans.DCT;}
     private float bandLo(){
         PowerCurve c=PowerCurve.shared();

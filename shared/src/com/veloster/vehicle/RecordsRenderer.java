@@ -88,6 +88,9 @@ public final class RecordsRenderer extends PlateKit {
     /** The peaks in one row: each as wide as its longest number or its name, the same gap between (measured with the still part). */
     private final float[] px=new float[6],pw=new float[6];
     private float half(int k){return (pw[k]-12)/2;}
+    private int placed;
+    /** The places are needed too when the ground comes from the disk (ClusterKit.stored) and is not drawn. */
+    @Override protected int own(){int k=(peaks()*31+(int)PitRenderer.fontKey())*31+com.veloster.i18n.UiText.language().hashCode()|1;if(k!=placed){placed=k;place();}return 0;}
     private void place(){
         int n=peaks();float sum=0,z=big();
         for(int k=0;k<n;k++){pw[k]=k==5?2*(wide("000",38*z)+10*z)+12:Math.max(wide(LONG[k],38*z)+5*z+width(PU[k],13*z,REG),width(t(PN[k]),14*z,BOLD));sum+=pw[k];}

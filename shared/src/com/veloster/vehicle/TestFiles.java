@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * 설정 → 진단 → 시험 기록 지우기: what car tests leave on the head unit that this app may delete. Only by name, never a
  * whole folder: in the navi storage's i30dashboard folder the method traces (dash-*.trace, up to 64 MB each, and the
- * trace.go trigger) and the oil-temperature log of an old test build (ecu_temp.csv); in the app's own folder the small
+ * trace.go trigger), the rear view's log (rear_view*.log) and the oil-temperature log of an old test build (ecu_temp.csv); in the app's own folder the small
  * error log (diagnostics/errors*.log). settings.txt (설정 백업), the records in the preferences and vndashboard/ (navi
  * backups, already kept to 2) are never on this list. /data/local/tmp (the Pi's jars) belongs to the shell user: the
  * app cannot delete there, `carpi.sh clean` does. Plain Java (host-tested).
@@ -19,7 +19,7 @@ public final class TestFiles {
     public static final int KEEP_TRACES=2;
 
     public static boolean isTest(String name){
-        return name.equals("trace.go")||name.equals("ecu_temp.csv")||name.startsWith("dash-")&&name.endsWith(".trace");
+        return name.equals("trace.go")||name.equals("ecu_temp.csv")||name.equals("carplay_dest.log")||name.equals("rear_view.log")||name.equals("rear_view.1.log")||name.startsWith("dash-")&&name.endsWith(".trace");
     }
     private static boolean isLog(String name){return name.equals("errors.log")||name.equals("errors.previous.log");}
 

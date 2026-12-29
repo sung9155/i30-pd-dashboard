@@ -68,10 +68,10 @@ public final class HscanPdTelemetryTest {
         sg.hscanPd(0xc7,0x02,b(0,100,0,0),5000);sg.hscanPd(0xc7,0x1f,b(0,0xa0,0x30,0,0,0,0,0),5000);
         int[][] cases={{6000,4499,0},{6000,4500,1},{6000,5950,15},{3000,2000,0},{3000,2250,1},{3000,2990,15}};
         for(int[] k:cases){int q=k[1]*4;sg.hscanPd(0xc7,0x08,b(0,0,q&255,q>>8,0,0,0,0),5000);
-            com.veloster.vehicle.ShiftGuide.Cue cue=com.veloster.vehicle.ShiftGuide.evaluate(sg.snapshot(5000),k[0],pet);
+            com.veloster.vehicle.ShiftGuide.Cue cue=com.veloster.vehicle.ShiftGuide.evaluate(sg.snapshot(5000),k[0],pet,5000);
             check(cue.leds==k[2]&&!cue.shift,"target "+k[0]+" at "+k[1]+" rpm: "+k[2]+" LEDs (got "+cue.leds+")");}
         sg.hscanPd(0xc7,0x08,b(0,0,(3000*4)&255,(3000*4)>>8,0,0,0,0),5000);
-        check(com.veloster.vehicle.ShiftGuide.evaluate(sg.snapshot(5000),3000,pet).shift,"3000 target reached in 3rd: SHIFT");
+        check(com.veloster.vehicle.ShiftGuide.evaluate(sg.snapshot(5000),3000,pet,5000).shift,"3000 target reached in 3rd: SHIFT");
         // Manual (6MT): a nonzero EMS_H12 shift-indicator gear (0x10 byte6 bits 2-5) marks the manual; the gear itself
         // comes from rpm / speed (EMS11 / CLU11) against the 6MT ratios. EMS and TCU slot values are not displayed.
         Telemetry mt=new Telemetry();
@@ -379,6 +379,18 @@ public final class HscanPdTelemetryTest {
         check(Math.abs(k.sample(Telemetry.DPF_SINCE_KM,3424).value-5.2f)<0.05f,"5.2 km since the regeneration ended");
         Telemetry r=new Telemetry();r.dpfRegenEnd(12340.7f);r.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),3425);r.obd(0x8b,new byte[]{0x11,0x00,0x05,0,0,0,0},3426);
         check(Math.abs(r.sample(Telemetry.DPF_SINCE_KM,3426).value-4.9f)<0.05f,"a saved end point carries over a restart");}
+        // the ECU's own distance beats the odometer count from the last regeneration the app saw (one it missed: 500 km against the
+        // ECU's 20), until the ECU has not answered for STALE_MS
+        {Telemetry k=new Telemetry();k.dpfRegenEnd(11845.6f);long ms=3500;
+        for(int i=0;i<200;i++){ms+=80;k.hscanPd(0xc7,0x0c,b(0,0,0,0,0,0,0,0),ms);k.hscanPd(0xc7,0x08,b(0,0,0,0x0c,0,0,0,0),ms);}   // no spark timing: a diesel
+        check(k.profile().fuel==VehicleProfile.Fuel.DIESEL,"a diesel");
+        k.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),ms);k.hscanPd(0xc7,0x0e,b(0,52,0,0,10,0,0,0),ms);
+        check(Math.abs(k.sample(Telemetry.DPF_SINCE_KM,ms).value-500)<.05f,"no ECU distance yet: the count");
+        byte[][] ecu={new byte[56],new byte[57],new byte[38]};int[] id={Telemetry.DID_DPF,Telemetry.LID_DPF,Telemetry.DID_DPF2},pos={47,55,36};
+        for(int i=0;i<3;i++){ecu[i][pos[i]]=0x4e;ecu[i][pos[i]+1]=0x20;k.obd(id[i],ecu[i],ms);   // 20,000 m
+            k.hscanPd(0xc7,0x0e,b(0,52,0,0,10,0,0,0),ms+80);check(k.sample(Telemetry.DPF_SINCE_KM,ms+80).value==20,"the ECU's 20 km stay over the next EMS19 frame: "+k.sample(Telemetry.DPF_SINCE_KM,ms+80).value);
+            ms+=Telemetry.STALE_MS;k.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),ms);k.hscanPd(0xc7,0x0e,b(0,52,0,0,10,0,0,0),ms);
+            check(Math.abs(k.sample(Telemetry.DPF_SINCE_KM,ms).value-500)<.05f,"the ECU silent for STALE_MS: the count again");}}
         {Telemetry dpf0=new Telemetry();dpf0.obd(0x8b,new byte[]{0x00,0x01,(byte)0x80,0,0,0,0},3415);
         check(!dpf0.sample(Telemetry.DPF_REGEN,3415).valid&&!dpf0.sample(Telemetry.DPF_TRIGGER,3415).valid,"unsupported fields stay unpublished");
         dpf0.obd(0x2f,new byte[]{0x7f},3416);check(Math.abs(dpf0.sample(Telemetry.FUEL_LEVEL,3416).value-49.8f)<0.5f,"single-byte PIDs still decode through the byte[] path");}

@@ -116,7 +116,7 @@ public final class BtUpdate {
         try{
             if(a.equals("ask"))return status();
             if(a.equals("cancel")){if(!busy())clear();return status();}
-            if(a.equals("prev")){if(busy()||prevName==null)return status();clear();state="park";name=prevName;back=true;log("prev asked "+prevName);return status();}   // 이전 버전으로: asks at the next stop (BtInstall.tick)
+            if(a.equals("prev")){if(busy()||prevName==null)return status();if(!(back&&state.equals("park")))job++;clear();state="park";name=prevName;back=true;log("prev asked "+prevName);return status();}   // 이전 버전으로: asks at the next stop (BtInstall.tick)
             if(a.equals("probe"))return probe(l);
             if(a.equals("note")){String t=str(l,"s");if(t!=null)log("phone: "+(t.length()>300?t.substring(0,300):t));return null;}   // the phone's own numbers (speed, line gaps) into this log
             if(a.equals("echo")){long o=num(l,"o"),n=Math.min(num(l,"n"),MAX_PART),t=num(l,"t");if(o<0||n<=0)return null;
@@ -217,10 +217,44 @@ public final class BtUpdate {
             if(!sha256(p).equals(sha))throw new IOException("sha256 다름");
             File apk=new File(dir,"dashboard.apk");apk.delete();if(!p.renameTo(apk))throw new IOException("저장 실패");
             String n=check.full(dir);
-            synchronized(BtUpdate.class){name=n;state="park";}log("checked: "+n);}
+            synchronized(BtUpdate.class){name=n;state="park";job++;}log("checked: "+n);}
         catch(Exception e){fail(e.getMessage()==null?e.toString():e.getMessage());}
         out=status();CarOutlet.reply(out);
     }
+    /** The question once a stop for one parked file: job counts what came to park (a file received again after a failed install
+     *  is another one), asked is the one this stop has asked about. */
+    private static int job,asked;
+    /** Every engine tick: true when the screen should ask now (park → ask). */
+    public static synchronized boolean asks(boolean parked){
+        if(!parked){asked=0;return false;}
+        if(!state.equals("park")||asked==job)return false;
+        asked=job;state="ask";return true;
+    }
+
+    // ---- 이전 버전으로's kept build (BtInstall.prevDir): prev.apk + prev.txt (name, sha256). The installed APK is copied beside it as
+    //      next.*, which takes its place only once another build runs: a failed install or a full disk leaves the kept one. ----
+    static File nextApk(File d){return new File(d,"next.apk");}
+    public static void dropNext(File d){nextApk(d).delete();new File(d,"next.txt").delete();}
+    /** src (this app: name, sha) copied to next.*; false: not kept. free: bytes free. With a kept build there, only when the
+     *  installer's own two copies still fit after this one; without one the copy is tried in any case. */
+    public static boolean keepNext(File d,File src,String name,String sha,long free){
+        dropNext(d);d.mkdirs();
+        if(new File(d,"prev.apk").isFile()&&free<3*src.length()+(8L<<20)){log("prev: no room, the older one stays");return false;}
+        try{java.io.InputStream in=new java.io.FileInputStream(src);
+            try{FileOutputStream o=new FileOutputStream(nextApk(d));try{byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);}finally{o.close();}}finally{in.close();}
+            if(nextApk(d).length()!=src.length())throw new IOException("short copy");
+            write(new File(d,"next.txt"),(name+"\n"+sha+"\n").getBytes("UTF-8"));return true;}
+        catch(IOException e){dropNext(d);log("prev: "+e);return false;}
+    }
+    /** running: the sha256 of the APK installed now. next.* of another build: that one was replaced, it is the previous one now;
+     *  of this very build: the install did not happen, next.* goes. A stop between the two renames is finished here too. */
+    public static void settle(File d,String running){
+        File apk=nextApk(d),txt=new File(d,"next.txt");String[] k=read(txt);
+        if(k==null||k.length<2||k[1].equalsIgnoreCase(running)||apk.isFile()&&!move(apk,new File(d,"prev.apk"))){dropNext(d);return;}
+        move(txt,new File(d,"prev.txt"));
+    }
+    private static boolean move(File a,File b){if(a.renameTo(b))return true;b.delete();return a.renameTo(b);}   // the second: a host that does not rename over a file
+
     /** The car: parked (park → ask: the screen asks), moving again before the answer (ask → park), or what came of it. */
     public static synchronized void to(String st){state=st;}
     public static synchronized String state(){return state;}

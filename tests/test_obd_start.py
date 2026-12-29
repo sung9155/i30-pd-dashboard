@@ -68,7 +68,7 @@ public final class Clock {
  public static final class Stop extends Error {}
  private static final class Ev implements Comparable<Ev>{final long t,n;final Runnable r;Ev(long t,long n,Runnable r){this.t=t;this.n=n;this.r=r;}public int compareTo(Ev o){return t!=o.t?Long.compare(t,o.t):Long.compare(n,o.n);}}
  private static final PriorityQueue<Ev> Q=new PriorityQueue<Ev>();private static long up,seq;public static long end=Long.MAX_VALUE;
- public static long up(){return up;} public static long now(){return 1700000000000L+up;}
+ public static long wall=1700000000000L;public static long up(){return up;} public static long now(){return wall+up;}
  public static void in(long ms,Runnable r){Q.add(new Ev(up+ms,seq++,r));} public static void at(long t,Runnable r){in(Math.max(0,t-up),r);}
  private static boolean event(long to){if(Q.isEmpty()||Q.peek().t>Math.min(to,end))return false;Ev e=Q.poll();up=Math.max(up,e.t);e.r.run();return true;}
  public static void sleep(long ms) throws InterruptedException {long to=up+Math.max(1,ms);while(event(to));up=Math.max(up,Math.min(to,end));if(up>=end)throw new Stop();}
@@ -80,6 +80,7 @@ public final class Micom extends Binder {
  public static final int EMS=0x27,TCU=0x26,BCM=0x30;public static final long GUARD=7000;
  public boolean diesel,power,locked;public long onAt=Long.MIN_VALUE/2,refuseUntil;
  public int outside;   // another tester on the engine: 0 none, 1 a HUD (we are answered nine times in ten), 2 one that keeps the engine to itself
+ public final Map<String,byte[]> says=new HashMap<String,byte[]>();public int pending;   // ECU 번호: the replies by "ecu request"; how many times 7F xx 78 goes ahead of a CVN
  public final List<long[]> asked=new ArrayList<long[]>();   // {up, ecu, service, identifier}
  private final Set<IBinder> listeners=new LinkedHashSet<IBinder>();private final Random dice=new Random(7);
  @Override protected boolean onTransact(int code,Parcel d,Parcel r,int f){
@@ -88,9 +89,11 @@ public final class Micom extends Binder {
   else{for(int i=0;i<4;i++)d.readByte();ask(d.readByte()&0x7f,d.createByteArray());}
   r.writeNoException();return true;}
  private void ask(int ecu,byte[] q){
-  long now=Clock.up();int id=q.length>2?(q[1]&255)<<8|q[2]&255:q[1]&255;asked.add(new long[]{now,ecu,q[0],id});
+  long now=Clock.up();int id=q.length>2?(q[1]&255)<<8|q[2]&255:q.length>1?q[1]&255:0;asked.add(new long[]{now,ecu,q[0],id});
   if(power&&now-onAt<GUARD&&!locked){locked=true;reply(30,0x2f,new byte[]{0,1,(byte)0x96});}   // taken for an outside tester
   if(!power||locked)return;
+  StringBuilder k=new StringBuilder(String.format("%X",ecu));for(byte x:q)k.append(String.format(" %02X",x&255));byte[] said=says.get(k.toString());
+  if(said!=null){long t=45;if(q[0]==9&&q[1]==6)for(int i=0;i<pending;i++,t+=4000)reply(t,ecu,new byte[]{0x7f,9,0x78});reply(t,ecu,said);return;}
   if(ecu==EMS&&(outside==2||outside==1&&dice.nextInt(10)==0))return;
   int n=now<refuseUntil&&q[0]!=1?0:bytes(ecu,q[0],id);if(n<0)return;
   byte[] a=new byte[n==0?3:n];if(n==0){a[0]=0x7f;a[1]=q[0];a[2]=0x31;}else{a[0]=(byte)(q[0]+0x40);System.arraycopy(q,1,a,1,q.length-1);}
@@ -171,6 +174,10 @@ public final class Start {
   long first=m.first(0);check(!m.locked&&first>=212*S&&first<215*S,"first request at "+first);}
  /** Why it booted is not to be had (another firmware): the 12 s, not a guess. */
  static void unknown(){boot(-1);acc(80*S,true,200);watch(88*S);run(BOOT,300*S);long first=m.first(0);check(!m.locked&&first>=100*S&&first<101*S,"first request at "+first);}
+ /** 시동 때 계기판 열기 hears the ignition come on again, once each time; one that is on already when we begin to listen is no start. */
+ static void started_again(){boot(1);final List<Long> n=new ArrayList<Long>();ObdLive.started=new Runnable(){public void run(){n.add(Clock.up());}};
+  acc(19*S,true,200);watch(75*S);acc(300*S,false,300);acc(320*S,true,1200);acc(500*S,false,300);acc(505*S,true,300);run(BOOT,600*S);
+  check(n.size()==2&&n.get(0)>=320*S&&n.get(0)<322*S&&n.get(1)>=505*S,"starts heard: "+n);}
  /** The app starts anew long after boot (an update, a crash): the boot's reason says nothing about this ACC on. */
  static void late_process(){boot(1);acc(596*S,true,200);watch(600*S);run(600*S,900*S);long first=m.first(0);check(!m.locked&&first>=612*S&&first<613*S,"first request at "+first);}
  /** No ACC status at all (a bench unit): asks as ever. */
@@ -178,12 +185,55 @@ public final class Start {
  /** The diagnostic service comes late: tried again, then as usual. */
  static void late_service(){boot(1);ServiceManager.diagFrom=130*S;acc(19*S,true,200);watch(75*S);run(BOOT,400*S);check(after(OIL,BOOT)<65*S&&after(OIL,BOOT)>40*S,"oil "+after(OIL,BOOT));}
  /** 고장코드 읽기 goes through the same gate: it waits the 12 s out, and sends nothing while ACC is off. */
- static void trouble_codes() throws Exception {boot(1);acc(19*S,true,200);watch(75*S);final long on=320*S;acc(300*S,false,300);acc(on,true,1200);final List<List<DtcReader.Result>> r=new ArrayList<List<DtcReader.Result>>();
+ static void trouble_codes() throws Exception {boot(1);acc(19*S,true,200);watch(75*S);final long on=320*S;acc(300*S,false,300);acc(on,true,1200);final List<List<Dtc.Ecu>> r=new ArrayList<List<Dtc.Ecu>>();
   Runnable read=new Runnable(){public void run(){try{r.add(DtcReader.readAll(null));}catch(Exception e){throw new RuntimeException(e);}}};
   Clock.end=600*S;try{Clock.sleep(305*S);read.run();check(m.asked.isEmpty(),"ACC off: nothing sent");check(r.get(0).size()==6&&r.get(0).get(0).error!=null,"every ECU: no reply");
    Clock.sleep(on+3*S-Clock.up());read.run();}catch(Clock.Stop e){check(false,"never came back");}
-  long first=m.first(0);check(!m.locked&&first>=on+12*S&&first<on+14*S,"first request "+(first-on)+" ms after ACC on");check(r.get(1).get(0).error==null,"the engine answered");}
+  long first=m.first(0);check(!m.locked&&first>=on+12*S&&first<on+14*S,"first request "+(first-on)+" ms after ACC on");Dtc.Ecu e=r.get(1).get(0);check(e.error==null,"the engine answered");
+  // the lamp and the permanent codes: once a read, to the engine alone; this one is silent on the multi-PID ask and refuses 0A
+  StringBuilder own=new StringBuilder();for(long[] q:m.asked)if(q[2]!=0x19&&q[2]!=0x18)own.append(String.format("%X:%X/%X ",q[1],q[2],q[3]));
+  check(own.toString().equals("27:1/121 27:1/1 27:A/0 "),"asked besides the lists: "+own);check(e.lamp&&e.obd!=null&&e.obd.clearKm<0&&e.permanent<0,"lamp in, the rest unknown");
+  check(!r.get(0).get(0).lamp||r.get(0).get(0).obd==null,"ACC off: nothing known");
+  java.lang.reflect.Method p=ObdLive.class.getDeclaredMethod("passive",int.class,byte[].class);p.setAccessible(true);   // our own read's replies are no other tester
+  for(boolean busy:new boolean[]{true,false}){ObdLive.diagBusy=busy;for(int i=0;i<3;i++)p.invoke(live,Micom.EMS,new byte[]{0x59,0x02,(byte)0xff});check(ObdLive.listening(Clock.up())!=busy,"listen only, our read "+busy);}ObdLive.diagBusy=false;}
 
+ /** ECU 번호: through the same gate, each item once, reads only; the poller stands still meanwhile and goes on after it. */
+ static void ecu_numbers() throws Exception {boot(1);acc(19*S,true,200);watch(75*S);final long on=320*S;acc(300*S,false,300);acc(on,true,1200);
+  m.says.put("27 09 00",new byte[]{0x49,0,0x55,0x40,0,0});m.says.put("27 09 04",cal());m.says.put("27 09 06",new byte[]{0x49,6,1,0,0,0,7});m.pending=2;   // 09 0A: listed, and refused
+  m.says.put("27 22 F1 87",new byte[]{0x62,(byte)0xf1,(byte)0x87,'T','E','S','T'});m.says.put("27 22 F1 97",new byte[]{0x62,(byte)0xe0,1,'N','O'});m.says.put("26 22 F1 82",new byte[]{0x62,(byte)0xf1,(byte)0x82,'G','B','O','X'});
+  Clock.end=900*S;try{Clock.sleep(200*S);   // the ACC on, past its 12 s: nothing but the car stops it
+   for(String car:new String[]{"ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr","ig19_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","jsn_kr",""}){CarModel.use(car);
+    try{DtcReader.readIds(true,null);check(false,car+" was read");}catch(IllegalStateException e){check(m.asked.isEmpty()&&!ObdLive.diagBusy,car+": nothing sent, the poller not stopped");}}
+   CarModel.use("pd_kr");Clock.sleep(305*S-Clock.up());EcuId.Read r=DtcReader.readIds(true,null);check(m.asked.isEmpty()&&r.got.isEmpty(),"ACC off: nothing sent");
+   Clock.sleep(on+3*S-Clock.up());r=DtcReader.readIds(true,null);
+   long first=m.first(0);check(!m.locked&&first>=on+12*S&&first<on+14*S,"first request "+(first-on)+" ms after ACC on");
+   check(r.got.toString().equals("{26.F182=47424F58, 27.0904=54455354303100000000000000000000, 27.0906=00000007, 27.F187=54455354}"),"read: "+r.got);
+   Set<String> seen=new HashSet<String>();StringBuilder car=new StringBuilder();for(long[] q:m.asked){check(seen.add(q[1]+"/"+q[2]+"/"+q[3]),"asked twice: "+Arrays.toString(q));
+    check((q[2]==9||q[2]==0x22)&&q[3]!=0xF190&&q[3]!=0xF18C&&!(q[2]==9&&q[3]==2),"a read, no VIN, no serial number: "+Arrays.toString(q));if(q[2]==9)car.append(String.format("%X:%02X ",q[1],q[3]));}
+   check(car.toString().equals("27:00 27:0A 27:04 27:06 26:00 "),"service 09: what the ECU has: "+car);check(!ObdLive.diagBusy,"the poller is let go");
+   m.asked.clear();m.pending=8;long t=Clock.up();r=DtcReader.readIds(false,null);check(Clock.up()-t<30*S&&!r.got.containsKey("27.0906")&&r.got.containsKey("27.F187"),"a CVN that never comes is left after 15 s: "+(Clock.up()-t));
+   check(m.count(0,Long.MAX_VALUE,Micom.TCU)==0,"a manual: no transmission asked");
+   Clock.sleep(30*S);m.asked.clear();m.power=false;t=Clock.up();DtcReader.readIds(true,null);check(m.asked.size()==6&&Clock.up()-t<12*S,"silent: three asks an ECU, "+m.asked.size());m.power=true;
+   m.asked.clear();final int[] n={0};try{DtcReader.readIds(true,new DtcReader.Progress(){public void step(String e){if(++n[0]==3)throw new IllegalStateException("moving");}});check(false,"went on");}catch(IllegalStateException e){/* stopped */}
+   check(m.asked.size()==2&&!ObdLive.diagBusy,"stopped on the way: no more requests, the poller let go");
+  }catch(Clock.Stop e){check(false,"never came back");}}
+ private static byte[] cal(){byte[] b=new byte[19];b[0]=0x49;b[1]=4;b[2]=1;b[3]='T';b[4]='E';b[5]='S';b[6]='T';b[7]='0';b[8]='1';return b;}
+ /** ... and the live values stand still for the read alone: their pace is the same before and after it. */
+ static void ecu_numbers_live(){boot(1);acc(19*S,true,200);watch(75*S);final long[] t=new long[2];
+  at(300*S,new Runnable(){public void run(){ObdLive.diagBusy=true;}});at(320*S,new Runnable(){public void run(){ObdLive.diagBusy=false;}});run(BOOT,700*S);
+  for(int k:new int[]{LOAD,OIL,CLUTCH,CAT})check(after(k,320*S)<25*S,String.format("%X back %d ms after the read",k,after(k,320*S)));
+  int b=m.count(200*S,300*S,-1),c=m.count(400*S,500*S,-1);check(m.count(302*S,320*S,-1)==0&&Math.abs(b-c)<=b/10,"requests in 100 s: "+b+", then "+c);}
+
+ /** The head unit's clock is put back on the way (by hand, by GPS), a reply under way too: the requests go on as they were, none waits
+  *  for the clock to catch up. Forward again: no burst. */
+ static void clock_back(){boot(1);acc(19*S,true,200);watch(75*S);
+  at(300*S+20,new Runnable(){public void run(){Clock.wall-=600*S;}});at(500*S+20,new Runnable(){public void run(){Clock.wall+=600*S;}});run(BOOT,700*S);
+  for(int k:new int[]{LOAD,OIL,CLUTCH,CAT,FUEL,TYRE})check(gap(k,280*S,700*S)<Telemetry.STALE_MS,String.format("%X stood %d ms",k,gap(k,280*S,700*S)));
+  int b=m.count(200*S,300*S,-1);for(long t=300*S;t<700*S;t+=100*S){int n=m.count(t,t+100*S,-1);check(Math.abs(n-b)<=b/10,"requests in 100 s: "+b+", then "+n);}}
+ /** ... while 고장코드 읽기 waits for an ECU that says nothing. */
+ static void clock_back_codes(){boot(1);m.power=true;Clock.end=3000*S;try{Clock.sleep(200*S);
+   Clock.in(60,new Runnable(){public void run(){Clock.wall-=600*S;}});m.locked=true;long t=Clock.up();DtcReader.readAll(null);check(Clock.up()-t<120*S,"the read took "+(Clock.up()-t)+" ms");}
+  catch(Clock.Stop e){check(false,"never came back");}catch(Exception e){throw new RuntimeException(e);}}
  /** A HUD beside us: the engine answers us too, so every value stays, not even dim (OLD_MS). */
  static void hud(){boot(1);acc(19*S,true,200);watch(75*S);m.tester(1,0,Long.MAX_VALUE);run(BOOT,900*S);
   for(int k:new int[]{LOAD,OIL,CAT,CLUTCH})check(gap(k,BOOT+15*S,900*S)<Telemetry.OLD_MS,String.format("%X stood %d ms",k,gap(k,BOOT+15*S,900*S)));
@@ -230,10 +280,12 @@ EARLY = {
 "com/veloster/vehicle/ObdLive.java": """package com.veloster.vehicle; public class ObdLive { public interface Sink{void value(int k,byte[] d);} public interface Gate{boolean open();} public static final java.util.List<String> did=new java.util.ArrayList<String>();
  public static void watch(android.content.Context c){did.add("watch");} public void start(Sink s,Gate g){did.add("start");} public void stop(){did.add("stop");} }""",
 "com/veloster/vehicle/TmHscan.java": "package com.veloster.vehicle; public class TmHscan { public interface Sink{void value(int s,float v,boolean ok);} public interface Gate{boolean open();} public void start(Sink s,Gate g){} public void stop(){} }",
+"com/veloster/dashboard/RearPip.java": "package com.veloster.dashboard; final class RearPip { static void gear(int g){} static void stock(boolean on){} }",
 "com/veloster/vehicle/VehicleDash.java": """package com.veloster.vehicle; public class VehicleDash { public static volatile int records,clears;public static String engine="";
  public static void hscanPd(int c,int f,byte[] d,long at){records++;} public static void hscanArrived(){} public static void ignition(boolean on){clears++;} public static void engine(android.content.Context c,boolean on){engine+=on?"on ":"off ";}
  public static void rpm(byte[] b){} public static void gforce(byte[] b){} public static void temperatures(byte[] b){} public static void units(byte[] b){} public static void additional(byte[] b){} public static void wheels(byte[] b){}
  public static void speed(int v){} public static void rearView(int v){} public static void calculateObserved(){} public static void obd(int k,byte[] d){} public static void tm(int s,float v,boolean ok){} }""",
+"com/veloster/dashboard/BootReceiver.java": "package com.veloster.dashboard; public class BootReceiver { static void watchStarts(android.content.Context c){} }",
 "com/veloster/dashboard/Early.java": """package com.veloster.dashboard; import android.net.LocalSocket;import android.os.Process;import com.veloster.vehicle.*;
 public final class Early {
  static final android.content.Context car=new android.content.Context();
@@ -321,6 +373,15 @@ class WaysOutTests(unittest.TestCase):
         self.assertEqual(live.count("send(svc,"), 1)
         self.assertRegex(live, r"private byte\[\] askRaw\([^)]*\)\{\s+if\(held\(\)\)return null;")
         self.assertRegex(dtc, r"private byte\[\] ask\([^)]*\) throws Exception \{\s+while\(ObdLive\.held\(\)\)")
+
+    def test_no_wall_clock(self):
+        """The request schedule and its waits run on a clock nobody sets, and so does whoever compares a time with theirs."""
+        for name in ("ObdLive", "ObdSchedule", "DtcReader"):
+            self.assertNotIn("currentTimeMillis", (VEHICLE / (name + ".java")).read_text(encoding="utf-8"), name)
+        for path in [p for d in ("shared/src", "apps") for p in (ROOT / d).rglob("*.java")]:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if re.search(r"otherTester|deadAt|gearsUntil|ObdLive\.listening", line):
+                    self.assertNotIn("currentTimeMillis", line, path.name)
 
     def test_acc_is_heard_from_boot(self):
         """The stock ACC status is watched from the boot receiver (after its slot), not only once the car data starts at 90 s."""

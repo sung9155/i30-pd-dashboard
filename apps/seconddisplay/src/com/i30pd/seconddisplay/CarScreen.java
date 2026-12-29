@@ -16,7 +16,7 @@ import java.util.TreeMap;
 public final class CarScreen {
     public static final String[] KEYS={"theme","mode_theme","mode_theme_eco","mode_theme_sport","mode_color","clock_12h","header_logo","header_logo_n","shift_target","redline","lyric_color","eco_coins","screen_fx"};
     /** 모드 색 as the car names it (owner 12-14, M4); 로고 = header_logo with header_logo_n, one row of three chips (M7). */
-    public static final String[] NAMES={"테마","주행 모드 따라가기","ECO 테마","SPORT 테마","모드 색","시계","로고","N 로고","변속 목표","레드존","음악 화면 색","에코 동전","화면 전환 효과"};
+    public static final String[] NAMES={"테마","주행 모드 따라가기","ECO 테마","SPORT 테마","모드 색","시계","로고","N 로고","변속 목표","레드라인","음악 화면 색","에코 동전 소리","화면 전환 효과"};
     /** The heading over a key (null: under the one before). */
     public static final String[] HEADS={"색",null,null,null,null,"상단 바",null,null,"변속",null,"음악 화면","에코","기타"};
     /** 로고: 끔 · i30 PD · N (the car's 화면 옵션 → 상단 바 → 로고). */

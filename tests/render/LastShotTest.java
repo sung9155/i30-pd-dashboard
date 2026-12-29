@@ -23,6 +23,18 @@ public final class LastShotTest {
         ui.put("cluster_screen",8);check(k!=LastShot.key(ui,"auto",100,false),"another screen: another key");ui.put("cluster_screen",5);
         ui.put("taxi_look",0);check(k!=LastShot.key(ui,"auto",100,false),"another look: another key");ui.put("taxi_look",1);
         check(k!=LastShot.key(ui,"en",100,false)&&k!=LastShot.key(ui,"auto",101,false)&&k!=LastShot.key(ui,"auto",100,true),"language, build, night: another key");
+        // which side a kept picture is of, by its key alone
+        int day=LastShot.key(ui,"auto",100,false),night=LastShot.key(ui,"auto",100,true);
+        check(LastShot.side(day,day)==0&&LastShot.side(night,day)==1&&LastShot.side(LastShot.key(ui,"en",100,true),day)==-1,"day, night, other settings");
+        // a fresh start (HOLD at night, nothing judged): the side is the one the first frame takes, whatever the car says, and asking changes nothing
+        DayNight.HOLD.night=true;
+        for(int dim:new int[]{DayNight.UNKNOWN,0,1,2,3})for(int il:new int[]{DayNight.UNKNOWN,0,1}){
+            FloatPanel.dayNightReset();DayNight.HOLD.night=true;DayNight.oemDim=dim;DayNight.oemIllum=il;
+            boolean n=FloatPanel.nightAtStart(5000);check(DayNight.HOLD.night,"asking judges nothing");
+            if(dim==1)check(!n,"낮 고정: the day's picture");if(dim==2)check(n,"밤 고정: the night's");
+            FloatPanel.dayNight(null,5000);check(n==DayNight.HOLD.night,"dim "+dim+" illum "+il+": as the first frame");
+            DayNight.oemDim=n?1:2;check(FloatPanel.nightAtStart(5100)==n,"judged already: as it is held");}
+        DayNight.oemDim=DayNight.oemIllum=DayNight.UNKNOWN;FloatPanel.dayNightReset();DayNight.HOLD.night=true;
         Telemetry fed=new Telemetry();long t=2_000_000;
         for(float[] x:new float[][]{{0,3200},{7,88},{9,40},{2,90},{8,4},{Telemetry.BOOST,.6f},{13,-20},{Telemetry.TPMS_FL,34},{Telemetry.DOOR_DRIVER,1}})fed.tm((int)x[0],x[1],true,t);
         int pages=0;

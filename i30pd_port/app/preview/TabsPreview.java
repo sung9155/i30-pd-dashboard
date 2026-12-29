@@ -314,7 +314,7 @@ public final class TabsPreview {
             save(out,"9_settings_screens_thumbs",rec,model,now,false,false);rec.setOrder(null,SettingsLayout.maxScreenScroll()/2);save(out,"9_settings_screens_thumbs_mid",rec,model,now,false,false);rec.setOrder(null,0);}
         {   // 화면 옵션 (owner 12-14): the 상단 바 and 기타 groups below, 모드 화면 on; the 화면 list's 되돌리기 after a 사용 chip
             rec.setModeOptions(true,true);rec.setSettings(SettingsLayout.MODE,"auto",-1,targets);save(out,"9_settings_mode_on",rec,model,now,false,false);
-            rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.MODE));save(out,"9_settings_mode_end",rec,model,now,false,false);rec.setOrder(null,0);rec.setModeOptions(true,false);
+            rec.setModeOptions(true,false);
             rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);rec.undoUntil=now+3000;rec.undoText="게이지 미사용";save(out,"9_settings_screens_undo",rec,model,now,false,false);rec.undoUntil=0;}
         {   // 주행 모드 따라가기 (모드 테마, 12-11): the 테마 pane per tab (the dashboard shows the tab's theme while it is open), English, then pages in ECO and SPORT
             String[] tabs={"eco","normal","sport"};Theme.modeThemeOn=true;rec.setSettings(SettingsLayout.THEME,"auto",-1,targets);
@@ -327,8 +327,12 @@ public final class TabsPreview {
         }
         rec.setSettings(SettingsLayout.NAVI,"auto",-1,targets);com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
         rec.navi.state=2;save(out,"9_settings_navi_patched",rec,model,now,false,false);   // 내비 패치 적용 중
-        rec.navi.hud=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.NAVI));save(out,"9_settings_navi_end",rec,model,now,false,false);   // scrolled: 안내 카드 on, 앞길 지도 · 제한속도 · 카메라, the note (12-11)
-        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_end_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.setOrder(null,0);rec.navi.hud=false;
+        rec.navi.map=true;save(out,"9_settings_navi_map_need",rec,model,now,false,false);   // 지도 자주 그리기 on, not in the patch yet
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_map_need_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
+        rec.navi.mapIn=1;save(out,"9_settings_navi_map_on",rec,model,now,false,false);rec.navi.map=false;save(out,"9_settings_navi_map_off_need",rec,model,now,false,false);
+        rec.navi.map=true;rec.navi.mapIn=2;save(out,"9_settings_navi_map_unfit",rec,model,now,false,false);rec.navi.map=false;rec.navi.mapIn=0;
+        rec.navi.hud=true;save(out,"9_settings_navi_card",rec,model,now,false,false);   // 안내 카드 on
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_card_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.navi.hud=false;
         rec.navi.state=3;rec.navi.version=1;rec.navi.latest=2;save(out,"9_settings_navi_outdated",rec,model,now,false,false);   // 예전 패치: 패치됨 · 새 버전 있음 (upstream 1602042)
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_outdated_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
         rec.navi.state=5;save(out,"9_settings_navi_factory_changed",rec,model,now,false,false);   // 순정 내비가 바뀜: 다시 설치
@@ -339,9 +343,8 @@ public final class TabsPreview {
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_phone_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.btOutName=null;rec.btOutState="";
         CarModel.use("ad_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_ad",rec,model,now,false,false);CarModel.use("js_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_js",rec,model,now,false,false);CarModel.use("pd_kr");   // the status row: 아반떼 AD · 시험, 벨로스터 JS · 시험
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
-        rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));save(out,"9_settings_fx_end",rec,model,now,false,false);rec.setOrder(null,0);   // 알림음 scrolled: the chime and the effects
-        SettingsLayout.diesel=true;DpfChime.on=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_dpf",rec,model,now,false,false);   // a diesel: DPF 재생 알림
-        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_fx_dpf_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");DpfChime.on=false;SettingsLayout.diesel=false;rec.setOrder(null,0);
+        SettingsLayout.diesel=true;DpfChime.on=true;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_dpf",rec,model,now,false,false);   // a diesel: DPF 재생 알림
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_fx_dpf_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");DpfChime.on=false;SettingsLayout.diesel=false;
         rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);rec.devOpen=true;save(out,"9_settings_diag_dev",rec,model,now,false,false);   // 진단 → 개발자 항목
         {   // 진단 → 연결 상태 (owner 12-19: the '—' 이유 here, not in the header): OBD 95 s, hscan 8 s, hscan now
             java.util.Calendar k=java.util.Calendar.getInstance();k.set(2026,11,19,13,2,0);long w0=k.getTimeInMillis();WhyLog g=WhyLog.SHARED;
@@ -357,12 +360,13 @@ public final class TabsPreview {
             java.util.Map<String,Object> m=new java.util.HashMap<String,Object>();String[] ko={"ko","ko"},eng={"en","ko"};
             for(String[] l:new String[][]{ko,eng}){com.veloster.i18n.UiText.configure(l[0],l[1]);String x=l==eng?"_en":"";
                 for(int k=0;k<3;k++){m.put("engine_sound_kind",k);SynthSet.vals=SynthSet.read(m);SoundPane.open();save(out,"9_settings_sound"+k+"_engines"+x,rec,model,now,false,false);
-                    SoundPane.tab=SoundPane.TUNE;save(out,"9_settings_sound"+k+"_tune"+x,rec,model,now,false,false);SoundPane.fine=1;save(out,"9_settings_sound"+k+"_fine"+x,rec,model,now,false,false);}
-                SoundPane.tab=SoundPane.PLAY;save(out,"9_settings_sound_play"+x,rec,model,now,false,false);}
+                    SoundPane.go(1);save(out,"9_settings_sound"+k+"_tune"+x,rec,model,now,false,false);SoundPane.go(2);save(out,"9_settings_sound"+k+"_fine"+x,rec,model,now,false,false);}
+                m.put("engine_sound_kind",0);SynthSet.vals=SynthSet.read(m);rec.setSound(true,0,21,0,SettingsLayout.SOUND_DEFAULT);SoundPane.open(21);save(out,"9_settings_sound3_engines"+x,rec,model,now,false,false);SoundPane.go(1);save(out,"9_settings_sound3_tune"+x,rec,model,now,false,false);SoundPane.go(2);save(out,"9_settings_sound3_fine"+x,rec,model,now,false,false);rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
+                SoundPane.go(3);save(out,"9_settings_sound_play"+x,rec,model,now,false,false);}
             com.veloster.i18n.UiText.configure("ko","ko");
-            m.put("engine_sound_kind",0);SynthSet.vals=SynthSet.read(m);rec.setSound(false,0,12,0,new int[]{70,100,100,100,100,80,100,0,0,0});SoundPane.open();SoundPane.tab=SoundPane.TUNE;save(out,"9_settings_sound_recording",rec,model,now,false,false);
+            m.put("engine_sound_kind",0);SynthSet.vals=SynthSet.read(m);rec.setSound(false,0,12,0,new int[]{70,100,100,100,100,80,100,0,0,0});SoundPane.open();SoundPane.go(1);save(out,"9_settings_sound_recording",rec,model,now,false,false);
             m.put("engine_sound_kind",1);m.put("engine_sound_a",5);m.put("engine_sound_a_v10_pipe",50);m.put("engine_sound_a_v10_pops",0);m.put("engine_sound_a_v10_turbo",100);SynthSet.vals=SynthSet.read(m);
-            SoundPane.open();SoundPane.tab=SoundPane.TUNE;save(out,"9_settings_sound1_moved",rec,model,now,false,false);SynthSet.vals=SynthSet.read(null);SoundPane.open();rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
+            SoundPane.open();SoundPane.go(1);save(out,"9_settings_sound1_moved",rec,model,now,false,false);SynthSet.vals=SynthSet.read(null);SoundPane.open();rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
         }
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_dev_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.devOpen=false;
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner
@@ -550,9 +554,7 @@ public final class TabsPreview {
         {   // the 플로팅 pane: on with four cells, then a cell's chooser open (cell 2, the line graph picked)
             FloatPanel.shape=FloatPanel.CARD;FloatPanel.count=4;FloatPanel.graphs[1]=FloatPanel.LINE;FloatPanel.graphs[2]=FloatPanel.LED;
             rec.setSettings(SettingsLayout.FLOAT,"auto",-1,targets);rec.setFloatEdit(-1,0,-1,0,0);save(out,"9_settings_float_on",rec,model,now,false,false);
-            for(int t=0;t<SettingsLayout.F_TABS.length;t++){SettingsLayout.floatTab=t;save(out,"9_settings_float_tab"+t,rec,model,now,false,false);   // 켜기 · 모양 · 크기 (owner 12-14 안 B1)
-                com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_float_tab"+t+"_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");}
-            SettingsLayout.floatTab=0;
+            com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_float_on_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
             rec.setFloatEdit(1,1,2,FloatPanel.LINE,1);save(out,"9_settings_float_sheet",rec,model,now,false,false);rec.setFloatEdit(1,1,7,FloatPanel.BAR,4);save(out,"9_settings_float_sheet_drive",rec,model,now,false,false);rec.setFloatEdit(1,1,FloatSettings.ECO_NOW,FloatPanel.BAR,2);save(out,"9_settings_float_sheet_fuel",rec,model,now,false,false);rec.setFloatEdit(-1,0,-1,0,0);   // 계산 값 (12-10): the trip after 터보·연료's readings
             FloatPanel.shape=FloatPanel.STRIP;save(out,"9_settings_float_strip",rec,model,now,false,false);FloatPanel.shape=FloatPanel.CARD;
             FloatPanel.setActiveSkin(0);FloatPanel.shape=FloatPanel.ROUND;save(out,"9_settings_float_round",rec,model,now,false,false);
@@ -664,7 +666,7 @@ public final class TabsPreview {
         {Telemetry.Sample[] q=model.snapshot(now);q[7]=new Telemetry.Sample(103,true,false,true,false,0);   // GPS speed calibration off / on: the speedometer's 103 shown as a true 100
          for(int on=0;on<2;on++){Telemetry.speedScale=on==1?0.971f:1;BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
           new PitRenderer().draw(c,800,480,false,model,now,0,false,null);android.graphics.Paint bg=new android.graphics.Paint(1);bg.setColor(Theme.current().map(0xff040506));c.drawRect(0,53,800,480,bg);
-          new RaceRenderer().draw(c,q,ShiftGuide.evaluate(q,ShiftGuide.target(0,VehicleProfile.PETROL_DCT),VehicleProfile.PETROL_DCT),now,rec.stats(),VehicleProfile.PETROL_DCT,false,null,null);
+          new RaceRenderer().draw(c,q,ShiftGuide.evaluate(q,ShiftGuide.target(0,VehicleProfile.PETROL_DCT),VehicleProfile.PETROL_DCT,now),now,rec.stats(),VehicleProfile.PETROL_DCT,false,null,null);
           ImageIO.write(img,"png",new File(out,on==1?"x_speedcal_on.png":"x_speedcal_off.png"));}Telemetry.speedScale=1;}
         rec.setSpeedCal(true,0.968f,1240);rec.setSettings(SettingsLayout.LANG,"auto",-1,targets);save(out,"9_settings_diag_speedcal",rec,model,now,false,false);rec.setSpeedCal(false,0.968f,1240);save(out,"9_settings_diag_speedcal_off",rec,model,now,false,false);rec.setSpeedCal(false,Float.NaN,35);save(out,"9_settings_diag_measuring",rec,model,now,false,false);rec.setSpeedCal(false,Float.NaN,0);rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_rows",rec,model,now,false,false);   // GPS speed calibration learned, on; then 진단 itself
         rec.setPicker(false,false,0);rec.setModeOptions(false,false);
@@ -901,7 +903,7 @@ public final class TabsPreview {
          r=new MaintItems.Rec();r.km=odo-9500;MaintItems.save(mst,MaintItems.Id.TIRE_ROTATE,r);
          r=new MaintItems.Rec();r.km=odo-37000;MaintItems.save(mst,MaintItems.Id.AIR,r);   // 3,000 of 40,000 km left: under 10 %, amber before the reminder's 1,000 km
          r=new MaintItems.Rec();r.km=odo+900;MaintItems.save(mst,MaintItems.Id.SPARK,r);   // a record above the odometer
-         MaintItems.setFirstRegDate(mst,20180301);mst.put("maint_dtc_count","0");mst.put("maint_dtc_date",String.valueOf(today));
+         MaintItems.setFirstRegDate(mst,20180301);mst.put(MaintenanceCluster.DTC_COUNT,"0");mst.put(MaintenanceCluster.DTC_UNREAD,"0");mst.put("maint_dtc_date",String.valueOf(today));
          mst.put(ClutchLife.KEY,"20240310 61000 75.0 83.3;20240702 66200 73.1 82.4;20241015 71800 70.4 80.6;20250120 76400 67.6 79.6;20250503 80900 65.7 77.8;20250811 85300 63.0 75.9;20251102 89700 60.2 74.1;20260214 110000 55.6 70.4;20260520 115000 53.7 69.4;20260830 120000 51.9 68.5;20261210 123456 50.0 66.7;");   // made-up DCT 클러치 잔량 추이 (상태 card, its graph below)
          MaintenanceCluster.store=mst;
          String[] mtn={"9v_maint_change","9v_maint_tires","9v_maint_status"};
@@ -961,7 +963,7 @@ public final class TabsPreview {
         for(int k=0;k<ds.length;k++){Telemetry.Sample[] q=model.snapshot(now);float[] d=ds[k];
             q[8]=new Telemetry.Sample(d[0],true,false,true,false,0);q[7]=new Telemetry.Sample(d[1],true,false,true,false,0);q[0]=new Telemetry.Sample(d[2],true,false,true,false,0);
             q[Telemetry.CLUTCH]=new Telemetry.Sample(d[3],true,false,true,false,0);q[10]=new Telemetry.Sample(d[4],true,false,true,false,0);q[Telemetry.SHIFT_HINT]=new Telemetry.Sample(0,true,false,true,false,0);q[Telemetry.BRAKE_SWITCH]=new Telemetry.Sample(d[4]>5?1:0,true,false,true,false,0);
-            ShiftGuide.Cue cue=ShiftGuide.evaluate(q,ShiftGuide.target(0,VehicleProfile.PETROL_MT),VehicleProfile.PETROL_MT);
+            ShiftGuide.Cue cue=ShiftGuide.evaluate(q,ShiftGuide.target(0,VehicleProfile.PETROL_MT),VehicleProfile.PETROL_MT,now);
             BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
             PitRenderer bgR=new PitRenderer();bgR.draw(c,800,480,false,model,now,0,false,null);android.graphics.Paint bg=new android.graphics.Paint(1);bg.setColor(Theme.current().map(0xff040506));c.drawRect(0,53,800,480,bg);
             if(k==0||k==4)q[9]=new Telemetry.Sample(28,true,false,true,false,0);if(k==5)q[9]=new Telemetry.Sample(100,true,false,true,false,0);   // heel-toe: throttle blipped with the brake on, clutch in
@@ -997,7 +999,7 @@ public final class TabsPreview {
         if(clutch>=0)s[Telemetry.CLUTCH]=new Telemetry.Sample(clutch,true,false,true,false,0);
         if(hint!=0)s[Telemetry.SHIFT_HINT]=new Telemetry.Sample(hint,true,false,true,false,0);
         android.graphics.Paint bg=new android.graphics.Paint(1);bg.setColor(Theme.current().map(0xff040506));c.drawRect(0,53,800,480,bg);
-        new RaceRenderer().draw(c,s,ShiftGuide.evaluate(s,ShiftGuide.target(0,prof),prof),now,r.stats(),prof,false,null,null);
+        new RaceRenderer().draw(c,s,ShiftGuide.evaluate(s,ShiftGuide.target(0,prof),prof,now),now,r.stats(),prof,false,null,null);
         ImageIO.write(img,"png",new File(dir,name+".png"));
     }
     private static void cluster(File dir,String name,int layout,Telemetry m,long now,DriveStats st,VehicleProfile prof) throws Exception {

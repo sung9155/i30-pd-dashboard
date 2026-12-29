@@ -75,7 +75,7 @@ function finish(ok, msg) {
   bannerLabel.textColor = ok ? $.NSColor.systemGreenColor : $.NSColor.systemRedColor;
   var launch = mode.indexOf('launch') === 0;   // 앱 띄우기: 짧게(설치 안 됨은 보낼 것 없음, USB 디버깅은 계속 쓰게 둔다)
   bannerLabel.stringValue = (ok ? '완료했습니다. ' + msg : launch && msg.indexOf('설치 안 됨') === 0 ? msg
-    : '중단했습니다: ' + msg + '\n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다.') +
+    : '중단했습니다: ' + msg + '\n' + (resultFile ? '[파일 보기]의 기록 파일을' : '기록 칸 내용을') + ' 보내 주시면 원인을 볼 수 있습니다.') +
     (mode === 'update' || mode === 'usb' || launch ? '' : '\n' + USB_OFF);
   idle(true);
   var smoke = getenv('VN_GUI_SMOKE');
@@ -324,7 +324,7 @@ function build() {
   logView.editable = false;
   logView.font = $.NSFont.monospacedSystemFontOfSizeWeight(11, 0);
   win.contentView.addSubview(sv);
-  say('[설치]는 i30 PD(pd_kr)·아반떼 AD(ad_kr)·벨로스터 JS(js_kr)·쏘나타 뉴 라이즈(lffl_kr)·아반떼 AD 후기형(adpe_kr)·그랜저 IG(ig_kr)에만 두 앱을 설치합니다(PD 말고는 시험, 실차에서 확인 전). 차가 아닌 기기에는 아무것도 하지 않습니다.');
+  say('[설치]는 i30 PD와 시험 차종(아반떼 AD·AD 후기형, 벨로스터 JS, 쏘나타 뉴 라이즈, 그랜저 IG·IG 후기형, 코나, 투싼 TL 후기형, 베뉴, 싼타페 TM)에만 두 앱을 설치합니다(시험 차종은 실차에서 확인 전). 차가 아닌 기기에는 아무것도 하지 않습니다.');
   say('[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다.');
   say('[USB 업데이트 메모리 만들기]는 차와 잇지 않고, 이 맥에 꽂은 USB 메모리에만 씁니다(내장·외장 하드는 목록에 없음).');
   say('번호로 고르는 설치기가 편하면 files 폴더의 설치.command를 쓰세요.');

@@ -2,9 +2,10 @@
  *   fx <a|b> <sr> <in> <out> <view> <space> <vol>        a core's floats through the pages' graph (rig.c's mix)
  *   page <a|b> <engine> <idle|pull> <out> [low cut Hz]   the app's final sound (what goes to the track) for a made-up car, with the
  *       page's graph before the app's own stage, and in <out>.frames what the core was given: tests/native/page.mjs, page_levels.txt
- *   pages <page_levels.txt> <folder>   the final sound's third-octave levels against the pages' own (page.mjs wrote them)
+ *   pages <page_levels.txt> <folder>   the final sound's third-octave levels against the pages' own, 지연 보정 off (written with the C that was within 0.7 dB of them)
  *   lap <a|b> <engine> <seconds> <out>   시연 주행 from the starter motor on, the page's defaults and volume .4; <out>.frames as above
  *   laps <lap_flow.txt> <folder>   the same against the pages' own drives (page.mjs LAP=1 wrote them): rpm, throttle, gear, levels
+ *   shift <shift_levels.txt> <folder>   변속음: the owner's pick on the listening page (levels every 10 ms), and which shifts have none
  *   core <a|b> <engine> <sr> <frames> <out> <params...>   one 20-double record per block, floats out *   rig [report]   the car's values through the whole rig, every engine: levels, clicks, silence, NaN, each slider's effect; exit 1 on a failure */
 #include "../../shared/native/synth.h"
 #include <stdio.h>
@@ -45,7 +46,7 @@ static float SL[NF],SR_[NF];static int fails,report;
 #define CHECK(c,...) do{if(!(c)){fails++;printf("FAIL ");printf(__VA_ARGS__);printf("\n");}}while(0)
 static void defaults(int kind,int e,double *p){
     memset(p,0,P_N*sizeof*p);p[P_ENGINE]=e;p[P_FIT]=1;if(!kind){a_default(e,p+P_A);return;}
-    for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;p[P_POPS]=b_pops(e);
+    for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;p[P_POPS]=b_pops(e);p[P_WHINE]=.65;
 }
 /* 0 idle, 2 pull in 2nd, 5 upshift, 5..6.5 pull to the limiter, 7.5 overrun, 9 downshift with a blip, 10 cruise, 11 off */
 static Car drive(double t){
@@ -70,8 +71,8 @@ static double rms(double a,double b){double s=0;int i=a*44100,j=b*44100,n=j-i;fo
 static double corner(double a,double b){double m=0;for(int i=a*44100+3;i<b*44100;i++)m=fmax(m,fabs(SL[i]-3*SL[i-1]+3*SL[i-2]-SL[i-3]));return m;}
 static double quiet(double a,double b){double m=9;for(double t=a;t+.05<=b;t+=.05)m=fmin(m,rms(t,t+.05));return m;}
 static int rig_check(void){
-    static const char *AN[]={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},*BN[]={"exhaust","intake","mech","turbo+gear","pipe","muffler","rough","mode","loops","grain","space","pops"};
-    static const double ALO[]={.4,0,0,0,0,0,0,0,0},AHI[]={5,1,1.5,2,2,1.5,1.5,2,2},BLO[]={0,0,0,0,.6,0,0,0,2,1,0,0},BHI[]={1.6,1.6,1.6,1.6,1.7,.9,3,2,12,12,2,2};
+    static const char *AN[]={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},*BN[]={"exhaust","intake","mech","turbo+gear","pipe","muffler","rough","mode","loops","grain","space","pops","crack","whine","clack","shift"};
+    static const double ALO[]={.4,0,0,0,0,0,0,0,0},AHI[]={5,1,1.5,2,2,1.5,1.5,2,2},BLO[]={0,0,0,0,.6,0,0,0,2,1,0,0,0,0,0,0},BHI[]={1.6,1.6,1.6,1.6,1.7,.9,3,2,12,12,2,2,1,1,1,1};
     static float KL[NF],KR[NF];Out o={1,1,1,0,1,1,1};double p[P_N],q[P_N];
     for(int kind=0;kind<2;kind++)for(int e=0;e<(kind?B_ENGINES:A_ENGINES);e++){
         char n[8];sprintf(n,"%c%d",kind?'B':'A',e);defaults(kind,e,p);
@@ -86,8 +87,8 @@ static int rig_check(void){
             if(!report&&k>=0&&(k+e)%3)continue;
             run(kind,p,q,5.99,1,o,3);double c=corner(5.95,6.4)/fmax(corner(3,5.9),corner(7,10));if(c>worst){worst=c;which=k;}}
         printf("%s click %.2f (%s)\n",n,worst,which<0?"engine":kind?BN[which]:AN[which]);CHECK(worst<1.8,"%s click",n);
-        if(!report&&e!=(kind?1:4))continue;   /* all sliders one by one: one engine of each kind, all of them in the report */
-        for(int k=0;k<(kind?12:A_N);k++){
+        if(!report&&e!=(kind?1:4)&&!(kind&&b_spec(e).race))continue;   /* all sliders one by one: one engine of each kind and the race car, all of them in the report */
+        for(int k=0;k<(kind?b_spec(e).race?16:12:A_N);k++){
             memcpy(q,p,sizeof q);double *s=q+P_A+k;if(kind&&k==8)q[P_MODE]=M_LOOP;if(kind&&k==9)q[P_MODE]=M_GRAIN;
             *s=kind?BLO[k]:ALO[k];run(kind,q,0,0,1,o,-1);memcpy(KL,SL,sizeof SL);memcpy(KR,SR_,sizeof SL);double l=rms(2,11);*s=kind?BHI[k]:AHI[k];run(kind,q,0,0,1,o,-1);double h=rms(2,11),d=0,w=0;
             for(int i=0;i<NF;i++){double a=SL[i]-KL[i],b=SR_[i]-KR[i];d+=a*a+b*b;w+=SL[i]*SL[i]+KL[i]*KL[i];}d=10*log10(d/w);
@@ -129,7 +130,7 @@ static int page(int argc,char **v){
     double p[P_N];defaults(kind,e,p);p[P_FIT]=0;if(kind)p[P_ROUGH]=1;rig_param(r,p);Out o={.4,1,1,argc>6?atof(v[6]):0,1,1,1};float L[2048],R[2048];long over=0;double top=0;
     if(argc>7)o.volume=atof(v[7]);
     for(int i=0;i<n;i+=2048){
-        double t=i/44100.;Car c={630+(i/2048%5)*2,0,0,0,6500,.08,1,1};
+        double t=i/44100.;Car c={630+(i/2048%5)*2,0,0,0,6500,0,1,1};
         if(pull&&t>=2){double x=fmin(1,(t-2)/5);c.rpm=1500+x*4700;c.pedal=.95;c.boost=fmin(1.1,.3+x*2);c.speed=20+x*40;c.gear=2;}
         rig_car(r,&c);if(!rig_render(r,2048,&o,0,L,R))return 4;
         for(int q=0;q<2048;q++){float s[2]={L[q],R[q]};fwrite(s,4,2,out);double g=fmax(fabs(tapL[i+q]),fabs(tapR[i+q]));top=fmax(top,g);if(g>1)over++;}
@@ -185,7 +186,84 @@ static int laps(const char *ref,const char *dir){
         CHECK(z>440000&&step<own*1.3&&most<8820,"%c%d to %d in the drive: step %.3f, else %.3f, still %d",kind?'B':'A',e,to,step,own,most);}}
     printf(fails?"FAILED %d\n":"LAPS OK\n",fails);return fails?1:0;
 }
+/* ---- 변속음 */
+static const double PED[4]={.96,.52,.20,1},TOP[4]={6500,4600,2600,2300},LOW[4]={4300,2800,1500,1500},RATIO[3]={.735,.79,.82},KMH[6]={0,0,95,70,55.3,45.3};
+/* the listening page's made-up pull, 2nd to 5th: how 0 hard, 1 half, 2 gentle, 3 all the way down but slow; late: the rpm falls so many s after the gear number */
+static Car pull(double t,int how,double late){
+    double k[4]={1.9,1.95,1.95,2.4},t0=.35,fall=how<2?clampd(12/92.,.1,.35)*(how?.74:1):.15;int g=2;double from=LOW[how];Car c={0,PED[how],PED[how]*1.1,0,6500,.08,2,1};
+    if(t<t0){c.rpm=from;c.pedal*=.8;c.speed=from/KMH[2];return c;}
+    for(int i=0;;i++){
+        double e=t0+k[i];
+        if(t<e||i==3){double hold=i?late+fall:0,rise=(TOP[how]-from)/(k[i]-hold),u=t-t0;c.gear=g;
+            c.rpm=i&&u<late?TOP[how]+u*200:i&&u<hold?TOP[how]+(from-TOP[how])*(u-late)/fall:from+(u-hold)*rise;c.speed=(i&&u<hold?from:c.rpm)/KMH[g];return c;}
+        t0=e;from=TOP[how]*RATIO[i];g++;
+    }
+}
+enum{PULL,LATE,NO_FALL,DOWN,MISREAD_UP,MISREAD_DOWN,LIFTED,ENDS,MANUAL,DRIVES};
+static Car shifting(int d,int how,double t){
+    Car c={4500,.95,1,90,6500,.08,3,1};
+    if(d==PULL||d==LATE)return pull(t,how,d==LATE?.32:0);
+    if(d==MANUAL){c=pull(t,how,0);c.dct=0;c.gear=0;return c;}
+    int n=(int)(t/.08+.5);c.rpm+=t*150+(n%3)*4;      /* a steady pull, the sensor's own few rpm in it */
+    if(d==NO_FALL&&t>=3)c.gear=4;
+    if(d==DOWN){c.gear=t<2?5:t<4?3:2;c.rpm=t<2?2600:t<4?fmin(4300,2600+(t-2)*9000):fmin(5900,4300+(t-4)*8000)-(t>5?60*(n%2):0);}
+    if(d==MISREAD_UP&&(n==40||n==60))c.gear=4;
+    if(d==MISREAD_DOWN){if(n==40||n==60)c.gear=2;if(n==41||n==61)c.rpm-=40;}
+    if(d==LIFTED){if(t>=2.6)c.pedal=0;if(t>=3){c.gear=4;c.rpm=t<3.3?5000-(t-3)*4000:3800;}}
+    if(d==ENDS&&t>=3){c.gear=4;if(t>=3.1)c.rpm=NAN;}
+    return c;
+}
+#define SHN ((int)(8.2*44100/2048)*2048)
+/* how many shift sounds; the sound in SL, SR_ */
+static double shLead=.08;
+static int shifted(int e,int mode,double amount,int d,int how,double *at){
+    double p[P_N];Out o={.6,1,1,0,1,1,1};defaults(1,e,p);p[P_POPS]=0;p[P_FIT]=0;p[P_MODE]=mode;p[P_SHIFT]=amount;int n=0,was=0;double last=-1;Car c;
+    Rig *r=rig_new(1,44100,2048);rig_param(r,p);if(rig_wants(r)){Bank *b=bank_make(e,44100,p[P_MUFF],p[P_PIPE],rig_wants(r),1,0,0);rig_bank(r,b,p);}
+    for(int i=0;i<SHN;i+=2048){double q=floor(i/44100./.08)*.08;if(q!=last){c=shifting(d,how,q);c.lead=shLead;last=q;rig_car(r,&c);}rig_render(r,2048,&o,0,SL+i,SR_+i);
+        int now=b_shifting(r->b)!=0;if(now&&!was&&n<8&&at)at[n]=i/44100.;n+=now&&!was;was=now;}
+    rig_free(r);return n;
+}
+static int shifts_check(const char *ref,const char *dir){
+    static const char *DN_[]={"pull","late","no fall","down","misread up","misread down","lifted","engine off","manual"};static const int EN[]={0,9};static float KL[NF];int e,i,g;double v,w;
+    FILE *f=dir?fopen(ref,"r"):0;
+    for(int k=0;k<2;k++){
+        e=EN[k];
+        for(int m=0;m<3;m++)for(int d=0;d<DRIVES;d++)for(int how=0;how<(d<=LATE||d==MANUAL?4:1);how++){
+            if(m!=M_PHYS&&(d>LATE||how))continue;
+            int want=(d<=LATE||d==MANUAL)&&how<2?3:0,n=shifted(e,m,1,d,how,0);double pk=0;for(i=0;i<SHN;i++)pk=fmax(pk,fmax(fabs(SL[i]),fabs(SR_[i])));
+            printf("B%d mode %d %s %d: %d sounds, peak %.3f\n",e,m,DN_[d],how,n,pk);CHECK(n==want,"B%d mode %d %s %d: %d shift sounds, not %d",e,m,DN_[d],how,n,want);CHECK(pk<=.9001,"B%d over the ceiling",e);}
+        double at[8]={0},on[3];shifted(e,M_PHYS,1,LATE,0,at);printf("B%d heard %.2f s after the gear number at %.2f\n",e,at[0]-2.25,2.25);CHECK(at[0]>2.5&&at[0]<2.8,"B%d not at the fall",e);
+        for(int a=0;a<3;a++){shifted(e,M_PHYS,a*.5,PULL,0,0);on[a]=rms(2.3,2.5);}printf("B%d at 0, 50, 100 %%: %.4f %.4f %.4f\n",e,on[0],on[1],on[2]);CHECK(on[1]!=on[0]&&on[2]!=on[1],"B%d amount",e);
+        shLead=0;shifted(e,M_PHYS,1,PULL,0,0);shLead=.08;double worst=0;   /* 지연 보정 off: the levels go by where in its turn the engine is, and those are the sound's, not the projection's */
+int rows=0;
+        if(f){rewind(f);while(fscanf(f,"%d %d %lf %lf",&g,&i,&v,&w)==4)if(g==e){double s=0,h=0;for(int j=i*441;j<i*441+441;j++){double x=SL[j]-SL[j-1];s+=SL[j]*SL[j];h+=x*x;}
+                worst=fmax(worst,fmax(fabs(10*log10(s/441)-v),fabs(10*log10(h/441)-w)));rows++;}}
+        printf("B%d against the page: %.2f dB at most in %d stretches\n",e,worst,rows);CHECK(rows>50&&worst<1,"B%d is not the page's",e);
+    }
+    /* the others have none: the setting changes nothing */
+    for(e=1;e<9;e++){shifted(e,M_PHYS,0,PULL,0,0);memcpy(KL,SL,sizeof KL);int n=shifted(e,M_PHYS,1,PULL,0,0);CHECK(!n&&!memcmp(KL,SL,SHN*sizeof*SL),"B%d has a shift sound",e);}
+    if(f)fclose(f);printf(fails?"FAILED %d\n":"SHIFT OK\n",fails);return fails?1:0;
+}
+/* ---- 지연 보정: the car's rpm every 81 ms, each read again until the next, as tests/RpmProjectionTest.java. how 0 levels off at 2 s, 1 the gear
+ * number moves at 2.03 s, 2 nothing comes after 2 s; way: up or down. Returns the rpm heard at `at`. */
+static double heard(int kind,int how,double way,int timed,double at){
+    double p[P_N];Out o={.6,1,1,0,1,1,1};defaults(kind,0,p);p[P_FIT]=0;static float L[2048],R[2048];Rig *r=rig_new(kind,44100,1024);rig_param(r,p);
+    for(int i=0;i*1024/44100.<at;i++){double t=.02+i*1024/44100.,s=floor((t-.01)/.081)*.081+.01;if(s<0)s=0;if(how&&s>2)s=floor((2-.01)/.081)*.081+.01;
+        Car c={3500+way*(fmin(s,2)-1)*1000,.6,.4,50,6500,.08,how==1&&t>=2.03?4:3,1,timed?1000+s*1000:0,t-s};rig_car(r,&c);rig_render(r,1024,&o,0,L,R);}
+    double x=rig_rpm(r);rig_free(r);return x;
+}
+static int ahead_check(void){
+    for(int kind=0;kind<2;kind++)for(int way=-1;way<=1;way+=2){double end=3500+way*1000,last=3500+way*(floor(1.99/.081)*.081+.01-1)*1000,x;
+        x=heard(kind,0,way,1,1.9);CHECK(fabs(x-(3500+way*(.9+.08)*1000))<60,"%c %+d climbing: %.0f",kind?'B':'A',way,x);
+        x=heard(kind,0,way,1,2.25);CHECK(fabs(x-end)<20,"%c %+d levelled off: %.0f, not %.0f",kind?'B':'A',way,x,end);
+        x=heard(kind,1,way,1,2.17);CHECK(fabs(x-last)<20,"%c %+d gear change: %.0f, not %.0f",kind?'B':'A',way,x,last);
+        x=heard(kind,2,way,1,2.4);CHECK(fabs(x-last)<20,"%c %+d nothing came: %.0f, not %.0f",kind?'B':'A',way,x,last);
+        x=heard(kind,0,way,0,2.5);CHECK(fabs(x-end)<20,"%c %+d no times, levelled off: %.0f, not %.0f",kind?'B':'A',way,x,end);}
+    printf(fails?"FAILED %d\n":"AHEAD OK\n",fails);return fails?1:0;
+}
 int main(int argc,char **v){
+    if(argc>1&&!strcmp(v[1],"ahead"))return ahead_check();
+    if(argc>3&&!strcmp(v[1],"shift"))return shifts_check(v[2],v[3]);
     if(argc>3&&!strcmp(v[1],"laps"))return laps(v[2],v[3]);
     if(argc>5&&!strcmp(v[1],"lap"))return lap(v[2][0]=='b',atoi(v[3]),atof(v[4]),v[5],-1,0);
     if(argc>3&&!strcmp(v[1],"pages"))return pages(v[2],v[3]);

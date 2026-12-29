@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-25.7'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-28.2'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -103,12 +103,14 @@ head_() { local t; t="$(date +%H:%M:%S)"; [ -n "$GUI" ] && printf '@@STEP %s
 ' "$1"; printf '\n\033[36m%s   [%s]\033[0m\n' "$1" "$t"; log "== $1 == $t"; }
 ok()   { printf '\033[32m%s\033[0m\n' "$1"; printf '%s\n' "$1" >> "$LOG"; }
 warn() { printf '\033[33m%s\033[0m\n' "$1"; printf '%s\n' "$1" >> "$LOG"; }
+# 기록 파일에서 PC 사용자 폴더 이름과 PC 이름을 가린다(보내 달라고 하는 파일). 나머지는 그대로: 원인을 찾는 데 쓴다.
+mask_log() { N="$(hostname 2>/dev/null)"; N="${N%%.*}" perl -pe 's/\Q$ENV{HOME}\E(?![^\/\s"\x27])/~/g if length $ENV{HOME} > 1; s{/(Users|home)/[^/\s"\x27]+(?=/)}{/$1/<사용자>}g; s/(?<![A-Za-z0-9-])\Q$ENV{N}\E(?![A-Za-z0-9-])/<PC>/gi if length $ENV{N} > 2' "$LOG" > "$LOG.m" 2>/dev/null && cat "$LOG.m" > "$LOG"; rm -f "$LOG.m"; }
 # finish <코드> [창 완료 칸에 쓸 말]
-finish() { if [ -n "$GUI" ]; then if [ "$1" = 0 ]; then printf '@@DONE ok%s
+finish() { mask_log; if [ -n "$GUI" ]; then if [ "$1" = 0 ]; then printf '@@DONE ok%s
 ' "${2:+ $2}"; else printf '@@DONE fail %s
 ' "${2:-사용자 취소}"; fi; exit "$1"; fi
           [ -z "$YES" ] && { echo; read -r -p '창을 닫으려면 Enter' _; }; exit "$1"; }
-die()  { printf '\n\033[31m%s\033[0m\n' "$1"; log "ERROR: $1"
+die()  { printf '\n\033[31m%s\033[0m\n' "$1"; log "ERROR: $1"; mask_log
          warn "기록 파일: $LOG"
          warn '문제를 알릴 때 이 기록 파일을 함께 보내 주세요.'
          [ -n "$GUI" ] && { printf '@@FILE %s
@@ -120,7 +122,7 @@ die()  { printf '\n\033[31m%s\033[0m\n' "$1"; log "ERROR: $1"
 ask()  { if [ -n "$GUI" ]; then printf '@@ASK %s
 ' "$1"; r=''; read -r r; log "$1 → $r"; case "$r" in [Yy]*) return 0 ;; *) return 1 ;; esac; fi
          [ -n "$YES" ] && return 0; read -r -p "$1 [Y/n] " r; case "$r" in ''|[Yy]*) return 0 ;; *) return 1 ;; esac; }
-usb_off() { note 'USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02'
+usb_off() { note "USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02"
             note "  (또는 '내 앱' → USB 디버깅 → OFF). 끄면 노트북 연결이 끊깁니다."; }
 # 진단 기록에서 사람을 가릴 수 있는 것: MAC 주소, 휴대폰 번호, 메일 주소, adb 기기 번호, 경로 속 사용자 이름($HOME). perl은 macOS·데비안 계열 기본, 바이트 단위(ASCII 패턴만이라 충분).
 mask() { S="$SERIAL" perl -pe 's/\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/<MAC>/g; s/(?<![\d.])(?:\+?82[-. ]?1|01)[016789][-. ]?\d{3,4}[-. ]?\d{4}(?![\d.])/<전화번호>/g;
@@ -330,7 +332,7 @@ if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ] && [ -z "$APK_BASE" ]; 
     if [ -n "$YES$GUI" ]; then CHANNEL=stable; else
       head_ '설치할 버전'
       note "  1) 정식 (권장)${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)} — 실차에서 확인된 버전"
-      note "  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)} — 새 기능, 아직 실차 검증 전. 문제가 있으면 정식으로 다시 설치하면 됩니다"
+      note "  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)} — 새 기능, 아직 실차 검증 전. 정식으로 돌아갈 때는 [삭제]한 뒤 정식 설치"
       note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다'
       note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)'
       note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다'
@@ -635,8 +637,8 @@ udev_fix() {
 }
 while [ -z "$SERIAL" ]; do
   dl="$("$ADB" devices -l 2>&1)"; printf '%s\n' "$dl" >> "$LOG"
-  # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): ad_kr·js_kr·lffl_kr·adpe_kr·ig_kr(시험)도 앱 설치·삭제(js_kr·lffl_kr·adpe_kr·ig_kr은 신호 표가 든 앱만, 아래), 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
-  SERIAL="$(printf '%s\n' "$dl" | awk -v ad="$([ -z "$BOOT_FAST$BOOT_REMOVE" ] && echo 1)" -v diag="$DIAG" '$2=="device" && (/product:pd_kr( |$)/ || ad && /product:(ad|js|lffl|adpe|ig)_kr( |$)/ || diag && /device:daudioplus/) {print $1; exit}')"
+  # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): 아래 정규식의 차(시험)도 앱 설치·삭제(ad_kr 말고는 신호 표가 든 앱만, 아래), 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
+  SERIAL="$(printf '%s\n' "$dl" | awk -v ad="$([ -z "$BOOT_FAST$BOOT_REMOVE" ] && echo 1)" -v diag="$DIAG" '$2=="device" && (/product:pd_kr( |$)/ || ad && /product:(ad|js|lffl|adpe|ig|os|os19|tlfl|qx|tm|ig19)_kr( |$)/ || diag && /device:daudioplus/) {print $1; exit}')"
   [ -n "$SERIAL" ] && break
   [ -n "$YES" ] && die '차(pd_kr)를 찾지 못했습니다.' 1
   if printf '%s' "$dl" | grep -q unauthorized; then wait_ '→ 차 화면에 "USB 디버깅 허용" 창이 뜨면 [항상 허용] 하세요.' 33
@@ -679,15 +681,16 @@ case "$device" in
   *)               board="확인 안 됨 ($device)" ;;
 esac
 note "내비: $board / 빌드 $build / USB $usbst"
-carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr|lffl_kr|adpe_kr|ig_kr) echo '(시험 · 실차에서 확인 전)' ;; *) echo '(기록만)' ;; esac)"
+carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr|lffl_kr|adpe_kr|ig_kr|os_kr|os19_kr|tlfl_kr|qx_kr|tm_kr|ig19_kr) echo '(시험 · 실차에서 확인 전)' ;; *) echo '(기록만)' ;; esac)"
 # v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터.
-if { [ "$carp" = js_kr ] || [ "$carp" = lffl_kr ] || [ "$carp" = adpe_kr ] || [ "$carp" = ig_kr ]; } && [ -z "$NO_APPS" ]; then
+# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터. 코나(os_kr·os19_kr)·투싼 TL 후기형(tlfl_kr)·베뉴(qx_kr)·싼타페 TM(tm_kr)은 test-1228f부터, 그랜저 IG 후기형(ig19_kr)은 test-1228h부터.
+if [ "$carp" != pd_kr ] && [ "$carp" != ad_kr ] && [ -z "$NO_APPS" ]; then
   p="$(local_apk dashboard-i30pd-platform.apk)"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/dashboard-i30pd-platform.apk"
   has=1; LC_ALL=C grep -aqF "assets/cars/$carp" "$p" || has=
   [ -z "$has" ] && [ "$carp" = lffl_kr ] && die '이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1
   [ -z "$has" ] && [ "$carp" = ig_kr ] && die '이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1
   [ -z "$has" ] && [ "$carp" = adpe_kr ] && die '이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1
+  [ -z "$has" ] && [ "$carp" != js_kr ] && die "이 앱 파일에는 이 차($carp)용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요." 1
   [ -n "$has" ] || die '이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1
 fi
 # 차에 깔린 두 앱의 버전 한 줄. 1.5-i18n = 릴리스 이름을 넣기 전(v1.16.0까지)의 대시보드.
@@ -727,7 +730,7 @@ if [ -n "$DIAG" ]; then
     echo; echo '[내비]'
     for k in ro.product.name ro.product.device ro.build.product ro.build.version.incremental ro.build.fingerprint \
              sys.usb.config sys.usb.state persist.sys.usb.config persist.sys.dipo.state persist.sys.key.custom \
-             ro.daudio.telematics.features ro.product.vcrm.model; do echo "$k: $(prop $k)"; done   # 뒤 둘: 순정 CAN 표를 고르는 값 (다른 차종)
+             ro.daudio.telematics.features ro.product.vcrm.model ro.product.vehicleinfo1 ro.product.vehicleinfo2 ro.product.name2; do echo "$k: $(prop $k)"; done   # features부터: 순정 CAN 표를 고르는 값 (다른 차종)
     echo "시각: $(adb_ -s "$SERIAL" shell date | tr -d '\r')"
     echo; echo '[앱]'
     for apk in $APKS; do

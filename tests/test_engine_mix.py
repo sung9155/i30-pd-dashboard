@@ -10,6 +10,7 @@ import unittest
 from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
+USERS = sorted(p.stem for p in (ROOT / 'shared/src/com/veloster/vehicle').glob('User*.java'))   # the 사용자 기여 engines
 STUBS = {
     'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}public static final int BIND_AUTO_CREATE=1,BIND_IMPORTANT=64;public boolean bindService(android.content.Intent i,ServiceConnection c,int f){return true;}public void unbindService(ServiceConnection c){}}',
     'android/content/ServiceConnection.java': 'package android.content; public interface ServiceConnection {void onServiceConnected(ComponentName n,android.os.IBinder b);void onServiceDisconnected(ComponentName n);}',
@@ -86,7 +87,7 @@ public class MicomAudioManager {
  public static final java.util.List<Integer> ends=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
  public static boolean allow=true,dropSettings,denyGroup,resetOnStart,badIdentity;
  public static int allocated=0x44,created,configured,startPosition=-9;
- public static volatile int audioMode=-1;public int getAudioMode(){return audioMode;}
+ public static volatile int audioMode=-1;public static volatile long slow;public int getAudioMode(){if(slow>0)try{Thread.sleep(slow);}catch(InterruptedException e){}return audioMode;}
  public static StreamTypeParameter state;
  public MicomAudioManager(android.content.Context c){}
  public int createStreamType(String owner,int channel,int type){
@@ -128,21 +129,21 @@ public class StreamTypeParameter {
  public void setSoundPriority(int p){priority=p;}public void setMuteMain(boolean m){muteMain=m;}
 }''',
     'android/os/Environment.java': 'package android.os; public class Environment {public static java.io.File getExternalStorageDirectory(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-sdcard");}}',
-    'com/veloster/vehicle/SettingsLayout.java': 'package com.veloster.vehicle; public class SettingsLayout {public static final int SOUND_MYCAR=18,SOUND_CALM=19;public static boolean TRIAL_SOUNDS=true;}',
+    'com/veloster/vehicle/SettingsLayout.java': 'package com.veloster.vehicle; public class SettingsLayout {public static final int SOUND_MYCAR=18,SOUND_CALM=19,USER_V6=24;public static boolean TRIAL_SOUNDS=true;}',
     'com/veloster/vehicle/SynthSet.java': 'package com.veloster.vehicle; public class SynthSet {public static final class Row {public int at;}static final int OLD=0,A=1,B=2,LOOP=0,PHYS=2;static final Row KIND=new Row();static final Row BASS=KIND;static final int[] BASS_HZ={0};static final Row[] ROWS={KIND};static final String[] B_ENGINES={};static int[] read(java.util.Map<String,?> m){return new int[1];}static Row engine(int k){return KIND;}static double[] params(int[] v){return new double[0];}}',   # 기존 소리: the old sounds only (tests/native and SynthSetTest have the new ones)
     'com/veloster/vehicle/EnginePackIn.java': 'package com.veloster.vehicle; public class EnginePackIn {public static volatile int gen;}',
     'com/veloster/vehicle/ShiftGuide.java': '''package com.veloster.vehicle; public class ShiftGuide {
  public static class Beep {public static final int MAX_VOL=300;public static float soft(float x){return Math.max(-1,Math.min(1,x));}}
 }''',
     'com/veloster/vehicle/VehicleProfile.java': '''package com.veloster.vehicle; public class VehicleProfile {
- public enum Trans {MT,DCT}public enum Fuel {PETROL,DIESEL}public float redline=6500;public Trans trans=Trans.DCT;public Fuel fuel=Fuel.PETROL;
+ public enum Trans {DCT,MT,AT,IVT}public enum Fuel {PETROL,DIESEL}public float redline=6500;public Trans trans=Trans.DCT;public Fuel fuel=Fuel.PETROL;
  private static final VehicleProfile[][] ALL=new VehicleProfile[16][16];   // one per kind, as the real of() (no new object per call)
  public static VehicleProfile of(Fuel f,Trans t){VehicleProfile p=ALL[f.ordinal()][t.ordinal()];if(p==null){p=new VehicleProfile();p.fuel=f;p.trans=t;ALL[f.ordinal()][t.ordinal()]=p;}return p;}
 }''',
     'com/veloster/vehicle/Telemetry.java': '''package com.veloster.vehicle; public class Telemetry {
- public static final int BOOST=17,GEAR_SELECTOR=30;public static final long FAST_STALE_MS=2500;
+ public static final int BOOST=17,GEAR_SELECTOR=30,PARK_BRAKE=35,BRAKE_SWITCH=43;public static final long FAST_STALE_MS=2500;
  public static class Sample {public boolean valid=true;public float value;public long ageMs;Sample(float f){value=f;}
-  public Sample(float v,boolean ok,boolean diff,boolean seen,boolean old,long age){value=v;valid=ok;ageMs=age;}}
+  public Sample(float v,boolean ok,boolean diff,boolean seen,boolean old,long age){value=v;valid=ok;ageMs=age;}public long age(long at){return ageMs;}}
  private final VehicleProfile p=new VehicleProfile();public VehicleProfile profile(){return p;}
  public Sample sample(int i,long now){return new Sample(i==0?2500:i==9?40:i==7?60:i==BOOST?.5f:3);}
 }''',
@@ -269,7 +270,7 @@ public class EngineMixRuntime {
    check(a.stream==12&&a.session==0&&MicomAudioManager.created==0,"radio: route 0, mode="+mode);
    check(android.util.Log.engineSource.contains("mode 2 (radio) session 0 -> route 0"),"logged: "+android.util.Log.engineSource);
    if(mode==SoundYield.OFF)check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"the alarm path");
-   MicomAudioManager.audioMode=9;SystemClock.now+=EngineSound.SOURCE_POLL_MS;a.next.release(100);
+   MicomAudioManager.audioMode=9;Thread.sleep(100);a.next.release(100);
    AudioTrack b=track(2);check(b!=a,"a new track");block(b);check(audible(heard(b))||mode!=SoundYield.OFF,"plays on the source's session");
    check(b.stream==3&&b.session==11,"USB: music stream on session 11, mode="+mode);
    check(a.stopped&&a.released&&!a.flushed&&endsSilent(a),"the old track faded out to silence, then stopped");
@@ -277,7 +278,7 @@ public class EngineMixRuntime {
    check(android.util.Log.engineStart.contains("session 11"),"start logged: "+android.util.Log.engineStart);
    if(mode==SoundYield.OFF)check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==0x41&&MicomAudioManager.starts.size()==1,"route 0's path closed, nothing opened for USB");
    next(b,50);check(AudioTrack.tracks.size()==2,"same source: no swap");
-   MicomAudioManager.audioMode=2;SystemClock.now+=EngineSound.SOURCE_POLL_MS;b.next.release(100);
+   MicomAudioManager.audioMode=2;Thread.sleep(100);b.next.release(100);
    AudioTrack c=track(3);block(c);next(c,50);
    check(c.stream==12&&c.session==0&&b.released,"radio: back to route 0, mode="+mode);
    closed(sound,c);
@@ -296,7 +297,18 @@ public class EngineMixRuntime {
   check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused (the ring, no stream tried): route 0 (front)");
   check(!EngineSound.ringRefused,"a refused session is not the ring's fault");
   closed(sound,t);
+  slowSource();
   ring();
+ }
+ /** The source's question takes 700 ms (system_server collecting its garbage): the sound goes on without a pause, and the change is still followed. */
+ static void slowSource()throws Exception{
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=2;EngineSound sound=sound();
+  sound.play(0);AudioTrack t=track(1);block(t);MicomAudioManager.slow=700;long most=0,end=System.nanoTime()+1600000000L;int n=0;
+  while(System.nanoTime()<end){SystemClock.now+=50;long t0=System.nanoTime();next(t,100);most=Math.max(most,(System.nanoTime()-t0)/1000000);n++;Thread.sleep(5);}
+  check(most<350,"the longest wait for a block while the source is asked: "+most+" ms");
+  MicomAudioManager.audioMode=9;Thread.sleep(1600);t.next.release(100);AudioTrack b=track(2);MicomAudioManager.slow=0;
+  check(b!=t&&b.session==11,"the change followed");closed(sound,b);
+  System.out.println("slow source: "+n+" blocks, the longest wait "+most+" ms");
  }
  /** 자동 on a source's session: a static track looping over RING (the mixer never waits for it, so the music never stops
   *  with it), filled ahead of the play position, the tone (SourceTone) never past its ceiling; a ring that never moves or is
@@ -319,8 +331,8 @@ public class EngineMixRuntime {
   int n=EngineSound.RING;EngineSound.Ring g=new EngineSound.Ring(n);short[] ones=new short[512];java.util.Arrays.fill(ones,(short)7);
   g.put(ones,512);check(g.ahead(0,512)==512,"512 ahead");
   check(g.ahead(300,512)==212&&g.pcm[299]==7&&g.pcm[300]==7,"played frames kept");
-  check(g.ahead(n+1000,512)==512&&g.late==1&&g.w==1512&&g.pcm[511]==7,"run past: late, write 512 ahead of it, the old sound kept");
-  g.put(ones,512);check(g.ahead(1100,512)==924&&g.late==1,"back on time");cases++;
+  check(g.ahead(n+1000,512)==1024&&g.late==1&&g.w==2024&&g.pcm[511]==7,"run past: late, write RESTART ahead of it, the old sound kept");
+  g.put(ones,512);check(g.ahead(1100,512)==1436&&g.late==1,"back on time");cases++;
   // the ring's seams (owner 12-22 "탁"): the track runs past our end into the sound of a loop ago, then we write again
   // ahead of it. With a glide, no step between neighbours bigger than a smooth signal makes; without, the full jump.
   EngineSound.lateOld=true;   // the hidden old way; the new one: late()
@@ -329,8 +341,8 @@ public class EngineMixRuntime {
       short[] hi=new short[512];java.util.Arrays.fill(hi,(short)20000);r.put(hi,512);   // our sound: high, ends at 512
       int step=0;for(int i=1;i<1024;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));   // the track plays on past 512
       check(fade==0?step==40000:step<=40000/88+1,"ring end step "+step+" fade "+fade);
-      r.ahead(1000,512);check(r.fresh,"late seen");r.put(hi,512);   // late: we write again from 1512, the track plays old to there
-      step=0;for(int i=1000;i<2100;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));
+      r.ahead(1000,512);check(r.fresh,"late seen");r.put(hi,512);   // late: we write again from 2024, the track plays old to there
+      step=0;for(int i=1000;i<2600;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));
       check(fade==0?step==40000:step<=40000/88+1,"ring resume step "+step+" fade "+fade);}
   EngineSound.ringFade=0;EngineSound.lateOld=false;cases++;
   // the hidden auto lead (engine_sound_lead_auto, owner 12-22): a late raises the lead x1.25 up to LEAD_MAX, each calm 10 s takes
@@ -351,14 +363,14 @@ public class EngineMixRuntime {
    
    // a synthesizer's ring (stereo, 1 s): the lead goes up by itself; away longer than the ring is a late whatever the position says
    EngineSound.Ring q=new EngineSound.Ring(EngineSound.SYNTH_RING*8,8,2);q.look(1000);q.w=2048*8;check(q.lead(1000)==2048&&q.ahead(0,4096)==2048*8&&q.late==0,"starts as the old sounds");
-   q.look(2000);q.ahead(0,4096);check(q.late==1&&q.lead(2000)==2560&&q.w==4096,"a second away, the head where it was: late, "+q.w);q.look(2050);q.ahead(800,4096);check(q.late==1,"once");cases++;}
+   q.look(2000);q.ahead(0,4096);check(q.late==1&&q.lead(2000)==2560&&q.w==8192,"a second away, the head where it was: late, "+q.w);q.look(2050);q.ahead(800,4096);check(q.late==1,"once");cases++;}
   // the position never moves: route 0 (front), not a stream on the session
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();
   AudioTrack s2=track(2);block(s2);
-  check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==0&&s2.stream==12&&t.released&&EngineSound.ringRefused&&MicomAudioManager.starts.get(0)==0x41,"a ring that never moved: route 0");
+  check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==0&&s2.stream==12&&!t.released&&!EngineSound.ringRefused&&MicomAudioManager.starts.get(0)==0x41,"a ring that never moved: route 0, the silent ring kept to see the output wake");
   SystemClock.now+=60000;for(int k=0;k<4;k++)next(s2,50);
-  check(AudioTrack.tracks.size()==2,"and it stays there (no session track tried again)");
+  check(!s2.released&&!EngineSound.onMusic,"and it stays there while the output sleeps");
   closed(sound,s2);
   // it ran, then stops (the output's, e.g. the music paused): the same ring waits
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;sound=sound();
@@ -487,7 +499,7 @@ public class EngineMixRuntime {
    y.set(v.value*(k%50<25?.3:1),.2,.1,2,true);y.render(f,0,512,1);sm.run(f,512,y.rpmForTest(),1,t);t.process(f,0,512);
    if(k%7==0)f[100]+=.9f;u.run(f,512,o);r.rpm=y.rpmForTest();r.gain=t.gain;r.ahead(k*2048,2048);r.put(o,2048);}
   long used=mx.getThreadAllocatedBytes(Thread.currentThread().getId())-before;
-  check(used==0,"no allocation over 2000 blocks: "+used+" B");cases++;
+  check(used<512,"no allocation over 2000 blocks: "+used+" B");cases++;   // one per block would be 32 kB; the JVM itself leaves 150-250 B once, when it swaps in compiled code
  }
  static double level(short[] b){double s=0;for(short v:b)s+=v*(double)v;return Math.sqrt(s/b.length);}
  /** 차분한 순정+ (owner 12-22, "시안 그대로"): 저음's saved Hz and the hidden tone values never reach it, 음악 중 크게 off is a plain
@@ -513,7 +525,7 @@ public class EngineMixRuntime {
    long was=g.late;int a=g.ahead(head%n,512);if(g.late!=was){w=head+a;to[late++]=w;}
    double q=k%160/160.0,rpm=q<.6?1000+q*6000:4600-(q-.6)*9000;e.set(rpm,q<.6?.8:0,q<.3?2:3);e.render(f,0,512);flat.process(f,0,512);for(int i=0;i<512;i++)b[i]=(short)Math.round(f[i]*32000);
    g.rpm=e.rpmNow();g.put(b,512);w+=512;}
-  long used=mx.getThreadAllocatedBytes(Thread.currentThread().getId())-before;check(used==0,"nothing allocated while playing: "+used+" B");
+  long used=mx.getThreadAllocatedBytes(Thread.currentThread().getId())-before;check(used<512,"nothing allocated while playing: "+used+" B");
   int own=0,seam=0;boolean[] near=new boolean[p.length];for(int k=0;k<late;k++)for(int i=Math.max(1,from[k]-2);i<Math.min(p.length,to[k]+200);i++)near[i]=true;
   double in=0,out=0;int ni=0,no=0;for(int i=EngineSynth.RATE;i<p.length;i++){int d=Math.abs(p[i]-p[i-1]);if(near[i]){seam=Math.max(seam,d);in+=p[i]*(double)p[i];ni++;}else{own=Math.max(own,d);out+=p[i]*(double)p[i];no++;}}
   check(late>=8&&seam<=own*1.1,late+" lates, no step at a seam: "+seam+" against "+own);
@@ -551,11 +563,11 @@ public class EngineMixRuntime {
   *  carry every setting, beep and state as the app had them. */
  static void process()throws Exception{
   // the records: settings (내 차 녹음 = engine 18), values with REV held, state back
-  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;EngineSound.smooth=.5;EngineSound.ring44=true;EngineSound.loud=false;EngineSound.lateOld=true;EngineSound.toneCut=90;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
+  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;EngineSound.smooth=.5;EngineSound.ring44=true;EngineSound.loud=false;EngineSound.lateOld=true;EngineSound.toneCut=90;EngineSound.launch=true;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
    java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();java.io.DataOutputStream o=new java.io.DataOutputStream(bo);SoundLink.settings(o,a);
-   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.lateOld=false;EngineSound.toneCut=150;
+   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.lateOld=false;EngineSound.toneCut=150;EngineSound.launch=false;
    java.io.DataInputStream in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bo.toByteArray()));check(in.readByte()=='S',"S");SoundLink.applySettings(in,b);
-   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7&&EngineSound.smooth==.5&&EngineSound.ring44&&!EngineSound.loud&&EngineSound.lateOld&&EngineSound.toneCut==90,"statics carried");
+   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7&&EngineSound.smooth==.5&&EngineSound.ring44&&!EngineSound.loud&&EngineSound.lateOld&&EngineSound.toneCut==90&&EngineSound.launch,"statics carried");EngineSound.launch=false;
    check(b.volume==1.5f&&b.voiceEngine==SettingsLayout.SOUND_MYCAR&&b.voiceExhaust==1&&b.popRate==.8&&b.lead==.12&&b.engineMix==.3&&b.popLen==1.4,"the synth's settings carried");
    check(in.available()==0,"settings record read whole");
    EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.lateOld=false;EngineSound.toneCut=150;
@@ -573,7 +585,7 @@ public class EngineMixRuntime {
    EngineSound s=sound();SoundLink.Client c=new SoundLink.Client(s,new SoundLink.Dialer(){public SoundLink.Pipe dial(){return new SoundLink.Pipe(st,new java.io.ByteArrayOutputStream(),new java.io.ByteArrayOutputStream());}});
    c.want(0);final SoundLink.Client cc=c;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return cc.route()==5;}},2000),"route from :sound");
    check(EngineSound.pathType==0x41&&EngineSynth.voiced&&EngineSound.revActive&&EngineSynth.flameAt==123456,"path, voiced, REV, flame from :sound");
-   c.quit();Thread.sleep(60);SystemClock.now+=1100;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return !cc.live();}},3000),"quit ends the link");
+   c.quit();check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){SystemClock.now+=100;return !cc.live();}},3000),"quit ends the link");
    check(EngineSound.pathType==-1&&!EngineSynth.voiced&&!EngineSound.revActive,"the link's state cleared when it ends");EngineSynth.flameAt=Long.MIN_VALUE/2;cases++;}
   // the whole loop on the car's path (자동, bluetooth: the ring)
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;
@@ -586,6 +598,14 @@ public class EngineMixRuntime {
   short[] bp=new short[300];java.util.Arrays.fill(bp,(short)9000);app.mixBeep(bp,1f);
   check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b!=null&&b.pcm.length==300;}},2000),"the beep went to :sound");
   check(app.beep.get()==null,"never queued in the app");
+  // a 카세트 tape sound rides only where nothing else does, here and there; a cut goes over too, an alert replaces it
+  final short[] tp=new short[9000];java.util.Arrays.fill(tp,(short)7000);
+  for(int k=0;k<40&&fs.side.beep.get()!=null;k++)next(t,20);check(fs.side.beep.get()==null,"the beep played out");
+  check(app.mixTape(tp,1f)&&app.beep.get()==null,"taken, not queued in the app");
+  check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b!=null&&b.tape&&b.pcm.length==9000;}},2000),"the tape sound went to :sound");
+  app.cutTape();check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b==null||b.cut||b.pcm.length<9000;}},2000),"cut there");
+  app.mixTape(tp,1f);app.mixBeep(bp,1f);check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b!=null&&!b.tape;}},2000),"an alert replaces it");
+  app.mixTape(tp,1f);Thread.sleep(100);check(!fs.side.beep.get().tape,"never the other way");
   // the app stops (a hang, not a GC): :sound closes after STALL_MS; values again: it plays again
   fs.pause=true;Thread.sleep(100);SystemClock.now+=SoundLink.STALL_MS+200;t.next.release(100);
   final AudioTrack t1=t;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return t1.released;}},3000),"no values for "+SoundLink.STALL_MS+" ms: :sound off");
@@ -637,6 +657,47 @@ public class EngineMixRuntime {
   check(SystemClock.now-silentAt>=200,"endAudio only after the faded sound left the track: "+(SystemClock.now-silentAt)+" ms");
   ServiceManager.event(0x10,3);closed(sound,t);
  }
+ /** 카세트's tape sound on the engine stream (owner 12-26): only in an empty place, replaced by any beep, faded out when cut. */
+ static void tape()throws Exception{
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_FRONT;EngineSound sound=sound();sound.play(0);AudioTrack t=track(1);heard(t);for(int k=0;k<20;k++)next(t,50);
+  short[] tp=new short[9000],bp=new short[300];java.util.Arrays.fill(tp,(short)7000);java.util.Arrays.fill(bp,(short)9000);
+  check(sound.mixTape(tp,1f)&&sound.beep.get().tape,"an empty place: taken");next(t,50);sound.mixBeep(bp,1f);EngineSound.Beep alert=sound.beep.get();check(!alert.tape,"a beep replaces it");
+  check(!sound.mixTape(tp,1f)&&sound.beep.get()==alert,"never the other way");sound.cutTape();check(sound.beep.get()==alert&&!alert.cut,"a cut leaves an alert alone");
+  for(int k=0;k<10&&sound.beep.get()!=null;k++)next(t,50);check(sound.beep.get()==null,"played out");
+  check(sound.mixTape(tp,1f)&&sound.mixTape(tp,1f),"the next tape sound takes the last one's place");next(t,50);next(t,50);sound.cutTape();
+  EngineSound.Beep b=sound.beep.get();b.pos=1000;short[] end=b.end(100).pcm;check(end.length==100&&end[0]==7000&&end[99]==70&&end[50]==3500,"down to nothing over the block");
+  next(t,50);next(t,50);next(t,50);check(sound.beep.get()==null,"gone within two blocks");closed(sound,t);
+ }
+ static EngineSound.Val val(float v,long age){EngineSound.Val x=new EngineSound.Val();x.value=v;x.valid=true;x.ageMs=age;return x;}
+ /** 런치 소리: every condition is needed, each value no older than 2.5 s; a 사용자 기여 engine plays, and on the drive's 60 km/h there is no launch. */
+ static void launch()throws Exception{
+  VehicleProfile dct=new VehicleProfile(),mt=new VehicleProfile();mt.trans=VehicleProfile.Trans.MT;
+  check(EngineSound.launchReady(dct,val(0,80),val(1,80),val(2,80),val(0,80)),"standing, parking brake, N");
+  check(!EngineSound.launchReady(mt,val(0,80),val(1,80),val(2,80),val(0,80)),"a manual");
+  check(!EngineSound.launchReady(dct,val(1,80),val(1,80),val(2,80),val(0,80)),"rolling");
+  check(!EngineSound.launchReady(dct,val(0,80),val(0,80),val(2,80),val(0,80)),"no parking brake");
+  for(int g=0;g<5;g++)check(EngineSound.launchReady(dct,val(0,80),val(1,80),val(g,80),val(0,80))==(g==2),"lever "+g);
+  for(int k=0;k<4;k++){EngineSound.Val[] v={val(0,80),val(1,80),val(2,80),val(0,80)};v[k].ageMs=2600;check(!EngineSound.launchReady(dct,v[0],v[1],v[2],v[3]),"old value "+k);
+   v[k].ageMs=80;v[k].valid=false;check(!EngineSound.launchReady(dct,v[0],v[1],v[2],v[3]),"no value "+k);}
+  reset();EngineSound.launch=true;EngineSound s=sound();s.voice(20,0);s.play(0);AudioTrack t=track(1);check(audible(heard(t)),"engine 20 plays");EngineSound.launch=false;closed(s,t);
+ }
+ /** A 사용자 기여 engine leaves the app as UserSynth makes it, to the sample: on route 0 and on the music's output, where the other
+  *  engines get SourceTone. Whatever 저음, 음악 중 크게 and 공회전 부드럽게 say. */
+ static void userAsMade()throws Exception{
+  try(java.io.InputStream in=new java.io.FileInputStream(System.getProperty("vn.assets")+"/sounds/user_v6.bin")){UserV6.prepare(in);}
+  for(int e=20;e<25;e++)for(int mode=0;mode<2;mode++){
+   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=mode==0?EngineSound.PLACE_FRONT:EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;
+   EngineSound.toneCut=225;EngineSound.smooth=1;EngineSound.loud=mode==1;
+   EngineSound s=sound();s.voice(e,2);s.play(0);AudioTrack t=track(1);short[] got=new short[40*512];int n=0;
+   if(mode==0)for(short[] b=block(t);n<got.length;b=next(t,50)){System.arraycopy(b,0,got,n,b.length);n+=b.length;}
+   else{got=block(t);for(;n<30;n++)got=next(t,50);}   // the whole ring
+   EngineSynth y=new EngineSynth(EngineSynth.RATE,EngineSynth.voice(e,0));y.lead=.08;float[] f=new float[512];short[] want=new short[60*512];
+   for(int k=0;k<60;k++){y.set(2500,.4,.5,3,true,60);y.render(f,0,512,.7f);for(int i=0;i<512;i++)want[k*512+i]=(short)Math.round(f[i]*32000);}
+   int from=EngineSound.START_SILENCE+EngineSound.FADE_IN+10,len=mode==0?6000:3000;boolean found=false;   // the ring: a run of six blocks somewhere in it (this double's clock makes it late now and then, a seam)
+   for(int at=from;at<(mode==0?from+1:from+12000)&&!found;at+=512)for(int d=mode==0?from:0,to=mode==0?from+1:got.length;d<to&&!found;d++){int i=0;while(i<len&&got[(d+i)%got.length]==want[at+i])i++;found=i==len;}
+   check(found&&audible(java.util.Arrays.copyOfRange(want,from,from+len)),"engine "+e+" on "+(mode==0?"route 0":"the music's output")+": as it was made");closed(s,t);}
+  EngineSound.toneCut=150;EngineSound.smooth=0;EngineSound.loud=true;
+ }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
   reset();EngineSound sound=sound();sound.voice(EngineSynth.engines(),0);sound.play(0);Thread.sleep(100);
@@ -644,7 +705,8 @@ public class EngineMixRuntime {
   sound.play(-1);cases++;
  }
  public static void main(String[] args)throws Exception{
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();reopen();clicks();ring44();smooth();late();noAlloc();calm();process();}
+  EngineSound.SOURCE_POLL_MS=20;
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();launch();userAsMade();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -669,13 +731,13 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch')]
+                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'RpmProjection', 'LaunchWatch', *USERS, 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-Dvn.assets=' + str(ROOT / 'apps/dashboard/assets'), '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 51 engine mix cases', result.stdout)
+            self.assertIn('PASS 64 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

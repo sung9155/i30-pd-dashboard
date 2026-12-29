@@ -60,11 +60,11 @@ public class FlowTest {
         check(Flow.describe(test, true, 1)[1].equals("■ 대시보드: A (새로)\n   첫 문장입니다."), "heads limit");
         // other cars (owner 12-22): apps on the PD and the AD only; 진단 기록 · 주행 기록 on any D-Audio Plus car; the CAN line only
         check(Flow.refuse("pd_kr", "daudioplus_kr", Flow.Mode.INSTALL) == null && Flow.refuse("ad_kr", "daudioplus_ad_kr", Flow.Mode.UNINSTALL) == null, "refuse: PD, AD");
-        for (String p : new String[]{"js_kr", "lffl_kr", "adpe_kr", "ig_kr"}) for (Flow.Mode m : Flow.Mode.values()) check(Flow.refuse(p, "daudioplus_" + p, m) == null, p + " (시험): " + m);
+        for (String p : new String[]{"js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr"}) for (Flow.Mode m : Flow.Mode.values()) check(Flow.refuse(p, "daudioplus_" + p, m) == null, p + " (시험): " + m);
         File app = File.createTempFile("jsapp", ".apk");
-        Files.write(app.toPath(), "PK v1.36.1 assets/cars".getBytes("UTF-8")); check(!Flow.tableIn(app, "js_kr"), "the JS: an app without its table");
+        Files.write(app.toPath(), "PK v1.36.1 assets/cars".getBytes("UTF-8")); check(!Flow.tableIn(app, "js_kr"), "the JS: an app without its table"); check(Flow.old("os_kr").contains("이 차(os_kr)용 신호 표가 없습니다") && Flow.old("js_kr").contains("벨로스터 JS"), "what an app without the table is told");
         Files.write(app.toPath(), "PK v1.36.2 assets/cars/js_kr PK".getBytes("UTF-8")); check(Flow.tableIn(app, "js_kr") && !Flow.tableIn(app, "lffl_kr") && !Flow.tableIn(app, "adpe_kr") && !Flow.tableIn(app, "ig_kr"), "the JS: an app with it, none for the LF, the AD facelift and the IG"); app.delete();
-        for (String p : new String[]{"jsn_kr", "adpe_kr2", "adpehev_kr", "lfflhev_kr", "lfflphev_kr", "lf_kr", "ighev_kr", "ig19_kr", "ig_kr2", "ig"}) check(Flow.refuse(p, "daudioplus_" + p, Flow.Mode.INSTALL).startsWith("설치 안 하는 차종: " + p)
+        for (String p : new String[]{"jsn_kr", "adpe_kr2", "adpehev_kr", "lfflhev_kr", "lfflphev_kr", "lf_kr", "ighev_kr", "ighev19_kr", "ig19_kr2", "ig_kr2", "ig", "osev_kr", "os_kr2", "nc18_kr", "vf_kr"}) check(Flow.refuse(p, "daudioplus_" + p, Flow.Mode.INSTALL).startsWith("설치 안 하는 차종: " + p)
                 && Flow.refuse(p, "daudioplus_" + p, Flow.Mode.DIAG) == null && Flow.refuse(p, "daudioplus_" + p, Flow.Mode.RECORD) == null, "refuse: " + p + " records only");
         check(Flow.refuse("sdk_phone", "generic", Flow.Mode.DIAG) != null && Flow.refuse("pd_kr2", "daudioplus_kr", Flow.Mode.LAUNCH_DASH) != null, "refuse: not a car, launch elsewhere");
         check(Flow.canLines("a 010-1\r\n12-22 I/CAN( 1): [CAN]==========> support Can2BJSMessage\r\nb").equals("12-22 I/CAN( 1): [CAN]==========> support Can2BJSMessage\n")

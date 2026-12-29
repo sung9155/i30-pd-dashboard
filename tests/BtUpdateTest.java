@@ -529,6 +529,21 @@ public final class BtUpdateTest {
         java.util.List<CarUpdate.Kept> prior=CarUpdate.shelf(CarUpdate.lines(sh4)+odd.line()+"\n"+CarUpdate.lines(sh2));   // as the prefs line had them, newest first
         java.util.List<CarUpdate.Kept> moved=CarUpdate.tidy(sd,prior,null);
         check(moved.size()==3&&CarUpdate.newest(moved,"test").name.equals("test-1210-0a1b2c3d")&&CarUpdate.newest(moved,"stable").name.equals("v1.29.6")&&moved.get(2).name.equals("dev-build")&&fo.exists()&&zips(sd)==3,"an older app's shelf: one of each channel, the unknown one kept, stray zips gone: "+CarUpdate.lines(moved));
+        // a car just started: its name not known yet (12-27 K88)
+        {java.util.Map<String,String> e=new java.util.HashMap<String,String>();e.put("app","");e.put("code","0");
+         check(CarUpdate.unnamed(e,false)&&CarUpdate.state(e,odd)==CarUpdate.UNKNOWN&&CarUpdate.presend(e,sh4,"test",null,null)==null,"no name yet: asked again, nothing sent by itself");
+         e.remove("app");check(CarUpdate.unnamed(e,true)&&!CarUpdate.unnamed(e,false),"asked before it can answer: again; an old car app that never says one: taken as it is");
+         e.put("app","test-1210-0a1b2c3d");check(!CarUpdate.unnamed(e,true),"named: taken");}
+        // 받기 by itself after 취소 or a failure (12-26: again within 30 s, the whole bundle each time)
+        {String z="ab",y="cd";long h=3600000,t=1765000000000L;
+         check(!CarUpdate.rests(null,z,t,h)&&!CarUpdate.rests("broken",z,t,h),"nothing stopped: fetched");
+         String cn=CarUpdate.rest(null,z,true,t,h);check(CarUpdate.rests(cn,z,t+30000,h)&&CarUpdate.rests(cn,z,t+h-1,h)&&!CarUpdate.rests(cn,z,t+h,h),"취소: until the next check: "+cn);
+         check(!CarUpdate.rests(cn,y,t+1,h)&&!CarUpdate.rests(cn,z,t-1,h),"another bundle, or the clock set back: fetched");
+         String f=CarUpdate.rest(null,z,false,t,h);check(CarUpdate.rests(f,z,t+30000,h)&&!CarUpdate.rests(f,z,t+600000,h),"a failure: 10 min: "+f);
+         f=CarUpdate.rest(f,z,false,t,h);check(CarUpdate.rests(f,z,t+1199999,h)&&!CarUpdate.rests(f,z,t+1200000,h),"then 20: "+f);
+         for(int i=0;i<40;i++)f=CarUpdate.rest(f,z,false,t,h);check(CarUpdate.rests(f,z,t+h-1,h)&&!CarUpdate.rests(f,z,t+h,h),"no longer than between two checks: "+f);
+         String ui=new String(Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/src/com/i30pd/seconddisplay/CarUpdateUi.java")),"UTF-8");
+         check(ui.contains("onCar(rel)||rests(rel)))return;")&&ui.contains("(manual||wifi()&&!rests(got))"),"only what starts by itself asks it, a tap does not");}
         new File(sd,sh4.get(0).file()).delete();check(CarUpdate.tidy(sd,sh4,null).size()==1,"a file gone: not listed");
         // what is fetched (owner 12-10): only a channel's kept one that is not the release's build and, for 정식, older; a channel
         // switch fetches nothing it has
@@ -570,8 +585,34 @@ public final class BtUpdateTest {
         check(BtUpdate.command("{\"cmd\":\"up\",\"a\":\"prev\"}").startsWith("{\"up\":\"idle\""),"no kept build: nothing");
         BtUpdate.prevName="v1.34.4";check(BtUpdate.status().contains("\"prev\":\"v1.34.4\""),"the kept one in the state");
         String pv=BtUpdate.command("{\"cmd\":\"up\",\"a\":\"prev\"}");check(pv.startsWith("{\"up\":\"park\",\"name\":\"v1.34.4\"")&&pv.contains("\"back\":1")&&BtUpdate.back(),"parked as the previous: "+pv);
-        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");check(!BtUpdate.back()&&BtUpdate.state().equals("idle"),"cancel: gone");BtUpdate.prevName=null;
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");check(!BtUpdate.back()&&BtUpdate.state().equals("idle"),"cancel: gone");
+        // once a stop for one file; a file that came again after a failed install is asked about at the same stop (12-26)
+        BtUpdate.asks(false);BtUpdate.command("{\"cmd\":\"up\",\"a\":\"prev\"}");
+        check(!BtUpdate.asks(false)&&BtUpdate.asks(true)&&BtUpdate.state().equals("ask"),"parked: asks");
+        BtUpdate.to("park");check(!BtUpdate.asks(true)&&BtUpdate.state().equals("park"),"나중에: not again at this stop");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"prev\"}");check(!BtUpdate.asks(true),"the phone asks for the same waiting one: not again at this stop");
+        BtUpdate.asks(false);check(BtUpdate.asks(true),"the next stop asks");
+        BtUpdate.to("install");BtUpdate.result(false,"설치 실패");check(!BtUpdate.asks(true),"a failed install: nothing to ask");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"prev\"}");check(BtUpdate.asks(true),"sent again after a failed install: asks at the same stop");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");BtUpdate.prevName=null;
+        kept(tmp);
         System.out.println("PASS: BtUpdateTest");
+    }
+    static String all(File d,String n)throws IOException{File f=new File(d,n);return f.isFile()?new String(Files.readAllBytes(f.toPath()),"UTF-8"):null;}
+    /** 이전 버전으로's kept build (12-26): a failed install, a full disk or a copy cut short leaves the one kept before. */
+    static void kept(File tmp)throws Exception{
+        File d=new File(tmp,"prev"),a=new File(tmp,"a.apk"),b=new File(tmp,"b.apk");long lots=1L<<30;
+        Files.write(a.toPath(),"build A".getBytes());Files.write(b.toPath(),"build B".getBytes());
+        check(BtUpdate.keepNext(d,a,"A","aa",0)&&all(d,"prev.apk")==null,"none kept yet: copied even when space is short, not the previous one before the install");
+        BtUpdate.settle(d,"bb");check("build A".equals(all(d,"prev.apk"))&&"A\naa\n".equals(all(d,"prev.txt"))&&all(d,"next.apk")==null&&all(d,"next.txt")==null,"B runs: A is the previous one");
+        check(BtUpdate.keepNext(d,b,"B","bb",lots)&&"build A".equals(all(d,"prev.apk"))&&"A\naa\n".equals(all(d,"prev.txt")),"before C goes in: A still kept");
+        BtUpdate.settle(d,"bb");check("build A".equals(all(d,"prev.apk"))&&"A\naa\n".equals(all(d,"prev.txt"))&&all(d,"next.apk")==null,"C failed, B still runs: A stays");
+        check(!BtUpdate.keepNext(d,b,"B","bb",8L<<20)&&"build A".equals(all(d,"prev.apk"))&&all(d,"next.apk")==null,"a full disk: A stays, no piece");
+        check(!BtUpdate.keepNext(d,new File(tmp,"none.apk"),"B","bb",lots)&&"build A".equals(all(d,"prev.apk"))&&all(d,"next.apk")==null,"a copy that failed: A stays, no piece");
+        Files.write(new File(d,"next.apk").toPath(),"bui".getBytes());BtUpdate.settle(d,"cc");   // the power went while it was copied: no next.txt
+        check("build A".equals(all(d,"prev.apk"))&&all(d,"next.apk")==null,"half a copy: never the previous one");
+        BtUpdate.keepNext(d,b,"B","bb",lots);Files.move(new File(d,"next.apk").toPath(),new File(d,"prev.apk").toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        BtUpdate.settle(d,"cc");check("build B".equals(all(d,"prev.apk"))&&"B\nbb\n".equals(all(d,"prev.txt"))&&all(d,"next.txt")==null,"stopped between the two renames: finished at the next start");
     }
     /** The lines sent, then on to w. */
     /** 바이너리 조각's link: lines as Wire; a bin part (its line and raw bytes) through the car's own reader, CarOutlet.commands.

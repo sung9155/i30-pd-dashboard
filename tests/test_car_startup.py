@@ -12,6 +12,7 @@ CAR = ROOT / "apps/dashboard/src/com/veloster/car3d"
 HARNESS = """package com.veloster.car3d;
 import java.io.*;
 import java.util.concurrent.*;
+import com.veloster.vehicle.ModelPack;
 public class Startup {
     static final BlockingQueue<Runnable> main = new LinkedBlockingQueue<Runnable>();
     static class Looper { static Looper getMainLooper() { return new Looper(); } }
@@ -22,6 +23,7 @@ public class Startup {
     static class Bitmap { int w = 1024; int getWidth() { return w; } int getHeight() { return w / 4; }
         static Bitmap createScaledBitmap(Bitmap b, int w, int h, boolean f) { Bitmap r = new Bitmap(); r.w = w; return r; } }
     static Bitmap bitmap(Context app, String p) { return new Bitmap(); }
+    volatile boolean absent;
     static class UiText { static String t(String s) { return s; } }
     static class CarRenderer { static final int CUBE = 4; static java.nio.ByteBuffer[] faces(Bitmap b, int n) { return new java.nio.ByteBuffer[6]; } }
     final Startup renderer = this, hud = this, gl = this;
@@ -38,13 +40,16 @@ public class Startup {
         s.load(app); s.loadBackdrop(app, 0);
         for (int i = 0; i < 2; i++) { Runnable r = main.poll(10, TimeUnit.SECONDS); assert r != null : "a result was lost"; r.run(); }
         assert s.failure == null && s.model && s.sky && s.redraws == 1;
-        assert s.renders == (shown ? 2 : 0) : "closed meanwhile: nothing is drawn";
+        assert s.renders == (shown ? 2 : 0) : "closed meanwhile: nothing is drawn"; assert !s.absent;
     }
-    public static void main(String[] a) throws Exception { Context app = new Context(new File(a[0])); go(app, true, CarKind.I30); go(app, false, CarKind.JS); }
+    public static void main(String[] a) throws Exception { Context app = new Context(new File(a[0])); go(app, true, CarKind.I30); go(app, false, CarKind.JS);
+        ModelPack.here = false; Startup s = new Startup(); s.running = true; s.kind = CarKind.JS; s.load(app); Runnable r = main.poll(10, TimeUnit.SECONDS); r.run();
+        assert s.absent && !s.model && s.failure == null && s.redraws == 1 : "no download: how to get it, no error, no other car"; }
 }
 """
 STUBS = {
     "Log": "package android.util; public class Log { public static void i(String t, String m) {} public static void e(String t, String m, Throwable e) {} }",
+    "ModelPack": "package com.veloster.vehicle; public class ModelPack { public static boolean here = true; public static boolean find() { return here; } public static java.io.InputStream open(String n) throws java.io.IOException { return new java.io.FileInputStream(System.getProperty(\"pack\") + \"/\" + n); } }",
     "ErrorLog": "package com.veloster.diagnostics; public class ErrorLog { public static void record(String t, Throwable e) { throw new AssertionError(e); } }",
 }
 
@@ -62,7 +67,7 @@ class CarStartupTests(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
                 files.append(path)
             subprocess.run([javac, "-encoding", "UTF-8", "-d", tmp, *map(str, files)], check=True)
-            subprocess.run([java, "-ea", "-cp", tmp, "com.veloster.car3d.Startup", str(ROOT / "apps/dashboard/assets")], check=True, timeout=60)
+            subprocess.run([java, "-ea", "-Dpack=" + str(ROOT / "modelpack/veloster"), "-cp", tmp, "com.veloster.car3d.Startup", str(ROOT / "apps/dashboard/assets")], check=True, timeout=60)
 
 
 if __name__ == "__main__":

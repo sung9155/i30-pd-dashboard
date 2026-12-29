@@ -369,9 +369,40 @@ final class EcoCluster extends ClusterKit {
     private static volatile int tid;
     private static void build(){
         int d;synchronized(KEEP){d=drops;}
-        if(asphalt==null){Bitmap[] b=buildAsphalt();synchronized(KEEP){if(d==drops)asphalt=b;else recycle(b);}}
-        Bitmap cs=CAR,ps=PAINT;int paint=CarPaint.body()[0];
-        if(cs!=null&&ps!=null&&(car==null||carFor!=paint)){Bitmap b=tint(cs,ps,paint);synchronized(KEEP){if(d==drops){car=b;carFor=paint;}else recycle(b);}}
+        if(asphalt==null){Bitmap[] b=read("road",0,PH,AH);if(b==null)write("road",0,b=buildAsphalt());synchronized(KEEP){if(d==drops)asphalt=b;else recycle(b);}}
+        int paint=CarPaint.body()[0];if(car!=null&&carFor==paint)return;
+        Bitmap[] k=read("car",paint,1,240);
+        if(k==null){
+            if(CAR==null&&source!=null)source.run();
+            Bitmap cs=CAR,ps=PAINT;if(cs==null||ps==null){source=null;return;}   // no pictures to paint: the road alone
+            write("car",paint,k=new Bitmap[]{tint(cs,ps,paint)});}
+        synchronized(KEEP){if(d==drops){car=k[0];carFor=paint;}else recycle(k);}
+    }
+    // ---- the built pictures on the disk (3.7 MB): the next start, and each way back to the dashboard, reads them (0.2 s of CPU on the
+    // 4.2 emulator) instead of building them again (1.3 s). A file is of one install, one font (the plate's letters) and one paint
+    // (key), and whole (its sum): any other is built and written over. Written to NAME.tmp, then renamed. ----
+    private static volatile java.io.File disk;private static volatile long install;private static volatile Runnable source;
+    /** The car's app: the folder, this install, and what reads CAR and PAINT from the APK, run only when the car must be painted
+     *  (their 1.6 MB stay out of memory otherwise). Not called (the phone, the PC previews): built each time. */
+    static void keepIn(java.io.File dir,long made,Runnable pictures){install=made;disk=dir;source=pictures;}
+    private static long key(int paint){return ThumbDisk.mix(ThumbDisk.mix(PitRenderer.fontKey(),install),paint);}
+    private static Bitmap[] read(String name,int paint,int n,int h){
+        if(disk==null)return null;java.io.File f=new java.io.File(disk,name);Bitmap[] o=new Bitmap[n];java.io.DataInputStream in=null;boolean ok=false;
+        try{in=new java.io.DataInputStream(new java.io.FileInputStream(f));if(in.readLong()!=key(paint))return null;
+            byte[] px=new byte[AW*h*4];java.util.zip.CRC32 sum=new java.util.zip.CRC32();
+            for(int i=0;i<n;i++){in.readFully(px);sum.update(px,0,px.length);o[i]=bitmap(AW,h);o[i].copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(px));}
+            ok=in.readLong()==sum.getValue();return ok?o:null;}
+        catch(java.io.IOException e){return null;}   // none yet, or cut short
+        finally{if(in!=null)try{in.close();}catch(java.io.IOException e){/* read */}if(!ok){recycle(o);f.delete();}}
+    }
+    private static void write(String name,int paint,Bitmap[] b){
+        if(disk==null)return;java.io.File t=new java.io.File(disk,name+".tmp");java.io.DataOutputStream o=null;
+        try{disk.mkdirs();o=new java.io.DataOutputStream(new java.io.FileOutputStream(t));o.writeLong(key(paint));
+            byte[] px=new byte[b[0].getRowBytes()*b[0].getHeight()];java.util.zip.CRC32 sum=new java.util.zip.CRC32();
+            for(Bitmap x:b){x.copyPixelsToBuffer(java.nio.ByteBuffer.wrap(px));sum.update(px,0,px.length);o.write(px);}
+            o.writeLong(sum.getValue());o.close();o=null;if(!t.renameTo(new java.io.File(disk,name)))t.delete();}
+        catch(java.io.IOException e){t.delete();}   // no room: built again next time
+        finally{if(o!=null)try{o.close();}catch(java.io.IOException e){/* deleted */}}
     }
     /** The pictures this screen draws now are built; if not, async: one build started off this thread (the screen draws a plain
      *  road, the 화면 list leaves this preview for a later frame), else built here. */
@@ -383,7 +414,9 @@ final class EcoCluster extends ClusterKit {
         int t=tid;if(t!=0){tid=0;try{android.os.Process.setThreadPriority(t,5);}catch(RuntimeException e){/* just ended */}}
         return false;
     }
-    private static boolean built(){return asphalt!=null&&(CAR==null||PAINT==null||car!=null&&carFor==CarPaint.body()[0]);}
+    private static boolean built(){return asphalt!=null&&(car!=null&&carFor==CarPaint.body()[0]||source==null&&(CAR==null||PAINT==null));}
+    /** The car is in the picture (the 화면 list keeps no preview without it). */
+    static boolean painted(){return car!=null;}
     /** Out of sight: the road, the car and the two APK images too (1.6 MB): VehicleDash reads them again on the way back. They
      *  follow no setting but the car colour, so a settings change (trim) keeps them. UI thread. */
     static void drop(){synchronized(KEEP){drops++;recycle(asphalt);asphalt=null;car=recycle(car);CAR=recycle(CAR);PAINT=recycle(PAINT);}}
@@ -430,33 +463,35 @@ final class EcoCluster extends ClusterKit {
             out[f]=bitmap(AW,AH);out[f].setPixels(px,0,AW,0,0,AW,AH);}
         return out;
     }
-    /** The car at half size with its paint mask multiplied by the car colour (built when the colour changes). */
+    /** The car at half size with its paint mask multiplied by the car colour (built when the colour changes). Two rows of the
+     *  pictures at a time: whole, they were two arrays of 0.8 MB, each a collection that stops every thread on the head unit. */
     private static Bitmap tint(Bitmap carSrc,Bitmap paintSrc,int color){
-        int w=carSrc.getWidth(),h=carSrc.getHeight();int[] a=new int[w*h],b=new int[w*h],o=new int[AW*240];
-        carSrc.getPixels(a,0,w,0,0,w,h);paintSrc.getPixels(b,0,w,0,0,w,h);
+        int w=carSrc.getWidth();int[] a=new int[w*2],b=new int[w*2],o=new int[AW*240];
         int cr=(color>>16)&255,cg=(color>>8)&255,cbl=color&255;
-        for(int y=0;y<240;y++)for(int x=0;x<AW;x++){int A=0,R=0,G=0,B=0;
-            for(int k=0;k<4;k++){int sx=Math.min(w-1,x*2+(k&1)),sy=Math.min(h-1,y*2+(k>>1)),i=sy*w+sx,cp=a[i],pp=b[i];
+        for(int y=0;y<240;y++){carSrc.getPixels(a,0,w,0,y*2,w,2);paintSrc.getPixels(b,0,w,0,y*2,w,2);
+            for(int x=0;x<AW;x++){int A=0,R=0,G=0,B=0;
+            for(int k=0;k<4;k++){int i=(k>>1)*w+Math.min(w-1,x*2+(k&1)),cp=a[i],pp=b[i];
                 int al=(cp>>>24),pa=(pp>>>24),gr=(pp>>16)&255;
                 int r=(cp>>16)&255,g=(cp>>8)&255,bb=cp&255;
                 if(pa>0){float m=pa/255f;r=Math.round(r*(1-m)+gr*cr/255f*m);g=Math.round(g*(1-m)+gr*cg/255f*m);bb=Math.round(bb*(1-m)+gr*cbl/255f*m);}
                 A+=al;R+=r*al;G+=g*al;B+=bb*al;}
-            o[y*AW+x]=A==0?0:((A/4)<<24)|((R/A)<<16)|((G/A)<<8)|(B/A);}
-        plate(o,a,w);
+            o[y*AW+x]=A==0?0:((A/4)<<24)|((R/A)<<16)|((G/A)<<8)|(B/A);}}
+        plate(o,carSrc);
         Bitmap out=bitmap(AW,240);out.setPixels(o,0,AW,0,0,AW,240);return out;
     }
     /** The number plate in the recess, centred on the car's middle (the image's right edge), so only its left half shows.
      *  Drawn flat (plate white, rim and "i30 PD" dark), then lit by the render's own light: each pixel times the grey of
      *  the recess under it, so it takes the same shading as the body around it. */
-    private static void plate(int[] o,int[] a,int w){
+    private static void plate(int[] o,Bitmap carSrc){
         Bitmap m=bitmap(AW,240);Canvas c=new Canvas(m);Paint q=new Paint(3);RectF r=new RectF(161,40,AW+53,62);
         q.setColor(0xff505050);c.drawRoundRect(r,3,3,q);r.set(r.left+1.2f,r.top+1.2f,r.right-1.2f,r.bottom-1.2f);q.setColor(0xffd4d4d4);c.drawRoundRect(r,2,2,q);
         q.setColor(0xff2a5bb0);c.drawRect(r.left,r.top,r.left+11,r.bottom,q);   // the Korean plate's blue band, KOR
         q.setColor(0xffd4d4d4);q.setTextSize(5);q.setTextAlign(Paint.Align.CENTER);c.drawText("KOR",r.left+5.5f,r.bottom-3,q);
         q.setColor(0xff2c2c2c);q.setTypeface(Typeface.DEFAULT_BOLD);q.setTextSize(17);q.setTextAlign(Paint.Align.LEFT);c.drawText("i30",r.left+14,58,q);   // whole inside the picture (owner 12-14: "i30 PD" centred on the car's middle cut "i30" at the edge)
-        int[] pm=new int[AW*240];m.getPixels(pm,0,AW,0,0,AW,240);
+        int[] pm=new int[AW*240],a=new int[carSrc.getWidth()];int row=-1;m.getPixels(pm,0,AW,0,0,AW,240);
         for(int i=0;i<pm.length;i++){int al=pm[i]>>>24;if(al==0||o[i]==0)continue;
-            float L=Math.max(.35f,Math.min(1.15f,((a[Math.min(a.length-1,(i/AW)*2*w+(i%AW)*2)]>>16)&255)/150f)),k=al/255f;int px=pm[i],d=o[i],out=0xff000000;
+            if(i/AW!=row){row=i/AW;carSrc.getPixels(a,0,a.length,0,row*2,a.length,1);}
+            float L=Math.max(.35f,Math.min(1.15f,((a[(i%AW)*2]>>16)&255)/150f)),k=al/255f;int px=pm[i],d=o[i],out=0xff000000;
             for(int s=0;s<24;s+=8){int v=Math.min(255,Math.round(((px>>s)&255)*L));out|=Math.round(((d>>s)&255)*(1-k)+v*k)<<s;}
             o[i]=out;}
     }

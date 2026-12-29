@@ -30,6 +30,22 @@ public final class OutletArtTest {
     }
     static byte[] jpeg(int n){byte[] b=new byte[n];for(int i=0;i<n;i++)b[i]=(byte)(i*7+3);b[0]=(byte)0xff;b[1]=(byte)0xd8;b[2]=(byte)0xff;return b;}
 
+    /** While our engine sound plays the picture is made ART_LATER_MS after it was asked for (a song change decodes the screen's own
+     *  then), the newest track's only; without it at once. */
+    static void later()throws Exception{
+        final java.util.List<String> made=java.util.Collections.synchronizedList(new java.util.ArrayList<String>());final CarOutlet.ArtSource was=CarOutlet.artSource;
+        CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){made.add(k);return OutletArtTest.jpeg(100);}};
+        CarOutlet.ArtOut a=new CarOutlet.ArtOut();
+        CarOutlet.artAsk(a,"{\"cmd\":\"artreq\",\"k\":\"a\\nx\",\"len\":0}");CarOutlet.artStep(a,1000);Thread.sleep(150);check(made.size()==1,"no engine sound: made at once");
+        java.lang.reflect.Field f=Class.forName("com.veloster.vehicle.EngineSynth").getDeclaredField("playing");f.setAccessible(true);
+        java.util.concurrent.atomic.AtomicInteger playing=(java.util.concurrent.atomic.AtomicInteger)f.get(null);playing.incrementAndGet();
+        try{CarOutlet.artAsk(a,"{\"cmd\":\"artreq\",\"k\":\"b\\nx\",\"len\":0}");
+            for(long t=2000;t<4400;t+=81)check(CarOutlet.artStep(a,t)==null,"nothing sent meanwhile");Thread.sleep(150);check(made.size()==1,"not while the song changes: "+made);
+            CarOutlet.artAsk(a,"{\"cmd\":\"artreq\",\"k\":\"c\\nx\",\"len\":0}");CarOutlet.artStep(a,4500);CarOutlet.artStep(a,6900);Thread.sleep(150);check(made.size()==1,"a newer track: its own wait");
+            CarOutlet.artStep(a,7000);Thread.sleep(150);check(made.size()==2&&made.get(1).startsWith("c"),"then the newest only: "+made);
+            String l=CarOutlet.artStep(a,7100);check(l!=null&&l.startsWith("{\"artp\":1,\"k\":\"c"),"and sent: "+l);
+        }finally{playing.decrementAndGet();CarOutlet.artSource=was;}
+    }
     public static void main(String[] args)throws Exception{
         final byte[] img=jpeg(9000);
         CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){return k.startsWith("none")?null:img;}};
@@ -57,6 +73,7 @@ public final class OutletArtTest {
         cmd.write(("{\"cmd\":\"artreq\",\"k\":\"iu\\n밤편지\",\"len\":"+img.length+"}\n").getBytes("UTF-8"));cmd.flush();Thread.sleep(600);
         check(out.find("{\"artp\":2,")!=null&&out.artLines==partsN,"the phone has it (same length): one line, no parts");
         CarOutlet.open=false;c.join(2000);check(!c.isAlive(),"the loop ends");
+        later();
         System.out.println("PASS OutletArtTest: "+partsN+" parts for "+img.length+" B, "+sent+"/"+n+" states, max state gap "+maxGap+" ms");
     }
 }

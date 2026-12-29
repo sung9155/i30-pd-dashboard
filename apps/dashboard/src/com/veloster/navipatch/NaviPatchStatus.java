@@ -29,8 +29,11 @@ public final class NaviPatchStatus {
     public final int state, version;
     /** The navigation's APK in use (sourceDir). */
     public final String path;
+    /** 지도 자주 그리기 in the installed patch: NaviPatcher.MAP_NONE, MAP_ON, MAP_UNFIT. */
+    public final int mapPace;
 
-    private NaviPatchStatus(int state, int version, String path) { this.state = state; this.version = version; this.path = path; }
+    private NaviPatchStatus(int state, int version, String path) { this(state, version, path, NaviPatcher.MAP_NONE); }
+    private NaviPatchStatus(int state, int version, String path, int mapPace) { this.state = state; this.version = version; this.path = path; this.mapPace = mapPace; }
 
     public static NaviPatchStatus read(Context c) {
         ApplicationInfo ai;
@@ -47,7 +50,7 @@ public final class NaviPatchStatus {
         try { version = Integer.parseInt(p.getProperty("version", "0")); } catch (NumberFormatException ignored) {}
         String odex = p.getProperty("source_odex_sha256", "");
         boolean sameFactory = odex.equals(sha256(new File(FACTORY_ODEX)));
-        return new NaviPatchStatus(state(version, sameFactory), version, path);
+        return new NaviPatchStatus(state(version, sameFactory), version, path, NaviPatcher.mapPace(p));
     }
 
     /** Ours, from the marker's patch version and whether it was made from the factory files on the car now. */

@@ -23,22 +23,22 @@ abstract class ClusterKit {
     // ponytail: keys are 64-bit hashes of the floats (a collision would draw the other shape); cleared past MEMO_MAX.
     // Open addressing on long keys (no Long boxed per lookup: the 7-segment digits look up ~40 a frame, speed_draw 12-20).
     private static final int MEMO_CAP=4096;
-    private final long[] memoK=new long[MEMO_CAP];private final Path[] memoV=new Path[MEMO_CAP];private int memoN;
+    private long[] memoK;private Path[] memoV;private int memoN;   // made with this screen's first shape: 48 KB each, and all ~30 screens are built at the start
     static final int MEMO_MAX=1500;
     static long key(long h,float v){return (h^Float.floatToIntBits(v))*0x9E3779B97F4A7C15L+0x632BE59BD9B4E019L;}
     /** The kept shape for key k, or null (then build `path` and call memo(k)). */
     protected Path memoGet(long k){
-        for(int i=(int)(k^(k>>>32))&(MEMO_CAP-1);memoV[i]!=null;i=(i+1)&(MEMO_CAP-1))if(memoK[i]==k)return memoV[i];
+        if(memoV!=null)for(int i=(int)(k^(k>>>32))&(MEMO_CAP-1);memoV[i]!=null;i=(i+1)&(MEMO_CAP-1))if(memoK[i]==k)return memoV[i];
         return null;
     }
     /** The cached copy of `path` (just built by the caller) for this key, made on first use. */
     protected Path memo(long k){
         Path m=memoGet(k);if(m!=null)return m;
-        if(memoN>=MEMO_MAX)memoClear();
+        if(memoV==null){memoK=new long[MEMO_CAP];memoV=new Path[MEMO_CAP];}else if(memoN>=MEMO_MAX)memoClear();
         int i=(int)(k^(k>>>32))&(MEMO_CAP-1);while(memoV[i]!=null)i=(i+1)&(MEMO_CAP-1);
         memoK[i]=k;memoV[i]=m=new Path(path);memoN++;return m;
     }
-    private void memoClear(){java.util.Arrays.fill(memoV,null);memoN=0;}
+    private void memoClear(){if(memoV!=null)java.util.Arrays.fill(memoV,null);memoN=0;}
     /** Fills the current path through the memo (for shapes that repeat frame to frame). */
     protected void poly(Canvas c,int color,long k){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawPath(memo(k),p);}
     protected final RectF r=new RectF();
@@ -80,18 +80,29 @@ abstract class ClusterKit {
     static float px=1;
     // ---- What a page bakes once: in the car a px a car px, on the phone at px, so that a face drawn large keeps its figures
     // sharp (it was the car's 800 px stretched). w, h: its size in car px.
-    private static int z(float w){return phone?Math.max(1,Math.round(w*px)):(int)w;}
+    private static int z(float w){float q=q();return q!=1?Math.max(1,Math.round(w*q)):(int)w;}
+    /** A preview in the car's screen list (76 px wide) bakes at a quarter: 800 px of face for it took most of its time. */
+    private static float q(){return phone?px:Example.on()?PREVIEW:1;}
+    static float PREVIEW=.25f;   // not final: PreviewBakeTest compares with 1
     /** opaque: at half the memory, for a face whose whole rectangle is painted; on the phone in full colour (565 turned the dark cards greenish). */
     static Bitmap sheet(float w,float h,boolean opaque){return opaque&&!phone?opaqueBitmap(z(w),z(h)):bitmap(z(w),z(h));}
     /** Gone, or made for another size. */
     static boolean stale(Bitmap b,float w,float h){return b==null||b.isRecycled()||b.getWidth()!=z(w)||b.getHeight()!=z(h);}
     /** A canvas on it in car px. */
-    static Canvas on(Bitmap b){Canvas c=new Canvas(b);if(phone)c.scale(px,px);return c;}
+    static Canvas on(Bitmap b){Canvas c=new Canvas(b);float q=q();if(q!=1)c.scale(q,q);return c;}
     static void put(Canvas c,Bitmap b,float x,float y,float w,float h){
-        if(!phone){c.drawBitmap(b,x,y,null);return;}
+        if(q()==1){c.drawBitmap(b,x,y,null);return;}
         sheetAt.set(x,y,x+w,y+h);c.drawBitmap(b,null,sheetAt,sheetPaint);
     }
     private static final RectF sheetAt=new RectF();private static final Paint sheetPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    // ---- the baked faces kept on the disk (12-26, car: ThumbDisk): the first frame of a screen baked its face again on every visit, most
+    // of its time. key: all the face follows that this run's own key holds; the look (PitRenderer.lookKey) is the folder. A face that
+    // follows a count or an object of this run (the peaks, the dyno's curves) is not kept, nor one whose drawing also works out what
+    // the live part needs (아날로그's numbers): FaceDiskTest compares the two.
+    static boolean stored(Bitmap b,String name,long key){ThumbDisk d=PitRenderer.layers();return d!=null&&d.load(name,key,b);}
+    static void store(Bitmap b,String name,long key){ThumbDisk d=PitRenderer.layers();if(d!=null)d.save(name,key,b);}
+    static boolean stored(Bitmap b,String name,String key){return stored(b,name,ThumbDisk.mix(1,key));}
+    static void store(Bitmap b,String name,String key){store(b,name,ThumbDisk.mix(1,key));}
     void body(Canvas c){c.clipRect(-PixelCluster.extL*4,52,800+Math.max(0,ex)+PixelCluster.extR*4,480+ey+PixelCluster.extB*4);}   // past the car's screen on a phone lying down (Board.pixelDash)
     /** One frame, without data, into a throwaway bitmap on a background thread (VehicleDash): the first frame on screen then
      *  finds this screen's cached art made and its code warm (아케이드 froze 1.3-1.8 s, 신스웨이브 0.5 s on first sight in the
@@ -112,6 +123,9 @@ abstract class ClusterKit {
     /** 모습 (owner 12-13): the next look (dir +1, the right half) or the previous one (-1, the left half), wrapping; false
      *  when the layout has no looks. The phone calls it for a tap beside its own controls (control). */
     boolean lookStep(int dir){return false;}
+    /** Its own tab tapped while it is open (VehicleDash.selectTab, which then keeps the looks): true when the screen used it.
+     *  A screen with decks steps to the next; the others do nothing, as before (from upstream 75510b80). */
+    boolean tabAgain(){return false;}
     /** True where a tap at x, y (car body px) is the layout's own control (a button, the Λ), not a look step. */
     boolean control(float x,float y){return false;}
     /** 화면 설명 (adb "ui", Taps): what tap() takes, from the same boxes and tests tap() uses; on request only. */
@@ -122,6 +136,8 @@ abstract class ClusterKit {
     /** 주행 중 (speed above 0; PitRenderer sets it every frame, from the car's samples on the phone too): a look step takes
      *  two taps, the first only shows the look's name, a second within 1.8 s steps (owner 12-14, M2). Parked: one tap. */
     static volatile boolean driving;
+    /** When the snapshot being drawn was taken (CarEngine.CarState.at; PitRenderer sets it every frame): a sample's age counts from it. */
+    static volatile long snapAt;
     private static Object armedBy;private static long armedUntil;
     /** True when the look should step now; false for a first tap while driving (the caller shows its banner only). */
     static boolean lookArmed(Object who,long now){
@@ -256,11 +272,14 @@ abstract class ClusterKit {
     /** Puts the still part down: from the kept bitmap, or drawn (/sdcard/i30pd_nostill). */
     protected final void still(Canvas c,long k){
         if(!PitRenderer.stillOn){stillPart(c);return;}
+        long own=k;
         k=key(key(key(k,System.identityHashCode(Theme.current())),Theme.modeAccent()),Look.key());
         if(phone)k=key(key(key(k,ex),ey),(overlay?1:0)|(noted?2:0));
         float w=800+ex,h=428+ey;boolean made=!stale(kStill,w,h);
         if(!made||k!=kStillKey){if(!made){kStill=recycle(kStill);kStill=sheet(w,h,false);}
-            kStill.eraseColor(0);Canvas b=on(kStill);b.translate(0,-52);stillPart(b);kStillKey=k;bakes++;}
+            String n=getClass().getSimpleName();kStill.eraseColor(0);
+            if(!stored(kStill,n,own)){Canvas b=on(kStill);b.translate(0,-52);stillPart(b);bakes++;store(kStill,n,own);}
+            kStillKey=k;}
         put(c,kStill,0,52,w,h);
     }
     /** Frees a let-go bitmap's pixels now rather than at the next collections (a bitmap waits for its finalizer: on the

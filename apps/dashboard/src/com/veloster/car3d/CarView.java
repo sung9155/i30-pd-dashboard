@@ -19,6 +19,7 @@ import android.widget.FrameLayout;
 import com.veloster.i18n.UiText;
 import com.veloster.vehicle.CarPaint;
 import com.veloster.vehicle.Look;
+import com.veloster.vehicle.ModelPack;
 import com.veloster.neondrive.DriveSignals;
 import java.io.InputStream;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -75,6 +76,8 @@ final class CarView extends FrameLayout implements Runnable {
     private volatile boolean running;   // read on the GL thread too
     private boolean feedAvailable;
     private volatile String failure;
+    /** The car's model is a download that is not here (ModelPack): the HUD says how to get it and covers the 3D view. */
+    private volatile boolean absent;
     /** The car shows once its first whole frame is on screen (from upstream 7839d225): until then the HUD covers the GL
      *  view with the loading line; a new backdrop keeps the old one on screen until it is drawn. */
     private final CarFrameGate frameGate = new CarFrameGate();
@@ -199,8 +202,8 @@ final class CarView extends FrameLayout implements Runnable {
     /** Another car than the one shown: its mesh is read and takes over when it is ready. */
     private void applyKind() {
         CarKind k = CarKind.of(CarProbe.product());
-        if (k == kind) return;
-        kind = k; useKind(); plateShown = null; tests = 0;
+        if (k == kind && !(absent && ModelPack.ready)) return;   // or its download arrived (the phone sent it)
+        absent = false; kind = k; useKind(); plateShown = null; tests = 0;
         load(getContext().getApplicationContext());
         hud.invalidate();
     }
@@ -223,10 +226,11 @@ final class CarView extends FrameLayout implements Runnable {
         final CarKind k = kind;
         Thread t = new Thread(new Runnable() { public void run() {
             try {
-                InputStream in = app.getAssets().open(k.model);
+                if (k.pack && !ModelPack.find()) { if (k == kind) absent = true; ui.post(new Runnable() { public void run() { hud.invalidate(); } }); return; }
+                InputStream in = k.pack ? ModelPack.open(k.model) : app.getAssets().open(k.model);
                 CarModel m;
                 try { m = CarModel.read(in); } finally { in.close(); }
-                Bitmap base = bitmap(app, k.lampBase), glow = bitmap(app, k.lampGlow);
+                Bitmap base = bitmap(k.pack ? null : app, k.lampBase), glow = bitmap(k.pack ? null : app, k.lampGlow);
                 if (k != kind) return;   // another car meanwhile: its own load follows
                 renderer.setModel(k, m, base, glow);
                 android.util.Log.i("Car3D", "mesh " + m.chunks.length + " chunks, " + m.triangles + " triangles");
@@ -261,8 +265,9 @@ final class CarView extends FrameLayout implements Runnable {
         t.start();
     }
 
+    /** app null: out of the model's download. */
     private static Bitmap bitmap(Context app, String name) throws java.io.IOException {
-        InputStream in = app.getAssets().open(name);
+        InputStream in = app == null ? ModelPack.open(name) : app.getAssets().open(name);
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inScaled = false;
@@ -300,6 +305,7 @@ final class CarView extends FrameLayout implements Runnable {
         float dt = lastFrame == Long.MIN_VALUE ? 0 : Math.min(0.25f, (now - lastFrame) / 1000f);
         lastFrame = now;
         applyKind();
+        if (absent) { syncMenu(now); if (now - lastHud >= 500) { hud.invalidate(); lastHud = now; } postDelayed(this, IDLE_MS); return; }   // no car to draw: the strip's 4 s only
         signals.snapshot(now, snap);
         if (choice == CarScene.AUTO && now - autoAt >= 1000) {   // 자동: the day or the night backdrop, as the car's day / night turns
             autoAt = now;
@@ -428,6 +434,7 @@ final class CarView extends FrameLayout implements Runnable {
 
         @Override protected void onDraw(Canvas c) {
             lay.more = kind.credit.length - 1; lay.layout(getWidth(), getHeight());
+            if (absent) { guide(c); return; }
             boolean ready = frameGate.ready();
             if (!ready) c.drawColor(0xff090a0e);   // the GL clear colour: no half-loaded car or empty sky shows
             c.save(); c.scale(lay.s, lay.s);
@@ -440,13 +447,7 @@ final class CarView extends FrameLayout implements Runnable {
             // back + title
             boolean back = onExit != null || host.plateButton();   // the phone app has no way back to give (its pages): the title at the edge
             if (!back) { c.save(); c.translate(-56, 0); }
-            if (back) {
-            panel(c, BACK_L, BACK_T, BACK_W, BACK_H, false);
-            p.setColor(WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.5f); p.setStrokeCap(Paint.Cap.ROUND);
-            c.drawLine(BACK_L + 28, BACK_T + 10, BACK_L + 19, BACK_T + 20, p); c.drawLine(BACK_L + 19, BACK_T + 20, BACK_L + 28, BACK_T + 30, p);
-            p.setStyle(Paint.Style.FILL);
-            }
-            text(c, UiText.t("내 차"), 72, 32, 22, WHITE, Paint.Align.LEFT);
+            title(c, back);
             String sub = status(); String[] credit = kind.credit; float low = CarHud.LINE * lay.more;
             // a soft dark backing under the two small lines: they barely read over the sunset backdrop (12-06 car)
             p.setTextSize(13); float bw = p.measureText(sub); p.setTextSize(12); for (String s : credit) bw = Math.max(bw, p.measureText(UiText.t(s)));
@@ -477,13 +478,39 @@ final class CarView extends FrameLayout implements Runnable {
             p.setColor(CarPaint.color(paint)); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R, p);
             c.restore();
             c.restore();
-            if (sh > 0 && strip != null && !strip.isRecycled()) { r.set(0, 0, 800, STRIP_H); c.drawBitmap(strip, null, r, null); }   // recycled: the dashboard trimmed it, back on its next pass
+            strip(c, sh);
             // message (loading / failure)
             String msg = failure != null ? failure : !ready ? UiText.t("불러오는 중…") : null;
             if (msg != null) text(c, msg, lay.w / 2, lay.h / 2 + 10, 18, failure != null ? RED : MUTED, Paint.Align.CENTER);
             // chips
             if (chipsShown) { c.save(); c.translate(0, lay.by); for (int i = 0; i < CHIP_TESTS.length; i++) chip(c, i); for (int i = 0; i < OPEN_TESTS.length; i++) openChip(c, i); c.restore(); }
             if (sceneOpen) { c.save(); c.translate(lay.rx, sh + lay.ry); scenes(c); c.restore(); }
+            c.restore();
+        }
+
+        /** The back button and the screen's name. */
+        private void title(Canvas c, boolean back) {
+            if (back) {
+                panel(c, BACK_L, BACK_T, BACK_W, BACK_H, false);
+                p.setColor(WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.5f); p.setStrokeCap(Paint.Cap.ROUND);
+                c.drawLine(BACK_L + 28, BACK_T + 10, BACK_L + 19, BACK_T + 20, p); c.drawLine(BACK_L + 19, BACK_T + 20, BACK_L + 28, BACK_T + 30, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+            text(c, UiText.t("내 차"), 72, 32, 22, WHITE, Paint.Align.LEFT);
+        }
+        private void strip(Canvas c, float sh) {
+            if (sh > 0 && strip != null && !strip.isRecycled()) { r.set(0, 0, 800, STRIP_H); c.drawBitmap(strip, null, r, null); }   // recycled: the dashboard trimmed it, back on its next pass
+        }
+        /** No model here (absent): how to get it, over the whole view. */
+        private void guide(Canvas c) {
+            c.drawColor(0xff090a0e); c.save(); c.scale(lay.s, lay.s);
+            float sh = topShift(), x = lay.w / 2, y = lay.h / 2;
+            c.save(); c.translate(0, sh); title(c, onExit != null); c.restore();
+            strip(c, sh);
+            text(c, UiText.t("벨로스터 3D 모델 받기"), x, y - 46, 24, WHITE, Paint.Align.CENTER);
+            text(c, UiText.t("폰: 보조화면 → 설정 → 화면 · 밤"), x, y, 18, SUB, Paint.Align.CENTER);
+            text(c, UiText.t("USB: 메모리 맨 위에 i30pd-veloster-3d.zip"), x, y + 32, 18, SUB, Paint.Align.CENTER);
+            text(c, UiText.t("화면 누르면 다시 찾기"), x, y + 78, 15, MUTED, Paint.Align.CENTER);
             c.restore();
         }
 
@@ -654,6 +681,7 @@ final class CarView extends FrameLayout implements Runnable {
         syncMenu(now);   // the 4 s may have run out since the last loop pass: no tap on a button that just went
         float yl = yc - topShift();   // the top controls sit under the strip while it shows
         if (xc >= BACK_L && xc <= BACK_L + BACK_W && yl >= BACK_T && yl <= BACK_T + BACK_H && !sceneOpen) { if (onExit != null) onExit.run(); return; }
+        if (absent) { absent = false; load(getContext().getApplicationContext()); menu.tapEmpty(now); syncMenu(now); return; }   // a stick put in since: look again
         float x = xc - lay.rx, y = yl - lay.ry;   // among the top-right buttons (hudLayout)
         if (sceneOpen) {   // pick a backdrop, or tap anywhere else to close the list
             sceneOpen = false;

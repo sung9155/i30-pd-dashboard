@@ -18,12 +18,15 @@ STUBS = {
     'android/media/AudioFormat.java': 'package android.media; public class AudioFormat {public static final int CHANNEL_OUT_MONO=4,ENCODING_PCM_16BIT=2;}',
     'android/media/AudioTrack.java': 'package android.media; public class AudioTrack {public static final int MODE_STATIC=0,STATE_INITIALIZED=1;public static volatile short[] last;public AudioTrack(int s,int r,int c,int e,int b,int m){if(r!=22050)throw new AssertionError("rate");}public int write(short[] p,int o,int n){last=p.clone();return n;}public int getState(){return 1;}public int setStereoVolume(float l,float r){return 0;}public void play(){Thread.currentThread().interrupt();}public void stop(){}public void release(){}}',
     # the engine sound off: every sound takes its own track. play() above interrupts the beep thread, so its sleep ends at once.
-    'com/veloster/vehicle/EngineSound.java': 'package com.veloster.vehicle; class EngineSound {static int pathType=-1;static Object startMicom(android.content.Context c,int t){return null;}static void endMicom(Object r,int t){}void mixBeep(short[] p,float g){}}',
+    'com/veloster/vehicle/EngineSound.java': 'package com.veloster.vehicle; class EngineSound {static int pathType=-1;static Object startMicom(android.content.Context c,int t){return null;}static void endMicom(Object r,int t){}void mixBeep(short[] p,float g){}interface Own{boolean ring();}void mixBeep(short[] p,float g,Own o){}boolean mixTape(short[] p,float g){return false;}void cutTape(){}static class MicomListener{static MicomListener register(SoundYield y,int t){return new MicomListener();}void unregister(){}}}',
+    'com/veloster/vehicle/EngineAudioRoute.java': 'package com.veloster.vehicle; class EngineAudioRoute {static final int PCM_STREAM=5;static EngineAudioRoute prepareCassette(android.content.Context c){return new EngineAudioRoute();}int type(){return 0x44;}boolean start(){return true;}void close(){}}',
+    'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long uptimeMillis(){return 0;}}',
     'com/veloster/vehicle/LeadProbe.java': '''package com.veloster.vehicle;
 import android.media.AudioTrack;
 public class LeadProbe {
  static ShiftBeep b=new ShiftBeep(new android.content.Context());static int n;
- static short[] played()throws Exception{for(int i=0;i<2000&&AudioTrack.last==null;i++)Thread.sleep(1);short[] p=AudioTrack.last;AudioTrack.last=null;Thread.sleep(5);if(p==null)throw new AssertionError("not played");return p;}
+ static boolean busy()throws Exception{java.lang.reflect.Field f=ShiftBeep.class.getDeclaredField("busy");f.setAccessible(true);return f.getBoolean(b);}   // a sound sent before the last one ended is refused
+ static short[] played()throws Exception{for(int i=0;i<2000&&AudioTrack.last==null;i++)Thread.sleep(1);short[] p=AudioTrack.last;AudioTrack.last=null;for(int i=0;i<5000&&busy();i++)Thread.sleep(1);if(p==null)throw new AssertionError("not played");return p;}
  /** 60 ms of zeros (at least the 30 asked for), then `original` byte for byte; null: the sound itself starts within 3 ms. */
  static void check(String what,short[] p,short[] original){n++;
   int lead=0;while(lead<p.length&&p[lead]==0)lead++;

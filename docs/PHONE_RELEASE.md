@@ -7,7 +7,7 @@
 
 앱의 설정 → 업데이트 → **폰 앱 채널**이 어디를 볼지 정합니다. 정식 = 최신 정식 릴리스(`releases/latest/download/phone.json`), 테스트 = `phone-test`.
 사용자가 고르지 않았으면 빌드의 표시를 따릅니다: 정식 릴리스용은 `build.py seconddisplay --stable`(APK에 `assets/channel` = `stable`), phone-test용은 표시 없음(테스트).
-비교는 versionCode뿐이라, 정식에 올리는 폰 앱의 versionCode는 그때 phone-test 최신보다 작아야 테스트 사용자가 내려가지 않습니다(정식 0.18.1 = 19, 그때 phone-test 0.31. 정식 0.71 = 71, phone-test 0.71과 같은 versionCode: 같으면 어느 쪽도 업데이트로 보지 않음. 정식 0.74 = 74, 그때 phone-test 0.75. 정식 0.96 = 96, 그때 phone-test 0.96과 같은 versionCode. 정식 1.11 = 111, phone-test 1.11과 같은 versionCode. 정식 1.17 = 117, phone-test 1.17과 같은 versionCode(1.15·1.16·1.17의 모습 · 조망 맞춤은 빠진 판). 정식 1.43 = 143, 그때 phone-test 1.46. 정식 2.03 = 203, 그때 phone-test 2.02라 정식이 더 높았고, 이어 올린 phone-test 2.03은 번호가 같아 정식 사용자에게 업데이트로 안 보임 → phone-test 2.04, 다음은 2.05부터. 정식 2.39 = 239(v1.36.0), 이어 올리는 phone-test는 2.40. 정식 2.39 = 239, 그때 phone-test 2.40. 정식 2.39.1 = 240, 그때 phone-test 2.51 = 251: 2.40 이름은 phone-test가 이미 써서 2.39.1. 정식 2.39.2 = 241, 그때 phone-test 2.52. 정식 2.39.3 = 242, 그때 phone-test 2.59. 정식 2.39.5 = 244, 그때 phone-test 2.60 = 260(2.39.4는 준비만 하고 내지 않음)).
+비교는 versionCode뿐이라, 정식에 올리는 폰 앱의 versionCode는 그때 phone-test 최신보다 작아야 테스트 사용자가 내려가지 않습니다(정식 0.18.1 = 19, 그때 phone-test 0.31. 정식 0.71 = 71, phone-test 0.71과 같은 versionCode: 같으면 어느 쪽도 업데이트로 보지 않음. 정식 0.74 = 74, 그때 phone-test 0.75. 정식 0.96 = 96, 그때 phone-test 0.96과 같은 versionCode. 정식 1.11 = 111, phone-test 1.11과 같은 versionCode. 정식 1.17 = 117, phone-test 1.17과 같은 versionCode(1.15·1.16·1.17의 모습 · 조망 맞춤은 빠진 판). 정식 1.43 = 143, 그때 phone-test 1.46. 정식 2.03 = 203, 그때 phone-test 2.02라 정식이 더 높았고, 이어 올린 phone-test 2.03은 번호가 같아 정식 사용자에게 업데이트로 안 보임 → phone-test 2.04, 다음은 2.05부터. 정식 2.39 = 239(v1.36.0), 이어 올리는 phone-test는 2.40. 정식 2.39 = 239, 그때 phone-test 2.40. 정식 2.39.1 = 240, 그때 phone-test 2.51 = 251: 2.40 이름은 phone-test가 이미 써서 2.39.1. 정식 2.39.2 = 241, 그때 phone-test 2.52. 정식 2.39.3 = 242, 그때 phone-test 2.59).
 정식에 올릴 때는 v-릴리스에 `seconddisplay.apk`와 `phone.json`을 같이 올립니다(휴대폰 설치 앱 [i30 보조화면 설치]도 이 둘을 봅니다).
 
 ## 순서
@@ -19,7 +19,7 @@
    ```sh
    BT=D:/Android/sdk/build-tools/34.0.0
    python -X utf8 scripts/build.py seconddisplay --java "$JAVA_HOME/bin/java" --android-jar D:/Android/sdk/platforms/android-34/android.jar \
-     --aapt2 $BT/aapt2.exe --r8-jar $BT/lib/d8.jar --out build/phone-test --version-name "0.3-$(git rev-parse --short=8 HEAD)"
+     --aapt2 $BT/aapt2.exe --r8-jar $BT/lib/d8.jar --out build/phone-test
    cd build/phone-test && $BT/zipalign.exe -f 4 seconddisplay-UNSIGNED.apk aligned.apk
    $BT/apksigner.bat sign --ks ~/.android/debug.keystore --ks-pass pass:android --out seconddisplay.apk aligned.apk
    ```
@@ -33,7 +33,7 @@
    printf '{"versionCode":%s,"versionName":"%s","sha256":"%s","apk":"seconddisplay.apk"}\n' "$CODE" "$NAME" "$SHA" > phone.json
    ```
 
-4. 자산 두 개를 같이 교체(노트에도 커밋·sha256 한 줄):
+4. 자산 두 개를 같이 교체. HEAD가 `origin/beta`와 같아야 하고, 태그 `phone-test`와 노트의 `빌드 커밋:` · `sha256:` 줄도 그 커밋에 맞춤([RELEASE_ko.md](RELEASE_ko.md)):
 
    ```sh
    python -X utf8 scripts/release.py phone build/phone-test   # 레포 맨 위에서. 최신 정식의 versionCode보다 크지 않으면 멈춤

@@ -1,29 +1,10 @@
 import com.veloster.vehicle.ClusterPicker;
+import com.veloster.vehicle.HeaderTabs;
 
 /** Screen list behind the header tabs: 6 x 6 tiles (the last is the edit button), hidden screens, stepping. */
 public final class ClusterPickerTest {
     private static int checks;
     private static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
-    private static int at(int[] o,int s){for(int i=0;i<o.length;i++)if(o[i]==s)return i;return -1;}
-    /** A car without a 3D model of its own (CarModel.model3d, owner 12-25): 내 차 is on no list, strip, swipe or drive mode, and what is saved keeps it. */
-    private static void noModel(){
-        final int C3=ClusterPicker.CAR3D,L=ClusterPicker.LISTED;int[] o=ClusterPicker.defaultOrder();
-        for(String p:new String[]{"pd_kr","js_kr","jsn_kr"}){com.veloster.vehicle.CarModel.use(p);
-            check(ClusterPicker.missing()==0&&ClusterPicker.listed()==L&&at(ClusterPicker.grid(o,0),C3)>=0&&ClusterPicker.shown(o,C3,0)==C3&&ClusterPicker.rows(o,0,7).length==L+2,p+": 내 차 as before");}
-        try{for(String p:new String[]{"ad_kr","adpe_kr","lffl_kr","ig_kr","lfflhev_kr","K88",""}){com.veloster.vehicle.CarModel.use(p);
-            int[] f=ClusterPicker.move(o,at(o,C3),2),r=ClusterPicker.rows(f,0,5);   // 내 차 a favourite, third
-            check(ClusterPicker.listed()==L-1&&r.length==L+1&&at(r,C3)<0&&ClusterPicker.favOf(r)==4,p+": not in the settings' list, the line under the other four");
-            check(at(ClusterPicker.grid(f,0),C3)<0&&at(ClusterPicker.bar(f,0,5),C3)<0&&at(ClusterPicker.tabs(f,0,5,C3),C3)<0,p+": on no list or strip");
-            check(ClusterPicker.shown(f,C3,0)==f[3]&&ClusterPicker.next(f,f[1],0)==f[3]&&ClusterPicker.prev(f,f[3],0)==f[1],p+": saved on show, or turned past: the next one");
-            check(ClusterPicker.shown(f,C3,ClusterPicker.ALL&~(1L<<C3))==0,p+": the only one left on: 전체 조망");
-            check(ClusterPicker.onMode(0,1,8,-1,0,new int[]{-1,-1,C3})[0]==8,p+": a drive mode set to it opens nothing");
-            boolean in=false;for(int i=0;i<=ClusterPicker.listed();i++)in|=ClusterPicker.pick(i)==C3;check(!in&&ClusterPicker.pick(ClusterPicker.listed())==-1&&ClusterPicker.pick(0)==0,p+": no drive mode choice");
-            check(java.util.Arrays.equals(ClusterPicker.orderOf(r,f),f)&&ClusterPicker.favOf(r,ClusterPicker.orderOf(r,f),f,5)==5,p+": nothing moved: the saved order and count");
-            for(int fav=1;fav<=L;fav++)for(int from=0;from<r.length;from+=5)for(int to=0;to<r.length;to+=3){int[] m=ClusterPicker.moveRow(f,0,fav,from,to),n=ClusterPicker.orderOf(m,f);int nf=ClusterPicker.favOf(m,n,f,fav);
-                check(java.util.Arrays.equals(ClusterPicker.validOrder(n.clone()),n)&&nf>=1&&nf<=L,p+": a moved row keeps a whole order");
-                check(java.util.Arrays.equals(ClusterPicker.rows(n,ClusterPicker.hiddenOf(m),nf),m),p+": and reads back as moved "+fav+" "+from+" "+to);}
-        }}finally{com.veloster.vehicle.CarModel.use("pd_kr");}
-    }
     public static void main(String[] args){
         noModel();
         final int P=com.veloster.vehicle.SettingsLayout.POWER_ON?1:0;   // 정식 (POWER_ON false): no 출력·토크, 33 is no screen, every other number the same
@@ -207,6 +188,51 @@ public final class ClusterPickerTest {
          check(ClusterPicker.joinNew(o.clone(),off|(1L<<NA),f,ClusterPicker.known(null,o))==f,"switched off: stays off");
          int[] r=ClusterPicker.validOrder(old);check(ClusterPicker.joinNew(r,0,5,ClusterPicker.known(ClusterPicker.ALL,old))==8,"old settings put back into this build: they join as in an update");
          check(ClusterPicker.known(null,null)==ClusterPicker.ALL,"no order saved: the default order has them, nothing joins");}
+        groups();
         System.out.println("PASS "+checks+" cluster picker checks");
     }
+    /** 묶음 (owner 12-25): every screen in one group of at most six, so no row runs over; rows close up over what is switched off. */
+    private static void groups(){
+        final int G=ClusterPicker.GROUP_NAMES.length,C=ClusterPicker.COLS;int[] o=ClusterPicker.defaultOrder(),in=new int[G];
+        check(G*C==ClusterPicker.SLOTS&&ClusterPicker.groupSizes().length==G,"a row a group");
+        for(int k=0;k<G;k++)check(ClusterPicker.groupSizes()[k]<=C,ClusterPicker.GROUP_NAMES[k]+" has "+ClusterPicker.groupSizes()[k]+" screens: a row holds "+C);
+        for(int s=0;s<ClusterPicker.COUNT;s++)if(ClusterPicker.has(s))check(ClusterPicker.groupsWith(s)==1,"screen "+s+" "+ClusterPicker.NAMES[s]+" is in "+ClusterPicker.groupsWith(s)+" groups: ClusterPicker.GROUPS needs it once");
+        long[] offs={0,ClusterPicker.ALL&~keep(0,8,26,25,3,1,22,34,32,28),ClusterPicker.ALL&~keep(22),keep(34,20,39),keep(8)};   // all · ten on · one on · 음악 off · 클래식 off
+        for(long off:offs){int[] g=ClusterPicker.grid(o,off,true);int n=0;boolean end=false;int last=-1;
+            for(int r=0;r<G;r++){int k=-1;boolean gap=false;
+                for(int c=0;c<C;c++){int s=g[r*C+c];if(s<0){gap=true;continue;}
+                    n++;check(!gap&&!end,"no hole in a row, no empty row above another");check((off&(1L<<s))==0,"nothing switched off: "+s);
+                    if(k<0)k=ClusterPicker.groupOf(s);check(ClusterPicker.groupOf(s)==k&&k>last,"one group a row, the groups in their order");
+                    if(c>0)check(at(o,g[r*C+c-1])<at(o,s),"a group keeps the saved order");
+                    float x=ClusterPicker.left(r*C+c,true),y=ClusterPicker.top(r*C+c);check(ClusterPicker.hit(x+1,y+1,true)==r*C+c&&ClusterPicker.hit(x+ClusterPicker.G_W-1,y+ClusterPicker.TILE_H-1,true)==r*C+c&&x+ClusterPicker.G_W<=800,"tile hits itself");}
+                if(k<0)end=true;else last=k;}
+            check(n==ClusterPicker.slots(o,off,false).length,"every screen that is on: "+n);
+            check(java.util.Arrays.equals(ClusterPicker.grid(o,off,false),ClusterPicker.grid(o,off)),"내 순서 is the list as it was");}
+        int[] one=ClusterPicker.grid(o,offs[2],true);check(one[0]==22&&one[1]<0&&one[C]<0,"one on: one row, one tile");
+        int[] r=o.clone(),b=ClusterPicker.grid(o,0,true);r[at(o,0)]=26;r[at(o,26)]=0;int[] g=ClusterPicker.grid(r,0,true);check(g[0]==26&&b[0]==0,"the user's order inside a group");
+        for(int i=0;i<ClusterPicker.SLOTS;i++)check(ClusterPicker.hit(ClusterPicker.G_NAME_L+20,ClusterPicker.top(i)+20,true)==-1,"a group's name is no tile");
+        check(!ClusterPicker.groupsAtStart(true)&&ClusterPicker.groupsAtStart(false),"묶음 on a new install only");
+        check(HeaderTabs.view(HeaderTabs.viewL(0)+5,20)==0&&HeaderTabs.view(HeaderTabs.viewL(1)+5,20)==1&&HeaderTabs.view(HeaderTabs.LIST_L+1,20)==-1&&HeaderTabs.view(HeaderTabs.viewL(0)-1,20)==-1&&HeaderTabs.view(HeaderTabs.viewL(0)+5,61)==-1,"묶음 | 내 순서: its halves, not ☷, not a tile");
+    }
+    /** A car without a 3D model of its own (CarModel.model3d, owner 12-25): 내 차 is on no list, strip, swipe or drive mode, and what is saved keeps it. */
+    private static void noModel(){
+        final int C3=ClusterPicker.CAR3D,L=ClusterPicker.LISTED;int[] o=ClusterPicker.defaultOrder();
+        for(String p:new String[]{"pd_kr","js_kr","jsn_kr"}){com.veloster.vehicle.CarModel.use(p);
+            check(ClusterPicker.missing()==0&&ClusterPicker.listed()==L&&at(ClusterPicker.grid(o,0),C3)>=0&&ClusterPicker.shown(o,C3,0)==C3&&ClusterPicker.rows(o,0,7).length==L+2,p+": 내 차 as before");}
+        try{for(String p:new String[]{"ad_kr","adpe_kr","lffl_kr","ig_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","ig19_kr","lfflhev_kr","K88",""}){com.veloster.vehicle.CarModel.use(p);
+            int[] f=ClusterPicker.move(o,at(o,C3),2),r=ClusterPicker.rows(f,0,5);   // 내 차 a favourite, third
+            check(ClusterPicker.listed()==L-1&&r.length==L+1&&at(r,C3)<0&&ClusterPicker.favOf(r)==4,p+": not in the settings' list, the line under the other four");
+            check(at(ClusterPicker.grid(f,0),C3)<0&&at(ClusterPicker.grid(f,0,true),C3)<0&&at(ClusterPicker.bar(f,0,5),C3)<0&&at(ClusterPicker.tabs(f,0,5,C3),C3)<0,p+": on no list or strip");
+            check(ClusterPicker.shown(f,C3,0)==f[3]&&ClusterPicker.next(f,f[1],0)==f[3]&&ClusterPicker.prev(f,f[3],0)==f[1],p+": saved on show, or turned past: the next one");
+            check(ClusterPicker.shown(f,C3,ClusterPicker.ALL&~(1L<<C3))==0,p+": the only one left on: 전체 조망");
+            check(ClusterPicker.onMode(0,1,8,-1,0,new int[]{-1,-1,C3})[0]==8,p+": a drive mode set to it opens nothing");
+            boolean in=false;for(int i=0;i<=ClusterPicker.listed();i++)in|=ClusterPicker.pick(i)==C3;check(!in&&ClusterPicker.pick(ClusterPicker.listed())==-1&&ClusterPicker.pick(0)==0,p+": no drive mode choice");
+            check(java.util.Arrays.equals(ClusterPicker.orderOf(r,f),f)&&ClusterPicker.favOf(r,ClusterPicker.orderOf(r,f),f,5)==5,p+": nothing moved: the saved order and count");
+            for(int fav=1;fav<=L;fav++)for(int from=0;from<r.length;from+=5)for(int to=0;to<r.length;to+=3){int[] m=ClusterPicker.moveRow(f,0,fav,from,to),n=ClusterPicker.orderOf(m,f);int nf=ClusterPicker.favOf(m,n,f,fav);
+                check(java.util.Arrays.equals(ClusterPicker.validOrder(n.clone()),n)&&nf>=1&&nf<=L,p+": a moved row keeps a whole order");
+                check(java.util.Arrays.equals(ClusterPicker.rows(n,ClusterPicker.hiddenOf(m),nf),m),p+": and reads back as moved "+fav+" "+from+" "+to);}
+        }}finally{com.veloster.vehicle.CarModel.use("pd_kr");}
+    }
+    private static long keep(int... s){long m=0;for(int x:s)if(ClusterPicker.has(x))m|=1L<<x;return m;}
+    private static int at(int[] o,int s){for(int i=0;i<o.length;i++)if(o[i]==s)return i;return -1;}
 }

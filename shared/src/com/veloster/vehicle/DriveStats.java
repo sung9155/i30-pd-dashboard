@@ -77,6 +77,20 @@ public final class DriveStats {
         return true;
     }
 
+    /** How many runs were finished: a new one is kept at once (PeakStore). */
+    volatile int done;
+    private long seenAt=Long.MIN_VALUE;   // the last reading: over Peaks.IDLE_MS without one is a new drive, as for Peaks
+    /** The app started again on the same drive (PeakStore): a numbers() last read at `at`, under what came in since: the higher
+     *  peak and the quicker best stay, the last run is the newer one's. */
+    synchronized void goOn(float[] kept,long at){
+        if(kept==null||kept.length!=NUMBERS)return;
+        float[] a=numbers();
+        for(int i=0;i<NUMBERS;i++){float k=kept[i];if(i==MAX_BOOST_RPM||Float.isNaN(k))continue;
+            boolean low=i==BRAKE_BEST||i==QUARTER_BEST||i>=NUMBERS-RUNS.length,high=i<BRAKE_LAST;
+            if(Float.isNaN(a[i])||high&&k>a[i]||low&&k<a[i]){a[i]=k;if(i==MAX_BOOST)a[MAX_BOOST_RPM]=kept[MAX_BOOST_RPM];}}
+        take(a);if(seenAt==Long.MIN_VALUE)seenAt=at;
+    }
+    private static final int MAX_BOOST=6,MAX_BOOST_RPM=9,BRAKE_LAST=12,BRAKE_BEST=14,QUARTER_BEST=17;   // places in numbers()
     private static float[] nan(int n){float[] a=new float[n];for(int i=0;i<n;i++)a[i]=Float.NaN;return a;}
     private static float max(float a,float b){return Float.isNaN(a)?b:Float.isNaN(b)?a:Math.max(a,b);}
 
@@ -86,24 +100,27 @@ public final class DriveStats {
     public boolean dct;
     /** A torque converter (CarEngine, from the profile): its gear ratios are learned locked only. */
     public boolean at;
-    public void update(Telemetry.Sample[] s,long now){
-        update(now,f(s,7)*Telemetry.speedScale,at(s,7,now),f(s,0),f(s,Telemetry.BOOST),f(s,11),f(s,12),at(s,12,now),f(s,2),f(s,9));
+    public synchronized void update(Telemetry.Sample[] s,long now){
+        update(now,f(s,7,now)*Telemetry.speedScale,at(s,7,now),f(s,0,now),f(s,Telemetry.BOOST,now),f(s,11,now),f(s,12,now),at(s,12,now),f(s,2,now),f(s,9,now));
         if(ColdRpm.on)warmUp=ColdRpm.warming(s);   // one warm-up judgement: the cold limit's (oil first, to 80 °C); coolant under 70 only with it off
         Telemetry.Sample cl=s[Telemetry.CLUTCH];float gear=s[8].valid?s[8].value:Float.NaN;boolean in=cl.valid&&cl.value>0;
-        if(dct)coach.updateAuto(now,f(s,0),f(s,7),gear,f(s,12),ratios);else coach.update(now,f(s,0),f(s,7),gear,in,f(s,10),f(s,9),f(s,12),ratios);
-        if(at)ratios.updateAt(now,gear,f(s,0),f(s,7));else ratios.update(now,gear,f(s,0),f(s,7),in);
-        for(int k=0;k<2;k++){Telemetry.Sample x=s[Telemetry.CLUTCH_ODD+k];if(!x.valid||x.ageMs>5000)continue;
+        if(dct)coach.updateAuto(now,f(s,0,now),f(s,7,now),gear,f(s,12,now),ratios);else coach.update(now,f(s,0,now),f(s,7,now),gear,in,f(s,10,now),f(s,9,now),f(s,12,now),ratios);
+        if(at)ratios.updateAt(now,gear,f(s,0,now),f(s,7,now));else ratios.update(now,gear,f(s,0,now),f(s,7,now),in);
+        for(int k=0;k<2;k++){Telemetry.Sample x=s[Telemetry.CLUTCH_ODD+k];if(!x.valid||x.age(now)>5000)continue;
             if(k==0)maxClutchOdd=max(maxClutchOdd,x.value);else maxClutchEven=max(maxClutchEven,x.value);}
     }
-    private static float f(Telemetry.Sample[] s,int i){return s[i].valid&&s[i].ageMs<=1000?s[i].value:Float.NaN;}
-    private static long at(Telemetry.Sample[] s,int i,long now){return now-s[i].ageMs;}
+    private static float f(Telemetry.Sample[] s,int i,long now){return s[i].valid&&s[i].age(now)<=1000?s[i].value:Float.NaN;}
+    private static long at(Telemetry.Sample[] s,int i,long now){return now-s[i].age(now);}
 
     /** NaN means not received; speedAt/gAt are the sample times. */
     public void update(long now,float speed,long speedAt,float rpm,float boost,float lat,float lon,long gAt,float coolant){
         update(now,speed,speedAt,rpm,boost,lat,lon,gAt,coolant,Float.NaN);
     }
     /** throttle is the accelerator pedal %; NaN (not received) never advances the pull timer. */
-    public void update(long now,float speed,long speedAt,float rpm,float boost,float lat,float lon,long gAt,float coolant,float throttle){
+    public synchronized void update(long now,float speed,long speedAt,float rpm,float boost,float lat,float lon,long gAt,float coolant,float throttle){
+        if(!(Float.isNaN(speed)&&Float.isNaN(rpm)&&Float.isNaN(coolant))){
+            if(seenAt!=Long.MIN_VALUE&&Math.abs(now-seenAt)>Peaks.IDLE_MS){take(nan(NUMBERS));java.util.Arrays.fill(boostByRpm,Float.NaN);}
+            seenAt=now;}
         corner(speed,lat,gAt);pull(boost,throttle,now);
         this.now=now;
         if(!Float.isNaN(boost)&&!Float.isNaN(rpm)){if(Float.isNaN(maxBoost)||boost>maxBoost)maxBoostRpm=rpm;
@@ -167,7 +184,7 @@ public final class DriveStats {
                 else if(speed>=to){
                     long end=cross(prevSpeed,prevSpeedAt,speed,t,to);
                     last[i]=(end-runStart[i])/1000f;if(Float.isNaN(best[i])||last[i]<best[i])best[i]=last[i];
-                    running[i]=false;finishedAt[i]=end;Records.add(Records.runKey(i),last[i]);   // 기록실
+                    running[i]=false;finishedAt[i]=end;Records.add(Records.runKey(i),last[i]);done++;   // 기록실
                     if(i==0&&runStart[0]==launchAt)launch100=last[0];
                 }
             }else if(armed[i]&&speed>=from&&!Float.isNaN(prevSpeed)&&prevSpeed<from){
@@ -187,7 +204,7 @@ public final class DriveStats {
                 brakeDist+=metres(prevSpeed,prevSpeedAt,STOP_KMH,end);
                 brakeLastM=brakeDist;brakeLastS=(end-brakeStart)/1000f;brakeFinishedAt=end;brakeRunning=false;
                 if(Float.isNaN(brakeBestM)||brakeLastM<brakeBestM)brakeBestM=brakeLastM;
-                Records.add(Records.BRAKE,brakeLastM);Records.add(Records.BRAKE_TIME,brakeLastS);
+                Records.add(Records.BRAKE,brakeLastM);Records.add(Records.BRAKE_TIME,brakeLastS);done++;
             }else brakeDist+=metres(prevSpeed,prevSpeedAt,speed,t);
         }else if(brakeArmed&&!Float.isNaN(prevSpeed)&&prevSpeed>=BRAKE_FROM&&speed<BRAKE_FROM){
             brakeRunning=true;brakeStart=cross(prevSpeed,prevSpeedAt,speed,t,BRAKE_FROM);brakeMin=speed;
@@ -203,14 +220,14 @@ public final class DriveStats {
             if(Float.isNaN(eighthS)&&quarterDist+d>=EIGHTH_M){   // 1/8 mile, placed like the 400 m below
                 double f=(EIGHTH_M-quarterDist)/d;long end=prevSpeedAt+Math.round((t-prevSpeedAt)*f);
                 eighthS=(end-quarterStart)/1000f;eighthTrap=(float)(prevSpeed+(speed-prevSpeed)*f);
-                Records.add(Records.EIGHTH,eighthS);
+                Records.add(Records.EIGHTH,eighthS);done++;
             }
             if(quarterDist+d>=QUARTER_M){   // the 400 m mark falls in this step: place it by the distance left
                 double f=(QUARTER_M-quarterDist)/d;long end=prevSpeedAt+Math.round((t-prevSpeedAt)*f);
                 quarterLastS=(end-quarterStart)/1000f;quarterTrap=(float)(prevSpeed+(speed-prevSpeed)*f);quarterFinishedAt=end;
                 quarterDist=QUARTER_M;quarterRunning=false;
                 if(Float.isNaN(quarterBestS)||quarterLastS<quarterBestS)quarterBestS=quarterLastS;
-                Records.add(Records.QUARTER,quarterLastS);
+                Records.add(Records.QUARTER,quarterLastS);done++;
             }else quarterDist+=d;
         }else if(quarterArmed&&!Float.isNaN(prevSpeed)&&prevSpeed<STOP_KMH&&speed>=STOP_KMH){
             quarterRunning=true;quarterStart=cross(prevSpeed,prevSpeedAt,speed,t,STOP_KMH);quarterDist=metres(STOP_KMH,quarterStart,speed,t);

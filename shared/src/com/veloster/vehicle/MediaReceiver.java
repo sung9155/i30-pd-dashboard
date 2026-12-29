@@ -29,6 +29,45 @@ public final class MediaReceiver extends BroadcastReceiver {
         if(visible&&registered!=null){ask(registered);askAgainSoon();}
     }
     public MediaReceiver(MediaState state){this.state=state;}
+    // 카세트 itself in view: the album of each BT song, once, from the stock AVRCP service (its widget update has none).
+    private boolean deck;
+    public void deckVisible(boolean visible){if(deck==visible)return;deck=visible;if(visible)readTag();}
+    private static final java.util.concurrent.ExecutorService TAGS=java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** The read itself (a test's own). */
+    interface TagSource{String[] read(Context c)throws Exception;}
+    static TagSource tags=new TagSource(){public String[] read(Context c)throws Exception{return MediaControl.bluetoothAlbum(c);}};
+    private void readTag(){
+        final Context c=registered;if(!deck||c==null)return;
+        final long song=state.tagWanted();if(song==0)return;
+        TAGS.execute(new Runnable(){public void run(){
+            if(!state.tagStill(song))return;   // skipped on while this one waited
+            String[] r=null;try{r=tags.read(c);}catch(Exception e){/* no answer: 카세트 waits for the cover */}catch(LinkageError e){/* the same */}
+            state.tag(song,r);
+        }});
+    }
+    /** The stations, FM first; null: none saved, or the table cannot be read (the buttons are not shown). */
+    private static int[] stations(Context c){
+        android.database.Cursor q=null;
+        try{
+            q=c.getContentResolver().query(android.net.Uri.parse(RadioPresets.TABLE),new String[]{"band","frequency"},null,null,"band, preset_no");
+            if(q==null)return null;
+            int[][] rows=new int[Math.min(q.getCount(),200)][];int n=0;
+            while(n<rows.length&&q.moveToNext())rows[n++]=new int[]{q.getInt(0),RadioPresets.number(q.getString(1))};
+            return RadioPresets.pick(rows);
+        }catch(RuntimeException e){android.util.Log.i("VehicleDash","Radio presets not read: "+e.getClass().getSimpleName());return null;}
+        finally{if(q!=null)q.close();}
+    }
+    private long presetsAt=-1;
+    /** The stock radio's saved stations, read off the main thread when the radio comes on (now) and, as they may be edited
+     *  meanwhile, with its own updates at most every PRESETS_MS. Read only. */
+    static final long PRESETS_MS=10000;
+    private void readPresets(boolean now){
+        final Context c=registered;long t=SystemClock.elapsedRealtime();
+        if(c==null||!now&&presetsAt>=0&&t-presetsAt<PRESETS_MS)return;
+        presetsAt=t;
+        try{TAGS.execute(new Runnable(){public void run(){if(MediaState.RADIO==MediaState.sourceOf(state.snapshot(SystemClock.elapsedRealtime()).source))state.presets(stations(c));}});}
+        catch(RuntimeException e){/* shut down */}
+    }
     public void start(Context context){
         if(registered!=null)return;
         IntentFilter filter=new IntentFilter();for(String action:MediaState.ACTIONS)filter.addAction(action);
@@ -44,7 +83,7 @@ public final class MediaReceiver extends BroadcastReceiver {
             try{
                 Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
                 Object manager=type.getConstructor(Context.class).newInstance(context);
-                state.mode(((Integer)type.getMethod("getCurrentMode").invoke(manager)).intValue());
+                state.mode(((Integer)type.getMethod("getCurrentMode").invoke(manager)).intValue());readPresets(true);
             }catch(Exception e){android.util.Log.i("VehicleDash","Initial media mode unavailable; waiting for mode broadcast");}
         }
         catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver unavailable",e);}
@@ -75,11 +114,14 @@ public final class MediaReceiver extends BroadcastReceiver {
         if(intent==null)return;
         if(MODE_CHANGED.equals(intent.getAction())){
             if(intent.hasExtra("com.hkmc.mode.EXTRA_MODE_TYPE")){int m=intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1);state.mode(m);
-                android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null){ask(context);askAgainSoon();}}
+                readPresets(true);android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null){ask(context);askAgainSoon();}}
             return;
         }
         int source=MediaState.source(intent.getAction());if(source<0)return;
         try{
+            if(source==MediaState.RADIO){Object f=intent.getExtras()==null?null:intent.getExtras().get("frq_total");
+                if(state.radio(f,intent.getStringExtra("broad_name"),SystemClock.elapsedRealtime()))readPresets(false);return;}
+            if(intent.hasExtra("repeat"))state.playMode(source,Math.max(0,intent.getIntExtra("repeat",0)));   // USB, 내 음악: 랜덤 · 반복
             // Android Auto uses start_time/end_time; the other widget producers use audio_*.
             String position=source==4?"start_time":"audio_current_time";long now=SystemClock.elapsedRealtime();
             String duration=source==4?"end_time":"audio_total_time";
@@ -101,6 +143,7 @@ public final class MediaReceiver extends BroadcastReceiver {
                 // OEM partial widget broadcasts use -1 for an omitted field.
                 int status=intent.getIntExtra("playstate",-1);if(status==0||status==1)state.playback(source,status);
             }
+            if(source==1)readTag();
         }catch(RuntimeException e){android.util.Log.e("VehicleDash","Malformed media update",e);}
     }
 }

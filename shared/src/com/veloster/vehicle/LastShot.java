@@ -27,5 +27,8 @@ public final class LastShot {
         h=h*31+(int)(build^(build>>>32));h=h*31+(night?1:0);
         return h;
     }
+    /** A kept picture's side by its key: 1 night, 0 day, -1 other settings (day: this start's key for the day). The file is read
+     *  before the car has said which it is; the picture shows only if that agrees (VehicleDash.shotPick). */
+    static int side(int kept,int day){return kept==day?0:kept==day+1?1:-1;}   // key adds the night last
     private static boolean moving(String k){for(String x:MOVING)if(x.equals(k))return true;return false;}
 }

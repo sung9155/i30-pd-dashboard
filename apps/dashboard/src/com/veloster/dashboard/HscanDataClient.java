@@ -140,7 +140,7 @@ final class HscanDataClient {
                     }
                 }
             });
-            long previous = -1;
+            long previous = -1, tableAt = 0;
             boolean yielding = false;
             try {
                 while (active) {
@@ -156,6 +156,9 @@ final class HscanDataClient {
                     // One bad frame must not end the process (an uncaught exception in any thread kills the app).
                     try { delivered = false; parser.accept(chunk.bytes, 0, chunk.bytes.length, chunk.time); if (delivered) VehicleDash.hscanArrived(); }   // the engine ticks on the block (CarEngine.Pace)
                     catch (RuntimeException badFrame) { android.util.Log.w("VehicleDash", "hscan frame dropped", badFrame); parser.reset(); }
+                    // the diagnostic log's table check: no timer of its own, 10 s after the first block, then once a minute
+                    if (tableAt == 0) tableAt = chunk.time + 10000;
+                    else if (chunk.time >= tableAt) { tableAt = chunk.time + 60000; android.util.Log.i("VehicleDash", parser.table()); }
                 }
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();

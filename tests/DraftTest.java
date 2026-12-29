@@ -49,6 +49,9 @@ public final class DraftTest {
         check(s.changed(car).isEmpty()&&SoundSettings.get(s.view(car),vol)==40,"소리: the car's value shows");
         s.put(car,vol,50);check(s.changed(car).size()==1,"소리: one change");
         car.put(vol.key,50);check(s.changed(car).isEmpty(),"소리: taken");
+        // an engine an older car does not have: both it and its 소리 종류 taken back, the rest stays (SoundSheet.carChanged)
+        SoundSettings.Row[] syn=com.veloster.vehicle.SynthSet.ROWS;Draft q=new Draft(syn,false);car.clear();q.put(car,SoundSettings.row("engine_sound_kind"),2);q.put(car,SoundSettings.row("engine_sound_b"),9);q.put(car,SoundSettings.row("engine_sound_a_view"),1);
+        check(q.drop("engine_sound_b","engine_sound_kind")&&q.changed(car).size()==1&&!q.drop("engine_sound_b"),"taken back: "+q.save());
         System.out.println("DraftTest PASS");
     }
 }

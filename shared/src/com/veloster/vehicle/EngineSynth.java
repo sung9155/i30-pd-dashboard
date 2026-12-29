@@ -63,6 +63,7 @@ public final class EngineSynth {
     /** An engine through an exhaust: what render() plays. */
     public static final class Voice {
         final double[] cyl,coast=new double[16],full=new double[16],pulse,firePos;final double[][] formants;
+        int user;   // a 사용자 기여 engine's number in UserSynth, 0 none: the rest here is then not played
         final double jitter,dry,orderGain,flow,drive,whistle,blowoff,popGain,popRpm,popChance,popWindow,popBodyHz,popT0,popBig,camRpm,camLift,brap,flutter,clatter;
         Voice(Engine e,Exhaust x){
             cyl=e.cyl;jitter=e.jitter;firePos=e.firePos;camRpm=e.camRpm;camLift=e.camLift;brap=e.brap;flutter=e.flutter;clatter=e.clatter;
@@ -78,8 +79,12 @@ public final class EngineSynth {
         /** False for engines without a turbo (no whistle, no blow-off or flutter). */
         public boolean turbo(){return whistle>0;}
     }
-    /** engine 0..engines()-1 (0 = this car's 1.6 turbo four), exhaust 0..exhausts()-1 (0 = stock); out of range = 0. */
+    /** 사용자 기여: the engines from USER on, by their number in UserSynth. */
+    static final int USER=20;
+    static final int[] USERS={UserSynth.WHINE,UserSynth.RALLY,UserSynth.V8,UserSynth.CAMV,UserSynth.V6};
+    /** engine 0..engines()-1 (0 = this car's 1.6 turbo four), exhaust 0..exhausts()-1 (0 = stock); out of range = 0. USER..: a 사용자 기여 engine, with its own exhaust. */
     public static Voice voice(int engine,int exhaust){
+        int u=engine-USER;if(u>=0&&u<USERS.length){Voice v=new Voice(ENGINES[0],EXHAUSTS[0]);v.user=USERS[u];return v;}
         return new Voice(ENGINES[engine>=0&&engine<ENGINES.length?engine:0],EXHAUSTS[exhaust>=0&&exhaust<EXHAUSTS.length?exhaust:0]);
     }
     public static int engines(){return ENGINES.length;}
@@ -172,6 +177,10 @@ public final class EngineSynth {
     private double[] popBq,punchBq;
     private boolean running;
     private Voice p;
+    /** A 사용자 기여 engine: it makes the whole sound, null for every other voice. */
+    private UserSynth user;
+    /** 미리듣기 plays (EngineSound): the early-cam engine then follows its rpm without looking ahead. */
+    boolean demo;
     /** Listener trims on the voice's own values (1 = as designed). */
     public volatile double popRate=1,turboVol=1,bovVol=1;
     /** The engine itself (orders, pulses, flow, overrun pops) against the turbo whistle and blow-off: 0 leaves only those two. */
@@ -192,18 +201,20 @@ public final class EngineSynth {
     static volatile long flameAt=Long.MIN_VALUE/2;
     /** True while EngineSound plays this synth audibly: its pops drive the flames, so PixelCluster skips its own. */
     static volatile boolean voiced;
+    /** The engine sound's audio threads in this process (EngineSound.run): heavy work that can wait does, while there is one (CarOutlet.ART_LATER_MS). */
+    static final java.util.concurrent.atomic.AtomicInteger playing=new java.util.concurrent.atomic.AtomicInteger();
     static final double FLAME_GAP=.5;
     private double flameHold;
     /** Latency compensation in seconds (0 = off). */
     public volatile double lead;
-    private double lastRaw=Double.NaN,slope,interval;
-    private double sinceNew;
+    private final RpmProjection ahead;
 
     public EngineSynth(){this(RATE,voice(0,0));}
-    public EngineSynth(double rate,Voice v){this.rate=rate;interval=rate*.05;use(v);}
+    public EngineSynth(double rate,Voice v){this.rate=rate;ahead=new RpmProjection(rate);use(v);}
 
     /** Switches the voice in place: inputs, phase and smoothing carry on, so there is no gap. */
     public void use(Voice v){
+        if(v.user!=(p==null?0:p.user)){user=v.user==0?null:new UserSynth(rate,UserSynth.voice(v.user,UserSynth.CAMV_DEFAULT_EXHAUST));running=false;master=0;lastGear=0;}   // from or to one: from silence
         p=v;double[][] old=st;bq=new double[v.formants.length][];st=new double[v.formants.length][];
         for(int f=0;f<bq.length;f++){   // RBJ band-pass, 0 dB peak
             double w=2*Math.PI*v.formants[f][0]/rate,alpha=Math.sin(w)/(2*v.formants[f][1]),a0=1+alpha;
@@ -223,26 +234,21 @@ public final class EngineSynth {
     public void set(double rpm,double pedal,double boost){set(rpm,pedal,boost,-1,false);}
     /** As set(rpm, pedal, boost), with the gear (1..8, anything else = unknown) and whether it is a DCT's own gear signal
      *  (an upshift there is the crack's cue; a 6MT's gear is worked out from rpm and speed, too late for it). */
-    public void set(double rpm,double pedal,double boost,int gear,boolean dct){
+    public void set(double rpm,double pedal,double boost,int gear,boolean dct){set(rpm,pedal,boost,gear,dct,Double.NaN);}
+    /** With the speed, km/h (NaN = unknown): only a 사용자 기여 engine hears it (its gear whine and shifts). */
+    public void set(double rpm,double pedal,double boost,int gear,boolean dct,double kmh){set(rpm,pedal,boost,gear,dct,kmh,0,0);}
+    /** With when the rpm came (RpmProjection; 0: not known). A 사용자 기여 engine predicts by itself, as it was made. */
+    void set(double rpm,double pedal,double boost,int gear,boolean dct,double kmh,long at,long ageMs){
+        UserSynth U=user;if(U!=null){U.limiterVol=limiterVol;U.crackVol=crackVol;U.bubbleVol=bubbleVol;U.popLen=popLen;U.redline=UserSynth.maxRpm();U.set(rpm,pedal,boost,gear,dct,kmh);return;}
         running=!Double.isNaN(rpm)&&rpm>300;
         double pd0=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal));
         int g=gear>=1&&gear<=8?gear:0;boolean up=false,down=false;
         if(running&&g>0&&lastGear>0){up=g>lastGear;down=g<lastGear;}
         if(g>0||!running)lastGear=g;
-        if(running){
-            targetRpm=rpm;
-            if(rpm!=lastRaw){   // a new CAN sample (held values repeat between frames)
-                if(!Double.isNaN(lastRaw)&&sinceNew>0){
-                    // A step faster than 5000 rpm/s is a gear change or a clutch event, not a trend: hold it.
-                    double sl=(rpm-lastRaw)/sinceNew;
-                    slope=Math.abs(sl)*rate>5000?0:sl;interval=sinceNew;
-                    boolean drop=-sl*rate>5000&&lastPedal>.5&&lastRaw>3000;
-                    if(drop&&p.brap>0&&shiftHold<=0){brapT=.12;shiftCracks++;}   // a flat-out upshift: ignition cut
-                    if(drop&&!dct&&crackVol>0&&p.brap<=0&&shiftHold<=0)crack();   // 6MT: the same rpm drop is the upshift
-                }
-                lastRaw=rpm;sinceNew=0;
-            }
-        }else{lastRaw=Double.NaN;slope=0;}
+        boolean drop=ahead.update(running?rpm:Double.NaN,up||down,at,ageMs)&&lastPedal>.5;
+        if(running)targetRpm=rpm;
+        if(drop&&p.brap>0&&shiftHold<=0){brapT=.12;shiftCracks++;}   // a flat-out upshift: ignition cut
+        if(drop&&!dct&&crackVol>0&&p.brap<=0&&shiftHold<=0)crack();   // 6MT: the same rpm drop is the upshift
         double pd=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal)),b=Double.isNaN(boost)?0:boost;
         if(lastPedal-pd>.25&&Math.max(b,peakBoost)>.3)blowoff=Math.min(1,Math.max(b,peakBoost));
         if(lastPedal>.2&&pd<.05)liftTimer=p.popWindow*popLen;
@@ -263,6 +269,9 @@ public final class EngineSynth {
      *  at or below 1 the finished sound is scaled, above 1 it is driven harder into the soft clip so it gets louder and
      *  more saturated without ever leaving -1..1 — no hard clipping). */
     public void render(float[] out,int off,int n,double volume){
+        UserSynth U=user;if(U!=null){
+            U.popRate=popRate;U.turboVol=turboVol;U.bovVol=bovVol;U.lead=lead;U.engineVol=engineVol;U.camvDemo=demo;int had=U.flames;
+            U.render(out,off,n,p.user==UserSynth.CAMV?camVolume(volume):volume);flames+=U.flames-had;return;}
         Voice P=p;LoopEngine L=loops;int nc=P.cyl.length,nf=bq.length;double popC=1-(1-P.popChance)*popRate,tv=turboVol,bv=bovVol,ev=engineVol;double[] pl=P.pulse;
         double k=1-Math.exp(-1/(.08*rate)),ka=1-Math.exp(-1/(.025*rate)),kr=lead>0?1-Math.exp(-1/(.03*rate)):k,leadN=lead*rate,ke=1-Math.exp(-1/(.15*rate)),
             pulseDecay=Math.exp(-1/(.0025*rate)),blowDecay=Math.exp(-1/(.15*rate)),dt=n/rate;
@@ -279,11 +288,7 @@ public final class EngineSynth {
         if(cutNow||crackN>0)cut=Math.min(cut,crackN>0?.15:.4);
         double lv=Math.min(2,limiterVol),cv=Math.min(2,crackVol),uv=Math.min(2,bubbleVol);
         for(int i=0;i<n;i++){
-            if(leadN>0&&running&&!Double.isNaN(lastRaw)){   // predicted rpm, never more than 400 rpm from the last sample
-                double ahead=Math.min(sinceNew+leadN,leadN+1.5*interval);
-                targetRpm=lastRaw+Math.max(-400,Math.min(400,slope*ahead));
-            }
-            sinceNew++;
+            if(leadN>0&&running)targetRpm=ahead.target(leadN,i);
             rpm+=(targetRpm-rpm)*kr;pedal+=(targetPedal-pedal)*(targetPedal>pedal?ka:k);/* pressing follows in 25 ms, lifting eases off over 80 ms */boost+=(targetBoost-boost)*k;
             master+=((running?1:0)-master)*ke;
             double f=rpm/120;   // half-order frequency: one cycle per two revolutions
@@ -370,8 +375,18 @@ public final class EngineSynth {
             s+=(softclip((body*1.7+punch*PUNCH)*1.3)*.85+cr)*P.popGain*master*ev;
             out[off+i]=(float)(softclip(s*P.drive*(volume>1?volume:1))*(volume<1?volume:1));
         }
+        ahead.advance(n);
     }
-    public boolean running(){return running;}
+    /** 소리 크기 for the early-cam engine: it was made at 150 % where the others were at 70 %, and turns itself up past the cam (to 200 %). */
+    static double camVolume(double v){return Math.min(2,Math.round(v*1e4*150/70)/1e4);}
+    /** A 사용자 기여 engine plays: what it makes is finished, EngineSound adds no tone of its own. */
+    boolean finished(){return user!=null;}
+    /** 런치 소리: UserLaunch's word to the engines that have one. */
+    void launch(UserLaunch.Output o){UserSynth U=user;if(U!=null)U.applyRaceLaunch(o);}
+    static boolean launches(int user){return user==UserSynth.WHINE||user==UserSynth.RALLY;}
+    public boolean running(){return user!=null?user.running():running;}
+    /** The rpm that is heard: a 사용자 기여 engine sounds 500 over the car's (EngineSound's late tail repeats by it). */
+    double heardRpm(){return user!=null?user.rpmForTest()+500:rpm;}
     /** The rpm the sound follows right now (tests and the lag readout). */
-    public double rpmForTest(){return rpm;}
+    public double rpmForTest(){return user!=null?user.rpmForTest():rpm;}
 }

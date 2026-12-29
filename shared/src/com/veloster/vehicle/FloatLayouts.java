@@ -121,6 +121,19 @@ final class FloatLayouts extends ClusterKit {
         else{float w=width(d.val,size,bold);small=w>max&&size*max/w<Math.max(QMIN,QMIN*k);}   // 11 px at the least, whatever the size
         if(small)compact(d);}
     private static void compact(FloatSkin.Cell d){if(d.quad==null)return;d.val=d.qmin;d.f=d.qf;d.lv=d.qlv;d.quad=null;}
+    /** 배터리 종합 in a slot tall enough for its line: the voltage at y (size px) and the line at ly, l..rr; the mark ends the name's line (ny). */
+    private void bat(Canvas c,FloatSkin.Cell d,float l,float rr,float ny,float y,float size,float ly,float ls,float k,Paint.Align al){
+        if(pix)size=Math.min(size,size>30*k?size:14*k);   // 8-bit: two dots a pixel, clear of the name
+        vu(c,d,al==Paint.Align.LEFT?l:rr,y,size,rr-l,k,al);float a=FloatPanel.amps(d.bat),mh=9*k;
+        if(a!=0)BatteryMark.draw(c,p,al==Paint.Align.LEFT?rr-mh*.4f:l+mh*.4f,ny+k,mh,a>0,a>0?acc:txt);
+        if(pix)batPix(c,d.bat,l,rr,ly,k,txt);else FloatPanel.batLine(c,d.bat,l,rr,ly,ls,txt,face);}
+    /** The line in the 8-bit font (it has no ~ or °): the first of these that fits at its longest: all three, charge and current, whole amperes, the charge. */
+    static void batPix(Canvas c,Telemetry.Sample[] q,float l,float rr,float y,float k,int ink){
+        FloatPanel.batTexts(q);String s=FloatPanel.BT[0].replace("~","").replace("—","--"),a=FloatPanel.BT[1].replace("—","--"),t=FloatPanel.BT[2].replace("°","C").replace("—","--");
+        int sc=Math.max(1,Math.round(k)),room=(int)(rr-l);while(sc>1&&(14*6+12)*sc>room)sc--;   // 100% -000.0A -00C
+        boolean three=(15*6+6)*sc<=room;if(!three&&(11*6+4)*sc>room){float v=FloatPanel.amps(q);if(!a.startsWith("--"))a=Telemetry.format("%+.0f",v)+"A";if((9*6+4)*sc>room)a="";}
+        K.pixel(c,s,l,y-7*sc,sc,ink);if(!a.isEmpty()){float w=(a.length()*6-1)*sc,e=three?(l+s.length()*6*sc+rr-(t.length()*6-1)*sc)/2+w/2:rr;K.pixel(c,a,e-w,y-7*sc,sc,ink);}
+        if(three)K.pixel(c,t,rr-(t.length()*6-1)*sc,y-7*sc,sc,ink);}
     /** Text, or for the 8-bit skin PixelCluster's 5 x 7 font at the nearest whole scale (degree signs dropped, ▲ as HI). */
     private void t(Canvas c,String s,float x,float y,float size,int col,Paint.Align al,Typeface tf){if(pix)pix(c,s,x,y,size,Float.MAX_VALUE,col,al);else text(c,s,x,y,size,col,al,tf);}
     private float pix(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al){return pix(c,s,x,y,size,max,col,al,false,0);}
@@ -226,7 +239,8 @@ final class FloatLayouts extends ClusterKit {
                 else fitName(c,nm(a),12*k,20*k,10*k,lw*.55f,mut,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);}
             if(dy&&!dial&&!pix&&!Float.isNaN(a.tilt))GradeMark.draw(c,p,lw-12*k,20*k,18*k,a.tilt,mut);
             if(dy&&!dial&&a.pk!=null)t(c,"▲ "+a.pk,lw-12*k,20*k,8.5f*k,mut,Paint.Align.RIGHT,face);
-            if(!dial){if(dy)vu(c,a,12*k,66*k,34*k,116*k,k,Paint.Align.LEFT);bar(c,a,12*k,84*k,116*k,6*k,k,true);}
+            if(!dial&&a.bat!=null){if(dy)bat(c,a,12*k,128*k,20*k,62*k,34*k,86*k,12*k,k,Paint.Align.LEFT);}
+            else if(!dial){if(dy)vu(c,a,12*k,66*k,34*k,116*k,k,Paint.Align.LEFT);bar(c,a,12*k,84*k,116*k,6*k,k,true);}
             else{float cx=66*k,cy=54*k,rad=44*k;r.set(cx-rad,cy-rad,cx+rad,cy+rad);   // 270 degrees open at the bottom, from low left (135) round to low right
                 if(st){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(6*k);p.setColor(track);c.drawArc(r,135,270,false,p);p.setStyle(Paint.Style.FILL);
                     for(int i=0;i<=10;i++){double an=Math.toRadians(135+27*i);float r1=rad-9*k,r2=rad-(i%5==0?15:12)*k;line(c,cx+(float)Math.cos(an)*r1,cy+(float)Math.sin(an)*r1,cx+(float)Math.cos(an)*r2,cy+(float)Math.sin(an)*r2,k,mut);}}
@@ -256,9 +270,11 @@ final class FloatLayouts extends ClusterKit {
             if(st)body(c,W,H,k,-1);
             for(int b=0;b*2<n&&b<2;b++){float y=b*72*k;FloatSkin.Cell a=d[b*2];
                 if(st){if(b>0)fill(c,8*k,y,W-8*k,y+1,div);fitName(c,nm(a),12*k,y+18*k,9*k,60*k,mut,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);}
-                if(dy){if(a.pk!=null)t(c,"▲ "+a.pk,112*k,y+18*k,8*k,mut,Paint.Align.RIGHT,face);vu(c,a,12*k,y+52*k,28*k,100*k,k,Paint.Align.LEFT);}bar(c,a,12*k,y+60*k,96*k,3*k,k,true);
+                if(a.bat!=null){if(dy)bat(c,a,12*k,108*k,y+18*k,y+46*k,26*k,y+63*k,11*k,k,Paint.Align.LEFT);}
+                else{if(dy){if(a.pk!=null)t(c,"▲ "+a.pk,112*k,y+18*k,8*k,mut,Paint.Align.RIGHT,face);vu(c,a,12*k,y+52*k,28*k,100*k,k,Paint.Align.LEFT);}bar(c,a,12*k,y+60*k,96*k,3*k,k,true);}
                 if(b*2+1<n){FloatSkin.Cell e=d[b*2+1];
                     if(st){line(c,138*k,y+8*k,118*k,y+64*k,2*k,acc);fitName(c,nm(e),236*k,y+18*k,9*k,80*k,mut,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);}
+                    if(e.bat!=null){if(dy)bat(c,e,150*k,236*k,y+18*k,y+46*k,24*k,y+63*k,11*k,k,Paint.Align.RIGHT);continue;}
                     if(dy){vu(c,e,236*k,y+52*k,26*k,86*k,k,Paint.Align.RIGHT);peakTag(c,e,150*k,236*k,y+18*k,9*k,false,k,Typeface.DEFAULT_BOLD);}bar(c,e,150*k,y+60*k,86*k,3*k,k,true);}}
             break;}
         case TICK:{   // one thin line: name, value, a hair of a bar
@@ -317,6 +333,7 @@ final class FloatLayouts extends ClusterKit {
             for(int i=0;i<Math.min(n,even?7:6);i++){FloatSkin.Cell a=d[i];float y=(4+i*R)*k;
                 if(st){if(i>0)fill(c,8*k,y,(VR_COL-6)*k,y+1,div);fitName(c,nm(a),8*k,y+12*rk,8*rk,(VR_COL-16)*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
                 if(dy){if(a.quad!=null&&!pix)FloatPanel.tyres(c,2*k,y+14*rk,(VR_COL-4)*k,(VR_ROW-15)*rk,rk,a.quad,a.l4,a.t4,txt,div,bold);   // the wheels as a car seen from above
+                    else if(a.bat!=null)bat(c,a,8*k,(VR_COL-8)*k,y+12*rk,y+36*rk,24*rk,y+53*rk,13*rk,rk,Paint.Align.LEFT);
                     else{vu(c,a,8*k,y+50*rk,28*rk,(VR_COL-14)*k,rk,Paint.Align.LEFT);peakTag(c,a,8*k,(VR_COL-8)*k,y+12*rk,8*rk,true,k,Typeface.DEFAULT);}}}   // the value as large as the row allows (the name sits small above it)
             if(!even&&st){float by=vrBox()*k;fill(c,8*k,by,(VR_COL-6)*k,by+1,div);}   // the track's box (FloatPanel draws it)
             break;}
@@ -348,6 +365,7 @@ final class FloatLayouts extends ClusterKit {
                 if(vrMusic&&i>=n-2)continue;
                 if(st){fitName(c,nm(b),10*k,y+14*rk,8*rk,C-16*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
                 if(dy){if(b.quad!=null&&!pix)FloatPanel.tyres(c,2*k,y+14*rk,C-6*k,R*k-16*rk,rk,b.quad,b.l4,b.t4,txt,div,bold);   // the wheels as a car seen from above
+                    else if(b.bat!=null)bat(c,b,10*k,(VC_COL-6)*k,y+14*rk,y+36*rk,22*rk,y+55*rk,13*rk,rk,Paint.Align.LEFT);
                     else{vu(c,b,10*k,y+44*rk,24*rk,C-16*k,rk,Paint.Align.LEFT);peakTag(c,b,10*k,C-6*k,y+14*rk,8*rk,true,k,Typeface.DEFAULT);}}}
             if(dy)fit(c,gear,W/2,H-16*k,(pix?14:26)*k,W-24*k,txt,Paint.Align.CENTER,bold);
             break;}

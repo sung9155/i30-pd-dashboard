@@ -89,7 +89,7 @@ class StablePushTests(unittest.TestCase):
 
         with mock.patch.object(release, "sh", sh), mock.patch.object(release, "preflight", lambda ref: None), \
                 mock.patch.object(release, "tools", lambda: {}), mock.patch.object(release, "latest_tag", lambda: "v1.2.3"), \
-                mock.patch.object(release, "build", build), mock.patch.object(release, "usb_bundle", lambda *a: None), mock.patch.object(release.fontpack, "build", lambda out: None), \
+                mock.patch.object(release, "build", build), mock.patch.object(release, "usb_bundle", lambda *a: None), mock.patch.object(release.fontpack, "build", lambda out: None), mock.patch.object(release.modelpack, "build", lambda out: None), mock.patch.object(release, "installers", lambda a: None), \
                 mock.patch.object(release.tempfile, "mkdtemp", lambda prefix: str(t / "out")), \
                 mock.patch.object(release, "CHANGES", t / "changes.txt"), \
                 mock.patch.object(release.urllib.request, "urlopen", lambda url: SimpleNamespace(read=lambda: b"apk")):
@@ -145,6 +145,35 @@ class TestSummaryTests(unittest.TestCase):
             self.assertIn("test-1209a", str(stop.exception))
             with self.assertRaises(SystemExit):
                 self.run_check(tmp, "[car x] 2026-12-09\n" + "한 줄 | line\n" * 6, old)   # six lines: the file itself is refused
+
+
+
+class SourceTests(unittest.TestCase):
+    """소스 커밋: the notes name the commit each file was built from, and only test and phone-test ever move."""
+    A, B = "a" * 40, "b" * 40
+
+    def test_line(self):
+        first = release.source_line("머리\n- 지금 파일: test-1\n- 다음", self.A, [release.DASH, release.HUB, release.PHONE_INST])
+        self.assertEqual([l[:7] for l in first.split("\n")], ["머리", "- 지금 파일", "- 소스 커밋", "- 다음"])
+        self.assertEqual(first.count("/tree/" + self.A), 3)
+        again = release.source_line(first, self.B, [release.DASH])   # My Apps and the phone installer keep theirs
+        self.assertEqual((again.count("/tree/" + self.B), again.count("/tree/" + self.A), again.count(release.SOURCE)), (1, 2, 1))
+        self.assertLess(again.index(self.B), again.index(self.A))
+
+    def test_phone_lines(self):
+        new = {"versionCode": 276, "versionName": "2.76", "sha256": "f" * 64}
+        got = release.phone_source("시험판\r\n빌드 커밋: beta 452d4b8a (versionCode 275, 2.75)\r\nsha256: 12\r\n\r\n- **그대로** sha256: x\r\n", self.B, new)
+        self.assertEqual(got, f"시험판\n빌드 커밋: beta {release.commit_link(self.B)} (versionCode 276, 2.76)\nsha256: {'f' * 64}\n\n- **그대로** sha256: x\n")
+
+    def test_tags(self):
+        calls = []
+        with mock.patch.object(release, "sh", lambda *a, **k: calls.append(a) or (self.A + "\trefs/tags/test" if k.get("capture") else 0)):
+            release.move_tag("test", self.A)
+            self.assertEqual(len(calls), 1)   # already there
+            release.move_tag("phone-test", self.B)
+            self.assertEqual(calls[-1], ("git", "push", "-f", "origin", "refs/tags/phone-test"))
+            with self.assertRaises(AssertionError):
+                release.move_tag("v1.39.0", self.B)
 
 
 if __name__ == "__main__":

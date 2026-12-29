@@ -48,7 +48,31 @@ public final class EcoPreviewTest {
         Object road=get(null,EcoCluster.class,"asphalt");q.restyle();   // the phone's settings (VehicleDash.applySynced)
         check(get(null,EcoCluster.class,"asphalt")==road&&EcoCluster.CAR!=null,"a settings change let 에코's road or car go");
         q.trim();check(get(null,EcoCluster.class,"asphalt")==null&&EcoCluster.CAR==null,"out of sight: 에코's pictures kept");
+        kept(m);
         EcoCluster.async=false;EcoCluster.coins=false;
         System.out.println("PASS EcoPreviewTest");
+    }
+    static int reads;   // times the two APK images were asked for
+    /** The road's frames and the car, last. */
+    static int[][] built()throws Exception{EcoCluster.warm();Bitmap[] road=(Bitmap[])get(null,EcoCluster.class,"asphalt");
+        int[][] o=new int[road.length+1][];for(int i=0;i<road.length;i++)o[i]=px(road[i]);o[road.length]=px((Bitmap)get(null,EcoCluster.class,"car"));return o;}
+    static boolean same(int[][] a,int[][] b){return java.util.Arrays.deepEquals(a,b);}
+    /** The pictures kept on the disk (the car's app): the same ones, painted again only for another paint, install or a broken file. */
+    static void kept(Telemetry m)throws Exception{
+        java.io.File dir=java.nio.file.Files.createTempDirectory("eco").toFile();Runnable apk=new Runnable(){public void run(){reads++;car();}};
+        CarPaint.select(0);EcoCluster.drop();car();int[][] want=built();   // no folder: built, as the phone does
+        EcoCluster.drop();EcoCluster.keepIn(dir,1,apk);check(same(want,built())&&reads==1,"the first start with a folder builds the same pictures");
+        java.io.File road=new java.io.File(dir,"road"),car=new java.io.File(dir,"car");check(road.isFile()&&car.isFile()&&dir.list().length==2,"road and car kept, no .tmp left");
+        EcoCluster.drop();check(!EcoCluster.painted(),"let go");check(same(want,built())&&reads==1&&EcoCluster.CAR==null&&EcoCluster.painted(),"the next start reads the same pictures, the APK images stay unread");
+        CarPaint.select(1);int[][] other=built();int c=want.length-1;check(reads==2&&!java.util.Arrays.equals(want[c],other[c])&&java.util.Arrays.equals(want[0],other[0]),"another paint: painted again");
+        CarPaint.select(0);check(same(want,built())&&reads==2,"and back (the two images are still in memory)");
+        for(java.io.File f:new java.io.File[]{road,car}){   // cut short, then a changed byte
+            java.io.RandomAccessFile r=new java.io.RandomAccessFile(f,"rw");long n=r.length();r.setLength(n/2);r.close();
+            EcoCluster.drop();check(same(want,built())&&f.length()==n,f.getName()+" cut short: built and kept again");
+            r=new java.io.RandomAccessFile(f,"rw");r.seek(n/2);int b=r.read();r.seek(n/2);r.write(b^1);r.close();
+            EcoCluster.drop();check(same(want,built()),f.getName()+" with a wrong byte: built again");}
+        int n=reads;EcoCluster.drop();EcoCluster.keepIn(dir,2,apk);check(same(want,built())&&reads==n+1,"another install: built again");
+        EcoCluster.drop();EcoCluster.keepIn(dir,2,new Runnable(){public void run(){}});CarPaint.select(1);EcoCluster.warm();check(get(null,EcoCluster.class,"asphalt")!=null&&!EcoCluster.painted()&&EcoCluster.ready(),"no images in the APK: the road alone, not asked for again");
+        CarPaint.select(0);EcoCluster.drop();EcoCluster.keepIn(null,0,null);for(java.io.File f:dir.listFiles())f.delete();dir.delete();
     }
 }

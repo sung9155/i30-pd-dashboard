@@ -19,15 +19,17 @@ public final class SoundSettingsTest {
         for(int k=0;k<200;k++){s.set(3000+k*5,0.5,0.4,3,true);s.render(f,0,512,0.7);if(k>50)for(float x:f){sum+=x*x;n++;}}return Math.sqrt(sum/n);}
     public static void main(String[] a){com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         // keys and ranges = the dashboard's
-        check(SoundSettings.ENGINE.length==21&&SoundSettings.FX.length==6,"21 engine rows, 6 효과음 rows");
+        check(SoundSettings.ENGINE.length==22&&SoundSettings.FX.length==7,"22 engine rows, 7 효과음 rows");
         check(SoundSettings.row("engine_sound_place").names==SettingsLayout.SOUND_PLACES&&SoundSettings.row("engine_sound_place").def==3&&SoundSettings.get(new HashMap<String,Object>(),SoundSettings.row("engine_sound_place"))==3
             &&SoundSettings.row("engine_sound_place").clamp(1)==3&&SoundSettings.row("engine_sound_place").clamp(0)==0,"소리 위치, 자동 by default");
         for(int k=0;k<SoundSettings.SOUND_KEYS.length;k++){SoundSettings.Row r=SoundSettings.row(SoundSettings.SOUND_KEYS[k]);
             check(r.min==SettingsLayout.SOUND_MIN[k]&&r.max==SettingsLayout.SOUND_MAX[k]&&r.step==SettingsLayout.SOUND_STEP[k]&&r.def==SettingsLayout.SOUND_DEFAULT[k],"range of "+r.key);}
-        check(SettingsLayout.SOUND_SYNTH==EngineSynth.engines()&&SoundSettings.row("engine_sound_engine").names.length==SettingsLayout.SOUND_SYNTH+com.veloster.vehicle.RecordedEngine.NAMES.length+2&&SoundSettings.row("engine_sound_exhaust").names.length==EngineSynth.exhausts(),"engines / exhausts");
+        check(SettingsLayout.SOUND_SYNTH==EngineSynth.engines()&&SoundSettings.row("engine_sound_engine").names.length==SettingsLayout.SOUND_SYNTH+com.veloster.vehicle.RecordedEngine.NAMES.length+2+SettingsLayout.USER_NAMES.length&&SoundSettings.row("engine_sound_exhaust").names.length==EngineSynth.exhausts(),"engines / exhausts");
         check(SoundSettings.row("engine_sound_route").names==SettingsLayout.SOUND_ROUTES&&SoundSettings.row("engine_sound_yield").names==SettingsLayout.SOUND_YIELDS&&SoundSettings.row("engine_sound_boost").names==SettingsLayout.SOUND_BOOSTS,"route / yield / boost");
         check(SoundSettings.row("speed_chime_kmh").max==250&&SpeedChime.MAX==250,"speed chime up to 250 km/h");
         check(SoundSettings.row("shift_beep_vol").max==300,"shift beep up to 300 %");
+        {SoundSettings.Row b=SoundSettings.row("shift_beep_rpm");check(b.def==0&&b.ok(0)&&b.ok(2100)&&b.ok(6700)&&!b.ok(2000)&&!b.ok(6800)&&!b.ok(4550)&&!b.ok(-100),"변속 알림음 RPM: 0 (the shift target) or 2100..6700 by 100");
+            check(CarOutlet.synced(b.key)&&SoundSettings.get(new HashMap<String,Object>(),b)==0,"an older car: with the target");}
         check(SoundSettings.row("speed_chime_kmh").ok(0)&&SoundSettings.row("speed_chime_kmh").ok(105)&&!SoundSettings.row("speed_chime_kmh").ok(30)&&!SoundSettings.row("speed_chime_kmh").ok(255),"chime: off or 50..250");
         for(SoundSettings.Row r:SoundSettings.ENGINE)check(CarOutlet.synced(r.key),"synced: "+r.key);
         for(SoundSettings.Row r:SoundSettings.FX)check(CarOutlet.synced(r.key),"synced: "+r.key);
@@ -40,9 +42,15 @@ public final class SoundSettingsTest {
         // 차분한 순정+: the phone sends 19; the rows it does not use are the ones the car dims
         {SoundSettings.Row e=SoundSettings.row("engine_sound_engine");Map<String,Object> m=new HashMap<String,Object>();
             check(e.def==0&&SoundSettings.get(m,e)==0&&e.names[e.index(19)].equals("차분한 순정+")&&e.value(e.index(19))==19,"차분한 순정+ = 19, the default still 0");
-            int u=0;for(SoundSettings.Row r:SoundSettings.ENGINE){check(!SoundSettings.unused(r.key,17)&&!SoundSettings.unused(r.key,0),"the old engines use every row: "+r.key);if(SoundSettings.unused(r.key,19))u++;}
+            int u=0;for(SoundSettings.Row r:SoundSettings.ENGINE){if(r.key.equals(SoundSettings.LAUNCH)){check(r.def==0&&SoundSettings.unused(r.key,0)&&SoundSettings.unused(r.key,17)&&SoundSettings.unused(r.key,19)&&!SoundSettings.unused(r.key,20)&&!SoundSettings.unused(r.key,21)&&SoundSettings.unused(r.key,22),"런치 소리: off, only the two 사용자 기여 engines that have one");continue;}
+                check(!SoundSettings.unused(r.key,17)&&!SoundSettings.unused(r.key,0),"the old engines use every row: "+r.key);if(SoundSettings.unused(r.key,19))u++;}
             check(SoundSettings.unused("engine_sound_turbo",9)&&SoundSettings.unused("engine_sound_mix",12)&&!SoundSettings.unused("engine_sound_mix",17),"no turbo, a recording: as on the car");
             check(u==10&&!SoundSettings.unused("engine_sound_volume",19)&&!SoundSettings.unused("engine_sound_loud",19)&&SoundSettings.unused("engine_sound_hpf",19)&&SoundSettings.unused("engine_sound_exhaust",19),"10 rows not used: "+u);}
+        for(int k=20;k<25;k++)check(SoundSettings.row("engine_sound_engine").ok(k)&&SoundSettings.unused("engine_sound_exhaust",k)&&SoundSettings.unused("engine_sound_crack",k)==(k!=23)&&SoundSettings.unused("engine_sound_loud",k)&&!SoundSettings.unused("engine_sound_volume",k)&&SoundSettings.unused("engine_sound_pop",k)==(k==21||k==24)&&SoundSettings.unused("engine_sound_turbo",k)==(k!=20&&k!=22)&&SoundSettings.unused("engine_sound_bov",k)==(k!=20&&k!=22),"사용자 기여 "+k);
+        {java.util.Map<String,Object> car=new java.util.HashMap<String,Object>();check(SoundSettings.users(car)==0,"a car before test-1227g: none of them");
+            car.put(SoundSettings.LAUNCH,false);check(SoundSettings.users(car)==3,"test-1227g: its three");
+            car.put(SoundSettings.USERS,5);check(SoundSettings.users(car)==5,"what the car says");car.put(SoundSettings.USERS,9);check(SoundSettings.users(car)==SettingsLayout.USER_NAMES.length,"a newer car: what this phone has");}
+        check(!SoundSettings.row("engine_sound_engine").ok(25),"no 25");
         // the car: right type and range waits for 0 km/h, the rest refused
         RemoteEditsTest.Car car=new RemoteEditsTest.Car();car.speed=50;
         check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":1,\"at\":5000,\"key\":\"engine_sound_volume\",\"v\":150}",car)).equals("waiting"),"volume waits while driving");

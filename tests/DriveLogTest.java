@@ -72,6 +72,12 @@ public final class DriveLogTest {
          check(k.delete(old)&&k.trips.size()==1&&k.trips.get(0)==young&&!new File(dd,"g_"+old.start+".json").exists(),"deleted with its graph");
          check(new DriveLog(dd,w).trips.size()==1,"gone after a restart too");
          check(!k.delete(old)&&!k.delete(null),"not twice");
+         // the car sends its last five summaries again at each connection: a deleted one stays away (12-26), after a restart too
+         Map<String,Object> cs=new HashMap<String,Object>();cs.put("start",(double)old.start);cs.put("end",(double)old.end);cs.put("ms",(double)old.ms);cs.put("km",old.km);cs.put("car",(double)old.start);
+         check(k.car(cs)==null&&new DriveLog(dd,w).car(cs)==null&&k.trips.size()==1,"deleted before the car's summary of it came: not back");
+         cs.put("start",(double)(w+50*DriveLog.JOIN_MS));cs.put("end",(double)(w+50*DriveLog.JOIN_MS+60000));cs.put("car",(double)(w+50*DriveLog.JOIN_MS));
+         DriveLog.Trip other=k.car(cs);check(other!=null&&k.trips.contains(other),"another drive of the car is taken");
+         check(k.delete(other)&&k.car(cs)==null&&new DriveLog(dd,w).car(cs)==null,"the car's own summary, deleted: not back");
          drive(k,w+10*DriveLog.JOIN_MS,30,60,2000,d2);check(k.driving()&&k.trips.size()==1,"the drive under way is not in the list");}
         // replay, demo and the test path never feed it
         check(DriveLog.live(true,false)&&!DriveLog.live(false,false)&&!DriveLog.live(true,true),"only the connected car's lines");

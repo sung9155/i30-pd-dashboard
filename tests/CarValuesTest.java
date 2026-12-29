@@ -23,13 +23,14 @@ public final class CarValuesTest {
             check(pet.unknown(pet.redline)&&dsl.unknown(dsl.redline)&&pet.rpmText(pet.redline).equals("—"),"unknown: no redline");
             check(pet.unknown(ShiftGuide.target(0,pet)),"unknown: no shift point");
             Telemetry t=new Telemetry();t.hscanPd(0xc7,0x08,new byte[]{5,11,(byte)0xe0,0x5e,11,10,0,0x7f},1000);
-            check(ShiftGuide.evaluate(t.snapshot(1000),ShiftGuide.target(0,pet),pet).leds==0,"unknown: no shift lights");
+            check(ShiftGuide.evaluate(t.snapshot(1000),ShiftGuide.target(0,pet),pet,1000).leds==0,"unknown: no shift lights");
             check(VirtualDyno.massKg==0&&VirtualDyno.massText().equals("—")&&result().peakPs(0,100)[0]==0&&VirtualDyno.matchK(result(),new float[PowerCurve.N],0)==-1,"unknown: no weight, no power");
             check(Float.isNaN(refuel()),"unknown: no litres");
             // − / + starts from the class's usual value, and the user's value then stands
             check(ShiftGuide.step(0,pet,100)==6100&&pet.redlineFrom()==6500&&VirtualDyno.step(-10)==1470,"unknown: − / + from the usual value");
             VehicleProfile.setRedline(6300);VirtualDyno.mass(1400);
             check(pet.redline==6300&&VirtualDyno.massKg==1400,"the user's");
+            check(pet.unknown(ShiftGuide.target(0,pet))&&ShiftGuide.target(6000,pet)==6000,"unknown, a redline set: still no shift point but the user's");
             car("pd_kr");check(pet.redline==6300&&VirtualDyno.massKg==1400,"the user's stays when the car's own moves");
             VehicleProfile.setRedline(0);VirtualDyno.mass(0);check(pet.redline==6500&&VirtualDyno.massKg==1480,"기본값: the car's own");
 
@@ -47,11 +48,25 @@ public final class CarValuesTest {
             for(CarSpec s:CarSpec.rows("ig_kr")){car("ig_kr");pick(s.id);check(Float.isNaN(refuel())&&VirtualDyno.massKg==0&&pet.unknown(pet.redline),"IG "+s.id+": no tank, weight or redline two sources agree on");}
             CarSense.pick(null);
         }finally{CarModel.use("ad_kr");CarSense.pick(null);CarModel.use("pd_kr");VehicleProfile.setRedline(0);VirtualDyno.mass(0);}
-        // the icon: one for every car in the stable version
-        String m = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/dashboard/AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
+        // the launcher: one entry, DashboardActivity's own, never switched (a shortcut of v1.37.0 / v1.38.0 names it; a disabled one stays disabled across a downgrade)
+        String m = read("apps/dashboard/AndroidManifest.xml");
         check(m.contains("<activity android:name=\"com.veloster.dashboard.DashboardActivity\" android:exported=\"true\"") && !m.contains("Activity\" android:enabled=\"false\""), "DashboardActivity stays open by name");
         check(m.split("category.LAUNCHER", -1).length == 2 && !m.contains("activity-alias"), "one launcher entry, DashboardActivity's own: a shortcut made before v1.38.0 stays");
         check(m.indexOf("category.LAUNCHER") < m.indexOf("</activity>"), "and it is the first activity's");
+        for (String f : new String[]{"BootReceiver", "DashboardActivity"}) check(!read("apps/dashboard/src/com/veloster/dashboard/" + f + ".java").contains("setComponentEnabledSetting"), f + " switches no entry");
+        // 앱 아이콘 (owner 12-25): a picture for each, 자동 = the car's, i30 where no picture is this car's
+        for (String k : CarModel.ICONS) check(java.nio.file.Files.exists(java.nio.file.Paths.get("apps/dashboard/res/drawable-nodpi/" + CarModel.iconFile(k) + ".png")), "picture " + k);
+        String[][] icon = {{"pd_kr", "i30"}, {"ad_kr", "ad"}, {"adpe_kr", "ad"}, {"js_kr", "js"}, {"lffl_kr", "lf"}, {"ig_kr", "ig"}, {"ighev_kr", "i30"}, {"lfflhev_kr", "i30"}, {"jsn_kr", "i30"}, {"os_kr", "os"}, {"os19_kr", "os"}, {"tlfl_kr", "tl"}, {"qx_kr", "qx"}, {"tm_kr", "tm"}, {"ig19_kr", "ig"}, {"ighev19_kr", "i30"}, {"osev_kr", "i30"}, {null, "i30"}};
+        for (String[] c : icon) {
+            check(CarModel.icon(c[0]).equals(c[1]) && CarModel.icon("", c[0]).equals(c[1]) && CarModel.icon("any", c[0]).equals(c[1]) && CarModel.icon(null, c[0]).equals(c[1]), "자동, icon of " + c[0]);
+            String[] o = CarModel.iconOrder(c[0]);
+            check(o[0].equals(c[1]) && new java.util.TreeSet<String>(java.util.Arrays.asList(o)).equals(new java.util.TreeSet<String>(java.util.Arrays.asList(CarModel.ICONS))) && o.length == CarModel.ICONS.length, "this car's first, each once: " + c[0]);
+            for (String k : CarModel.ICONS) check(CarModel.icon(k, c[0]).equals(k), "picked " + k + " on " + c[0]);
+        }
+        check(SettingsBackup.setting(SettingsBackup.PREFS, CarModel.ICON_KEY), "설정 백업 keeps it");
+        String q = "com.veloster.dashboard.ICON_QUERY";
+        check(read("apps/dashboard/src/com/veloster/dashboard/BootReceiver.java").contains("ICON_QUERY=\"" + q + "\"") && read("apps/hub/src/com/veloster/carplayhub/QuickEntryPolicy.java").contains("ICON_QUERY=\"" + q + "\""), "내 앱 asks what the dashboard answers");
         System.out.println("CarValuesTest: "+checks+" checks passed");
     }
+    static String read(String f) throws Exception { return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(f)), java.nio.charset.StandardCharsets.UTF_8); }
 }

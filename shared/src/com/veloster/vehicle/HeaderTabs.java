@@ -16,30 +16,42 @@ public final class HeaderTabs {
     /** The strip's right edge: STRIP_R, or CHIP_W less while the navigation's next turn rides at its end (PitRenderer's
      *  header chip, 2026-11-30); the tabs scroll as they do when they overflow. */
     public static final float STRIP_R=634,CHIP_W=196;
+    /** 후방 보기 (설정 → 화면 옵션, off by default): its button left of the list button; the strip ends REAR_ROOM earlier. */
+    public static final float REAR_L=594,REAR_ROOM=48;
+    public static boolean rearOn;
+    private static float stripR(){return rearOn?STRIP_R-REAR_ROOM:STRIP_R;}
     public static float RIGHT=STRIP_R;
     /** Where the strip and the chip end: STRIP_R, or left of the clock when the clock stands before the buttons. */
     public static float END=STRIP_R;
     public static void chip(boolean on){RIGHT=on?END-CHIP_W:END;}
     /** A chip w wide (0: none): the turn and camera chips are CHIP_W, the weather chip as wide as its number (PitRenderer.wxChipW). */
     public static void chip(float w){RIGHT=w>0?END-w:END;}
+    /** While the list of every screen is open, 묶음 | 내 순서 stands at the strip's end, beside the button that opened it, where the
+     *  chip does otherwise (the list's tiles fill the page below). */
+    public static final float VIEW_W=84,VIEW_ROOM=2*VIEW_W+8;
+    public static final String[] VIEWS={"묶음","내 순서"};
+    public static float viewL(int k){return END-(2-k)*VIEW_W;}
+    /** 0 묶음, 1 내 순서, -1 neither; the whole height of the bar takes the finger. Only while the list is open. */
+    public static int view(float x,float y){return y<0||y>LINE||x<viewL(0)||x>END?-1:x<viewL(1)?0:1;}
     /** On the turn chip (only while it shows). */
     public static boolean onChip(float x,float y){return RIGHT<END&&x>=RIGHT&&x<=END&&y>=TOP&&y<=TOP+H;}
     /** The strip's left edge, where the clock's cell (HeaderClock) ends. Not a constant: the cell is wider on the 12-hour
      *  clock and the strip gives way to it. As placed for the 24-hour clock until clockCell says otherwise. */
     public static float LEFT=92;
     /** The clock's cell runs from the bar's left end to the strip; PitRenderer sets its width each frame. */
-    public static void clockCell(float width){LEFT=width;END=STRIP_R;HeaderClock.place(0,width);}
+    public static void clockCell(float width){LEFT=width;END=stripR();HeaderClock.place(0,width);}
     /** The logo's cell at the bar's left end (설정 → 상단 바 로고; the strip began at 120 when it was there): at least this
      *  wide, wider when the "i30 PD" text needs it in the font in use (PitRenderer.logoW; owner 12-10: a wide font's "D"
      *  reached the ◀). The N emblem is a fixed shape: LOGO_W. */
     public static final float LOGO_W=116;
     /** With the logo (logo px wide): the strip from its right end, the clock's cell (this wide) at the strip's right end
      *  before the list button, the turn chip left of the clock. A wider logo pushes the ◀ and the tabs right with it. */
-    public static void logoLayout(float clockCell,float logo){LEFT=logo;END=STRIP_R-clockCell;HeaderClock.place(END,STRIP_R+4);}
+    public static void logoLayout(float clockCell,float logo){LEFT=logo;END=stripR()-clockCell;HeaderClock.place(END,stripR()+4);}
     /** Right of the strip, three buttons GEAR_W wide: the list of every screen, the gear (settings), home (the dashboard
      *  goes behind; it was the 돌아가기 text button). The clock is left of the strip, where the logo was. */
     public static final float LIST_L=642,GEAR_L=690,HOME_L=738,GEAR_W=44;
     private static boolean btn(float l,float x,float y){return x>=l&&x<=l+GEAR_W&&y>=TOP&&y<=TOP+H;}
+    public static boolean rear(float x,float y){return rearOn&&btn(REAR_L,x,y);}
     public static boolean list(float x,float y){return btn(LIST_L,x,y);}
     public static boolean gear(float x,float y){return btn(GEAR_L,x,y);}
     public static boolean home(float x,float y){return btn(HOME_L,x,y);}

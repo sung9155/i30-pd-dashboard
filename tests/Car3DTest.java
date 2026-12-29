@@ -30,13 +30,14 @@ public class Car3DTest {
         for (String p : new String[] {"pd_kr", "ad_kr", "adpe_kr", "os_kr", "", null, "js", "JS_KR"}) check(CarKind.of(p) == CarKind.I30, "the i30 mesh for " + p);
         check(CarKind.of("js_kr") == CarKind.JS && CarKind.of("jsn_kr") == CarKind.JS, "the Veloster mesh for js / jsn");
         for (String p : new String[] {"pd_kr", "js_kr", "jsn_kr"}) check(com.veloster.vehicle.CarModel.of(p).model3d(), "its own 3D model: " + p);
-        for (String p : new String[] {"ad_kr", "adpe_kr", "lffl_kr", "lfflhev_kr", "lfflphev_kr", "ig_kr", "ighev_kr", "os_kr", "K88", "", null}) check(!com.veloster.vehicle.CarModel.of(p).model3d(), "no 3D model, no 내 차: " + p);
+        for (String p : new String[] {"ad_kr", "adpe_kr", "lffl_kr", "lfflhev_kr", "lfflphev_kr", "ig_kr", "ighev_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr", "K88", "", null}) check(!com.veloster.vehicle.CarModel.of(p).model3d(), "no 3D model, no 내 차: " + p);
         CarKind i = CarKind.I30, j = CarKind.JS;
         check(i.model.equals(CarScene.MODEL) && i.lampBase.equals("car3d/lamp_base.png") && i.lampGlow.equals("car3d/lamp_glow.png") && i.credit.length == 1 && i.plate.equals("i30 PD")
             && i.rimRadius == .263f && i.rimFaceX == .122f && i.tyreRadius == CarState.TYRE_RADIUS_M && i.barPosition && !i.plateLamp && i.rearDoor.equals("뒷문"), "the i30 as it was");
-        java.nio.file.Path assets = Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets");
-        for (CarKind k : new CarKind[] {i, j}) for (String f : new String[] {k.model, k.lampBase, k.lampGlow}) check(Files.size(assets.resolve(f)) > 0, "shipped: " + f);
-        String licence = new String(Files.readAllBytes(assets.resolve("car3d/js/LICENSE.txt")), "UTF-8"), credit = java.util.Arrays.toString(j.credit);
+        java.nio.file.Path root = Paths.get(System.getProperty("vn.root", ".")), assets = root.resolve("modelpack/veloster");   // the Veloster's: a download, never in an APK (owner 12-28)
+        for (CarKind k : new CarKind[] {i, j}) for (String f : new String[] {k.model, k.lampBase, k.lampGlow}) check(Files.size((k.pack ? assets : root.resolve("apps/dashboard/assets")).resolve(f)) > 0, "shipped: " + f);
+        check(j.pack && !i.pack && !Files.exists(root.resolve("apps/dashboard/assets/car3d/js")), "the i30 in the app, the Veloster out of it");
+        String licence = new String(Files.readAllBytes(assets.resolve("LICENSE.txt")), "UTF-8"), credit = java.util.Arrays.toString(j.credit);
         for (String s : new String[] {"2022 Hyundai Veloster N", "Ddiaz Design", "CC BY-NC-SA 4.0", "d85ea2322d814899ad5905210f2c0e5a"}) check(licence.contains(s) && credit.contains(s), "credited on screen and in its folder: " + s);
         CarModel m = CarModel.parse(Files.readAllBytes(assets.resolve(j.model)));
         check(m.triangles > 40000 && m.triangles < 55000, "about the i30's size: " + m.triangles);
@@ -74,7 +75,7 @@ public class Car3DTest {
             if (s.group == CarState.POSITION && s.z < 0) { plateSpots++; check(s.gain < 1, "dimmer plate lamps"); }
         }
         check(plateSpots == 2, "two plate lamps: " + plateSpots);
-        for (CarModel.Spot s : CarModel.parse(Files.readAllBytes(assets.resolve(i.model))).spots) check(s.gain == 1, "the i30's spots as they were");
+        for (CarModel.Spot s : CarModel.parse(Files.readAllBytes(root.resolve("apps/dashboard/assets").resolve(i.model))).spots) check(s.gain == 1, "the i30's spots as they were");
     }
 
     /** The HUD's layout (CarHud, 2026-12-09: the phone app shows 내 차 too): the car's 800 x 480 keeps the places it had;

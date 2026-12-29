@@ -17,7 +17,8 @@ public class Visualizer {
     public static volatile int attempts,releaseCount,disableCount;
     public static volatile boolean loseSession;
     private final boolean shared;
-    private int reads;
+    private int reads;private static volatile int all;
+    public static int reads(){return all;}
     public Visualizer(int session){
         assert session==13;
         if(++attempts==1)throw new IllegalStateException("not connected yet");
@@ -43,7 +44,7 @@ public class Visualizer {
     public int getFft(byte[] data){
         assert data.length==(shared?512:1024);
         if(shared&&(++reads==1||loseSession))return -1;
-        data[2]=96;
+        data[2]=96;all++;
         opened.countDown();
         return SUCCESS;
     }
@@ -59,13 +60,16 @@ public class AmpCaptureHarness {
     static void awaitRate(AmpSpectrum s,int expected)throws Exception{
         float[] bars=new float[32],caps=new float[32],wave=new float[76];
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
-        while(s.copy(bars,caps,wave,100)!=expected){
+        while(s.copy(bars,caps,wave,android.os.SystemClock.elapsedRealtime())!=expected){
             assert System.nanoTime()<deadline:"did not recover "+expected;
             Thread.sleep(5);
         }
         assert bars[0]>0&&wave[0]>.99f;
     }
     public static void main(String[] args)throws Exception{
+        final int D=AmpCapture.DECK_MS;
+        assert AmpCapture.deckWait(0)==D&&AmpCapture.deckWait(5)==D-5&&AmpCapture.deckWait(D)==2&&AmpCapture.deckWait(900)==2:"a stall is not caught up";
+        assert D==25&&AmpCapture.MISS_MS==50;
         AmpCapture worker=new AmpCapture();
         try{
             AmpSpectrum s=worker.select(AmpSpectrum.BLUETOOTH,true);
@@ -77,9 +81,12 @@ public class AmpCaptureHarness {
             assert Visualizer.attempts==3&&Visualizer.releaseCount==1&&Visualizer.disableCount==0;
             // 카세트 -> N앰프 -> 카세트: each its own capture, the level asked for before it runs and put back after
             AmpSpectrum amp=worker.select(13);
-            assert amp!=s&&!amp.asPlayed&&worker.select(13)==amp;
+            assert amp!=s&&!amp.asPlayed&&!amp.deck&&s.deck&&worker.select(13)==amp;
             awaitRate(amp,48000);
             assert Visualizer.scaling.toString().equals("P3N4"):Visualizer.scaling;
+            // N앰프 is read as often as the decks (it was every 50 ms): 1 s has clearly more than 20 reads, never a spin
+            int from=Visualizer.reads();Thread.sleep(1000);int n=Visualizer.reads()-from;
+            assert n>22&&n<=1000/2:"N앰프 reads a second: "+n;
             awaitRate(worker.select(13,true),48000);
             assert Visualizer.scaling.toString().equals("P3N4P5"):Visualizer.scaling;
             // refused, by an exception or by a status: the default capture still runs, nothing to put back
@@ -99,7 +106,7 @@ class AmpCaptureTests(unittest.TestCase):
             files = [VEHICLE / 'AmpCapture.java', VEHICLE / 'AmpSpectrum.java']
             for name, code in {
                 'android/media/audiofx/Visualizer.java': EFFECT,
-                'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long elapsedRealtime(){return 100;}}',
+                'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long elapsedRealtime(){return System.nanoTime()/1000000;}}',
                 'AmpCaptureHarness.java': HARNESS,
             }.items():
                 path = Path(tmp) / name

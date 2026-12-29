@@ -64,7 +64,8 @@ final class NeonCluster extends ClusterKit {
         if(ex!=0)still(c,key(key(key(key(key(style,thAcc),ownPal?1:0),prof.maxRpm),shiftTarget),System.identityHashCode(shade)));
         c.save();c.translate(0,52);
         if(ex==0){String key=style+"/"+thAcc+"/"+ownPal+"/"+Theme.current().id+"/"+prof.maxRpm+"/"+shiftTarget+"/"+com.veloster.i18n.UiText.language()+"/"+System.identityHashCode(shade);
-        if(stale(face,800,428)||!key.equals(faceKey)){face=recycle(face);bar=recycle(bar);face=buildFace();bar=buildBar();faceKey=key;}
+        if(stale(face,800,428)||!key.equals(faceKey)){String kept=face==null?style+"/"+thAcc+"/"+ownPal+"/"+shiftTarget+"/"+(shade==null?0:shade.key()):null;   // one the curve is changing is not kept
+            face=recycle(face);bar=recycle(bar);face=sheet(800,428,true);if(kept==null||!stored(face,"neon"+style,kept)){paintFace(on(face));if(kept!=null)store(face,"neon"+style,kept);}bar=buildBar();faceKey=key;}
         put(c,face,0,0,800,428);}
         {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,barR,BAR_B+44,11,mut,Paint.Align.RIGHT,Typeface.DEFAULT);}
         float rpm=v(0),kmh=v(7),boost=v(Telemetry.BOOST),cool=v(2),oil=v(Telemetry.OIL_ECU),pedal=v(9);
@@ -137,7 +138,6 @@ final class NeonCluster extends ClusterKit {
         neon(c,l,b,l+len,b,color);neon(c,l,b-len,l,b,color);neon(c,r-len,b,r,b,color);neon(c,r,b-len,r,b,color);
     }
     @Override protected void stillPart(Canvas c){c.save();c.translate(0,52);paintFace(c);c.restore();}
-    private Bitmap buildFace(){Bitmap b=sheet(800,428,true);paintFace(on(b));return b;}   // sky to the horizon, floor below: every pixel
     private final java.util.Random rnd=new java.util.Random();
     private void paintFace(Canvas c){
         // night sky fading into the background, dark towers on the horizon (no lit windows)

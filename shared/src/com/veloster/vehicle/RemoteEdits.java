@@ -94,7 +94,7 @@ public final class RemoteEdits {
         if(carAt>at)return ack(id,"older",what,"차 수정이 최신");
         int km=i(m.get("km"),-1),date=i(m.get("date"),0),ek=i(m.get("every_km"),-1),em=i(m.get("every_mo"),-1),dot=i(m.get("dot"),0),today=car.today();
         if(km<-1||ek<-1||em<-1||dot<0||date<0)return ack(id,"refused",what,"음수 값");
-        if(MaintItems.kmAhead(km,car.odo()))return ack(id,"refused",what,String.format(Locale.US,"계기판(%2$,d km)보다 큼: %1$,d km",km,Math.round(car.odo())));
+        if(MaintItems.kmAhead(km,car.odo()))return ack(id,"refused",what,String.format(Locale.US,"계기판(%2$,d km)보다 큼: %1$,d km",km,(int)Telemetry.odoKm(car.odo())));
         if(date>0&&(MaintItems.parseDate(String.valueOf(date))!=date))return ack(id,"refused",what,"날짜 오류");
         if(date>today&&it!=MaintItems.Id.INSPECTION)return ack(id,"refused",what,"미래 날짜");   // 정기검사 is a due date
         if(dot>0&&MaintItems.dotAgeMonths(dot,today)<0)return ack(id,"refused",what,"DOT 오류 · 주·연 4자리");
@@ -109,12 +109,16 @@ public final class RemoteEdits {
     static long maintAt(MaintItems.Store st,MaintItems.Id it){try{String s=st.get(atKey(it));return s==null||s.isEmpty()?0:Long.parseLong(s);}catch(NumberFormatException e){return 0;}}
 
     // ---- 설정 ----
+    /** The phone's audio_look over the car's: its deck (3 bits) and lights (the third of each deck's 3 bits), never a display
+     *  (it shows none, and its copy may be old). Here and not in CarAudioCluster: this file builds without the renderers. */
+    static int audioLook(int car,int phone){int shows=0;for(int i=3;i<21;i+=3)shows|=3<<i;return car&shows|phone&~shows;}
     private static String setting(int id,long at,String k,Object v,Car car){
         if(!editable(k))return ack(id,"refused",k,"폰 편집 불가");
         if(car.prefAt(k)>at)return ack(id,"older",k,"차 수정이 최신");
         Object cur=car.pref(k),val=v;
         if(val==null||val.getClass()!=type(k))return ack(id,"refused",k,"형식 오류");   // by the key, not the car's value: a key never set
         // took anything, and the dashboard's getInt then threw at every start
+        if(k.equals("audio_look")){int a=(Integer)val;if(a<0||a>>21!=0)return ack(id,"refused",k,"범위 밖");val=audioLook(cur instanceof Integer?(Integer)cur:0,a);}   // deck and lights; the displays stay the car's
         if(at>0&&car.prefAt(k)==at&&val.equals(cur))return ack(id,"applied",k,"");   // the same edit again (its answer was lost with
         // the link, the phone resent it): already in, not applied twice
         if((k.equals("theme")||k.startsWith("mode_theme_"))&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");
@@ -143,7 +147,7 @@ public final class RemoteEdits {
     /** The car's records and change times for the phone (before it sends anything). */
     public static String line(Car car,String[] keys){
         StringBuilder b=new StringBuilder("{\"maint\":").append(MAINT);
-        float o=car.odo();if(!Float.isNaN(o)&&o>0)b.append(",\"odo\":").append(Math.round(o));
+        float o=car.odo();if(!Float.isNaN(o)&&o>0)b.append(",\"odo\":").append((int)Telemetry.odoKm(o));
         b.append(",\"today\":").append(car.today()).append(",\"items\":{");
         MaintItems.Store st=car.store();String sep="";
         for(MaintItems.Id it:MaintItems.Id.values()){MaintItems.Rec r=MaintItems.load(st,it);long a=maintAt(st,it);if(!r.any()&&r.dot<=0&&r.everyKm<0&&r.everyMo<0&&a==0)continue;

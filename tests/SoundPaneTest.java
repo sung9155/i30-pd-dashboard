@@ -26,20 +26,20 @@ public final class SoundPaneTest {
                 check(c.barAt(c.barL())==c.min&&c.barAt(c.barR())==c.max&&c.barAt(c.barX(c.def))==c.def&&c.stepped(c.min,SoundPane.MINUS)==c.min&&c.stepped(c.max,SoundPane.PLUS)==c.max,n+" its range");}}}
     /** Presses until c can be pressed, with c's own. */
     private static int presses(SoundPane.Cell[] all,SoundPane.Cell c){int n=1;
-        if(c.in>=0&&c.in!=SoundPane.tab)n++;
-        if(c.sub>=0){int now=c.in==SoundPane.ENGINE?SoundPane.fam:SoundPane.fine;if(now!=c.sub)n++;}
+        if(c.in>=0&&(c.in!=SoundPane.tab||c.in==SoundPane.TUNE&&c.sub>=0&&c.sub!=SoundPane.fine))n++;   // its tab: one press, 세부 too (owner 12-25)
+        if(c.in==SoundPane.ENGINE&&c.sub>=0&&c.sub!=SoundPane.fam)n++;
         c.show();check(c.shown()&&SoundPane.hit(all,(c.l+c.r)/2,(c.t+c.b)/2)==c,"reached: "+c.name);return n;}
     private static SoundPane.Cell cell(SoundPane.Cell[] all,int type,int row){for(SoundPane.Cell c:all)if(c.type==type&&c.row==row)return c;throw new AssertionError("no cell "+type+"/"+row);}
     private static SoundPane.Cell tile(SoundPane.Cell[] all,int kind,int k){for(SoundPane.Cell c:all)if(c.type==SoundPane.TILE&&c.kind==kind&&c.k==k)return c;throw new AssertionError("no engine "+kind+"/"+k);}
     public static void main(String[] a){com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         for(int car=0;car<2;car++){SettingsLayout.soundMyCar=car==1;
-            for(int kind=0;kind<3;kind++)for(int e=0;e<(kind==0?20:SynthSet.engine(kind).names.length);e++)for(int mode=0;mode<(kind==2?3:1);mode++){
+            for(int kind=0;kind<3;kind++)for(int e=0;e<(kind==0?25:SynthSet.engine(kind).names.length);e++)for(int mode=0;mode<(kind==2?3:1);mode++){
                 if(kind==0&&e==SettingsLayout.SOUND_MYCAR&&car==0)continue;
                 int[] v=vals("engine_sound_kind",kind,"engine_sound_a",e,"engine_sound_b",e,"engine_sound_b_mode",mode);SoundPane.Cell[] all=SoundPane.cells(v,kind==0?e:0);
-                for(int t=0;t<3;t++)for(int c=0;c<3;c++){SoundPane.tab=t;SoundPane.fam=c;SoundPane.fine=c%2;place(all,"kind "+kind+" engine "+e+" tab "+t+"/"+c);}
+                for(int t=0;t<SoundPane.TABS.length;t++)for(int c=0;c<4;c++){SoundPane.go(t);check(SoundPane.at()==t,"tab "+t);SoundPane.fam=c;place(all,"kind "+kind+" engine "+e+" tab "+t+"/"+c);}
                 check(tile(all,kind,e)!=null&&SoundPane.cells(v,kind==0?e:0)==all,"its tile; nothing made again for the next frame");
                 boolean reset=false;for(SoundPane.Cell c:all)reset|=c.type==SoundPane.RESET;check(reset!=(kind==0&&(e>=11&&e<17||e==19)),"기본값으로 but for a finished sound");}
-            int n=0;for(SoundPane.Cell c:SoundPane.cells(vals(),0))if(c.type==SoundPane.TILE)n++;check(n==8+9+19+car,"every engine: "+n);}
+            int n=0;for(SoundPane.Cell c:SoundPane.cells(vals(),0))if(c.type==SoundPane.TILE)n++;check(n==8+10+19+5+car,"every engine: "+n);}
         SettingsLayout.soundMyCar=false;
         // the presses, from the pane as it opens on 로드 · 미드십 V8
         SynthSet.vals=vals("engine_sound_kind",1);SoundPane.Cell[] all=SoundPane.cells(SynthSet.vals,0);
@@ -47,8 +47,12 @@ public final class SoundPaneTest {
         check(presses(all,cell(all,SoundPane.WIDE,SettingsLayout.SOUND_ON))==1,"켜고 끄기: 1");
         check(presses(all,tile(all,SynthSet.A,0))==1,"같은 쪽 엔진: 1");
         SoundPane.open();check(presses(all,tile(all,SynthSet.B,5))==2,"다른 쪽 엔진: 2");
+        SoundPane.open();check(presses(all,tile(all,SynthSet.OLD,21))==2,"사용자 기여: 2");SynthSet.vals=vals();SoundPane.open(21);check(SoundPane.fam==SoundPane.USER,"opens on it");SoundPane.open(3);check(SoundPane.fam==SynthSet.OLD,"기존 소리");
+        {int on=0;for(int e=0;e<25;e++)for(SoundPane.Cell c:SoundPane.cells(vals(),e))if(c.row==SettingsLayout.SOUND_LAUNCH){on++;check(e>=20&&e<22&&c.sub==1&&c.in==SoundPane.TUNE,"런치 소리 in 세부");}check(on==2,"only the two 사용자 기여 engines that have one: "+on);}
+        SynthSet.vals=vals("engine_sound_kind",1);all=SoundPane.cells(SynthSet.vals,0);
         SoundPane.open();check(presses(all,cell(all,SoundPane.STEP,SettingsLayout.SOUND_VOLUME))==1,"크기: 1");
         SoundPane.open();check(presses(all,cell(all,SoundPane.LISTEN,SettingsLayout.SOUND_REV))+presses(all,cell(all,SoundPane.SLIDE,SettingsLayout.SOUND_SYN+SynthSet.SL_A[4][6].at))==3,"들으며 조절: 3");
+        SoundPane.open();check(presses(all,cell(all,SoundPane.RESET,SettingsLayout.SOUND_RESET))==2,"세부: 2");
         // an update: what older versions saved. Before the synthesizers there was no 소리 종류; the names changed, the numbers did not
         int[] v=vals("engine_sound",false,"engine_sound_engine",3,"engine_sound_volume",120);check(v[SynthSet.KIND.at]==SynthSet.OLD,"no 소리 종류 saved: the old sounds");
         v=vals("engine_sound_kind",2,"engine_sound_a",4,"engine_sound_b",5,"engine_sound_b_exhaust",120,"engine_sound_b_view",3,"engine_sound_b_mode",2,"engine_sound_synth_bass",1,"engine_sound_a_v8f_pops",20,"engine_sound_a_v8f_fit",1);
@@ -56,7 +60,7 @@ public final class SoundPaneTest {
         check(SynthSet.KIND.key.equals("engine_sound_kind")&&SynthSet.ENGINE_A.names[4].equals("미드십 V8")&&SynthSet.ENGINE_B.names[5].equals("4.5 V8 플랫"),"the same engines under the new names");
         String[] keys={"engine_sound_volume","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov","engine_sound_lead_ms","engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"};
         check(java.util.Arrays.equals(keys,SoundSettings.SOUND_KEYS)&&java.util.Arrays.equals(new int[]{70,100,100,100,100,80,100,0,0,0},SettingsLayout.SOUND_DEFAULT),"the old sounds' keys and defaults");
-        for(int e=0;e<=19;e++)if(e!=18)check(SettingsLayout.engine(e)==e,"engine "+e+" as saved");
+        for(int e=0;e<=22;e++)if(e!=18)check(SettingsLayout.engine(e)==e,"engine "+e+" as saved");
         Map<String,Object> m=new HashMap<String,Object>();m.put("engine_sound_fast",true);m.put("engine_sound_exhaust",3);m.put("engine_sound_yield",2);m.put("engine_sound_boost",1);m.put("engine_sound_hpf",90);m.put("engine_sound_place",1);
         for(Object[] x:new Object[][]{{"engine_sound",0},{"float_sound",0},{"engine_sound_fast",1},{"engine_sound_exhaust",3},{"engine_sound_yield",2},{"engine_sound_boost",1},{"engine_sound_hpf",90},{"engine_sound_place",3},{"engine_sound_loud",1}})
             check(SoundSettings.get(m,SoundSettings.row((String)x[0]))==(Integer)x[1],x[0]+" as saved, off when never set");

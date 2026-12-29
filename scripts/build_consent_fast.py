@@ -45,6 +45,8 @@ def main():
                 z.write(c, c.relative_to(t / "cls").as_posix())
             for h in sorted((CF / "hook").glob("*.smali")):
                 z.writestr("hook/" + h.name, h.read_bytes())
+            for n in ("LICENSE", "LICENSE-MIT.txt"):
+                z.write(ROOT / n, "META-INF/" + n)
     print(f"{x.out}: {x.out.stat().st_size:,} B  sha256 {hashlib.sha256(x.out.read_bytes()).hexdigest()}")
 
 

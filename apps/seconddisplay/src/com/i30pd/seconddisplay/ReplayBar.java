@@ -101,7 +101,7 @@ final class ReplayBar {
                 down=x<bPlay?1:x<bSpeed?2:x<bSound?4:3;if(down==3){a.replayHold=true;seek(x);}return true;}
             case MotionEvent.ACTION_MOVE:if(down==0)return false;if(down==3)seek(x);shownAt=now;return true;
             case MotionEvent.ACTION_UP:{int d=down;down=0;if(d==0)return false;shownAt=now;
-                if(d==1&&x<bPlay+slop)a.replayPaused=!a.replayPaused;
+                if(d==1&&x<bPlay+slop){a.replayPaused=!a.replayPaused;a.keepOn();}
                 else if(d==2&&x>=bPlay-slop&&x<bSpeed+slop)a.replaySpeed=SPEEDS[(speedAt()+1)%SPEEDS.length];
                 else if(d==4&&x>=bSpeed-slop&&x<bSound+slop)a.replaySound.toggle();
                 else if(d==3){seek(x);a.replayHold=false;}

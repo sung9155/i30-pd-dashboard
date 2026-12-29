@@ -13,8 +13,8 @@ public class StandaloneTelemetryTest {
         float expected=(float)(125*(4000.0/716.2/9.81));
         check(near(t.sample(Telemetry.POWER,1000).value,expected),"independent power equals captured OEM formula");
         check(t.sample(Telemetry.TORQUE,1000).value==125,"net torque subtracts friction");
-        long age=t.sample(Telemetry.POWER,2000).ageMs;t.calculateObserved(2000);
-        check(t.sample(Telemetry.POWER,2000).ageMs==age,"repeated calculation does not create a receipt");
+        long age=t.sample(Telemetry.POWER,2000).age(2000);t.calculateObserved(2000);
+        check(t.sample(Telemetry.POWER,2000).age(2000)==age,"repeated calculation does not create a receipt");
         t.rpm(pt(0),2100);t.gforce(GF,2100);t.calculateObserved(2100);
         check(t.sample(Telemetry.TORQUE,2100).value==0&&t.sample(Telemetry.BOOST,2100).value==0,"stopped engine suppresses torque and boost");
         t.rpm(pt(350),2200);t.calculateObserved(2200);

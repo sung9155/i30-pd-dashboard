@@ -58,9 +58,16 @@ public final class QuickEntryPolicyTest {
         check(QuickEntryPolicy.modeSamePress(-1,2340658,5100,5000)&&!QuickEntryPolicy.modeSamePress(-1,-1,5400,5000)&&!QuickEntryPolicy.modeSamePress(2340658,-1,5400,5000),"without a stamp: within 300 ms is the same press");
         // a held MODE: running state 1 in the broadcast (2 for the short press); it opens My Apps only with its option on
         check(QuickEntryPolicy.modeHeld(1)&&!QuickEntryPolicy.modeHeld(2)&&!QuickEntryPolicy.modeHeld(-1)&&!QuickEntryPolicy.modeHeld(0),"held is running state 1; 2, none and anything else are a short press");
-        check(QuickEntryPolicy.modeOpens(true,true,false)==QuickEntryPolicy.MODE_HUB&&QuickEntryPolicy.modeOpens(true,true,true)==QuickEntryPolicy.MODE_HUB,"held with the option on: My Apps, from the dashboard too");
-        check(QuickEntryPolicy.modeOpens(true,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(true,false,true)==QuickEntryPolicy.MODE_APP,"held with the option off: as a short press");
-        check(QuickEntryPolicy.modeOpens(false,true,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(false,true,true)==QuickEntryPolicy.MODE_APP&&QuickEntryPolicy.modeOpens(false,false,true)==QuickEntryPolicy.MODE_APP,"short: the dashboard, or the picked app from the dashboard, whatever the option");
+        check(QuickEntryPolicy.modeOpens(true,true,false,false,false)==QuickEntryPolicy.MODE_HUB&&QuickEntryPolicy.modeOpens(true,true,false,false,true)==QuickEntryPolicy.MODE_HUB,"held with the option on: My Apps, from the dashboard too");
+        check(QuickEntryPolicy.modeOpens(true,false,false,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(true,false,false,false,true)==QuickEntryPolicy.MODE_APP,"held with the option off: as a short press");
+        check(QuickEntryPolicy.modeOpens(false,true,false,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(false,true,false,false,true)==QuickEntryPolicy.MODE_APP&&QuickEntryPolicy.modeOpens(false,false,false,false,true)==QuickEntryPolicy.MODE_APP,"short: the dashboard, or the picked app from the dashboard, whatever the option");
+        // 후방 카메라 picked for the short, the held or both presses, wherever the driver is
+        for(boolean dash:new boolean[]{false,true}){
+            check(QuickEntryPolicy.modeOpens(false,false,false,true,dash)==QuickEntryPolicy.MODE_REAR&&QuickEntryPolicy.modeOpens(true,false,false,true,dash)==QuickEntryPolicy.MODE_REAR,"short = camera: a held press without its own choice too");
+            check(QuickEntryPolicy.modeOpens(true,true,false,true,dash)==QuickEntryPolicy.MODE_HUB,"short = camera, held = My Apps");
+            check(QuickEntryPolicy.modeOpens(true,false,true,false,dash)==QuickEntryPolicy.MODE_REAR&&QuickEntryPolicy.modeOpens(false,false,true,false,dash)==(dash?QuickEntryPolicy.MODE_APP:QuickEntryPolicy.MODE_DASHBOARD),"held = camera, short as before");}
+        check(QuickEntryPolicy.starLends(true,false)&&!QuickEntryPolicy.starLends(true,true)&&!QuickEntryPolicy.starLends(false,false),"☆ = camera is never lent to its stock function: it has to close the camera");
+        check(QuickEntryPolicy.REAR_KEY==com.veloster.vehicle.SettingsLayout.REAR_VIEW,"내 앱 offers 후방 카메라 exactly where the dashboard has it");
         check(QuickEntryPolicy.modeProjection("com.daudio.app.dipo")&&QuickEntryPolicy.modeProjection("com.example.AndroidAuto")&&!QuickEntryPolicy.modeProjection("com.android.settings")&&!QuickEntryPolicy.modeProjection(null),"phone projection apps by name");
         check(QuickEntryPolicy.modeProjection(QuickEntryPolicy.ANDROID_AUTO),"Android Auto (com.google.android.projection.sink) is a projection app");
         // Android Auto's label on this unit is "HKMC_GPM": shown and sorted as Android Auto, next to Apple CarPlay
@@ -82,7 +89,12 @@ public final class QuickEntryPolicyTest {
         }
         check(Boolean.TRUE.equals(QuickEntryPolicy.usbChanged("iap2","debug",false)),"PD: a saved debug boot is a change");
         check(Boolean.FALSE.equals(QuickEntryPolicy.usbChanged("iap2","debug",true)),"ium: setSystem switched at once, no pending boot");
-        check(QuickEntryPolicy.restoredOnRemove("star")&&QuickEntryPolicy.restoredOnRemove("brightness")&&!QuickEntryPolicy.restoredOnRemove("usb")&&!QuickEntryPolicy.restoredOnRemove("hotspot"),"removal puts back ☆ and the brightness, never USB debugging");
+        check(QuickEntryPolicy.restoredOnRemove("star")&&QuickEntryPolicy.restoredOnRemove("brightness")&&QuickEntryPolicy.restoredOnRemove("notice")&&!QuickEntryPolicy.restoredOnRemove("usb")&&!QuickEntryPolicy.restoredOnRemove("hotspot"),"removal puts back ☆ and the brightness, never USB debugging");
+        // 곡 바뀜 알림: only our own switching off counts; 바로 열기: the two sides' numbers never mixed
+        check(Boolean.TRUE.equals(QuickEntryPolicy.noticeChanged(0,true))&&Boolean.FALSE.equals(QuickEntryPolicy.noticeChanged(0,false))&&Boolean.FALSE.equals(QuickEntryPolicy.noticeChanged(1,true))&&QuickEntryPolicy.noticeChanged(-1,true)==null,"song pop-up");
+        check(QuickEntryPolicy.projection(4,-1)==QuickEntryPolicy.CARPLAY&&QuickEntryPolicy.projection(0,3)==QuickEntryPolicy.AUTO&&QuickEntryPolicy.projection(1,2)==QuickEntryPolicy.NONE&&QuickEntryPolicy.projection(-1,-1)==QuickEntryPolicy.NONE,"connected ones only");
+        check(QuickEntryPolicy.openAction(QuickEntryPolicy.CARPLAY).endsWith(".DIPO_CUSTOM_SHORTCUT")&&java.util.Arrays.equals(QuickEntryPolicy.openModes(QuickEntryPolicy.CARPLAY),new int[]{1,5,2})
+            &&QuickEntryPolicy.openAction(QuickEntryPolicy.AUTO).endsWith(".GPM_CUSTOM_SHORTCUT")&&java.util.Arrays.equals(QuickEntryPolicy.openModes(QuickEntryPolicy.AUTO),new int[]{1,2}),"map, now playing, phone");
         // 돌아갈 길 (owner 12-08): every off combination of the floating window, the shortcut (off / notice / button), ☆ and MODE;
         // the edge button is switched on only when all of them are off
         int on=0;

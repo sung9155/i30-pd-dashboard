@@ -116,6 +116,8 @@ public final class Frame {
     public static String taxi(String a){return "{\"cmd\":\"taxi\",\"a\":\""+a+"\"}";}
     /** 음악 keys: -1 ◀◀, 0 ▶/❚❚, 1 ▶▶ (the car presses them as its own, issue #11). */
     public static String media(int k){return "{\"cmd\":\"media\",\"k\":"+k+"}";}
+    /** 드래그's 측정 준비 / 취소 pressed here: the car's 드래그 screen too, when it shows it. */
+    public static String drag(boolean on){return "{\"cmd\":\"drag\",\"on\":"+on+"}";}
     public static String rec(boolean on){return "{\"cmd\":\"rec\",\"on\":"+on+"}";}
     /** This phone shows a 대기 단 (the 파워트레인 screen) or no longer: the car asks the TCU's 01A5 every second meanwhile. */
     public static String gears(boolean on){return "{\"cmd\":\"gears\",\"on\":"+on+"}";}

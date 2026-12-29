@@ -46,9 +46,15 @@ public final class OverlapTest {
             for(float[] b:all)check(b==g||b[0]>=218||b[1]<=36||b[2]<=g[2]-20||b[2]-b[3]*.72f>=g[2]+8,"에코 "+(pipe?"배기구":"페트병")+": the guide on "+Arrays.toString(b));}
         EcoCluster.coins=coins;EcoCluster.hintDone=hint;
         // 정비 상태 (12-25): the codes' answer beside the lamp's
-        final String[] n=new String[1];int tab=PitRenderer.look(ClusterPicker.MAINT);MaintItems.Store kept=MaintenanceCluster.store;
-        MaintenanceCluster.store=new MaintItems.Store(){@Override public String get(String k){return k.equals("maint_dtc_count")?n[0]:"";}@Override public void put(String k,String v){}};
-        for(String[] q:new String[][]{{"0","코드 없음"},{"2","개"},{"","조회 기록 없음"}}){n[0]=q[0];MaintenanceCluster.stale=true;draw(m,ClusterPicker.MAINT,2,false);check(at.containsKey(q[1]),"정비 상태: "+q[1]+" in "+at.keySet());}
+        final String[] n=new String[2];int tab=PitRenderer.look(ClusterPicker.MAINT);MaintItems.Store kept=MaintenanceCluster.store;
+        MaintenanceCluster.store=new MaintItems.Store(){@Override public String get(String k){return k.equals(MaintenanceCluster.DTC_COUNT)?n[0]:k.equals(MaintenanceCluster.DTC_UNREAD)?n[1]:"";}@Override public void put(String k,String v){}};
+        // the last ones: kept by an earlier build, which did not say what it could not read
+        for(String[] q:new String[][]{{"0","0","코드 없음"},{"2","0","개"},{"0","2","읽은 제어기에는 없음 · 2곳 읽지 못함"},{"2","2","개 · 2곳 읽지 못함"},{"","","조회 기록 없음"},{"0","","조회 기록 없음"},{"3","","조회 기록 없음"}}){n[0]=q[0];n[1]=q[1];MaintenanceCluster.stale=true;draw(m,ClusterPicker.MAINT,2,false);
+            check(at.keySet().stream().anyMatch(k->k.endsWith(q[2])),"정비 상태: "+q[0]+" / "+q[1]+" in "+at.keySet());}
+        // ECU 번호 (12-28): the i30 PD only; elsewhere no card, and the cards left stay on their places
+        for(String car:new String[]{"pd_kr","ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr","ig19_kr","os_kr","tlfl_kr","qx_kr","tm_kr"}){CarModel.use(car);MaintenanceCluster.stale=true;draw(m,ClusterPicker.MAINT,2,false);
+            check(at.keySet().stream().anyMatch(k->k.endsWith("ECU 번호"))==car.equals("pd_kr")&&at.keySet().stream().anyMatch(k->k.endsWith("주유 · 연료 품질")),"정비 상태 on "+car+": "+at.keySet());}
+        CarModel.use("pd_kr");
         MaintenanceCluster.store=kept;MaintenanceCluster.stale=true;PitRenderer.look(ClusterPicker.MAINT,tab);
         for(float[] r:Tiles.RECTS[Tiles.RETRO])check(r[0]>=12&&r[2]<=788,"레트로's cells inside its panels' edges");
         PitRenderer.look(ClusterPicker.CLASSIC,classic);PitRenderer.look(ClusterPicker.ANALOG,analog);PitRenderer.look(ClusterPicker.TACHO,tacho);Canvas.textHook=null;

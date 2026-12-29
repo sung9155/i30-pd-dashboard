@@ -199,6 +199,12 @@ public final class AlbumArtTest {
         {long now=100L*86400000L;String kept=ArtFind.missedLine("a b",now-ArtFind.MISS_MS+60000)+ArtFind.missedLine("old",now-ArtFind.MISS_MS-1)+"broken\n"+ArtFind.missedLine("x\ty",now);
          java.util.Map<String,Long> mi=ArtFind.missed(kept,now);
          check(mi.containsKey("a b")&&!mi.containsKey("old")&&mi.containsKey("x y")&&mi.size()==2,"art not found: kept 3 days, older ones and broken lines gone: "+mi.keySet());}
+        // a timeout is asked again (12-26: the track stayed without art or lyrics until the app restarted), a minute later at the soonest
+        {ArtFind.Retry again=new ArtFind.Retry();check(!again.waits("a",0),"never failed");again.failed("a",1000);
+         check(again.waits("a",1000+ArtFind.Retry.WAIT_MS-1)&&!again.waits("b",2000)&&!again.waits("a",1000+ArtFind.Retry.WAIT_MS),"a minute's rest, that track only");
+         again.failed("a",1000);again.clear();check(!again.waits("a",1001),"the network is back: at once");
+         String af=new String(Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/src/com/i30pd/seconddisplay/ArtFill.java")),"UTF-8");
+         check(af.contains("lyrRetry.failed(k,android.os.SystemClock.uptimeMillis());lsent.remove(k);")&&af.contains("artRetry.failed(k,android.os.SystemClock.uptimeMillis());sent.remove(k);"),"ArtFill lets a failed one be asked again");}
         System.out.println("AlbumArtTest ok");
     }
 }

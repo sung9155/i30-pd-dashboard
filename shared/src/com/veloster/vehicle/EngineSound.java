@@ -72,7 +72,7 @@ final class EngineSound implements Runnable {
     static volatile boolean lateOld;
     static final int TAIL=EngineSynth.RATE*2/5,HOLD=EngineSynth.RATE*3/10,SEAM=EngineSynth.RATE/100;
     /** The lowest rpm the tail's cycle follows, and the frames kept behind the head for it (more than that cycle) before they are zeroed. */
-    static final int TAIL_RPM=600,KEEP=EngineSynth.RATE*120/TAIL_RPM+100,TOP=(int)(SourceTone.CEIL*32000);
+    static final int TAIL_RPM=RingTail.RPM,KEEP=EngineSynth.RATE*120/TAIL_RPM+100;
     /** Hidden A/B engine_sound_lead_auto (owner 12-22, after de22ev-ves core/src/ves/core/WritePacer.java:81-84, where a late
      *  raises the queue x1.25 up to the buffer and never lowers it): each late raises the ring's lead x1.25 up to LEAD_MAX, and
      *  every LEAD_CALM_MS without one takes LEAD_STEP back toward ringLead (the owner's pick). Up fast, down slow as a jitter
@@ -90,9 +90,19 @@ final class EngineSound implements Runnable {
     static volatile double toneCut=SourceTone.CUT_HZ;
     /** 음악 중 크게 (engine_sound_loud): SourceTone.loud, live. */
     static volatile boolean loud=true;
+    /** Standing, on the parking brake, in N, an automatic, each value live (LaunchWatch.FRESH_MS). */
+    static boolean launchReady(VehicleProfile p,Val speed,Val park,Val selector,Val brake){
+        return p.trans!=VehicleProfile.Trans.MT&&live(speed)&&speed.value<.5f&&live(park)&&park.value>0&&live(selector)&&(int)selector.value==LaunchWatch.NEUTRAL&&live(brake);}
+    private static boolean live(Val v){return LaunchWatch.fresh(v.valid,v.ageMs);}
+    /** 런치 소리 (engine_sound_launch), live: LaunchWatch says when, only the 사용자 기여 engines that have one play it (EngineSynth.launches). */
+    static volatile boolean launch;
     /** 4기통 터보 · 물리 모델's PCM, read once per process (it took 0.3..0.8 s on the audio thread at every start); each thread plays its own copy. */
     private static volatile LoopEngine loopsPack;
     static final long RING_STILL_MS=1500;
+    /** After a late we write again this far ahead (at most the lead): two of 4.2's mixer steps (2048 frames at 44.1 kHz = 46 ms). One 23 ms block, as before, was passed by the next step: late again, ten times a second in a log from the car. A new ring that has played nothing yet starts a block ahead, as before. */
+    static final int RESTART=1024;
+    /** The lead the last synthesizer's ring had come to: the next one (off and on, another source, 44.1 <-> 22.05) goes on from it, never past LEAD_MAX, and down as ever. */
+    private static volatile int ringLearned;
     /** A ring that stood this long after running gets a new track, again each STILL_REOPEN_MS while it stands. Owner 12-22
      *  12:31..12:35 (test-1222g): the music paused, the ring stopped 56 s later, the music came back and ours did not in 70 s,
      *  until 엔진음 off and on (a new track). The output had left the old track behind (its position never moved again), so
@@ -114,8 +124,16 @@ final class EngineSound implements Runnable {
      *  CLICK_BLOCKS blocks (about 1 s) and over CLICK_MIN goes to the click record, logged by another thread. */
     static final double CLICK_RATIO=1.5;static final int CLICK_MIN=1000,CLICK_BLOCKS=22;
     static volatile boolean ringRefused;
-    /** How often 자동 reads the source (MicomAudioManager.getAudioMode: the service's mPreAudioMode, the mode the session gate follows). */
-    static final long SOURCE_POLL_MS=1000;
+    /** 자동's ring stands: its place has not moved for STANDS_MS (the output went to sleep about a minute after the music paused, 12-22). Nothing
+     *  rendered then is heard, so route() says off (a beep takes its own track), one already given to us goes there too (pass), and a
+     *  stop or a source change closes at once instead of waiting for a fade that is never played. */
+    private volatile boolean stands;
+    static final long STANDS_MS=300;
+    /** A ring that never moved (started while the output slept): route 0 plays, and the silent ring is kept to see the output wake,
+     *  a new one every PROBE_MS (the output can leave an old track behind, STILL_REOPEN_MS). Rare: each is a buffer for the GC. */
+    static final long PROBE_MS=30000;
+    /** How often 자동 reads the source (MicomAudioManager.getAudioMode: the service's mPreAudioMode, the mode the session gate follows): SourceWatch, never on the audio thread. */
+    static volatile long SOURCE_POLL_MS=1000;   // (a test asks faster)
     /** Every output's start and end (owner 12-22, kernel sources report 1절, C457 tcc893x = our V141's): the main output 자동
      *  plays on (Audio1 I2S, tcc-pcm-ch1.c:606-688) turns its volume back in one step 20 ms after the clock starts and stops
      *  with no mute, closing after 3 s of no audio; route 0's (SPDIF, tcc-pcm.c) has no mute at all. So a new output first
@@ -156,7 +174,13 @@ final class EngineSound implements Runnable {
     /** A one-shot beep (ShiftBeep.pcmMix, already at EngineSynth.RATE, mono) mixed into the stream so a shift beep is
      *  heard over the engine sound: the car's single alarm path carries only one AudioTrack, so a second one is masked
      *  by this stream. One object per beep: a new beep can never be continued or cleared with the old one's position. */
-    static final class Beep{final short[] pcm;final float gain;int pos;Beep(short[] p,float g){pcm=p;gain=g;}}   // pos: the audio thread's alone
+    static final class Beep{final short[] pcm;final float gain;final boolean tape;volatile boolean cut;int pos;final Own own;Beep(short[] p,float g){this(p,g,false);}   // pos: the audio thread's alone
+        Beep(short[] p,float g,boolean t){this(p,g,t,null);}
+        Beep(short[] p,float g,boolean t,Own o){pcm=p;gain=g;tape=t;own=o;}
+        /** A cut one's last n samples, down to nothing. */
+        Beep end(int n){short[] t=new short[n];for(int i=0;i<n&&pos+i<pcm.length;i++)t[i]=(short)(pcm[pos+i]*(n-i)/n);return new Beep(t,gain,true);}}
+    /** The same sound on its own track (ShiftBeep.send); false: that track is busy. */
+    interface Own{boolean ring();}
     final java.util.concurrent.atomic.AtomicReference<Beep> beep=new java.util.concurrent.atomic.AtomicReference<Beep>();
     /** The thread ended by itself (AudioTrack refused, a write error): route() says off, so a beep takes its own track,
      *  and play() tries again RETRY_MS on (soundTick calls it 20 times a second). */
@@ -164,7 +188,7 @@ final class EngineSound implements Runnable {
     /** The micom path this stream holds open (-1 = none): ShiftBeep's own track must not close it under us when its beep ends. */
     static volatile int pathType=-1;
     EngineSound(Context context,final Telemetry data){this.context=context;this.data=data;
-        src=new Source(){public void sample(int i,long now,Val o){Telemetry.Sample x=data.sample(i,now);o.value=x.value;o.valid=x.valid;o.ageMs=x.ageMs;}public VehicleProfile profile(){return data.profile();}};}
+        src=new Source(){public void sample(int i,long now,Val o){Telemetry.Sample x=data.sample(i,now);o.value=x.value;o.valid=x.valid;o.ageMs=x.age(now);}public VehicleProfile profile(){return data.profile();}};}
     /** The :sound process's: values from the app (SoundLink.Fed), never a link of its own. */
     EngineSound(Context context,Source src){this.context=context;this.data=null;this.src=src;}
     /** One per process (2026-11-30): the dashboard view and the floating window drive the same synth, so 엔진 사운드 = 항상
@@ -172,16 +196,31 @@ final class EngineSound implements Runnable {
     private static EngineSound one;
     static synchronized EngineSound shared(Context c,Telemetry data){if(one==null)one=new EngineSound(c.getApplicationContext(),data);return one;}
     /** The route playing (-1 = off). */
-    synchronized int route(){SoundLink.Client l=link;if(l!=null&&l.live())return l.route();return dead||thread==null?-1:route;}   // no thread (a recording without its pack): off, so a beep takes its own track
+    synchronized int route(){SoundLink.Client l=link;if(l!=null&&l.live())return l.route();return dead||thread==null||stands?-1:route;}   // no thread (a recording without its pack): off, so a beep takes its own track
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}   // up to 200 %: EngineSynth drives the extra into the soft clip
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
-    void mixBeep(short[] pcm,float g){SoundLink.Client l=link;if(l!=null&&l.live()){l.beep(pcm,g);return;}beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g))));}
+    void mixBeep(short[] pcm,float g){mixBeep(pcm,g,null);}
+    /** own: how it rings by itself, should our output turn out to stand before any of it was heard. */
+    void mixBeep(short[] pcm,float g,Own own){SoundLink.Client l=link;if(l!=null&&l.live()){l.beep(pcm,g);return;}beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g)),false,own));}
+    /** The ring stands: a beep not begun goes to its own track now. One begun waits for o.still (should the output come back it goes on), then
+     *  goes there whole if none of it was played, else it is dropped: never late with the music, never twice. */
+    private void pass(Out o){
+        Beep b=beep.get();if(b==null||o.still==0&&(b.pos>0||b.own==null))return;
+        int L=o.ring.pcm.length;boolean unheard=b.pos<=(o.ring.w-o.ring.head+L)%L/o.ring.up;
+        if(b.own==null||!unheard||b.own.ring())beep.compareAndSet(b,null);
+        else if(b.pos>0)beep.compareAndSet(b,new Beep(b.pcm,b.gain,false,b.own));   // its track is busy: again on the next round
+    }
+    /** A 카세트 tape sound (TapeSound): only where nothing else rides or an older one does; every mixBeep replaces it. False: not taken. */
+    boolean mixTape(short[] pcm,float g){SoundLink.Client l=link;if(l!=null&&l.live())return l.tape(pcm,g);Beep b=beep.get();
+        return (b==null||b.tape)&&beep.compareAndSet(b,new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g)),true));}
+    /** Fades a tape sound out within a block; an alert is left alone. */
+    void cutTape(){SoundLink.Client l=link;if(l!=null&&l.live()){l.cutTape();return;}Beep b=beep.get();if(b!=null&&b.tape)b.cut=true;}
     /** Engine and exhaust (EngineSynth tables), pop rate / turbo whistle / blow-off in percent of the voice's own, and
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
     volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
     volatile int voiceEngine,voiceExhaust;   // what voice() was given, for SoundLink
-    void voice(int engine,int exhaust){voiceEngine=engine;voiceExhaust=exhaust;voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_CALM?CALM:engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
+    void voice(int engine,int exhaust){if(engine==SettingsLayout.USER_V6)UserV6Load.prepare(context);voiceEngine=engine;voiceExhaust=exhaust;voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_CALM?CALM:engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
     /** 녹음 엔진음 (from upstream 1662568e, RecordedEngine): the engines after the synth's in SettingsLayout.SOUND_ENGINES are the
      *  NEMESIS recordings (-1: the synth). A recording plays only from the pack the phone brought (EnginePackIn); without it,
      *  nothing (never the synth instead). Changing it or a new pack restarts the thread (play). */
@@ -272,7 +311,7 @@ final class EngineSound implements Runnable {
         o.r=r;o.session=r==SRC?session:0;
         o.micom=o.mix!=null?o.mix.type():r==SRC?-1:ROUTE_MICOM[r];o.stream=o.mix!=null?EngineAudioRoute.PCM_STREAM:r==SRC?AudioManager.STREAM_MUSIC:ROUTE_STREAM[r];
         if(o.mix==null)o.yield=mode==SoundYield.OFF?null:new SoundYield(mode);
-        o.blk=o.mix!=null||fast?BLOCK/2:BLOCK;if(hiRate>0){o.ch=2;o.mul=hiRate/EngineSynth.RATE*2;min=AudioTrack.getMinBufferSize(hiRate,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT);}
+        o.blk=o.mix!=null||fast&&r!=SRC?BLOCK/2:BLOCK;if(hiRate>0){o.ch=2;o.mul=hiRate/EngineSynth.RATE*2;min=AudioTrack.getMinBufferSize(hiRate,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT);}
         if(r==SRC){o.tone=hiRate>0?null:flat?new SourceTone(EngineSynth.RATE,0,false,0,false):tone(bass);if(!ringRefused)ring(o);
             if(o.track==null)return null;}   // never a stream on the source's session (owner 12-21: it starved the BT music until only ours played): route 0 instead
         if(o.track==null){
@@ -303,7 +342,7 @@ final class EngineSound implements Runnable {
         AudioTrack t=null;int up=o.ch>1?o.mul:ring44?UP44:1,n=(o.ch>1?SYNTH_RING:RING)*up;   // n: samples, both channels'
         try{t=new AudioTrack(o.stream,EngineSynth.RATE*up/o.ch,o.ch>1?AudioFormat.CHANNEL_OUT_STEREO:AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,n*2,AudioTrack.MODE_STATIC,o.session);
             if(t.getState()!=AudioTrack.STATE_NO_STATIC_DATA){t.release();return;}   // not the ring's (the session refused): route 0
-            Ring g=new Ring(n,up,o.ch);if(o.ch>1){g.lead=g.base();g.w=g.lead*up;o.frames=Math.min(START_SILENCE,g.lead);}   // the silence it starts with is this long already: no late while the first blocks are made
+            Ring g=new Ring(n,up,o.ch);if(o.ch>1){g.lead=Math.max(g.base(),Math.min(LEAD_MAX,ringLearned));g.w=g.lead*up;o.frames=Math.min(START_SILENCE,g.lead);}   // the silence it starts with is this long already: no late while the first blocks are made
             if(t.write(g.pcm,0,n)==n&&t.getState()==AudioTrack.STATE_INITIALIZED&&t.setLoopPoints(0,n/o.ch,-1)==AudioTrack.SUCCESS){o.track=t;o.ring=g;if(up>1&&o.ch==1)o.up4=new Up4();return;}
         }catch(RuntimeException e){android.util.Log.w("VehicleDash","Engine sound: ring",e);}
         android.util.Log.w("VehicleDash","Engine sound: ring refused, route 0 instead");
@@ -329,40 +368,23 @@ final class EngineSound implements Runnable {
         int stepMax,near,minAhead=Integer.MAX_VALUE;   // since the last 30 s line: the biggest step, writes with the head within a block of our end, the least ahead
         Ring(int n){this(n,1);}
         Ring(int n,int up){this(n,up,1);}
-        Ring(int n,int up,int ch){pcm=new short[n];this.up=up;this.ch=ch;keep=Math.min(KEEP*up,n/4);tailN=Math.min(TAIL*up,ch>1?n*2/5:n/4);zeroed=n-keep;}
+        Ring(int n,int up,int ch){pcm=new short[n];this.up=up;this.ch=ch;keep=Math.min(KEEP*up,n/4);tailN=Math.min(TAIL*up,ch>1?n*2/5:n/4);zeroed=n-keep;laid=new RingTail(EngineSynth.RATE*up,ch,keep,tailN,Math.min(HOLD*up,tailN),Math.min(SEAM*up,tailN));}
         /** The tail: laid by put unless off (drain's zeros). slope: rpm per ring frame, eased over two puts. zeroed: silence from our tail's end up to here. */
-        boolean tail=true;private final int keep,tailN;private int zeroed;private double lastRpm,slope;private static final short[] ZERO=new short[4096];
-        private static double lim(double v,double m){return v>m?m:v<-m?-m:v;}
-        /** The rpm i frames past our end: on along the slope, never more than 400 rpm away (as the synth's own prediction). */
-        private double rpmAt(double i){return Math.max(TAIL_RPM,rpm+lim(slope*i,400));}
-        private void copy(int from,int to,int n){int L=pcm.length;
-            while(n>0){int m=Math.min(n,Math.min(L-from,L-to));System.arraycopy(pcm,from,pcm,to,m);from=(from+m)%L;to=(to+m)%L;n-=m;}}
-        private void lay(int n){
-            int L=pcm.length,k=Math.min(SEAM*up,tailN);double cyc=120.0*EngineSynth.RATE*up;   // frames of one cycle x rpm
-            slope+=((lastRpm>0?lim((rpm-lastRpm)/n,3000.0/(EngineSynth.RATE*up)):0)-slope)*.5;lastRpm=rpm;
-            int d0=0,was=0,run;
-            for(int i=0;i<tailN;i+=run){   // x(i) = x(i - one cycle); the cycle one frame shorter (rising) or longer every run
-                double d=cyc/rpmAt(i),r=rpmAt(i-d/2),s=Math.abs(slope)*cyc;d=cyc/r;int D=Math.min(keep-ch,(int)d/ch*ch);if(i==0)d0=D;
-                run=Math.min(tailN-i,D);if(s>0&&r*r/s<run)run=Math.max(8,(int)(r*r/s));run=Math.max(ch,Math.min(run,tailN-i)/ch*ch);
-                copy((w+i-D+2*L)%L,(w+i)%L,run);
-                if(D!=was&&i>0)for(int q=0,m=Math.min(run,8*ch);q<m;q++){int j=(w+i+q)%L,v=pcm[j];pcm[j]=(short)(v+(pcm[(j-was+L)%L]-v)*(m-q)/(m+1));}   // the cycle's new length eases in, no small step
-                was=D;
-                if(i<k)for(int c=0;c<ch;c++){float gap=(pcm[(w-ch+c+L)%L]-pcm[(w-ch+c-d0+2*L)%L])/(float)k;   // no step at our end: the two ends' difference eases out over SEAM
-                    for(int q=i+c,j=(w+i+c)%L;q<Math.min(k,i+run);q+=ch,j=(j+ch)%L){int v=pcm[j]+(int)(gap*(k-q));pcm[j]=(short)(v>TOP?TOP:v<-TOP?-TOP:v);}}   // the tone's ceiling
-            }
-            int h=Math.min(HOLD*up,tailN),f=tailN-h;for(int q=0,j=(w+h)%L,down=f>0?(65535<<8)/f:0,g=65535<<8;q<f;q++,g-=down,j=j+1==L?0:j+1)pcm[j]=(short)(pcm[j]*(g>>8)>>16);   // fixed point: this CPU divides in software
-        }
+        boolean tail=true;private final int keep,tailN;private final RingTail laid;private int zeroed;private static final short[] ZERO=new short[4096];
+        private void lay(int n){laid.lay(pcm,w,n,rpm);}
         /** The frames played more than KEEP ago to 0: past the tail there is silence, not the loop ago. Never into our sound (however far the head went since). */
         private void clear(){
             int L=pcm.length,to=(head-keep+L)%L,n=Math.min((to-zeroed+L)%L,L-keep-(w-head+L)%L-tailN);zeroed=to;
             for(int j=(to-n+L)%L;!lateOld&&n>0;){int m=Math.min(n,Math.min(ZERO.length,L-j));System.arraycopy(ZERO,0,pcm,j,m);j=(j+m)%L;n-=m;}
         }
-        /** Where we go on after a late: from the least (blk past the head) on to the tail's next firing (a quarter cycle: a 4-cylinder's), at most a block more. */
+        /** Where we go on after a late: from the least (RESTART past the head) on to the tail's next firing (a quarter cycle: a 4-cylinder's), at most a block more. */
         private int resume(int least,int blk){
             if(lateOld||least>=tailN||!(rpm>=TAIL_RPM))return least;
-            double c=4/(120.0*EngineSynth.RATE*up),x=least,at=(rpm+rpmAt(x))/2*x*c;
-            int m=(int)Math.ceil(Math.ceil(at-1e-6)/c/((rpm+rpmAt(x))/2)-x);return least+Math.max(0,m<=blk?m/ch*ch:0);
+            double c=4/(120.0*EngineSynth.RATE*up),x=least,at=(rpm+laid.rpmAt(rpm,x))/2*x*c;
+            int m=(int)Math.ceil(Math.ceil(at-1e-6)/c/((rpm+laid.rpmAt(rpm,x))/2)-x);return least+Math.max(0,m<=blk?m/ch*ch:0);
         }
+        /** All of it to 0 while it stands: what was left of our sound (and a beep) must not come out when the output wakes. */
+        void mute(){java.util.Arrays.fill(pcm,(short)0);}
         private boolean auto(){return leadAuto||ch>1;}
         private int base(){return ch>1?Math.min(ringLead,LEAD_MAX):ringLead;}
         /** Before each ahead(): a synthesizer's ring is only 1 s, so a thread away longer than that shows in the clock, not in the position. */
@@ -379,14 +401,14 @@ final class EngineSound implements Runnable {
         /** The click threshold now: CLICK_RATIO x the biggest step of the last CLICK_BLOCKS blocks, at least CLICK_MIN. */
         private int roll(){int r=0;for(int v:blockMax)if(v>r)r=v;return r;}
         /** The track's play position now (any count: taken mod the ring), blk in ring frames. Returns the frames written ahead
-         *  of it; when it ran past our write position (we fell behind), late++ and writing starts again blk ahead of it. */
+         *  of it; when it ran past our write position (we fell behind), late++ and writing starts again RESTART ahead of it. */
         int ahead(int pos,int blk){
             int n=pcm.length;pos=(pos%n+n)%n;
             head=pos;int a=(w-pos+n)%n;
             if(a>lead*up+2*blk||lapped){late++;lapped=false;
                 int d=Math.abs(pcm[w]-pcm[(w-ch+n)%n]),r=roll();if(d>Math.max(CLICK_MIN,r*CLICK_RATIO))clicks.add(Clicks.OUT,d,r,rpm,1);   // the head ran from our end into what lay past it
-                int x=(pos+blk-w+2*n)%n,go=resume(x,blk);clicks.played((int)(go*1000L/(EngineSynth.RATE*up)),go>tailN);
-                w=(w+go)%n;a=blk+go-x;fresh=true;
+                int gap=late==1&&w==0?blk:Math.max(blk,Math.min(RESTART,lead)*up),x=(pos+gap-w+2*n)%n,go=resume(x,blk);clicks.played((int)(go*1000L/(EngineSynth.RATE*up)),go>tailN);
+                w=(w+go)%n;a=gap+go-x;fresh=true;
                 if(auto())lead=Math.max(base(),Math.min(LEAD_MAX,lead*5/4));}
             if(a<blk)near++;if(a<minAhead)minAhead=a;
             return a;
@@ -507,10 +529,11 @@ final class EngineSound implements Runnable {
         // drawing and the whole UI stuttered. The stream buffer below is large enough to ride out the lower priority.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
         int r=route,mode=yieldMode,pl=place==PLACE_AUTO?PLACE_AUTO:Math.max(0,Math.min(PLACE_POSITION.length-1,place));
-        boolean follow=r==0&&pl==PLACE_AUTO;Object modes=null;int srcMode=-2;long polled=0;
+        boolean follow=r==0&&pl==PLACE_AUTO;SourceWatch source=null;int sourceRead=0;
         if(r==0&&pl!=PLACE_FRONT&&!follow)r=MIX;   // 전체 · 뒤: our own channel with the speaker position
-        Out o=null;SynthRig rig=null;int tid=android.os.Process.myTid();CpuWatch cpu=new CpuWatch("/proc/self/task/"+tid+"/schedstat","/proc/stat");
+        Out o=null,probe=null;int probeMode=0;SynthRig rig=null;int tid=android.os.Process.myTid();CpuWatch cpu=new CpuWatch("/proc/self/task/"+tid+"/schedstat","/proc/stat");
         synthShed=cpu.shed=SystemClock.elapsedRealtime()<BOOT_MS;   // the head unit is still starting: light until a calm minute
+        EngineSynth.playing.incrementAndGet();
         try{
             int family=synth[SynthSet.KIND.at];hiRate=family==SynthSet.OLD?0:synthRateNow();
             if(hiRate>0){rig=SynthRig.open(family,hiRate,unit(r,hiRate));if(rig==null)hiRate=0;
@@ -539,7 +562,8 @@ final class EngineSound implements Runnable {
             if(rig!=null)android.os.Process.setThreadPriority(SYNTH_NICE);
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             int ses=0;
-            if(follow){modes=newRouter(context);srcMode=auto(modes,srcMode);ses=sourceSession(srcMode);if(ses>0)r=SRC;polled=SystemClock.uptimeMillis();}
+            if(follow){final Object modes=newRouter(context);final int first=auto(modes,-2);ses=sourceSession(first);if(ses>0)r=SRC;   // the first answer is waited for (nothing plays yet), the next come from a thread of their own
+                source=new SourceWatch(new SourceWatch.Source(){private int was=first;public int mode(){return was=auto(modes,was);}},Thread.currentThread(),SOURCE_POLL_MS,first).start();}
             o=open(r,mode,pl,ses,min);
             if(o==null&&r==SRC)o=open(0,mode,pl,0,min);   // the source's session refused: 앞
             if(o==null)return;
@@ -549,42 +573,50 @@ final class EngineSound implements Runnable {
             Thread clog=new Thread(new Runnable(){public void run(){try{while(me.isAlive()){me.join(2000);clicks.log();String s=clicks.playedLine(SystemClock.uptimeMillis(),!me.isAlive(),where);if(s!=null)android.util.Log.i("VehicleDash",s);}}catch(InterruptedException e){/* ends */}}},"engine-sound-log");
             clog.setDaemon(true);clog.start();
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK],pcm4=new short[BLOCK*UP44];int flames=0;
-            Val rpm=new Val(),pedal=new Val(),boost=new Val(),selector=new Val(),gear=new Val(),speed=new Val();Smooth smoothing=new Smooth();
-            RevPreview rev=new RevPreview();boolean revOn=false;
+            Val rpm=new Val(),pedal=new Val(),boost=new Val(),selector=new Val(),gear=new Val(),speed=new Val(),brake=new Val(),park=new Val();LaunchWatch watch=new LaunchWatch();UserLaunch launching=new UserLaunch();Smooth smoothing=new Smooth();
+            RevPreview rev=new RevPreview();boolean revOn=false;double revAt=0;
             long cost=0,ringCost=0,lateLogged=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             short[] hi=null,hiBeep=null;Up4 beepUp=null;long slow=0;int slowMade=0;   // the rig's: a block of the output, the beep at its rate, its CPU for SLOW_CPU
             int swapR=-1,swapS=0;   // 자동's next output, once this one faded out (-1 = none)
             while(true){
                 boolean stop=thread!=Thread.currentThread();
                 if((stop||swapR>=0)&&o.fadeOut<0)o.fadeOut=FADE_OUT;   // stopping or swapping: down to 0 first
+                if(stands&&o.fadeOut>0&&o.ring!=null&&place(o)==o.ring.head)o.fadeOut=0;   // the output stands: nothing to fade, and the ring would never take the fade
                 if(o.fadeOut==0){
-                    drain(o);
+                    if(!stands)drain(o);
                     if(stop||swapR<0)break;
-                    close(o,false);
-                    if(rig!=null&&hiRate!=synthRateNow()){rig.close();hiRate=synthRateNow();rig=SynthRig.open(family,hiRate,unit(r,hiRate));if(rig==null)break;}   // too slow at 44.1 kHz, or the hidden rate changed
+                    close(o,false);stands=false;
+                    if(rig!=null&&hiRate!=synthRateNow()){rig.close();hiRate=synthRateNow();rig=SynthRig.open(family,hiRate,unit(r,hiRate));flames=0;if(rig==null)break;}   // too slow at 44.1 kHz, or the hidden rate changed
                     Out n=open(swapR,mode,pl,swapS,min);if(n==null&&swapR==SRC)n=open(0,mode,pl,0,min);
                     swapR=-1;if(n==null)break;o=n;if(o.ring!=null)o.ring.clicks=clicks;if(rig!=null)hi=null;continue;}   // the new one starts with its silence and fade-in
-                if(follow&&swapR<0&&o.fadeOut<0&&SystemClock.uptimeMillis()-polled>=SOURCE_POLL_MS){   // 자동: the source changed: this output fades out, then the new one opens
-                    polled=SystemClock.uptimeMillis();srcMode=auto(modes,srcMode);int ses2=ringRefused?0:sourceSession(srcMode),want=ses2>0?SRC:0;
+                if(source!=null&&swapR<0&&o.fadeOut<0&&source.reads!=sourceRead){   // 자동, once a reading: the source changed: this output fades out, then the new one opens
+                    sourceRead=source.reads;
+                    if(probe!=null){long up=SystemClock.uptimeMillis();
+                        if(source.mode!=probeMode||place(probe)!=probe.ring.head){close(probe,false);probe=null;}   // another source, or the output woke: its ring again
+                        else if(up-probe.moved>=PROBE_MS){Out n=open(SRC,mode,pl,probe.session,min,false);close(probe,false);probe=n;if(n!=null&&n.ring==null){close(n,false);probe=null;}}}
+                    int ses2=ringRefused||probe!=null?0:sourceSession(source.mode),want=ses2>0?SRC:0;
                     if(want!=o.r||ses2!=o.session){swapR=want;swapS=ses2;}}
                 if(rig!=null&&swapR<0&&o.fadeOut<0&&hiRate!=synthRateNow()){swapR=o.r;swapS=o.session;}
                 if(rig==null&&o.ring!=null&&swapR<0&&o.fadeOut<0&&o.ring.up!=(ring44?UP44:1)){swapR=o.r;swapS=o.session;}   // engine_sound_ring44 changed: the same output at the other rate, over a fade
-                onMusic=o.r==SRC;final int blk=o.blk;
+                onMusic=o.r==SRC;final int blk=o.blk;if(o.ring==null)stands=false;
                 if(o.ring!=null){   // the ring: render only when its lead is short, else wait for the track to play some
                     int pos=place(o),up4=o.ring.up;long up=SystemClock.uptimeMillis();
+                    stands=pos==o.ring.head&&up-o.moved>STANDS_MS;if(stands)pass(o);
                     if(pos!=o.ring.head){if(o.still>0){android.util.Log.i("VehicleDash","Engine sound: the ring moves again after "+(up-o.still)+" ms"+(o.reopens>0?" (new track "+o.reopens+")":""));o.still=0;}o.moved=up;o.ran=true;}
                     else if(!o.ran&&up-o.moved>RING_STILL_MS){android.util.Log.w("VehicleDash","Engine sound: the ring never moved, route 0 instead");   // once it ran, a stop is the output's (the music paused): wait
-                        ringRefused=true;Out n=open(0,mode,pl,0,min);if(n!=null){Out old=o;o=n;close(old,true);}else o.moved=up;continue;}
-                    else if(o.ran&&o.still==0&&up-o.moved>RING_STILL_MS){o.still=o.moved;android.util.Log.w("VehicleDash","Engine sound: the ring stopped (the output's), waiting");}   // each stop and its end, with the time: the output's own stop/start is a candidate for the click (12-22, tcc893x kernel stops without a mute)
+                        Out n=open(0,mode,pl,0,min);if(n!=null){close(probe,false);probe=o;probeMode=source!=null?source.mode:0;o=n;stands=false;}else o.moved=up;continue;}
+                    else if(o.ran&&o.still==0&&up-o.moved>RING_STILL_MS){o.still=o.moved;android.util.Log.w("VehicleDash","Engine sound: the ring stopped (the output's), waiting");
+                        pass(o);o.ring.mute();o.track.write(o.ring.pcm,0,o.ring.pcm.length);o.frames=0;}   // each stop and its end, with the time: the output's own stop/start is a candidate for the click (12-22, tcc893x kernel stops without a mute)
                     else if(o.still>0&&up-Math.max(o.still,o.reopened)>=STILL_REOPEN_MS){   // still standing: maybe a track the output left behind, a new one (STILL_REOPEN_MS)
                         Out n=open(o.r,mode,pl,o.session,min,false);
                         if(n!=null&&n.ring!=null){n.ran=true;n.still=o.still;n.moved=o.moved;n.reopened=up;n.reopens=o.reopens+1;n.ring.clicks=clicks;Out old=o;o=n;close(old,false);
                             if(n.reopens==1)android.util.Log.w("VehicleDash","Engine sound: the ring still stands after "+(up-n.still)+" ms, a new track (again every "+STILL_REOPEN_MS+" ms while it stands)");}
                         else{if(n!=null)close(n,false);o.reopened=up;}
                         continue;}
-                    long l0=o.ring.late;o.ring.look(up);int ahead=o.ring.ahead(pos,blk*up4),lead=o.ring.lead(up);o.aheadMs=(lead+blk)*1000L/EngineSynth.RATE;
+                    long l0=o.ring.late;o.ring.look(up);int ahead=o.ring.ahead(pos,blk*up4),lead=o.ring.lead(up);if(o.ch>1)ringLearned=lead;o.aheadMs=(lead+blk)*1000L/EngineSynth.RATE;
                     if(o.ring.late!=l0&&up-lateLogged>=1000){lateLogged=up;android.util.Log.i("VehicleDash","Engine sound: ring late "+o.ring.late+" fade "+ringFade+" lead "+lead+(leadAuto?" auto":"")+cpu.since(up));}
                     if(ahead>=lead*up4){try{Thread.sleep((ahead-lead*up4)*1000L/(EngineSynth.RATE*up4)+5);}catch(InterruptedException e){Thread.currentThread().interrupt();}continue;}}
+                if(o.ring!=null)cpu.begin(SystemClock.uptimeMillis());
                 long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0&&calm==null;
                 src.sample(0,now,rpm);src.sample(9,now,pedal);src.sample(Telemetry.BOOST,now,boost);src.sample(Telemetry.GEAR_SELECTOR,now,selector);src.sample(8,now,gear);
                 boolean reverse=selector.valid&&(int)selector.value==1||gear.valid&&(int)gear.value==14;   // DCT lever R, or 6MT reverse
@@ -596,27 +628,39 @@ final class EngineSound implements Runnable {
                 boolean still=RevPreview.still(speed.valid,speed.ageMs,speed.value);
                 if(!still)RevPreview.held=false;
                 boolean revHeld=RevPreview.held&&volume>0;
-                if(revHeld&&!revOn){rev.reset();rev.rpm=live?Math.max(RevPreview.IDLE,rpm.value):RevPreview.IDLE;revOn=true;}
-                if(revOn){double sec=blk/(double)EngineSynth.RATE;rev.step(sec,revHeld&&rev.foot(sec),prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
-                revActive=revOn;
+                final boolean own=playing.user>0,cam=playing.user==UserSynth.CAMV;   // a 사용자 기여 engine: its values and its preview as it was made with them
+                if(revHeld&&!revOn){rev.reset();rev.rpm=live&&!cam?Math.max(RevPreview.IDLE,rpm.value):RevPreview.IDLE;revOn=true;revAt=0;}
+                if(revOn){double sec=blk/(double)EngineSynth.RATE;revAt+=sec*1000;if(cam)rev.stepCam(sec,revHeld);else rev.step(sec,revHeld&&rev.foot(sec),own?UserSynth.maxRpm():prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
+                revActive=revOn;synth.demo=revOn;
+                long at=revOn?(long)revAt:now-rpm.ageMs,age=revOn?0:rpm.ageMs;   // when the rpm came (RpmProjection); 미리듣기 makes one a block, on the sound's own clock
                 float vol=volume*(float)SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
                 long t0=android.os.Debug.threadCpuTimeNanos();
                 double bs=bass;synth.bass=bs;if(o.tone!=null&&!flat)o.tone=tone(o.tone,bs);
                 synth.limiterVol=limiterVol;synth.crackVol=crackVol;synth.bubbleVol=bubbleVol;synth.popLen=popLen;synth.redline=prof.redline;
-                if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true);
+                if(own){boolean ready=false;
+                    if(launch&&EngineSynth.launches(playing.user)){src.sample(Telemetry.BRAKE_SWITCH,now,brake);src.sample(Telemetry.PARK_BRAKE,now,park);
+                        ready=!revOn&&!revHeld&&live&&launchReady(prof,speed,park,selector,brake);}
+                    boolean foot=ready&&brake.value>0,on=watch.step(now,ready,foot);synth.launch(launching.step(on,ready&&!foot,pedal.valid&&pedal.ageMs<=1000?pedal.value/100.0:0));}
+                if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true,Math.max(0,(rev.rpm-RevPreview.IDLE)*.010),at,age);   // the speed: made up, for the gear whine to be heard
+                else if(own){boolean dct=prof.trans==VehicleProfile.Trans.DCT;int gr=gear.valid&&(cam||gear.ageMs<=1000)?(int)gear.value:-1,sel=selector.valid&&selector.ageMs<=1000?(int)selector.value:-1;
+                    if(EngineSynth.launches(playing.user)&&dct&&sel!=3&&sel!=4)gr=0;   // in N, P, R a DCT's number is the gear it holds ready, not one it drives in
+                    synth.set(live?rpm.value:Double.NaN,pedal.valid&&(cam||pedal.ageMs<=1000)?pedal.value/100.0:cam?0:Double.NaN,
+                        boost.valid&&(playing.user!=UserSynth.V8||boost.ageMs<=1000)?boost.value:0,gr,dct,speed.valid&&speed.ageMs<=1000?speed.value:Double.NaN);}
                 else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;
-                    synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct);}
+                    synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct,Double.NaN,at,age);}
                 if(rig!=null){/* below, once the voices' yield is known */}
                 else if(calm!=null){
                     calm.lead=lead;calm.volume=vol*(o.tone!=null&&!loud?CALM_QUIET:1);   // 음악 중 크게: the music's output only, as for the others
-                    calm.set(revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,revOn?rev.gear:gear.valid?(int)gear.value:-1);
+                    calm.set(revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,revOn?rev.gear:gear.valid?(int)gear.value:-1,at,age);
                     calm.render(f,0,blk);}
                 else if(recorded!=null)recorded.render(f,0,blk,revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,vol);   // pitch = the real rpm
                 else{
-                    if(voice!=playing){playing=voice;synth.use(playing);}
+                    EngineSynth.Voice next=voice;boolean leave=next.user!=playing.user;   // to or from a 사용자 기여 engine: this one ends within the block, the next starts from silence
+                    if(next!=playing&&!leave){playing=next;synth.use(playing);}
                     synth.popRate=popRate;synth.turboVol=turboVol;synth.bovVol=bovVol;synth.lead=lead;synth.engineVol=engineMix;
-                    synth.render(f,0,blk,vol);}
-                double sm=calm!=null||rig!=null?0:smooth;if(sm>0||smoothing.w!=0||o.tone!=null&&o.tone.releaseMul!=1)smoothing.run(f,blk,synth.rpmForTest(),sm,o.tone);   // 공회전 부드럽게: below 1000 rpm only
+                    synth.render(f,0,blk,vol);
+                    if(leave){for(int i=0;i<blk;i++)f[i]*=1-(i+1)/(float)blk;playing=next;synth.use(playing);watch=new LaunchWatch();launching=new UserLaunch();revOn=false;}}
+                double sm=calm!=null||rig!=null||synth.finished()?0:smooth;if(sm>0||smoothing.w!=0||o.tone!=null&&o.tone.releaseMul!=1)smoothing.run(f,blk,synth.rpmForTest(),sm,o.tone);   // 공회전 부드럽게: below 1000 rpm only
                 cost+=android.os.Debug.threadCpuTimeNanos()-t0;
                 double y0=1,y1=1;int micom=o.micom;SoundYield yield=o.yield;Object router=o.router;EngineAudioRoute mix=o.mix;
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
@@ -637,6 +681,7 @@ final class EngineSound implements Runnable {
                                         if(o.ring!=null){o.ring.near=0;o.ring.minAhead=Integer.MAX_VALUE;o.ring.stepMax=0;}clicks.count=0;clicks.lost=0;}
                 int fl=rig!=null?rig.pops:synth.flames;if(fl!=flames){flames=fl;if(volume>0)EngineSynth.flameAt=now+o.aheadMs;}
                 Beep bm=beep.get();   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
+                if(bm!=null&&bm.cut){Beep e=bm.end(blk);bm=beep.compareAndSet(bm,e)?e:beep.get();}
                 if(o.frames<START_SILENCE+FADE_IN)bm=null;   // after the start's silence and fade-in, so it is heard whole
                 if(bm!=null&&yield!=null&&!o.open){if(yield.yielding(SystemClock.uptimeMillis()))beep.compareAndSet(bm,null);bm=null;}
                 if(rig!=null){
@@ -648,7 +693,9 @@ final class EngineSound implements Runnable {
                     long t1=android.os.Debug.threadCpuTimeNanos();double[] in=rig.in;
                     in[SynthRig.RPM]=revOn?rev.rpm:live?rpm.value:Double.NaN;in[SynthRig.PEDAL]=revOn?rev.pedal:pedal.valid?pedal.value/100.0:0;in[SynthRig.BOOST]=revOn?rev.boost:boost.valid?boost.value:Double.NaN;
                     in[SynthRig.SPEED]=!revOn&&speed.valid?speed.value:0;in[SynthRig.REDLINE]=prof.redline;in[SynthRig.LEAD]=lead;in[SynthRig.GEAR]=revOn?rev.gear:gear.valid?(int)gear.value:-1;
-                    in[SynthRig.DCT]=revOn||prof.trans==VehicleProfile.Trans.DCT?1:0;in[SynthRig.VOLUME]=vol;in[SynthRig.Y0]=y0;in[SynthRig.Y1]=y1;
+                    in[SynthRig.DCT]=revOn||prof.trans==VehicleProfile.Trans.DCT||prof.trans==VehicleProfile.Trans.AT?1:0;   // an automatic's gear number is the car's own too: 변속음 waits for the fall after it (a manual's is worked out, late)
+                    in[SynthRig.AT]=at;in[SynthRig.AGE]=age/1000.0;
+                    in[SynthRig.VOLUME]=vol;in[SynthRig.Y0]=y0;in[SynthRig.Y1]=y1;
                     in[SynthRig.CUT]=SynthSet.BASS_HZ[this.synth[SynthSet.BASS.at]];in[SynthRig.TONE]=o.r==SRC?1:0;
                     in[SynthRig.G0]=edge(o,0);in[SynthRig.G1]=edge(o,blk);if(o.fadeOut>=0)o.fadeOut=Math.max(0,o.fadeOut-blk);o.frames+=blk;
                     rig.set(this.synth,SystemClock.uptimeMillis());
@@ -658,7 +705,7 @@ final class EngineSound implements Runnable {
                         if(part>SLOW_CPU&&!synthSlow&&hiRate>=44100){synthSlow=true;android.util.Log.w("VehicleDash","Engine synth: "+Math.round(part*100)+" % of a core at 44.1 kHz, down to 22.05");}
                         if(cpu.load()){synthShed=cpu.shed;android.util.Log.i("VehicleDash","Engine synth: the head unit "+(cpu.shed?"is out of CPU, 22.05 kHz":"has room again, "+synthRateNow()+" Hz"));}}
                     int w;
-                    if(o.ring!=null){o.ring.rpm=rig.rpmNow();o.ring.gain=null;long r0=android.os.Debug.threadCpuTimeNanos();o.ring.put(hi,blk*o.mul);ringCost+=android.os.Debug.threadCpuTimeNanos()-r0;w=o.track.write(o.ring.pcm,0,o.ring.pcm.length);cpu.mark(SystemClock.uptimeMillis());
+                    if(o.ring!=null){o.ring.rpm=rig.rpmNow();o.ring.gain=null;cpu.made(SystemClock.uptimeMillis());long r0=android.os.Debug.threadCpuTimeNanos();o.ring.put(hi,blk*o.mul);cpu.put(SystemClock.uptimeMillis());ringCost+=android.os.Debug.threadCpuTimeNanos()-r0;w=o.track.write(o.ring.pcm,0,o.ring.pcm.length);cpu.mark(SystemClock.uptimeMillis());
                         if(w>=0&&w!=o.ring.pcm.length){android.util.Log.w("VehicleDash","Engine sound: ring write "+w+", route 0 instead");
                             ringRefused=true;Out n=open(0,mode,pl,0,min);if(n!=null){Out old=o;o=n;hi=null;close(old,true);}continue;}}
                     else w=o.track.write(hi,0,blk*o.mul);
@@ -667,7 +714,8 @@ final class EngineSound implements Runnable {
                 if(bm!=null){int bp=bm.pos;float bg=bm.gain;short[] bq=bm.pcm;
                     for(int i=0;i<blk&&bp<bq.length;i++,bp++){f[i]=ShiftGuide.Beep.soft(f[i]+(bq[bp]/32000f)*bg);}
                     bm.pos=bp;if(bp>=bq.length)beep.compareAndSet(bm,null);}
-                if(o.tone!=null)o.tone.process(f,0,blk);
+                boolean toned=o.tone!=null&&!(synth.finished()&&calm==null&&recorded==null);   // a 사용자 기여 engine is finished as it is: no drive, cut, make-up or ceiling
+                if(toned)o.tone.process(f,0,blk);
                 if(o.frames<START_SILENCE+FADE_IN||o.fadeOut>=0){   // START_SILENCE_MS: zeros, then up from 0; a stop: down to 0
                     for(int i=0;i<blk;i++){long m=o.frames+i;float g=m<START_SILENCE?0:Math.min(1,(m-START_SILENCE)/(float)FADE_IN);
                         if(o.fadeOut>=0)g*=Math.max(0,o.fadeOut-i)/(float)FADE_OUT;
@@ -678,10 +726,10 @@ final class EngineSound implements Runnable {
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
                 int w;
-                if(o.ring!=null){int len=o.ring.pcm.length;o.ring.rpm=calm!=null?calm.rpmNow():recorded==null?synth.rpmForTest():revOn?rev.rpm:live?rpm.value:0;long r0=android.os.Debug.threadCpuTimeNanos();o.ring.gain=o.tone!=null?o.tone.gain:null;
+                if(o.ring!=null){int len=o.ring.pcm.length;cpu.made(SystemClock.uptimeMillis());o.ring.rpm=calm!=null?calm.rpmNow():recorded==null?synth.heardRpm():revOn?rev.rpm:live?rpm.value:0;long r0=android.os.Debug.threadCpuTimeNanos();o.ring.gain=toned?o.tone.gain:null;
                     if(o.up4!=null){o.up4.run(f,blk,pcm4);o.ring.put(pcm4,blk*o.ring.up);}else o.ring.put(pcm,blk);
                     ringCost+=android.os.Debug.threadCpuTimeNanos()-r0;
-                    w=o.track.write(o.ring.pcm,0,len);cpu.mark(SystemClock.uptimeMillis());
+                    cpu.put(SystemClock.uptimeMillis());w=o.track.write(o.ring.pcm,0,len);cpu.mark(SystemClock.uptimeMillis());
                     if(w>=0&&w!=len){android.util.Log.w("VehicleDash","Engine sound: ring write "+w+", route 0 instead");   // a firmware that takes no write while it plays
                         ringRefused=true;Out n=open(0,mode,pl,0,min);if(n!=null){Out old=o;o=n;close(old,true);continue;}}}
                 else w=o.track.write(pcm,0,blk);
@@ -689,7 +737,7 @@ final class EngineSound implements Runnable {
             }
         }catch(RuntimeException|java.io.IOException e){android.util.Log.e("VehicleDash","Engine sound stopped",e);}
         finally{
-            EngineSynth.voiced=false;pathType=-1;onMusic=false;cpu.close();synthShed=false;if(rig!=null)rig.close();
+            EngineSynth.playing.decrementAndGet();EngineSynth.voiced=false;pathType=-1;onMusic=false;stands=false;close(probe,false);cpu.close();synthShed=false;if(rig!=null)rig.close();
             if(thread==Thread.currentThread()){diedAt=SystemClock.uptimeMillis();dead=true;android.util.Log.w("VehicleDash","Engine sound: the thread ended by itself, again in "+RETRY_MS+" ms");}
             close(o,false);pathType=-1;
         }

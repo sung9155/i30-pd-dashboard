@@ -8,6 +8,6 @@ textures baked into vertex colours, body paint marked so the app can recolour it
 steering, lamp parts sorted into lamp groups (tail lamp lens cut finer), turn-signal, tail and high-mount stop lamp
 glow recoloured. Only the lamp / chrome texture atlas is kept as images (lamp_base.png, lamp_glow.png).
 
-The adaptation is likewise offered under CC BY 4.0. It is not covered by the repository's MIT licence. The model's
+The adaptation is likewise offered under CC BY 4.0. It is not covered by the repository's code licence. The model's
 description says it comes from a game, so its original rights holder may be someone else; it will be removed on request.
 Hyundai and i30 N are trademarks of their owner; this is an unofficial model.

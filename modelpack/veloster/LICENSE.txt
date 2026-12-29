@@ -1,6 +1,7 @@
 js.bin, lamp_base.png and lamp_glow.png in this folder are an adaptation of a 3D model:
 
 "2022 Hyundai Veloster N" (https://sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a) by Ddiaz Design (https://sketchfab.com/ddiaz-design), licensed under CC BY-NC-SA 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+Full licence text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
 
 Changes:
 - by Veloster N Dashboard (https://github.com/reikop/veloster-n-dashboard): scaled to metres, engine bay and body
@@ -10,8 +11,9 @@ Changes:
   from 121,052 to 48,360, moving parts renumbered. The two lamp pictures are as in Veloster N Dashboard.
 
 The adaptation is offered under the same licence, CC BY-NC-SA 4.0: credit the author, no commercial use, share changes
-under the same licence. This applies to the three files above in this folder only. They are not covered by the
-repository's MIT licence, and the repository's code is not covered by this one.
+under the same licence. This applies to the three files above only. They are not part of the app: it reads them from a
+separate download (i30pd-veloster-3d.zip). They are not covered by the licence of the app's code (MIT or GPL), and the
+app's code is not covered by this one.
 
 The model's original rights holder may be someone else; it will be removed on request.
 Hyundai and Veloster are trademarks of their owner; this is an unofficial model.

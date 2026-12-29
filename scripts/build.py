@@ -74,6 +74,9 @@ def main():
             import re
             changes.need(summaries, "phone", re.search(r'android:versionName="([^"]+)"', (ROOT / "apps/seconddisplay/AndroidManifest.xml").read_text(encoding="utf-8"))[1])
         assets[changes.ASSET] = changes.asset(summaries.read_text(encoding="utf-8"))   # LF, each app's newest changes.KEEP builds
+    # every APK carries the licence texts it is given under (GPL-3.0 section 4; the MIT notices stay with the copies)
+    for name, file in (("LICENSE.txt", "LICENSE"), ("LICENSE-MIT.txt", "LICENSE-MIT.txt"), ("NOTICE.md", "NOTICE.md")):
+        assets["assets/licenses/" + name] = (ROOT / file).read_bytes()
     # 정식 without the sounds on trial (SettingsLayout.TRIAL_SOUNDS false): their files stay out too
     trial = "boolean TRIAL_SOUNDS=true;" in (shared / "com/veloster/vehicle/SettingsLayout.java").read_text(encoding="utf-8")
     if args.app in ("dashboard", "seconddisplay", "hub"):   # hub: 화면 밝기 (VideoSetupManager)
@@ -141,6 +144,16 @@ def main():
         run("bridge-d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17", "--lib", sdk,
                           "--classpath", bridge / "stubs", "--output", bridge / "dex", *sorted((bridge / "classes").rglob("*.class"))])
         assets["assets/navipatch/bridge.dex"] = (bridge / "dex" / "classes.dex").read_bytes()
+        # VnMapPace (지도 자주 그리기) apart from the bridge: bridge.dex stays the same file, so a patch made without it is still
+        # reused and stays as it was. Only a patch asked for with it takes this one in.
+        for d in ("pace", "pace-dex"):
+            (bridge / d).mkdir()
+        run("pace-javac", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
+                           "-classpath", os.pathsep.join((str(sdk), str(bridge / "stubs"))), "-d", bridge / "pace",
+                           *sorted((bridge_root / "pace").rglob("*.java"))])
+        run("pace-d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17", "--lib", sdk,
+                        "--classpath", bridge / "stubs", "--output", bridge / "pace-dex", *sorted((bridge / "pace").rglob("*.class"))])
+        assets["assets/navipatch/pace.dex"] = (bridge / "pace-dex" / "classes.dex").read_bytes()
         # The commit's time (BuildOrder.built): versionCode stays the same between builds, so 폰으로 차 앱 업데이트 tells an older
         # build from a newer one by this. Left out when this is not a git checkout (such a build then counts as before 12-09).
         built = subprocess.run(["git", "log", "-1", "--format=%ct"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -168,14 +181,15 @@ def main():
         for name in ("i30n.bin", "LICENSE.txt", "lamp_base.png", "lamp_glow.png", "bg_studio.jpg", "bg_sunset.jpg", "bg_garage.jpg", "bg_night.jpg",
                      "bg_day_road.jpg", "bg_day_circuit.jpg", "bg_day_overcast.jpg"):   # 내 차 (PhoneCar)
             shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
-        shutil.copytree(ROOT / "apps/dashboard/assets/car3d/js", phone_assets / "js")   # 벨로스터 (CarKind)
-        shutil.copyfile(ROOT / "apps/dashboard/res/drawable-nodpi/ic_launcher.png", out / "assets/car_icon.png")   # 업데이트's car card (UpdateCard)
+        for name in ("i30", "ad", "js", "lf", "ig", "os", "tl", "qx", "tm"):   # 업데이트's car card (UpdateCard): CarModel.ICONS
+            shutil.copyfile(ROOT / "apps/dashboard/res/drawable-nodpi" / ("ic_launcher.png" if name == "i30" else f"ic_launcher_{name}.png"), out / "assets" / f"car_icon_{name}.png")
         (out / "assets" / "eco").mkdir()
         for name in ("eco_car_rear.png", "eco_car_paint.png"):   # 에코's car in the coin view (Board.ecoLoad)
             shutil.copyfile(ROOT / "apps/dashboard/res/raw" / name, out / "assets" / "eco" / name)
         shutil.copytree(app / "neoncar", out / "assets" / "neoncar")   # 네온 드라이브's car (FineCar, scripts/neon_car_pack.py)
         shutil.copytree(app / "drag", out / "assets" / "drag")   # 드래그's start tree at 2x (DragCluster, scripts/drag_tree_pack.py)
         shutil.copytree(app / "dial3d", out / "assets" / "dial3d")   # 클래식 입체 at 2x (Dial3d, scripts/classic_dial_pack.py)
+        shutil.copytree(ROOT / "apps/dashboard/assets/sounds", out / "assets" / "sounds")   # 사용자 기여 V6 (UserV6Load)
         resources += ["-A", out / "assets"]
     # --version-name: the release's own name (v1.16.1, test-1120-abc1234) in place of the manifest's, so the installers and
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.
@@ -198,7 +212,7 @@ def main():
     target = out / (args.app + "-UNSIGNED.apk")
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
         for entry in source.infolist():
-            if trial or not entry.filename.startswith("assets/engineloops/"):   # 물리 모델
+            if trial or not entry.filename.startswith(("assets/engineloops/", "assets/sounds/")):   # 물리 모델, 사용자 기여 V6
                 archive.writestr(entry, source.read(entry))
         archive.write(dex, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
         for name, data in assets.items():

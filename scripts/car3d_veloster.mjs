@@ -1,8 +1,9 @@
 // The 벨로스터 (JS) mesh of 내 차: upstream's "2022 Hyundai Veloster N" conversion cut down to what the head unit draws well.
 //   npm install --prefix build/lod --ignore-scripts meshoptimizer@0.25.0     (MIT, development only)
 //   node scripts/car3d_veloster.mjs <reikop/veloster-n-dashboard checkout>/apps/dashboard/assets/car3d
-// Reads veloster_n.bin and the two lamp pictures there, writes apps/dashboard/assets/car3d/js/. This script is MIT; its input
-// and output are not: CC BY-NC-SA 4.0, assets/car3d/js/LICENSE.txt. Same input, same output, byte for byte.
+// Reads veloster_n.bin and the two lamp pictures there, writes modelpack/veloster/. This script has the repository's licence; its input
+// and output are not: CC BY-NC-SA 4.0, modelpack/veloster/LICENSE.txt. Same input, same output, byte for byte.
+// After a change: scripts/modelpack.py, and its size and sha256 into ModelPack.java.
 //
 // Same file format as i30n.bin (scripts/car3d_model.py). What changes against upstream's file:
 //   * fewer triangles, chosen from the same vertices (their normals, colours and lamp groups stay exact)
@@ -12,7 +13,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const root = new URL('../', import.meta.url), here = p => fileURLToPath(new URL(p, root));
 const {MeshoptSimplifier: simplify, MeshoptEncoder: encoder} = await import(process.env.MESHOPT ? pathToFileURL(process.env.MESHOPT) : new URL('build/lod/node_modules/meshoptimizer/index.module.js', root));
 await Promise.all([simplify.ready, encoder.ready]);
-const from = process.argv[2], out = process.argv[3] || here('apps/dashboard/assets/car3d/js');
+const from = process.argv[2], out = process.argv[3] || here('modelpack/veloster');
 if (!from) throw Error('give the folder with veloster_n.bin');
 
 const BODY = 0, LAMP = 1, GLASS = 2, PLATE = 3, FIXED = 0, WHEEL = 1, CALLIPER = 2, HINGE = 3, PAINT = 8;

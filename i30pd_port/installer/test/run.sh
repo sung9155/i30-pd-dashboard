@@ -50,6 +50,30 @@ cp "$SRV"/*.apk "$R/stable/"; touch "$R/stable/dashboard-i30pd-platform.apk.bad"
 run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && grep -q 'SHA-256' $F/out.txt && ! grep -q 'pm install' $F/calls.log || fail "3b an APK that is not the release's stops"
 rm -f "$R/stable/dashboard-i30pd-platform.apk.bad"; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] || fail "3c the release's own APKs go on"
 rm -f "$R/stable/"*.apk
+# --- after an install (12-26)
+# 끝 안내가 잘리지 않는다: its quotes broke the line (Windows: a red error, the Factory Test keys gone)
+off_note(){ tr -d '\r\n ' < $F/out.txt | grep -q "계기판'시동때USB디버깅켜기'가꺼져있을때.*6500" && ! grep -q 'FullyQualifiedErrorId' $F/out.txt; }
+apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && off_note || fail "N1 the USB debugging note is whole"
+# $1 is nowhere in $LG, any case (Git Bash: grep -iF aborts, which '!' takes for a pass)
+clean(){ tr A-Z a-z < "$LG" | grep -aF -- "$(echo "$1" | tr A-Z a-z)" >/dev/null; [ $? = 1 ]; }
+# a stopped run's record: no user folder, no PC name, the rest there
+PC="$(hostname)"; PC="${PC%%.*}"; FAKE_PRODUCT="$PC" run "${A[@]}"
+if [ $WHO = win ]; then LG="$(ls -t "$(cygpath -u "$LOCALAPPDATA")"/i30pd-installer/install_*.log | head -1)"; ME="$USERNAME"; else LG="$(find "$F/home" -name 'install_*.log' | xargs ls -t | head -1)"; ME="$F/home"; fi
+[ "$(cat $F/rc)" != 0 ] && grep -q '^ERROR: ' "$LG" && grep -q 'FAKE123' "$LG" && clean "$PC" && clean "$ME" && grep -q '<PC>' "$LG" && grep -q '%USERPROFILE%\|~/' "$LG" || { cp "$LG" "$F/out.txt"; fail "N2 the record of a stopped run is masked"; }
+if [ $WHO = win ]; then   # 이전 버전으로 (9번): what is kept is the last build that was replaced, whatever fails
+  K="$F/tmp/i30pd-prev.apk"; IN="$F/inst/com.veloster.dashboard.apk"
+  cp "$IN" "$F/a.bin"; apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && cmp -s "$K" "$F/a.bin" && [ ! -e "$F/tmp/i30pd-prev.new" ] || fail "N3 the replaced build is kept"
+  apks; FAKE_FAIL=INSTALL_FAILED_INVALID_APK run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && cmp -s "$K" "$F/a.bin" && [ ! -e "$F/tmp/i30pd-prev.new" ] || fail "N4 a failed install leaves the kept one"
+  FAKE_FULL=1 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && cmp -s "$K" "$F/a.bin" && [ ! -e "$F/tmp/i30pd-prev.new" ] || fail "N5 a copy cut short is never the kept one"
+  apks; FAKE_ROOM=1 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && cmp -s "$K" "$F/a.bin" || fail "N6 no room with the new copy: installed without it"
+  rm -f "$F/a.bin"
+  # 창: every button that starts something is off while one runs
+  for b in $(grep -oE '\$[a-z]+Btn = Btn' "$I/gui.ps1" | grep -oE '[a-z]+Btn'); do case $b in cancelBtn|fileBtn) ;; *) grep 'function Idle' "$I/gui.ps1" | grep -q "\$$b\b" || fail "N7 window: $b stays on during a run" ;; esac; done
+fi
+# 테스트 → 정식: the menu and INSTALL.md say what the refusal and the FAQ say ([삭제] first)
+for f in "$I/install.ps1" "$I/설치.command" "$I/../../INSTALL.md"; do ! grep -q '정식으로 다시 설치하면\|다시 실행해 정식을 고르면' "$f" && grep -q '정식으로 돌아갈 때는 .*\[삭제\]한 뒤 정식' "$f" || fail "N8 the way back to 정식 ($f)"; done
+echo "OK[$WHO]: end note, masked record, kept build"
+# --- end
 # 앱 띄우기 (-Launch / --launch): the installed app's start activity only, nothing installed or removed
 if [ $WHO = win ]; then run -Launch dash; else run --launch dash; fi
 [ "$(cat $F/rc)" = 0 ] && grep -q 'shell am start -n com.veloster.dashboard/.DashboardActivity' $F/calls.log && ! grep -qE 'pm install|uninstall|push|service call' $F/calls.log   && grep -q '계기판 열림' $F/out.txt && grep -q "아이콘 다시: '내 앱'" $F/out.txt || fail "L1 launch the dashboard"
@@ -64,12 +88,13 @@ grep -q '^\[앱 오류 기록\]' "$D" && grep -q 'VN-ERROR 1 1794880000000 rear_
 NO="$(head -1 "$D" | grep -aoE '신고 번호: [2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}')"; [ -n "$NO" ] && grep -qaF "$NO (답은" $F/out.txt || fail "4 diag starts with a report number, said on the screen too"
 cp "$D" "$F/diag_$WHO.txt"; rm -f "$D"
 grep -q 'support Can2BPDMessage' "$F/diag_$WHO.txt" && ! grep -q '9999-8888\|Unable to open' "$F/diag_$WHO.txt" && grep -q '^ro.daudio.telematics.features: ' "$F/diag_$WHO.txt" || fail "4 diag keeps only the CAN table line, with the features prop"
+grep -q '^ro.product.vehicleinfo1: ' "$F/diag_$WHO.txt" && grep -q '^ro.product.vehicleinfo2: ' "$F/diag_$WHO.txt" && grep -q '^ro.product.name2: ' "$F/diag_$WHO.txt" || fail "4 diag has the car's model codes"
 # another car (owner 12-22, CarModel): 진단 기록 yes, install no
 export FAKE_PRODUCT=jsn_kr   # the Veloster N: not the JS, never installed
 if [ $WHO = win ]; then run -Diag; else run --diag; fi
 D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"
 [ "$(cat $F/rc)" = 0 ] && grep -q 'ro.product.name: jsn_kr' "$D" && grep -q '다른 차종: jsn_kr (기록만)' $F/out.txt || fail "4b another car's diag"
-rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr2 adpehev_kr adpe ad_kr2 pd_kr2 js_kr2 lfflhev_kr lfflphev_kr lffl_kr2 ighev_kr ig19_kr ig_kr2 ig; do   # look-alike names too: only exactly pd_kr, ad_kr, js_kr, lffl_kr, adpe_kr and ig_kr; the hybrids not
+rm -f "$D"; for FAKE_PRODUCT in jsn_kr adpe_kr2 adpehev_kr adpe ad_kr2 pd_kr2 js_kr2 lfflhev_kr lfflphev_kr lffl_kr2 ighev_kr ighev19_kr ig19_kr2 ig_kr2 ig osev_kr os_kr2 nc18_kr; do   # look-alike names too: only exactly the cars in CarModel; the hybrids and EVs not
   run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log || fail "4c no install on another car ($FAKE_PRODUCT)"; done
 export FAKE_PRODUCT=ad_kr; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ad_kr (시험 · 실차에서 확인 전)' $F/out.txt || fail "4d the AD (시험) installs"
 # the Veloster JS (시험, owner 12-25): only apps with its signal table (assets/cars/js_kr, v1.36.2 on), from either channel or from beside the installer
@@ -95,6 +120,10 @@ export FAKE_PRODUCT=ig_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 
 printf 'assets/cars/ig_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH test
 [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ig_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4n the Grandeur IG (시험) installs a test build"
 reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4o the Grandeur IG: a 정식 build with its table"
+# the Kona, the Venue and the Grandeur IG facelift (시험, owner 12-28; the Tucson and the Santa Fe go the same way, FlowTest and the name list): one text for the cars opened later
+for FAKE_PRODUCT in os19_kr qx_kr ig19_kr; do reset; run "${A[@]}" $CH test; [ "$(cat $F/rc)" != 0 ] && grep -q "이 차($FAKE_PRODUCT)용 신호 표가 없습니다" $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4p $FAKE_PRODUCT: no app without its table"
+printf "assets/cars/$FAKE_PRODUCT" >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH test
+[ "$(cat $F/rc)" = 0 ] && grep -q "다른 차종: $FAKE_PRODUCT (시험 · 실차에서 확인 전)" $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4q $FAKE_PRODUCT (시험) installs a build with its table"; done
 export FAKE_PRODUCT=ad_kr; reset; run "${A[@]}"   # the apps are back for what follows
 unset FAKE_PRODUCT
 if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed

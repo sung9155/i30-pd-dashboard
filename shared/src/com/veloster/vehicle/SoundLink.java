@@ -17,16 +17,16 @@ import java.io.OutputStream;
  * '탁', 12-22 report engine_glitch). A small process with little to allocate has short pauses. After de22ev-ves, whose vesd
  * runs without UI (android/src/ves/android/Vesd.java:24-30); here the app still reads hscan (one reader, SimCar and the
  * hscan cut test reach the sound too) and sends what the sound needs over one abstract local socket, the app's own uid only.
- * <p>Records (DataOutputStream, big-endian), app to :sound: 'V' the six values and the profile (every VALUES_MS), 'S' the
- * settings (every SETTINGS_MS), 'P' route and restart count (on change), 'B' a beep's PCM. :sound to app: 'T' its state
+ * <p>Records (DataOutputStream, big-endian), app to :sound: 'V' the values of SIGS and the profile (every VALUES_MS), 'S' the
+ * settings (every SETTINGS_MS), 'P' route and restart count (on change), 'B' a beep's PCM, 'b' a tape sound's, 'C' stop that one. :sound to app: 'T' its state
  * (every STATE_MS). The app's UI thread never touches the socket: one "sound-link" thread writes and reads, so a stuck
  * :sound can block only it.
  */
 final class SoundLink {
     static final String NAME="com.veloster.dashboard.sound";
     static final String SERVICE="com.veloster.dashboard.SoundService";
-    /** The signals EngineSound.run reads (rpm, pedal, boost, selector, gear, speed). */
-    static final int[] SIGS={0,9,Telemetry.BOOST,Telemetry.GEAR_SELECTOR,8,7};
+    /** The signals EngineSound.run reads (rpm, pedal, boost, selector, gear, speed; 런치 소리: brake, parking brake). */
+    static final int[] SIGS={0,9,Telemetry.BOOST,Telemetry.GEAR_SELECTOR,8,7,Telemetry.BRAKE_SWITCH,Telemetry.PARK_BRAKE};
     static final long VALUES_MS=25,SETTINGS_MS=250,STATE_MS=100;
     /** :sound closes its output when no 'V' came for this long (the app hung). The synth fades long before: EngineSound plays
      *  rpm older than 1 s as engine off, as for hscan, so until then the track only plays silence. 10 s, not 3: the car's
@@ -68,6 +68,10 @@ final class SoundLink {
         /** :sound's route, -1 while its state is old (it is dying, or not up yet). */
         int route(){return SystemClock.uptimeMillis()-stateAt<1000?route:-1;}
         void beep(short[] pcm,float g){beep.set(new Object[]{pcm,g});}
+        // a tape sound (three parts) waits only in an empty place, as in EngineSound.mixTape; :sound itself decides again
+        private volatile boolean cut;
+        boolean tape(short[] pcm,float g){Object[] b=beep.get();return (b==null||b.length==3)&&beep.compareAndSet(b,new Object[]{pcm,g,Boolean.TRUE});}
+        void cutTape(){Object[] b=beep.get();if(b!=null&&b.length==3)beep.compareAndSet(b,null);cut=true;}
 
         public void run(){
             Pipe p=null;DataOutputStream out=null;DataInputStream in=null;
@@ -88,8 +92,9 @@ final class SoundLink {
                         values(out,s.data);
                         int r=off?-1:w;
                         if(r!=sentRoute||g!=sentGen){out.writeByte('P');out.writeInt(r);out.writeInt(g);sentRoute=r;sentGen=g;}
+                        if(cut){cut=false;out.writeByte('C');}
                         Object[] b=beep.getAndSet(null);
-                        if(b!=null){short[] pcm=(short[])b[0];out.writeByte('B');out.writeFloat((Float)b[1]);out.writeInt(pcm.length);for(short v:pcm)out.writeShort(v);}
+                        if(b!=null){short[] pcm=(short[])b[0];out.writeByte(b.length==3?'b':'B');out.writeFloat((Float)b[1]);out.writeInt(pcm.length);for(short v:pcm)out.writeShort(v);}
                         out.flush();
                         while(in.available()>=STATE_LEN)state(in);
                         if(off){   // :sound off first (its state says route -1), then close: quit waits for that, at most 1 s
@@ -148,15 +153,15 @@ final class SoundLink {
     }
 
     static void values(DataOutputStream out,Telemetry data)throws IOException{
-        long now=SystemClock.elapsedRealtime();out.writeByte('V');
-        for(int k:SIGS){Telemetry.Sample x=data.sample(k,now);out.writeFloat(x.value);out.writeBoolean(x.valid);out.writeInt((int)Math.min(Integer.MAX_VALUE,x.ageMs));}
+        long now=SystemClock.elapsedRealtime();out.writeByte('V');out.writeLong(now);
+        for(int k:SIGS){Telemetry.Sample x=data.sample(k,now);out.writeFloat(x.value);out.writeBoolean(x.valid);out.writeInt((int)Math.min(Integer.MAX_VALUE,x.age(now)));}
         VehicleProfile p=data.profile();out.writeByte(p.fuel.ordinal());out.writeByte(p.trans.ordinal());out.writeFloat(p.redline);out.writeBoolean(RevPreview.held);
     }
     static void settings(DataOutputStream out,EngineSound s)throws IOException{
         out.writeByte('S');
         out.writeBoolean(EngineSound.fast);out.writeInt(EngineSound.yieldMode);out.writeInt(EngineSound.boostLevel);out.writeInt(EngineSound.place);
         out.writeInt(EngineSound.ringLead);out.writeInt(EngineSound.ringFade);out.writeBoolean(EngineSound.leadAuto);out.writeInt(EngineSound.stage);
-        out.writeDouble(EngineSound.bass);out.writeDouble(EngineSound.toneCut);out.writeDouble(EngineSound.smooth);out.writeBoolean(EngineSound.ring44);out.writeBoolean(EngineSound.loud);out.writeBoolean(EngineSound.lateOld);
+        out.writeDouble(EngineSound.bass);out.writeDouble(EngineSound.toneCut);out.writeDouble(EngineSound.smooth);out.writeBoolean(EngineSound.ring44);out.writeBoolean(EngineSound.loud);out.writeBoolean(EngineSound.lateOld);out.writeBoolean(EngineSound.launch);
         out.writeFloat(s.volume);out.writeInt(s.voiceEngine);out.writeInt(s.voiceExhaust);
         out.writeDouble(s.popRate);out.writeDouble(s.turboVol);out.writeDouble(s.bovVol);out.writeDouble(s.lead);out.writeDouble(s.engineMix);
         out.writeDouble(s.limiterVol);out.writeDouble(s.crackVol);out.writeDouble(s.bubbleVol);out.writeDouble(s.popLen);
@@ -166,7 +171,7 @@ final class SoundLink {
     static void applySettings(DataInputStream in,EngineSound s)throws IOException{
         EngineSound.fast=in.readBoolean();EngineSound.yieldMode=in.readInt();EngineSound.boostLevel=in.readInt();EngineSound.place=in.readInt();
         EngineSound.ringLead=in.readInt();EngineSound.ringFade=in.readInt();EngineSound.leadAuto=in.readBoolean();EngineSound.stage=in.readInt();
-        EngineSound.bass=in.readDouble();EngineSound.toneCut=in.readDouble();EngineSound.smooth=in.readDouble();EngineSound.ring44=in.readBoolean();EngineSound.loud=in.readBoolean();EngineSound.lateOld=in.readBoolean();
+        EngineSound.bass=in.readDouble();EngineSound.toneCut=in.readDouble();EngineSound.smooth=in.readDouble();EngineSound.ring44=in.readBoolean();EngineSound.loud=in.readBoolean();EngineSound.lateOld=in.readBoolean();EngineSound.launch=in.readBoolean();
         s.volume=in.readFloat();int e=in.readInt(),x=in.readInt();if(e!=s.voiceEngine||x!=s.voiceExhaust)s.voice(e,x);
         s.popRate=in.readDouble();s.turboVol=in.readDouble();s.bovVol=in.readDouble();s.lead=in.readDouble();s.engineMix=in.readDouble();
         s.limiterVol=in.readDouble();s.crackVol=in.readDouble();s.bubbleVol=in.readDouble();s.popLen=in.readDouble();
@@ -186,11 +191,11 @@ final class SoundLink {
         private static final VehicleProfile.Fuel[] FUELS=VehicleProfile.Fuel.values();private static final VehicleProfile.Trans[] TRANS=VehicleProfile.Trans.values();   // values() copies its array on every call
         /** One 'V' record (its type byte already read); the socket is read before the lock. Allocates nothing (the :sound GC). */
         void read(DataInputStream in)throws IOException{
-            for(int k=0;k<SIGS.length;k++){rv[k]=in.readFloat();rok[k]=in.readBoolean();rage[k]=in.readInt();}
+            long sent=in.readLong();for(int k=0;k<SIGS.length;k++){rv[k]=in.readFloat();rok[k]=in.readBoolean();rage[k]=in.readInt();}
             int fuel=in.readByte(),trans=in.readByte();float red=in.readFloat();boolean held=in.readBoolean();
             VehicleProfile p=VehicleProfile.of(FUELS[fuel],TRANS[trans]);p.redline=red;
             RevPreview.held=held;
-            synchronized(this){System.arraycopy(rv,0,v,0,v.length);System.arraycopy(rok,0,ok,0,ok.length);System.arraycopy(rage,0,age,0,age.length);prof=p;at=SystemClock.elapsedRealtime();}
+            synchronized(this){System.arraycopy(rv,0,v,0,v.length);System.arraycopy(rok,0,ok,0,ok.length);System.arraycopy(rage,0,age,0,age.length);prof=p;at=sent;}   // the app's time, not this one's: a value keeps its own time on every record (RpmProjection)
         }
         synchronized long at(){return at;}
         public synchronized void sample(int sig,long now,EngineSound.Val o){
@@ -230,8 +235,9 @@ final class SoundLink {
                 else if(t=='S')applySettings(in,s);
                 else if(t=='P'){int r=in.readInt(),g=in.readInt();
                     synchronized(want){if(g!=lastGen){if(lastGen!=Integer.MIN_VALUE)s.play(-1);lastGen=g;}want[0]=r;if(r<0||fed.at()>=0)s.play(r);}}
-                else if(t=='B'){float g=in.readFloat();int n=in.readInt();if(n<0||n>EngineSynth.RATE*4)throw new IOException("beep "+n);
-                    short[] pcm=new short[n];for(int i=0;i<n;i++)pcm[i]=in.readShort();s.mixBeep(pcm,g);}
+                else if(t=='C')s.cutTape();
+                else if(t=='B'||t=='b'){float g=in.readFloat();int n=in.readInt();if(n<0||n>EngineSynth.RATE*4)throw new IOException("beep "+n);
+                    short[] pcm=new short[n];for(int i=0;i<n;i++)pcm[i]=in.readShort();if(t=='B')s.mixBeep(pcm,g);else s.mixTape(pcm,g);}
                 else throw new IOException("bad record "+t);
             }
         }catch(IOException e){android.util.Log.i("VehicleDash","Engine sound (:sound): the app closed the link ("+e.getMessage()+")");}

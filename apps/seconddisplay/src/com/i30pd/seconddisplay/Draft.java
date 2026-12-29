@@ -42,6 +42,8 @@ public final class Draft {
         for(SoundSettings.Row r:rows){Integer v=edits.get(r.key);if(v!=null&&SoundSettings.get(car,r)==r.clamp(v)){edits.remove(r.key);gone=true;}}
         return gone;
     }
+    /** Takes these changes back. True: something went. */
+    public boolean drop(String... keys){boolean gone=false;for(String k:keys)gone|=edits.remove(k)!=null;return gone;}
     /** The rows the phone changed (the car's values pruned first), in the rows' order. */
     public List<SoundSettings.Row> changed(Map<String,Object> cfg){
         prune(cfg);List<SoundSettings.Row> l=new ArrayList<SoundSettings.Row>();

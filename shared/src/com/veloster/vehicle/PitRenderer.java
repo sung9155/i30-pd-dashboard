@@ -77,6 +77,8 @@ public final class PitRenderer {
     /** The phone: the track key the last tap on 카오디오 pressed (-1, 0, 1), or MISS. */
     public static int audioKey(){int k=CarAudioCluster.consume();return k==CarAudioCluster.NONE?MISS:k;}
     public boolean audioShown(){return symmetric&&more(page)==audio;}
+    /** The page on show has its face: 카오디오's panel and 카세트's deck are made on a thread. UI thread. */
+    boolean faceReady(){return audioShown()?audio.ready()||audio.settled():page!=ClusterPicker.CASSETTE-ClusterPicker.F1||!symmetric||deck().ready();}
     /** 카세트 (20): its bars and music needles take the same capture (VehicleDash). */
     CassetteCluster deck(){return (CassetteCluster)clusterRenderer.kit(ClusterPicker.CASSETTE-ClusterPicker.CLASSIC);}
     /** The phone app: see ClusterKit.phone. */
@@ -177,7 +179,7 @@ public final class PitRenderer {
             case SettingsLayout.SOUND_ON:return !soundOn?0:SettingsLayout.floatSound?2:1;
             case SettingsLayout.SOUND_PLACE:return SettingsLayout.placeIndex(EngineSound.place);
             case SettingsLayout.SOUND_YIELD:return EngineSound.yieldMode;case SettingsLayout.SOUND_BOOST:return EngineSound.boostLevel;
-            case SettingsLayout.SOUND_FAST:return EngineSound.fast?1:0;case SettingsLayout.SOUND_LOUD:return EngineSound.loud?1:0;
+            case SettingsLayout.SOUND_FAST:return EngineSound.fast?1:0;case SettingsLayout.SOUND_LOUD:return EngineSound.loud?1:0;case SettingsLayout.SOUND_LAUNCH:return EngineSound.launch?1:0;
             case SettingsLayout.SOUND_ROUTE:return soundRoute;case SettingsLayout.SOUND_EXHAUST:return soundExhaust;
             case SettingsLayout.SOUND_BASS:return SettingsLayout.bassIndex((int)EngineSound.toneCut);
             case SettingsLayout.SOUND_REV:return RevPreview.held?1:0;}
@@ -189,6 +191,7 @@ public final class PitRenderer {
             case SettingsLayout.SOUND_PLACE:return soundRoute!=0?"출력 경로 기본일 때":null;
             case SettingsLayout.SOUND_FAST:return EngineSound.onMusic&&onMusic()?"음악 스피커에서는 효과 없음":null;
             case SettingsLayout.SOUND_BASS:case SettingsLayout.SOUND_LOUD:return onMusic()?null:"스피커 자동일 때";
+            case SettingsLayout.SOUND_LAUNCH:return profile.trans==VehicleProfile.Trans.MT?"자동 변속기만":null;
             case SettingsLayout.SOUND_LEAD:return SettingsLayout.soundKind()==SynthSet.OLD&&SettingsLayout.soundUnused(c.row,soundEngine)?"이 엔진에는 안 쓰임":null;}
         return null;}
     private String[] soundText=new String[0];private int[] soundFor=new int[0];private Object soundTextOf;private String soundLang;
@@ -208,7 +211,7 @@ public final class PitRenderer {
     private boolean stepChanged(int cat,int i){
         if(cat==SettingsLayout.FX)return i==SettingsLayout.FX_CHIME?SpeedChime.kmh>0:i==SettingsLayout.FX_BEEP_VOL?beepVol!=SettingsLayout.BEEP_VOL_DEFAULT:SettingsLayout.fxVol!=SettingsLayout.FX_VOL_DEFAULT;
         if(i==SettingsLayout.RPM_DYNO_MASS)return VirtualDyno.massKg!=VirtualDyno.massDefault();if(i==SettingsLayout.RPM_DYNO_K)return VirtualDyno.kPct!=VirtualDyno.K_DEFAULT;
-        return i==SettingsLayout.RPM_SHIFT?shiftSet:i==SettingsLayout.RPM_RED?redSet:ColdRpm.rpm!=ColdRpm.DEFAULT;
+        return i==SettingsLayout.RPM_SHIFT?shiftSet:i==SettingsLayout.RPM_BEEP?ShiftGuide.beepRpm>0:i==SettingsLayout.RPM_RED?redSet:ColdRpm.rpm!=ColdRpm.DEFAULT;
     }
     private static String screenName(int s){return s>=0&&s<ClusterPicker.COUNT&&(ClusterPicker.missing()&(1L<<s))==0?ClusterPicker.NAMES[s]:"원래 화면";}
     /** False when the shown layout draws its own track controls (the corner album-art button is hidden). */
@@ -219,7 +222,7 @@ public final class PitRenderer {
     public void musicStep(int d){if(symmetric&&more(page) instanceof MusicCluster)((MusicCluster)more[5]).step(d);}
     /** The phone's 음악 page: a tap as on the car. MISS: not taken; TOOK: taken (lyrics, the gear); -1 / 0 / 1: ◀◀ / ▶·❚❚ / ▶▶
      *  pressed, for the phone to send to the car (CarOutlet "media", issue #11). */
-    public int phoneMusicTap(float x,float y){boolean t=clusterTap(x,y);int k=CassetteCluster.consumeKeyCmd();return !t?MISS:k==MusicCluster.TOGGLE?0:k==-1||k==1?k:TOOK;}
+    public int phoneMusicTap(float x,float y){boolean t=clusterTap(x,y);int k=CassetteCluster.consumeKeyCmd();return !t?MISS:k==MusicCluster.TOGGLE?0:k==-1||k==1||k==MusicCluster.RANDOM||k==MusicCluster.REPEAT?k:TOOK;}
     public static final int MISS=-9,TOOK=9;
     /** A 음악 화면 설정 changed (once), and its 가사 글씨: the phone sends them to the car. */
     public static boolean musicEdited(){return MusicCluster.consumeEdited();}
@@ -258,7 +261,7 @@ public final class PitRenderer {
     /** 넘긴 하위 페이지 (owner 12-13): the screens that keep a look or tab, and the setting each is kept in. */
     public static final int[] LOOK_SCREENS={ClusterPicker.TACHO,ClusterPicker.RETRO8,ClusterPicker.ANALOG,ClusterPicker.POWER,ClusterPicker.MAINT,
         ClusterPicker.CLASSIC,ClusterPicker.NIGHT,ClusterPicker.NEON,ClusterPicker.MANUAL,ClusterPicker.APEX,ClusterPicker.TAXI,ClusterPicker.BOOST,ClusterPicker.CIRCUIT,ClusterPicker.NAMP,ClusterPicker.CASSETTE,ClusterPicker.TRIPLE,ClusterPicker.CARAUDIO};
-    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","circuit_look","namp_look","cassette_needles","triple_look","audio_look"};   // cassette_needles (0 music, 1 pedal and boost): the car's own, the phone has no music signal; circuit_look stays off CarOutlet.SYNC: the phone has no GPS position for either view
+    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","circuit_look","namp_look","cassette_needles","triple_look","audio_look"};   // cassette_needles (0 music, 1 pedal and boost, + 2 x the deck): the car's own, the phone has no music signal; circuit_look stays off CarOutlet.SYNC: the phone has no GPS position for either view
     /** The setting that keeps screen s's look or tab (ClusterPicker id), null for none. */
     public static String lookKey(int s){for(int i=0;i<LOOK_SCREENS.length;i++)if(LOOK_SCREENS[i]==s)return LOOK_KEYS[i];return null;}
     /** The number look(s) gives for screen s's look dot i (클래식: its kept numbers are not in the dots' order). */
@@ -269,20 +272,33 @@ public final class PitRenderer {
             case ClusterPicker.POWER:return PowerCluster.view;case ClusterPicker.MAINT:return MaintenanceCluster.tab;case ClusterPicker.CLASSIC:return ClusterRenderer.validClassic(ClusterRenderer.classic);
             case ClusterPicker.NIGHT:return NightCluster.validStyle(NightCluster.style);
             case ClusterPicker.NEON:return NeonCluster.validStyle(NeonCluster.style);case ClusterPicker.MANUAL:return LambdaCluster.validStyle(LambdaCluster.style);
-            case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);case ClusterPicker.BOOST:return BoostCluster.validStyle(BoostCluster.style);case ClusterPicker.CIRCUIT:return CircuitCluster.style;case ClusterPicker.NAMP:return NAmpCluster.look();case ClusterPicker.CASSETTE:return CassetteCluster.carNeedles?1:0;case ClusterPicker.TRIPLE:return TripleCluster.validStyle(TripleCluster.style);case ClusterPicker.CARAUDIO:return CarAudioCluster.look();default:return 0;}
+            case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);case ClusterPicker.BOOST:return BoostCluster.validStyle(BoostCluster.style);case ClusterPicker.CIRCUIT:return CircuitCluster.style;case ClusterPicker.NAMP:return NAmpCluster.look();case ClusterPicker.CASSETTE:return CassetteCluster.look();case ClusterPicker.TRIPLE:return TripleCluster.validStyle(TripleCluster.style);case ClusterPicker.CARAUDIO:return CarAudioCluster.look();default:return 0;}
     }
+    /** 카오디오's displays of one deck only, kept as audio_own beside audio_look (put back after it): the car's own, not in CarOutlet.SYNC. */
+    public static final String AUDIO_OWN="audio_own";
+    public static int audioOwn(){return CarAudioCluster.own();}
+    public static void audioOwn(int v){CarAudioCluster.own(v);}
+    /** The phone's 표시 in 카오디오 (CarAudioCluster.PHONE): this phone's own, never sent. */
+    public static final String AUDIO_SHOW="audio_show";
+    public static int audioShow(){return CarAudioCluster.phoneShow;}
+    public static void audioShow(int v){CarAudioCluster.phoneShow=v<0||v>=CarAudioCluster.PHONE.length?0:v;}
+    /** The first start of a phone app with it: phone 2.61 showed audio_look's display, so one picked other than the deck's first stays. */
+    public static int audioShowFrom(Object look){return look instanceof Integer?CarAudioCluster.phoneFrom((Integer)look):0;}
+    public static boolean audioShowEdited(){boolean e=CarAudioCluster.showEdited;CarAudioCluster.showEdited=false;return e;}
     /** Puts back a kept look or tab (the car's settings at start, the phone's copy of them); out of range = the first. */
     public static void look(int s,int v){
         switch(s){case ClusterPicker.TACHO:TachoCluster.style=TachoCluster.validStyle(v);break;case ClusterPicker.RETRO8:RetroCluster.style=RetroCluster.validStyle(v);break;
             case ClusterPicker.ANALOG:AnalogCluster.style=v;break;case ClusterPicker.POWER:PowerCluster.view=v<0||v>=PowerCurve.TABS?0:v;break;
             case ClusterPicker.MAINT:MaintenanceCluster.tab=MaintenanceCluster.validTab(v);break;case ClusterPicker.CLASSIC:ClusterRenderer.classic=ClusterRenderer.validClassic(v);break;
             case ClusterPicker.NIGHT:NightCluster.style=NightCluster.validStyle(v);break;
-            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;case ClusterPicker.APEX:ApexCluster.look(v);break;case ClusterPicker.TAXI:TaxiCluster.style=TaxiCluster.validStyle(v);break;case ClusterPicker.BOOST:BoostCluster.style=BoostCluster.validStyle(v);break;case ClusterPicker.CIRCUIT:CircuitCluster.style=CircuitCluster.validStyle(v);break;case ClusterPicker.NAMP:NAmpCluster.look(v);break;case ClusterPicker.CASSETTE:CassetteCluster.carNeedles=v==1;break;case ClusterPicker.TRIPLE:TripleCluster.style=TripleCluster.validStyle(v);break;case ClusterPicker.CARAUDIO:CarAudioCluster.look(v);break;default:}
+            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;case ClusterPicker.APEX:ApexCluster.look(v);break;case ClusterPicker.TAXI:TaxiCluster.style=TaxiCluster.validStyle(v);break;case ClusterPicker.BOOST:BoostCluster.style=BoostCluster.validStyle(v);break;case ClusterPicker.CIRCUIT:CircuitCluster.style=CircuitCluster.validStyle(v);break;case ClusterPicker.NAMP:NAmpCluster.look(v);break;case ClusterPicker.CASSETTE:CassetteCluster.look(v);break;case ClusterPicker.TRIPLE:TripleCluster.style=TripleCluster.validStyle(v);break;case ClusterPicker.CARAUDIO:CarAudioCluster.look(v);break;default:}
     }
     /** 모습 one on for the page on show (the phone's tap beside a control: dir -1 the left half, +1 the right); false = no looks. */
     public boolean lookStep(int dir){
         return symmetric&&(isCluster(page)&&clusterRenderer.step(page-PAGE_CLASSIC,dir)||page==PAGE_MANUAL&&mtSport.lookStep(dir)||page==PAGE_TACHO&&tacho.lookStep(dir)||more(page)!=null&&more(page).lookStep(dir));
     }
+    /** The open screen's own tab again: the next deck where the screen has decks (ClusterKit.tabAgain). */
+    boolean tabAgain(){ClusterKit k=isCluster(page)?clusterRenderer.kit(page-PAGE_CLASSIC):more(page);return symmetric&&k!=null&&k.tabAgain();}
     /** A tap at x, y (car body px) on the page on show is one of its own controls (the Λ, the taxi button), not a look step. */
     public boolean lookControl(float x,float y){
         return symmetric&&(isCluster(page)&&clusterRenderer.control(page-PAGE_CLASSIC,x,y)||page==PAGE_MANUAL&&mtSport.control(x,y)||more(page)!=null&&more(page).control(x,y));
@@ -414,6 +430,8 @@ public final class PitRenderer {
     public void enter(int s){if(!screenFx||ownView(s-ClusterPicker.F1))motion.cancelEntry();else motion.enter(s);}
     /** 화면 전환 효과 (owner 12-18, pit_vehicle_ui screen_fx, off by default since 12-18): off = the new screen at once, no entrance. */
     public static volatile boolean screenFx=false;
+    /** The last draw's parts (ns): the header strip, and the still layer when it was made. For VehicleDash's FIRST line. */
+    long tHead,tStill;
     /** The last draw baked a still layer (drawStill): a one-off cost VehicleDash leaves out of its frame pace (drawCost). */
     public boolean baked;
     public void cancelEntry(){motion.cancelEntry();}
@@ -426,6 +444,11 @@ public final class PitRenderer {
     public static void treeArt(android.content.res.AssetManager a){DragCluster.PHONE=a;Dial3d.PHONE=a;}   // and 클래식 입체's (assets/dial3d)
     public void treeNow(){drag().readNow();}
     void pauseDrag(){DragCluster d=drag();if(d!=null)d.pause();}
+    /** 드래그's 측정 준비 · 취소, its notice already answered: on the phone's page (its own window asks), and on the car's screen when the phone's was pressed. */
+    public void dragArm(boolean on){drag().arm(on);}
+    public boolean dragArmed(){return drag().armed();}
+    /** 8비트 · 아케이드: a media key pressed on the phone (-1 ◀◀, 0 ▶/❚❚, 1 ▶▶, sent to the car), lit as on the car. */
+    public void pixelPress(int screen,int cmd){((PixelCluster)clusterRenderer.kit(screen-ClusterPicker.CLASSIC)).press(cmd);}
     private ClusterKit entryKit(int s){return s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.TRIPLE?more[10]:s==ClusterPicker.DRAG||s==ClusterPicker.CASSETTE?clusterRenderer.kit(s-ClusterPicker.CLASSIC):null;}
     public void setLap(LapTimer timer){lap=timer;}
     public void setOverviewLayout(OverviewLayout value){if(value!=null)overviewLayout=value;}
@@ -439,7 +462,7 @@ public final class PitRenderer {
     private String value(int i){
         if(i==8){Telemetry.Sample sel=samples[Telemetry.GEAR_SELECTOR];return Telemetry.gearText(samples[8].valid?samples[8].value:Float.NaN,sel.valid?sel.value:Float.NaN,profile);}   // P / R / N like the other pages: a DCT's gear is not valid there
         if(i<0||i>=samples.length||!samples[i].valid)return "—";
-        if(i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT||i==Telemetry.BAT_TEMP)return Tiles.text(i,Telemetry.displayValue(i,samples[i].value));
+        if(i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT||i==Telemetry.BAT_TEMP||i==Telemetry.ODOMETER)return Tiles.text(i,Telemetry.displayValue(i,samples[i].value));
         return Telemetry.format(i==Telemetry.TORQUE?Telemetry.torqueFormat():i==0||i==7||i==Telemetry.POWER||(i>=Telemetry.TPMS_FL&&i<=Telemetry.BAT_SOC)||i==Telemetry.STEERING_SPEED?"%.0f":i==11||i==12?"%+.2f":i==13?"%+.1f":i==17||i==Telemetry.BAT_VOLTAGE?"%.2f":"%.1f",i==0?RpmText.step(samples[i].value):Telemetry.displayValue(i,samples[i].value));}
     private float numeric(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].valid?Telemetry.displayValue(i,samples[i].value):0;}
     private boolean changed(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].changed;}
@@ -461,20 +484,24 @@ public final class PitRenderer {
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target){
         draw(c,width,height,cluster,model,now,target,false,null);
     }
+    private Telemetry.Sample[] own=new Telemetry.Sample[0];
     /** 마지막 화면 (LastShot): this draw shows the page as it opens before any car value ('—'), for the next start's picture. */
     public boolean blank;
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
-        mediaPage=cluster && media;raceMedia=media;music=track;baked=false;
+        mediaPage=cluster && media;raceMedia=media;music=track;baked=false;tStill=0;
         frameTime=now;thModel=model;ClusterKit.clock12=clock12;Look.sync(DayNight.HOLD.night);   // B 밤: the car's night (judged by VehicleDash before its fade) or the 야간 theme
         // the engine's tick (CarEngine) took the snapshot and judged it; its last one up to CarEngine.STALE_MS; without one (host previews, the engine stopped) the judging alone
         CarEngine.CarState st=blank?CarEngine.judge(LastShot.blank(),model.profile(),target,now):CarEngine.fresh(now)?CarEngine.state:null;   // 마지막 화면: no car value (the trips not counted)
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}
-        samples=st.samples.clone();profile=st.profile;   // a copy: Glide below changes the rpm in it
-        ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
+        if(own.length!=st.samples.length)own=st.samples.clone();else System.arraycopy(st.samples,0,own,0,own.length);
+        samples=own;profile=st.profile;layerCar=profile;layerTarget=target;   // a copy (one array, every frame's): Glide below changes the rpm in it
+        ClusterKit.snapAt=st.at;ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
         shiftTarget=st.shiftTarget;cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;
         c.save();c.scale(width/800f,height/480f);
+        if(picker&&editing&&settingsCat==SettingsLayout.FLOAT&&pickSlot<0&&floatEdit==SettingsLayout.REAL_SHEET&&real!=null){drawFloatReal(c);c.restore();return;}   // the whole screen: nothing under it is drawn
+        if(realMap!=null||realWin!=null)realDrop();
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);
         chrome(c,width,height,cluster,!behind&&still==0&&!TachoCluster.clear());   // a still page carries the background in its bitmap
@@ -528,16 +555,20 @@ public final class PitRenderer {
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
         if(which==3&&!ovEdit)keepPeaks(now);
         float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
-        int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
+        int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+Theme.current().id.hashCode();k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
         k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):which==3?overviewKey():which==4?gaugeRenderer.stillKey(gaugeLayout,profile):plated().stillKey(profile,samples,stats)*31+page);
         if(k==0)k=1;
         boolean lit=which==5&&page==PAGE_SHOW;   // its edge light lies under its faces: their ground stays clear
-        if(stillBmp==null||k!=stillKey){
-            stillBmp=canvasBitmap(stillBmp,width,height);Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
+        if(stillBmp==null||k!=stillKey){long t0=System.nanoTime();
+            stillBmp=canvasBitmap(stillBmp,width,height);
+            boolean disk=which!=3&&which!=4;String n="p"+page+"-"+look(page+ClusterPicker.F1);   // 전체 조망 has the peaks in it, 게이지 is edited: drawn
+            if(!disk||!ClusterKit.stored(stillBmp,n,k)){
+            Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
             if(!lit){cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);}
             boolean frozen=which==3&&ovEdit;   // 편집: the whole page with its veil and chips in the one bitmap, made again on each change
             layer(frozen?RaceRenderer.ALL:RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
-            stillKey=k;baked=true;
+            if(disk)ClusterKit.store(stillBmp,n,k);}
+            stillKey=k;baked=true;tStill=System.nanoTime()-t0;
         }
         if(lit){showRenderer.layer=PlateKit.UNDER;showRenderer.draw(c,samples,stats,frameTime,profile);}
         // below the header only (2026-12-06): chrome() drew the header first, and the whole bitmap (its background) covered it
@@ -548,7 +579,7 @@ public final class PitRenderer {
     /** What 전체 조망's still layer depends on: each card's place, style and title, the profile, the face and colours. */
     private int overviewKey(){
         int k=overviewShape(overviewLayout,profile);k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+ovPeakGen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
-        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+Look.key()+11;
+        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+Look.key()+11;k=k*31+(batFour()?batRef()?2:1:0);
         return k;
     }
     /** Its cards alone (place, size, style, title): the same number in every run, for the kept previews (screenKey) too. */
@@ -608,7 +639,7 @@ public final class PitRenderer {
     private void settingsBackdrop(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,boolean media){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(BLUE);k=k*31+T(WHITE);k=k*31+T(LINE);k=k*31+T(0xff1c303b);
         k=k*31+Look.key()+3;k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+(editing?1:2);   // not settingsCat: a tab change redrew the whole page under it (car 12-07 theme tab 215 ms); the lit tab is drawn live (catCell)
-        if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+(int)ClusterPicker.missing();k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
+        if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+(int)ClusterPicker.missing();k=k*31+(ClusterPicker.groups?1:0);k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
         for(String cat:SettingsLayout.CATS)k=k*31+UiText.t(cat).hashCode();
         if(k==0)k=1;   // 0: none made (draw() clears it while the settings are shut, so they open over the page as it is then)
         int hh=Math.max(1,Math.round(height*52/480f));
@@ -650,7 +681,7 @@ public final class PitRenderer {
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
     public void trim(){restyle();EcoCluster.drop();}
     /** Settings came in at once (the phone's): every picture that follows one is drawn again. */
-    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;pills=ClusterKit.recycle(pills);head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);java.util.Arrays.fill(thumbAsk,null);maker=null;ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
+    void restyle(){realDrop();stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;pills=ClusterKit.recycle(pills);head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);java.util.Arrays.fill(thumbAsk,null);maker=null;ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();performanceRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){return canvasBitmap(old,w,h,Bitmap.Config.ARGB_8888);}
     /** RGB_565 for the page body (gradient edge to edge): half the memory (from upstream 5dae7c40). The still page and the settings backdrop stay 32-bit: cells quantised in 565 moved up to 14 levels from the page drawn whole (StillLayerTest). */
     private static Bitmap canvasBitmap(Bitmap old,int w,int h,Bitmap.Config config){
@@ -658,7 +689,7 @@ public final class PitRenderer {
         return Bitmap.createBitmap(w,h,config);
     }
     private void chrome(Canvas c,int width,int height,boolean cluster,boolean page){
-        int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(0xff111315);k=k*31+width;k=k*31+height;
+        int k=Theme.current().id.hashCode();k=k*31+T(BG);k=k*31+T(0xff111315);k=k*31+width;k=k*31+height;
         if(body==null||k!=bodyKey){
             body=canvasBitmap(body,width,height,Bitmap.Config.RGB_565);Canvas b=new Canvas(body);b.scale(width/800f,height/480f);
             b.drawColor(T(BG));if(ClusterKit.phone)b.drawColor(Look.mix(T(0xff111315),T(0xff030405),.6f));   // a phone: one plain ground, the gradient's steps showed where its pieces of the page meet
@@ -667,7 +698,7 @@ public final class PitRenderer {
             bodyKey=k;
         }
         if(page){cellRect.set(0,0,800,480);c.drawBitmap(body,null,cellRect,null);}   // under the settings: in their backdrop
-        paintHead(width,height,cluster);
+        long t0=System.nanoTime();paintHead(width,height,cluster);tHead=System.nanoTime()-t0;
         cellRect.set(0,0,800,52);c.drawBitmap(head,null,cellRect,null);
     }
     /** 내 차 is a GL view over this page (VehicleDash.syncOverlay), which hides the strip: its HUD draws this bitmap of it for a
@@ -681,15 +712,16 @@ public final class PitRenderer {
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
         if(blank){clockText="";clockMark="";clockMinute=Long.MIN_VALUE;}else clock();   // 마지막 화면: no time of that moment (read again on the next frame)
         float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
-        String chip=blank?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?wxChipW(chip):chipW);   // the next turn at the strip's end: the tabs give way to it too
+        boolean listOn=picker&&!editing;   // the list open: 묶음 | 내 순서 in the chip's place
+        String chip=blank||listOn?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(listOn?HeaderTabs.VIEW_ROOM:chip==null?0:chipWx>0?wxChipW(chip):chipW);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
         for(int i=0;i<shownTabs.length;i++){tabW[i]=tabWidth(UiText.t(ClusterPicker.NAMES[shownTabs[i]]));if(shownTabs[i]==cur)curTab=i;}
         header.setTabs(shownTabs,tabW,curTab);
-        boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
+        boolean gearOn=picker&&editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;k=k*31+NewMarks.version;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(HeaderTabs.rearOn?rearOpen?2:1:0);k=k*31+(gearOn?1:0)+(listOn?ClusterPicker.groups?6:2:0);if(listOn)k=k*31+UiText.t(HeaderTabs.VIEWS[1]).hashCode();k=k*31+time.hashCode();k=k*31+curTab;k=k*31+NewMarks.version;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -706,8 +738,8 @@ public final class PitRenderer {
             h.restore();
             if(header.moreLeft())arrow(h,HeaderTabs.LEFT+HeaderTabs.ARROW/2-1,-1);
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-HeaderTabs.ARROW/2+1,1);
-            if(chip!=null)drawChip(h,chip);
-            listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
+            if(chip!=null)drawChip(h,chip);if(listOn)viewSwitch(h);
+            if(HeaderTabs.rearOn)rearButton(h,rearOpen);listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
             if(!listOn&&NewMarks.list())NewMarks.draw(h,paint,HeaderTabs.LIST_L+HeaderTabs.GEAR_W+1,8f,1);if(!gearOn&&NewMarks.gear())NewMarks.draw(h,paint,HeaderTabs.GEAR_L+HeaderTabs.GEAR_W+1,8f,1);
             }finally{bBack(wasB);}
             headKey=k;headVersion++;
@@ -723,12 +755,32 @@ public final class PitRenderer {
         paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(14);float m=paint.measureText(s);
         centered(c,s,x+w/2,t+HeaderTabs.H/2+4,m>w-16?14*(w-16)/m:14,on?WHITE:MUTED,on);
     }
+    /** 묶음 | 내 순서 (HeaderTabs.view), as drawSeg draws a choice. */
+    private void viewSwitch(Canvas c){
+        float t=HeaderTabs.TOP,b=t+HeaderTabs.H,l=HeaderTabs.viewL(0),w=HeaderTabs.VIEW_W;if(bOn)round(c,l,t,l+2*w,b,Look.R_BTN,Look.S2);
+        for(int k=0;k<2;k++){boolean on=(k==0)==ClusterPicker.groups;float x=HeaderTabs.viewL(k);String s=UiText.t(HeaderTabs.VIEWS[k]);
+            if(!bOn)panel(c,x,t,w,b-t,on?0xff233b46:0xff0d1012,on?BLUE:LINE);else if(on)round(c,x+3,t+3,x+w-3,b-3,Look.R_BTN-2,T(BLUE));
+            paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(15);float m=NumText.width(s,paint);
+            centered(c,s,x+w/2,t+HeaderTabs.H/2+5.5f,m>w-12?15*(w-12)/m:15,on?bOn?DARK_INK:BLUE:bOn?WHITE:MUTED,on);}
+        if(NewMarks.view())NewMarks.draw(c,paint,l+w-4,8,1);
+    }
     /** The list of every screen (HeaderTabs.LIST_L): nine squares; lit while the list is open. */
     private void listButton(Canvas c,boolean on){
         float x=HeaderTabs.LIST_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;int ink=bOn?(on?DARK_INK:WHITE):on?BLUE:MUTED;
         button(c,"",x,HeaderTabs.TOP,HeaderTabs.GEAR_W,HeaderTabs.H,on,BLUE);
         if(bOn){paint.setColor(T(ink));for(int i=0;i<9;i++)c.drawCircle(cx-7+(i%3)*7,cy-7+(i/3)*7,1.6f,paint);return;}   // B: nine fine dots (시안)
         for(int i=0;i<9;i++){float l=cx-10+(i%3)*8,t=cy-11+(i/3)*8;box(c,l,t,l+5,t+5,ink);}
+    }
+    /** 후방 보기's window is up (VehicleDash). */
+    boolean rearOpen;
+    /** 후방 보기 (HeaderTabs.REAR_L): a video camera (owner 12-28; it was a room mirror); lit while the window is up. */
+    private void rearButton(Canvas c,boolean on){
+        float x=HeaderTabs.REAR_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;int ink=bOn?(on?DARK_INK:WHITE):on?BLUE:MUTED;float w=bOn?1.6f:2.4f;
+        button(c,"",x,HeaderTabs.TOP,HeaderTabs.GEAR_W,HeaderTabs.H,on,BLUE);
+        shape.reset();shape.moveTo(cx-8.5f,cy-7);shape.lineTo(cx+1,cy-7);shape.quadTo(cx+3.5f,cy-7,cx+3.5f,cy-4.5f);shape.lineTo(cx+3.5f,cy+4.5f);shape.quadTo(cx+3.5f,cy+7,cx+1,cy+7);
+        shape.lineTo(cx-8.5f,cy+7);shape.quadTo(cx-11,cy+7,cx-11,cy+4.5f);shape.lineTo(cx-11,cy-4.5f);shape.quadTo(cx-11,cy-7,cx-8.5f,cy-7);shape.close();
+        shape.moveTo(cx+3.5f,cy-2.2f);shape.lineTo(cx+11,cy-6);shape.lineTo(cx+11,cy+6);shape.lineTo(cx+3.5f,cy+2.2f);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w);paint.setStrokeJoin(Paint.Join.ROUND);paint.setColor(T(ink));c.drawPath(shape.kept(),paint);paint.setStrokeJoin(Paint.Join.MITER);paint.setStyle(Paint.Style.FILL);
     }
     /** Home (HeaderTabs.HOME_L): the dashboard goes behind, as the 돌아가기 text button did. A house, not an arrow: it leaves
      *  for the stock screen, it does not step back inside the app. */
@@ -764,11 +816,13 @@ public final class PitRenderer {
     private void drawPicker(Canvas c,int cur){if(!editing)return;boolean was=b(true);try{drawSettings(c);}finally{bBack(was);}}   // the screen list itself is in the still backdrop
     /** The screen list's cover and 6×6 tiles (into settingsBackdrop). */
     private void pickerGrid(Canvas c,int cur){
-        box(c,0,52,800,480,0xe6040506);
-        int[] list=ClusterPicker.grid(order,hidden);
+        box(c,0,52,800,480,ClusterPicker.groups?0xf4040506:0xe6040506);   // 묶음: the rows' names stand on the cover itself, the page's words must not show through them
+        boolean gr=ClusterPicker.groups;int[] list=ClusterPicker.grid(order,hidden,gr);
         for(int i=0;i<list.length;i++){
-            int s=list[i];if(s<0)continue;boolean off=false,own=ClusterPicker.own(s);
-            float l=ClusterPicker.left(i),t=ClusterPicker.top(i),w=ClusterPicker.TILE_W,h=ClusterPicker.TILE_H;
+            int s=list[i];if(s<0)continue;boolean off=false,own=!gr&&ClusterPicker.own(s);
+            float l=ClusterPicker.left(i,gr),t=ClusterPicker.top(i),w=ClusterPicker.width(gr),h=ClusterPicker.TILE_H;
+            if(gr&&i%ClusterPicker.COLS==0){int g=ClusterPicker.groupOf(s);boolean on=ClusterPicker.groupOf(cur)==g;String n=UiText.t(ClusterPicker.GROUP_NAMES[g]);   // the row's name
+                paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(16);float m=NumText.width(n,paint),z=Math.min(16,16*ClusterPicker.G_NAME_W/m);text(c,n,ClusterPicker.G_NAME_L,t+h/2+z*.36f,z,on?BLUE:bOn?0xffc8d3d8:MUTED,on);}
             if(bOn){boolean on=s==cur;round(c,l,t,l+w,t+h,Look.R_CARD,on?Look.S3:own?Look.S2:Look.S1);if(on)ring(c,l,t,l+w,t+h,Look.R_CARD,2,T(BLUE));   // B: faces; the current one lit with an accent edge, a favourite's dot
                 if(ClusterPicker.starred(order,fav,s)){paint.setColor(T(BLUE));c.drawCircle(l+w-11,t+11,3,paint);}
                 String nm=UiText.t(ClusterPicker.NAMES[s]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);float nw=NumText.width(nm,paint);
@@ -812,21 +866,18 @@ public final class PitRenderer {
      *  unscrolled). Filled by the next drawSettings while not null, every row, scrolled out or not. */
     public static final class Row{public int p,i,sw=-1,segSel;public SoundPane.Cell cell;public String name,value;public String[] seg;public boolean dim,sel,step,info;public float l,t,w,h;}
     public java.util.List<Row> rows;
+    private static String plain(String s){return s==null?null:s.replace(" / Cell","");}
     private void drawSettings(Canvas c){
         if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){drawScreenList(c);return;}
         if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){drawFloatPane(c);return;}
         if(settingsCat==SettingsLayout.FONT&&pickSlot<0){drawFontPane(c);return;}
         if(settingsCat==SettingsLayout.SOUND&&SettingsLayout.ENGINE_SOUND&&pickSlot<0){drawSoundPane(c);return;}
-        int cat=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&devOpen?SettingsLayout.DEV:settingsCat==SettingsLayout.DIAG&&linkOpen?SettingsLayout.LINK:settingsCat;float w=SettingsLayout.itemW(cat),h=SettingsLayout.itemH(cat);
+        int cat=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&devOpen?SettingsLayout.DEV:settingsCat==SettingsLayout.DIAG&&linkOpen?SettingsLayout.LINK:settingsCat;float h=SettingsLayout.itemH(cat);SettingsLayout.Grid grid=SettingsLayout.grid(cat);
         if(cat==SettingsLayout.SPICK)text(c,UiText.t(SPICK_TITLES[Math.min(SPICK_TITLES.length-1,SettingsLayout.spick)]),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         else if(pickSlot>=0)text(c,ClusterPicker.MODE_NAMES[pickSlot]+" "+UiText.t("모드 화면"),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
-        boolean paneScroll=SettingsLayout.rowScroll(cat);float paneSc=paneScroll?settingsScroll:0;   // the 사운드 pane scrolls: its rows overflow the pane
         if(cat==SettingsLayout.THEME){drawThemeBar(c);drawThemePreview(c);}
-        if(paneScroll){c.save();c.clipRect(SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,SettingsLayout.BOTTOM);}
         for(int p=0;p<SettingsLayout.count(cat);p++){   // p: the place, i: the row (엔진 사운드 maps them, SettingsLayout.row)
-            int i=SettingsLayout.row(cat,p);float l=SettingsLayout.left(cat,p),t=SettingsLayout.top(cat,p)-paneSc;
-            if(paneScroll&&rows==null&&(t+h<SettingsLayout.TOP||t-SettingsLayout.MODE_HEAD_H>SettingsLayout.BOTTOM))continue;   // scrolled out of view
-            if(cat==SettingsLayout.MODE){int hd=SettingsLayout.modeHead(p);if(hd>=0)text(c,UiText.t(SettingsLayout.MODE_HEADS[hd]),l+4,t-8,14,BLUE,true);}   // the group's name over its first row
+            int i=SettingsLayout.row(cat,p);float l=SettingsLayout.left(cat,p),t=SettingsLayout.top(cat,p),w=SettingsLayout.itemW(cat,p);
             String name,sub=null,value=null;boolean sel=false,dim=false,danger=false,info=false,noSw=false;int swatch=0,swatchBg=0xff000000,sw=-1,segSel=0;String[] seg=null;   // sw: a switch (0 끔, 1 켬); seg: short choices side by side   // danger: a wipe (red name); info: not a button (the 진단 status line)
             switch(cat){
                 case SettingsLayout.SCREENS:dim=(hidden&(1L<<i))!=0;name=ClusterPicker.NAMES[i];sub=dim?"미사용":"사용";break;
@@ -835,19 +886,25 @@ public final class PitRenderer {
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 화면 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
                     if(i==SettingsLayout.PAINT_TRANS){name="엔진 · 변속기";sub=CarSense.name();value=UiText.t(CarSense.picked()?"직접 고름":"자동")+"  ›";break;}   // half a pane wide: the long name under, not over the row's own   // a tap opens the car's list (VehicleDash.specDialog)
+                    if(i==SettingsLayout.PAINT_ICON){String[] o=CarModel.iconOrder(CarModel.current().product);seg=new String[o.length+1];seg[0]="자동";   // owner 12-25: where the picture shows, not the launcher's
+                        for(int k=0;k<o.length;k++){seg[k+1]=o[k].equals("i30")?o[k]:o[k].toUpperCase(java.util.Locale.US);if(o[k].equals(CarModel.iconPick))segSel=k+1;}
+                        android.graphics.Bitmap[] all=iconPics;if(all!=null){segPics=new android.graphics.Bitmap[seg.length];for(int k=0;k<o.length;k++)segPics[k+1]=all[java.util.Arrays.asList(CarModel.ICONS).indexOf(o[k])];}
+                        name="앱 아이콘";sub="내 앱 · 폰 업데이트 화면";break;}
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow)+"  ›";break;}   // ›: a tap opens the plate dialog
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
-                case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (SettingsLayout.MODE_ORDER, owner 12-14)
+                case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (their places: SettingsLayout.Grid)
                     if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
                     else if(i==SettingsLayout.MODE_LOGO){name="로고";sub="켜면 시계는 오른쪽으로";seg=SettingsLayout.LOGOS;segSel=!headerLogo?0:headerLogoN?2:1;}
                     else if(i==SettingsLayout.MODE_CLOCK){name="시계";sub="시계 길게 눌러도 바뀜";seg=SettingsLayout.CLOCKS;segSel=clock12?1:0;}
-                    else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
+                    else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
-                    else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 띠";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
+                    else if(i==SettingsLayout.MODE_OPEN){sel=openAtStart;name="시동 때 계기판 열기";sub="순정 홈일 때 한 번";value=sel?"켬":"끔";}   // owner 12-25
+                    else if(i==SettingsLayout.MODE_REAR){sel=HeaderTabs.rearOn;name="후방 보기";sub="상단 바 버튼";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_TAPE){sel=CassetteCluster.tapeMotion;name="테이프 교체 움직임";sub="카세트 · 앨범 바뀔 때";value=sel?"켬":"끔";}   // owner 12-23
-                    else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";sub="테마 또는 고정 색";seg=SettingsLayout.TRIPLE_COLORS;segSel=look(ClusterPicker.TRIPLE);}   // owner 12-23
+                    else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";value=SettingsLayout.TRIPLE_COLORS[Math.max(0,Math.min(3,look(ClusterPicker.TRIPLE)))];}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TAXI){sel=TaxiCluster.launchStart;name="택시 미터 바로 시작";sub="계기판 켜면 · 정차 중에도";value=sel?"켬":"끔";}   // upstream 89edaab9, off: on departure
                     else if(i==SettingsLayout.MODE_TUNNEL){sel=TunnelAlert.on;name="터널 내기 알림";sub="터널 앞 내기 · 나오면 외기";value=sel?"켬":"끔";}   // item 291
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
@@ -857,12 +914,13 @@ public final class PitRenderer {
                     break;
                 case SettingsLayout.SPICK:{int t2=SettingsLayout.spick,n2=SettingsLayout.spickCount(t2);   // the sound sheet: its sounds, then 완료
                     if(i==n2){name="완료";info=false;sel=true;break;}
-                    int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
-                    name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
+                    int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_SCOPE?downScope:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
+                    name=t2==SettingsLayout.SPK_SCOPE?SettingsLayout.DOWN_SCOPES[i]:t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
                     sel=i==cur;break;}
                 case SettingsLayout.PICK:{int s=ClusterPicker.pick(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
                     if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용";}break;}
                 case SettingsLayout.RPM:   // the numbers; the shift beep rows are in 알림음 since 12-10
+                    if(i==SettingsLayout.RPM_BEEP){name="변속 알림음 RPM";dim=!beepOn;sub=!beepOn?"변속 알림음 꺼짐":ShiftGuide.beepRpm>0?"변속 목표와 따로":"변속 목표와 같게";break;}
                     if(i==SettingsLayout.RPM_COLD){sel=ColdRpm.on;name="냉간 한계";sub="엔진 찰 때 RPM 게이지 선 · 80 °C까지";value=sel?"켬":"끔";break;}
                     if(i==SettingsLayout.RPM_COLD_RPM){name="냉간 RPM";dim=!ColdRpm.on;sub="60 °C 아래 한계";break;}
                     if(i==SettingsLayout.RPM_POWER){sel=RaceRenderer.powerLine;name="레이스 파워 밴드";sub="레이스 화면 맨 아래 줄";value=sel?"켬":"끔";break;}
@@ -875,19 +933,20 @@ public final class PitRenderer {
                 case SettingsLayout.SOUND:name="엔진 사운드";dim=true;value="사용 안 함";break;   // only with ENGINE_SOUND false (drawSoundPane)
                 case SettingsLayout.FX:   // 알림음: the shift beep and the downshift sounds (from RPM, 12-10), then the chime and the effects
                     if(i==SettingsLayout.FX_BEEP){name="변속 알림음";sub="변속 목표에서 · 항상 = 플로팅에서도";seg=SettingsLayout.TRI;segSel=!beepOn?0:SettingsLayout.floatBeep?2:1;}
-                    else if(i==SettingsLayout.FX_BEEP_SOUND){name="알림음 종류";dim=!beepOn;value=UiText.t(SettingsLayout.BEEP_SOUNDS[beepSound])+"  ›";}
-                    else if(i==SettingsLayout.FX_BEEP_VOL){name="변속 알림음 음량";dim=!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0;sub="변속 알림음 · 맞춤 소리";}
-                    else if(i==SettingsLayout.FX_DOWN_SCOPE){name="맞춤 소리 화면";sub="다운시프트 맞춤 소리 나는 화면";value=SettingsLayout.DOWN_SCOPES[downScope];}
+                    else if(i==SettingsLayout.FX_BEEP_SOUND){name="알림음 종류";dim=!beepOn;value=BEEP_CELL[beepSound];}
+                    else if(i==SettingsLayout.FX_BEEP_VOL){name="변속 알림음 음량";dim=!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0;}
+                    else if(i==SettingsLayout.FX_DOWN_SCOPE){name="맞춤 소리 화면";value=SettingsLayout.DOWN_SCOPES_SHORT[downScope];}
                     else if(i>=SettingsLayout.FX_DOWN1&&i<SettingsLayout.FX_DOWN1+3){int k=i-SettingsLayout.FX_DOWN1,d=downSounds[k];
-                        name=k==0?"1단 아래 맞춤 소리":k==1?"2단 아래 맞춤 소리":"3단 아래 맞춤 소리";sub="블립이 목표 RPM에 맞을 때";
-                        dim=d<0;value=UiText.t(d<0?"끔":SettingsLayout.BEEP_SOUNDS[d])+"  ›";}
-                    else if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리";sub="카세트 화면 건반";value=CassetteCluster.clickSound?"켬":"끔";}
-                    else if(i==SettingsLayout.FX_DRAG){sel=DragCluster.soundEnabled;name="드래그 출발음";sub="드래그 화면 신호등";value=DragCluster.soundEnabled?"켬":"끔";}
+                        name=DOWN_NAMES[k];
+                        value=d<0?"끔":BEEP_CELL[d];}
+                    else if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리 / Cell";sub="카세트 화면 건반";value=CassetteCluster.clickSound?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_TAPE){sel=CassetteCluster.tapeSound;name="테이프 소리";sub="앨범 바뀔 때";value=CassetteCluster.tapeSound?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_DRAG){sel=DragCluster.soundEnabled;name="드래그 출발음 / Cell";sub="드래그 화면 신호등";value=DragCluster.soundEnabled?"켬":"끔";}
                     else if(i==SettingsLayout.FX_COIN){sel=EcoCluster.coinSound;name="에코 동전 소리";sub="에코 화면 동전";value=EcoCluster.coinSound?"켬":"끔";}
-                    else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";sub="넘는 동안 반복";}   // short: the value and − / + sit at the right
-                    else if(i==SettingsLayout.FX_DPF){sel=DpfChime.on;name="DPF 재생 알림";sub="시작 · 끝에 한 번씩";value=DpfChime.on?"켬":"끔";}
-                    else if(i==SettingsLayout.FX_VOL){name="효과음 음량";sub="동전 · 카세트 · 드래그 · 차임";}
-                    else{name="차임 소리";dim=SpeedChime.kmh<=0;value=UiText.t(SpeedChime.NAMES[SpeedChime.sound])+"  ›";}
+                    else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";}
+                    else if(i==SettingsLayout.FX_DPF){sel=DpfChime.on;name="DPF 재생 알림 / Cell";sub="시작 · 끝에 한 번씩";value=DpfChime.on?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_VOL){name="효과음 음량";}
+                    else{name="차임 소리";dim=SpeedChime.kmh<=0;value=CHIME_CELL[SpeedChime.sound];}
                     break;
                 case SettingsLayout.LANG:
                     if(i<SettingsLayout.UNIT_SPEED){sel=SettingsLayout.LANGS[i].equals(langSel);name=SettingsLayout.LANG_NAMES[i];}
@@ -907,7 +966,7 @@ public final class PitRenderer {
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
                         value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
                         sel=n.state==2&&!n.busy;
-                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+naviDetail(n.detail):""):n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?(n.version>0&&n.latest>0?"v"+n.version+" → v"+n.latest+" · ":"")+UiText.t("알림 그대로 동작 · 업데이트로 새 기능"):n.state==5?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작";}
+                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+naviDetail(n.detail):""):n.state==2&&n.mapStale()?"지도 자주 그리기 바뀜 · [다시 설치] 필요":n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?(n.version>0&&n.latest>0?"v"+n.version+" → v"+n.latest+" · ":"")+UiText.t("알림 그대로 동작 · 업데이트로 새 기능"):n.state==5?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작";}
                     else if(i==SettingsLayout.NAVI_INSTALL){name=n.state==3?"패치 업데이트":patched?"다시 설치":"패치 설치";dim=n.busy||n.driving||n.state==0||!CarModel.current().asks();
                         sub=n.driving?"주행 중에는 설치할 수 없음 · 정차 후":"내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨";}
                     else if(i==SettingsLayout.NAVI_REMOVE){name="원래대로";dim=n.busy||!patched;sub="순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로";}
@@ -917,6 +976,8 @@ public final class PitRenderer {
                         sub="내 차 3D · 네온 드라이브 화면에";}
                     else if(i==SettingsLayout.NAVI_MINI){sel=n.mini&&n.hud;dim=!n.hud;name="앞길 지도";value=n.mini?"켬":"끔";sub="안내 카드에 앞길 모양 · 패치 필요";}
                     else if(i==SettingsLayout.NAVI_SAFETY){sel=n.safety&&n.hud;dim=!n.hud;name="제한속도 · 카메라";value=n.safety?"켬":"끔";sub="안내 카드에 · 패치 필요";}
+                    else if(i==SettingsLayout.NAVI_MAP){sel=n.map;dim=n.busy||n.state==0||!CarModel.current().asks();name="지도 자주 그리기";value=n.map?"켬":"끔";
+                        sub=n.mapStale()?n.map?"아직 적용 안 됨 · [다시 설치] 필요":"아직 적용 중 · [다시 설치]로 이것만 빠짐":!n.map?"순정 내비 전체 지도 · CPU 더 씀 · 패치 필요":!patched?"[패치 설치] 때 함께 적용 · CPU 더 씀":n.mapIn==2?"이 내비에는 쓸 수 없음 · 길안내 연동은 그대로":"전체 지도에 적용 중 · CPU 더 씀";}
                     else{name="투명도";sub="알림 · 안내 카드";seg=SettingsLayout.NAVI_ALPHA_NAMES;segSel=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha));}
                     break;}
                 case SettingsLayout.LINK:{WhyLog g=WhyLog.SHARED;int k=i-SettingsLayout.LINK_LOG;   // 진단 → 연결 상태: 지금, then the drops newest first (lines, not buttons)
@@ -931,6 +992,7 @@ public final class PitRenderer {
                         sub=on||usbStatus.equals(UiText.t("설정: OFF"))||usbStatus.isEmpty()?UiText.t("켜면 USB 카플레이 동글 안 됨"):usbStatus;}   // the state is the value; the line says why it is off, or that it is unknown
                     else if(i==SettingsLayout.DEV_USB_BOOT){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="시동마다 켬 · USB 카플레이 동글 안 됨";}
                     else if(i==SettingsLayout.DEV_CLEAR){name="시험 기록 지우기";sub="시험 로그만 · 설정·기록은 그대로";danger=true;}
+                    else if(SettingsLayout.carplayTest&&i==SettingsLayout.DEV_CARPLAY){name="카플레이 목적지 시험";sub="정차 중 · 카플레이 연결 때";value="열기  ›";}
                     else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
                     break;
                 default:if(i==SettingsLayout.DIAG_LINK){int y=WhyLog.SHARED.now();name="연결 상태";sub=y==0?"정상":CarEngine.WHY[y];value="기록  ›";}   // '—' 이유 (owner 12-19: here, not in the header)
@@ -940,15 +1002,18 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.DIAG_BACKUP){name="설정 백업 (USB)";sub="내보내기 · 가져오기 · FAT32 USB";value="열기  ›";}
                     else if(i==SettingsLayout.DIAG_DEV){name="개발자 항목";sub="USB 디버깅 · 시험 기록 · 곡선 지우기";value="  ›";}
                     else if(i==SettingsLayout.DIAG_STATUS){   // what a "no values" report needs, on one row (not a button): app, detected car, CAN, OBD, the head unit's build
-                        boolean can=samples[0].valid||samples[7].valid,obd=samples[Telemetry.FUEL_LEVEL].valid||samples[Telemetry.ABS_LOAD].valid||samples[Telemetry.CAT_TEMP].valid;
+                        boolean can=QrReportPage.can(samples),obd=QrReportPage.obd(samples);
                         name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":VehicleProfile.transName(profile.trans))
                             +(CarModel.current().mode==CarModel.FULL?"":" · "+UiText.t(CarModel.current().name)+" · "+UiText.t(CarModel.current().mode==CarModel.TRIAL?"시험":"기록만"));
                         sub=UiText.t(can?"CAN 수신 중":"CAN 수신 없음")+" · "+UiText.t(obd?"OBD 응답 있음":"OBD 응답 없음")+" · "+UiText.t("내비 빌드")+" "+android.os.Build.VERSION.INCREMENTAL;dim=!can;info=true;}
                     else{name="고장코드 읽기";sub="엔진·변속기·제동·조향·에어백·바디 (읽기만)";value="열기  ›";}   // DIAG_DTC
             }
-            if(sw<0&&!noSw&&("켬".equals(value)||"끔".equals(value))){sw="켬".equals(value)?1:0;value=null;}   // 켬 / 끔: a switch (12-10)
-            if(sw>=0||seg!=null)sel=false;   // the frame is for a chosen tile, the state is the switch or the segment
-            Row rw=null;if(rows!=null){rw=new Row();rw.p=p;rw.i=i;rw.name=name;rw.value=value;rw.seg=seg;rw.segSel=segSel;rw.sw=sw;rw.dim=dim;rw.sel=sel;rw.info=info;rw.step=SettingsLayout.stepRow(cat,i);rw.l=l;rw.t=t+paneSc;rw.w=w;rw.h=h;rows.add(rw);}
+            if(sw<0&&!noSw&&(grid==null||SettingsLayout.ends(cat,i)==0)&&("켬".equals(value)||"끔".equals(value))){sw="켬".equals(value)?1:0;value=null;}   // 켬 / 끔: a switch (12-10)
+            if(sw>=0||seg!=null||grid!=null&&SettingsLayout.ends(cat,i)!=0)sel=false;   // the frame is for a chosen tile, the state is the switch or the segment
+            Row rw=null;if(rows!=null){rw=new Row();rw.p=p;rw.i=i;rw.name=plain(name);rw.value=plain(value);rw.seg=seg;rw.segSel=segSel;rw.sw=sw;rw.dim=dim;rw.sel=sel;rw.info=info;rw.step=SettingsLayout.stepRow(cat,i);rw.l=l;rw.t=t;rw.w=w;rw.h=h;rows.add(rw);}
+            if(grid!=null&&(cat!=SettingsLayout.PAINT||i==SettingsLayout.PAINT_ICON)){int e=SettingsLayout.ends(cat,i);String v=e==SettingsLayout.STEPPED?stepText(cat,i):value;if(rw!=null&&e==SettingsLayout.STEPPED)rw.value=v;
+                boolean chime=cat==SettingsLayout.FX&&i==SettingsLayout.FX_CHIME,fresh=NewMarks.row(cat,i);
+                paneCell(c,l,t,w,h,e,UiText.t(name),sub==null?null:UiText.t(sub),v==null?null:UiText.t(v),sw,seg,seg==null&&sel?1:segSel,SettingsLayout.segW(cat,i),dim,e==SettingsLayout.STEPPED&&!dim&&stepChanged(cat,i)?UiText.t(chime?"끔":"기본값"):null,0,fresh);segPics=null;continue;}
             if(cat==SettingsLayout.THEME){themeTile(c,i,l,t,w,h,sel,swatch,swatchBg);continue;}   // 7 across under the preview (owner 12-14 안 A1)
             boolean done=cat==SettingsLayout.SPICK&&i==SettingsLayout.spickCount(SettingsLayout.spick);
             if(bOn){   // B: a rounded face, no frame; the chosen one in the accent's tint with a clear accent edge
@@ -968,7 +1033,9 @@ public final class PitRenderer {
             else if(cat==SettingsLayout.SPICK){String n=UiText.t(name);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(ns);float m=NumText.width(n,paint);   // a long engine name shrinks to its tile
                 text(c,n,tx,t+h/2+6,m>w-20?ns*(w-20)/m:ns,ink,true);}
             else if(cat==SettingsLayout.PICK){fitted(c,UiText.t(name),tx,t+h/2+(sub==null?7:-3),ns,w-18,ink);if(sub!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,w-18,MUTED);}   // six across: a long name shrinks to its tile
-            else if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,!bOn);   // B: the name regular, the state carries the weight
+            else if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,swatch!=0?roomFor(UiText.t(name),ns,!bOn,l+w-8-tx):ns,ink,!bOn);   // B: the name regular, the state carries the weight
+            else if(cat==SettingsLayout.DIAG&&i==SettingsLayout.DIAG_STATUS){float room=SettingsLayout.qrBtnL()-10-tx;fitted(c,UiText.t(name),tx,t+h/2-3,ns,room,ink);fitted(c,UiText.t(sub),tx,t+h/2+17,13,room,MUTED);   // the status row, clear of its button
+                button(c,UiText.t("QR 신고"),SettingsLayout.qrBtnL(),t+5,SettingsLayout.QR_BTN_W,h-10,false,BLUE);}
             else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,!bOn);
                 if(step)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.defL()-tx-8,MUTED);   // clear of the [기본값] chip
                 else if(seg!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.segL(seg.length,0)-tx-8,MUTED);   // clear of the choices
@@ -976,13 +1043,12 @@ public final class PitRenderer {
                 else text(c,UiText.t(sub),tx,t+h/2+17,13,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
             if(t+h>SettingsLayout.TOP&&t<SettingsLayout.BOTTOM&&NewMarks.row(cat,i)){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(ns);NewMarks.draw(c,paint,tx+NumText.width(UiText.t(name),paint)+8+NewMarks.W,sub==null?t+h/2+.5f:t+h/2-9,1);}
             if(step){
-                float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?VirtualDyno.massText()+" kg":i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":profile.rpmText(i==SettingsLayout.RPM_SHIFT?shiftTarget:profile.redline)+" rpm";
+                float by=t+(h-SettingsLayout.STEP_H)/2;String v=stepText(cat,i);
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
                 if(rw!=null)rw.value=v;
                 stepButton(c,"−",SettingsLayout.stepMinusL(),by,dim);stepButton(c,"+",SettingsLayout.stepPlusL(),by,dim);
-                boolean chime=cat==SettingsLayout.FX&&i==SettingsLayout.FX_CHIME;
                 if(!dim&&stepChanged(cat,i)){defBox[0]=SettingsLayout.defL();defBox[1]=t+(h-SettingsLayout.DEF_H)/2;defBox[2]=defBox[0]+SettingsLayout.DEF_W;defBox[3]=defBox[1]+SettingsLayout.DEF_H;
-                    chip(c,defBox,UiText.t(chime?"끔":"기본값"),null,false,false);}   // only while it differs: the chime's turns it off
+                    chip(c,defBox,UiText.t("기본값"),null,false,false);}   // only while it differs
             }
             if(cat==SettingsLayout.LANG&&i==SettingsLayout.UNIT_GRADE){   // 영점: its own button, the unit just before it
                 boolean can=Grade.canPress();float bl=SettingsLayout.infoBtnL();String bt=UiText.t(Grade.zero!=0?"영점 지우기":"평지에서 영점");
@@ -996,16 +1062,63 @@ public final class PitRenderer {
             if(value!=null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);String v=UiText.t(value);text(c,v,vr-NumText.width(v,paint),t+h/2+7,18,sel||(cat==SettingsLayout.MODE&&i>=SettingsLayout.MODE_FIRST||cat==SettingsLayout.SOUND||cat==SettingsLayout.FX||cat==SettingsLayout.RPM)&&!dim?BLUE:MUTED,true);}
         }
         if(cat==SettingsLayout.NAVI&&navi.busy){   // the install as a bar along the state row's foot (in the pane's scroll)
-            float l=SettingsLayout.left(cat,SettingsLayout.NAVI_STATE),t=SettingsLayout.top(cat,SettingsLayout.NAVI_STATE)-paneSc+h-7,r=l+w,k=Math.max(0,Math.min(100,navi.percent))/100f;
+            float l=SettingsLayout.left(cat,SettingsLayout.NAVI_STATE),t=SettingsLayout.top(cat,SettingsLayout.NAVI_STATE)+h-7,r=SettingsLayout.PANE_R,k=Math.max(0,Math.min(100,navi.percent))/100f;
             box(c,l+16,t,r-16,t+4,0xff20292d);box(c,l+16,t,l+16+(r-l-32)*k,t+4,BLUE);}
-        if(cat==SettingsLayout.NAVI){   // what the patch is, and the warning, under the rows (SettingsLayout.NAVI_NOTE_H), scrolling with them
-            float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)-paneSc+SettingsLayout.itemH(cat)+18,wd=SettingsLayout.PANE_R-SettingsLayout.PANE_L-12;
+        if(cat==SettingsLayout.NAVI){   // what the patch is, and the warning, under the rows (SettingsLayout.NAVI_NOTE_H)
+            float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+16,wd=SettingsLayout.PANE_R-SettingsLayout.PANE_L-12;
             fitted(c,UiText.t("내비 패치 = 순정 내비 앱을 이 차에서 고쳐 업데이트로 설치 · /system 원본은 그대로"),SettingsLayout.PANE_L+6,y,12,wd,MUTED);
             fitted(c,UiText.t("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]"),SettingsLayout.PANE_L+6,y+17,12,wd,MUTED);}
-        if(paneScroll){c.restore();drawScrollHint(c,settingsScroll,SettingsLayout.maxPaneScroll(cat));}
         if(cat==SettingsLayout.DIAG){   // who made it, under the rows: an APK passed on alone carries no README or LICENSE
             float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+20;
             fitted(c,UiText.t("i30 PD 포팅")+" · sung9155 · github.com/sung9155/i30-pd-dashboard   "+UiText.t("원작")+" · reikop/veloster-n-dashboard",SettingsLayout.PANE_L+6,y,11,SettingsLayout.PANE_R-SettingsLayout.PANE_L-12,MUTED);}
+    }
+    private static final String[] DOWN_NAMES={"1단 아래 맞춤 소리 / Cell","2단 아래 맞춤 소리 / Cell","3단 아래 맞춤 소리 / Cell"};
+    /** The sounds as a cell shows them: the ones too long for it in English under a short name ("… / Cell"). */
+    private static final String[] BEEP_CELL=cellNames(SettingsLayout.BEEP_SOUNDS),CHIME_CELL=cellNames(SpeedChime.NAMES);
+    private static String[] cellNames(String[] a){a=a.clone();for(int i=0;i<a.length;i++)if("삐빅 · 높게".equals(a[i])||"빠른 상승 4음".equals(a[i])||"GR86 삐삐삐".equals(a[i]))a[i]+=" / Cell";return a;}
+    private String stepText(int cat,int i){return cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?VirtualDyno.massText()+" kg":i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":profile.rpmText(i==SettingsLayout.RPM_SHIFT?shiftTarget:i==SettingsLayout.RPM_BEEP?ShiftGuide.beepTarget(ShiftGuide.beepRpm,shiftTarget,profile):profile.redline)+" rpm";}
+    /** Texts of a cell drawn smaller than asked, to fit, and which (GridPaneTest: none, in either language). */
+    static int shrunk;static final java.util.Set<String> SHRUNK=new java.util.TreeSet<String>();
+    private float roomFor(String s,float size,boolean bold,float room){paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);float m=NumText.width(s,paint);
+        if(m<=room)return size;shrunk++;SHRUNK.add(s);return size*room/m;}
+    /** CarModel.ICONS' pictures (VehicleDash.warmEco, before the settings can be opened); null: their names instead. segPics: the cell's being drawn. */
+    static volatile android.graphics.Bitmap[] iconPics;private android.graphics.Bitmap[] segPics;private final Paint bmpPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private static final float CELL_NAME=17,CELL_SMALL=14.5f,CELL_SUB=13;
+    /** One cell of a one-page pane (SettingsLayout.Grid, 플로팅), its texts already in the language: a switch, choices side by side, a value
+     *  that opens its list (ends with ›) or a state (segSel 1: a good one, lit), or (ends) a button at each end with the name over the value between. atEnd: a bit per button (or choice)
+     *  with nowhere to go. sub is left out where it does not fit in one line (two in a tall cell). */
+    private void paneCell(Canvas c,float l,float t,float w,float h,int ends,String name,String sub,String value,int sw,String[] seg,int segSel,float segW,boolean dim,String def,int atEnd,boolean fresh){
+        float r=l+w,cy=t+h/2;int ink=dim?MUTED:WHITE;
+        if(bOn)round(c,l,t,r,t+h,Look.R_CARD,Look.S1);else box(c,l,t,r,t+h,dim?0xff08090a:0xff101315);
+        if(ends!=0){float kw=SettingsLayout.STEP_W,e=h<50?2:4;   // the buttons as tall as the cell: 70 x 44 and more
+            for(int k=0;k<2;k++){float x=k==0?l+e:r-e-kw;boolean off=dim||(atEnd&(k+1))!=0;String s=ends==SettingsLayout.STEPPED?(k==0?"−":"+"):k==0?"‹":"›";
+                if(bOn)round(c,x,t+e,x+kw,t+h-e,Look.R_BTN,Look.S2);else panel(c,x,t+e,kw,h-2*e,0xff141a1d,off?LINE:BLUE);
+                centered(c,s,x+kw/2,cy+9,26,off?0xff566068:bOn?WHITE:BLUE,!bOn);}
+            float a=l+kw+e+4,b=r-kw-e-4;if(w>350)b-=SettingsLayout.DEF_W+4;float mid=(a+b)/2,room=b-a;   // a wide one keeps [기본값]'s place free, so the value never moves
+            centered(c,name,mid,cy-5,roomFor(name,CELL_SMALL,false,room),MUTED,false);
+            if(value!=null)centered(c,value,mid,cy+16,roomFor(value,CELL_NAME,true,room),dim?MUTED:BLUE,true);
+            if(def!=null&&w>350){defBox[2]=r-kw-14;defBox[0]=defBox[2]-SettingsLayout.DEF_W;defBox[1]=cy-SettingsLayout.DEF_H/2;defBox[3]=defBox[1]+SettingsLayout.DEF_H;chip(c,defBox,def,null,false,false);}
+            if(fresh)NewMarks.draw(c,paint,b,t+9,1);
+            return;}
+        float x=r-14;boolean over=false;
+        if(seg!=null){int n=seg.length;float a=SettingsLayout.segL(r,n,0,segW),k=h<50?2:4;if(bOn)round(c,a-3,t+k,a+n*segW-1,t+h-k,Look.R_BTN,Look.S2);
+            for(int i=0;i<n;i++){float sx=a+i*segW;boolean on=i==segSel;String s=UiText.t(seg[i]);
+                if(bOn){if(on&&!dim)round(c,sx,t+k+3,sx+segW-4,t+h-k-3,Look.R_BTN-2,T(BLUE));}else panel(c,sx,t+k,segW-4,h-2*k,on&&!dim?0xff233b46:0xff0d1012,on&&!dim?BLUE:LINE);
+                if(segPics!=null&&segPics[i]!=null){float z=Math.min(segW-4,h-2*k-6)-(on?4:0),px=sx+(segW-4)/2;cellRect.set(px-z/2,cy-z/2,px+z/2,cy+z/2);c.drawBitmap(segPics[i],null,cellRect,bmpPaint);continue;}   // 앱 아이콘
+                centered(c,s,sx+(segW-4)/2,cy+5,roomFor(s,14,on,segW-10),dim||(atEnd&1<<i)!=0?0xff566068:on?bOn?DARK_INK:BLUE:MUTED,on);}
+            x=a-9;}
+        else if(sw>=0){drawSwitch(c,x,cy,sw==1,dim);x-=SettingsLayout.SW_W+8;}
+        else if(value!=null){String v=value;boolean lit=!dim&&(segSel==1||v.endsWith("›"));paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(16);over=w<240;   // a narrow one: the name over the value
+            float z=roomFor(v,16,true,over?w-28:w*.6f);if(over)text(c,v,l+14,cy+17,z,lit?BLUE:MUTED,true);else{paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(z);x-=NumText.width(v,paint);text(c,v,x,cy+6,z,lit?BLUE:MUTED,true);x-=10;}}
+        float room=x-l-14;String s2=null;
+        if(sub!=null&&!over){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(CELL_SUB);
+            if(NumText.width(sub,paint)>room){int cut=-1;if(h>=62)for(int k=sub.indexOf(' ');k>0;k=sub.indexOf(' ',k+1)){if(NumText.width(sub.substring(0,k),paint)>room)break;cut=sub.startsWith(" · ",k)||cut<0||!sub.startsWith(" · ",cut)?k:cut;}
+                if(cut<0)sub=h>=62?sub:null;else{s2=sub.substring(sub.startsWith(" · ",cut)?cut+3:cut+1);sub=sub.substring(0,cut);}}}
+        float ny=over||sub!=null?s2!=null?cy-12:cy-4:cy+6;
+        text(c,name,l+14,ny,roomFor(name,over?CELL_SMALL:CELL_NAME,false,over?w-28:room),over?MUTED:ink,false);
+        if(fresh){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(CELL_NAME);NewMarks.draw(c,paint,Math.min(x,l+14+NumText.width(name,paint)+8+NewMarks.W),ny-6,1);}
+        if(sub!=null&&!over)text(c,sub,l+14,s2!=null?cy+7:cy+15,roomFor(sub,CELL_SUB,false,room),MUTED,false);
+        if(s2!=null)text(c,s2,l+14,cy+24,roomFor(s2,CELL_SUB,false,room),MUTED,false);
     }
     /** 설정 → 엔진 사운드 (SoundPane's cells; owner 12-23, 안 가): the tabs, the open one's cells, the bar under them all. */
     private void drawSoundPane(Canvas c){
@@ -1021,8 +1134,8 @@ public final class PitRenderer {
         if(q.type==SoundPane.LISTEN)w.value=RevPreview.held?"켬":"끔";
         rows.add(w);}
     private boolean soundSel(SoundPane.Cell q){
-        if(q.type==SoundPane.TAB)return q.k==SoundPane.tab;
-        if(q.type==SoundPane.CHIP)return q.in==SoundPane.ENGINE?q.kind==SoundPane.fam:q.k==SoundPane.fine;
+        if(q.type==SoundPane.TAB)return q.k==SoundPane.at();
+        if(q.type==SoundPane.CHIP)return q.kind==SoundPane.fam;
         return q.type==SoundPane.TILE&&q.kind==SettingsLayout.soundKind()&&q.k==(q.kind==SynthSet.OLD?soundEngine:SynthSet.vals[SynthSet.engine(q.kind).at]);}
     /** One line, smaller when it would not fit. */
     private void line(Canvas c,String s,float x,float y,float size,float width,int color,boolean bold,boolean mid){
@@ -1035,12 +1148,13 @@ public final class PitRenderer {
             case SoundPane.TAB:{float h=(q.b-q.t)/2;round(c,q.l,q.t,q.r,q.b,h,sel?Look.S3:Look.S1);if(sel)ring(c,q.l,q.t,q.r,q.b,h,2,T(BLUE));
                 line(c,nm,cx,cy+6,16,w-24,sel?WHITE:MUTED,sel,true);return;}
             case SoundPane.CHIP:{round(c,q.l,q.t,q.r,q.b,Look.R_BTN,sel?T(0xff1c303b):Look.S1);
-                line(c,nm,cx,cy+5,15,w-60,sel?BLUE:MUTED,sel,true);
+                line(c,nm,cx,cy+5,15,w-60,sel?BLUE:MUTED,sel,true);if(q.kind==SynthSet.B&&!sel&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE))NewMarks.draw(c,paint,q.r-8,cy,1);
+                if(q.kind==SoundPane.USER&&!sel&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_USER))NewMarks.draw(c,paint,q.r-8,cy,1);
                 if(q.count>0){paint.setTypeface(face(15,sel));paint.setTextSize(15);text(c,q.count<COUNTS.length?COUNTS[q.count]:"",cx+Math.min(w-60,NumText.width(nm,paint))/2+7,cy+5,12,MUTED,false);}return;}
             case SoundPane.TILE:{round(c,q.l,q.t,q.r,q.b,Look.R_CARD,sel?T(0xff1c303b):Look.S1);if(sel)ring(c,q.l,q.t,q.r,q.b,Look.R_CARD,2,T(BLUE));
                 boolean gone=q.kind==SynthSet.OLD&&q.k>=SettingsLayout.SOUND_SYNTH&&q.k<SettingsLayout.SOUND_LOOPS&&!EnginePackIn.ready;
-                if(q.kind==SynthSet.OLD){line(c,nm,q.l+10,gone?cy-1:cy+5,15,w-18,sel?BLUE:gone?MUTED:WHITE,sel,false);if(gone)line(c,UiText.t("음원팩 없음"),q.l+10,cy+14,11,w-18,MUTED,false,false);}   // a recording whose pack the phone has not brought: silent
-                else{line(c,nm,q.l+13,cy-2,17,w-24,sel?BLUE:WHITE,sel,false);line(c,UiText.t(q.note),q.l+13,cy+18,13,w-24,sel?WHITE:MUTED,false,false);}
+                if(q.kind==SynthSet.OLD&&q.note==null){line(c,nm,q.l+10,gone?cy-1:cy+5,15,w-18,sel?BLUE:gone?MUTED:WHITE,sel,false);if(gone)line(c,UiText.t("음원팩 없음"),q.l+10,cy+14,11,w-18,MUTED,false,false);}   // a recording whose pack the phone has not brought: silent
+                else{boolean fresh=q.kind==SynthSet.B&&q.k==SynthSet.RACE&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE)||q.kind==SynthSet.OLD&&q.k>=SettingsLayout.USER_FIRST+3&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_USER);if(fresh)NewMarks.draw(c,paint,q.r-8,cy+13.5f,1);line(c,nm,q.l+13,cy-2,17,w-24,sel?BLUE:WHITE,sel,false);line(c,UiText.t(q.note),q.l+13,cy+18,13,w-24,sel?WHITE:MUTED,false,false);}
                 return;}
             case SoundPane.WIDE:if(q.in>=0){round(c,q.l,q.t,q.r,q.b,Look.R_CARD,Look.S1);line(c,nm,q.l+14,cy+6,17,q.sl-q.l-26,ink,false,false);}soundSeg(c,q,dim);return;
             case SoundPane.CARD:{round(c,q.l,q.t,q.r,q.b,Look.R_CARD,Look.S1);paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(13);float m=NumText.width(nm,paint);text(c,nm,q.l+12,q.t+19,13,dim?0xff566068:0xffc8d3d8,false);
@@ -1086,7 +1200,11 @@ public final class PitRenderer {
     /** NaviPatchService's detail, each ' · ' piece translated (paths and sizes pass through), cut to fit the row (Latin is narrower). */
     static String naviDetail(String d){StringBuilder b=new StringBuilder();for(String p:d.split(" · ")){if(b.length()>0)b.append(" · ");b.append(UiText.t(p));}
         int max="en".equals(UiText.language())?62:44;return b.length()>max?b.substring(0,max-1)+"…":b.toString();}
-    public static final class NaviView{public int state=1,percent=-1,alpha,version,latest;public String step="",detail="";public boolean busy,error,driving,osd,hud,mini=true,safety=true;}
+    public static final class NaviView{public int state=1,percent=-1,alpha,version,latest;public String step="",detail="";public boolean busy,error,driving,osd,hud,mini=true,safety=true,map;
+        /** 지도 자주 그리기 in the installed patch (NaviPatcher.MAP_NONE · MAP_ON · MAP_UNFIT). */
+        public int mapIn;
+        /** The installed patch is not as the switch says: 다시 설치 (NaviPatcher.mapPaceStale). */
+        public boolean mapStale(){return SettingsLayout.MAP_PACE&&(state==2||state==3||state==5)&&(map?mapIn==0:mapIn==1);}}
     public NaviView navi=new NaviView();
     /** 진단 → 개발자 항목 open (VehicleDash). */
     public boolean devOpen;
@@ -1094,7 +1212,7 @@ public final class PitRenderer {
     public boolean linkOpen;
     /** 진단 → USB 디버깅: the port's state (UsbDebugControl.status, read by VehicleDash when the pane opens and after a
      *  switch) and the start-up option (BootReceiver turns debugging on after a boot when it is set). */
-    public String usbStatus="";public boolean usbAtBoot;
+    public String usbStatus="";public boolean usbAtBoot;/** 시동 때 계기판 열기 as the settings show it (BootReceiver reads the preference). */static boolean openAtStart;
     /** 진단 → 폰 연결: the chosen phone's name (null = 끔) and 연결됨 / 재시도 중 (VehicleDash.usbRefresh). */
     public String btOutName,btOutState="";
     // --- 글꼴 pane (VehicleDash fills FontView from FontManager; drawn here only) ---
@@ -1175,6 +1293,7 @@ public final class PitRenderer {
     private String floatValue(int sig){
         if(FloatPanel.quad(sig))return samples==null?"—":FloatPanel.inline(samples,sig);
         if(FloatPanel.calc(sig)||FloatPanel.train(sig)){float v=FloatPanel.value(samples,sig);return Float.isNaN(v)?"—":FloatPanel.valText(samples,sig,v)+" "+FloatPanel.unit(sig);}   // 계산 값: the trip, the last corner / 0-100
+        if(sig==FloatPanel.BAT4)return floatValue(Telemetry.BAT_VOLTAGE)+" · "+floatValue(Telemetry.BAT_SOC);
         if(sig==FloatPanel.WX)return Wx.temp.isEmpty()?"—":UiText.t(Wx.name)+" "+Wx.temp;
         if(samples==null||sig<0||sig>=samples.length||samples[sig]==null||!samples[sig].valid)return "—";
         String u=Telemetry.UNITS[sig];return Tiles.text(sig,samples[sig].value)+(u==null||u.isEmpty()?"":" "+u);
@@ -1182,73 +1301,92 @@ public final class PitRenderer {
     private void drawFloatPane(Canvas c){
         if(frameTime-floatPaneAt>1500||frameTime<floatPaneAt)FloatPanel.dayNightReset();floatPaneAt=frameTime;FloatPanel.dayNight(samples,frameTime);   // FloatService is stopped here: judge the side in use ourselves (frameTime = elapsedRealtime); the pane redraws at 1 Hz, a longer gap = it just opened
         boolean off=FloatPanel.shape==FloatPanel.OFF;int shape=off?FloatPanel.lastShape:FloatPanel.shape,n=FloatPanel.count,size=FloatPanel.size;
-        float w=FloatPanel.width(shape,n,size),h=FloatPanel.height(shape,n,size);float[][] cells=FloatPanel.cellRects(shape,n,size);
+        float w=FloatPanel.outW(shape,n,size),h=FloatPanel.outH(shape,n,size),zx=FloatPanel.outX(shape,n,size),zy=FloatPanel.outY(shape,n,size);float[][] cells=FloatPanel.cellRects(shape,n,size);   // zx, zy: 가로 · 세로 배율 apart
         box(c,SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,480,0xff040506);   // opaque: the dashboard behind must not show between the buttons
         // the preview well: the window as it will look (real size when it fits), the chosen cell outlined
         box(c,SettingsLayout.FW_L,SettingsLayout.FW_T,SettingsLayout.FW_R,SettingsLayout.FW_B,0xff0b0f12);
         float k=SettingsLayout.floatPreviewScale(w,h),px=SettingsLayout.floatPreviewX(w,h),py=SettingsLayout.floatPreviewY(w,h);
-        if(samples!=null){c.save();c.translate(px,py);c.scale(k,k);FloatPanel.drawStill(c,shape,n,size,FloatPanel.example(),profile,frameTime);c.restore();}
+        if(samples!=null){c.save();c.translate(px,py);c.scale(k*zx,k*zy);FloatPanel.drawStill(c,shape,n,size,FloatPanel.example(),profile,frameTime);c.restore();}
         int sel=Math.min(floatSel,cells.length-1);float[] cr=cells[sel];float sx=px+cr[0]*k,sy=py+cr[1]*k,cw=cr[2]-cr[0],ch=cr[3]-cr[1];
         if(off){box(c,px,py,px+w*k,py+h*k,0xb0040506);centered(c,UiText.t("꺼져 있음"),px+w*k/2,py+h*k/2+6,16,MUTED,true);}
         else{paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(BLUE));
-            if(FloatPanel.round())c.drawCircle(sx+cw*k/2,sy+ch*k/2,cw*k/2,paint);else c.drawRect(sx+2,sy+2,sx+cw*k-2,sy+ch*k-2,paint);paint.setStyle(Paint.Style.FILL);}
-        text(c,UiText.t("칸을 누르면 값 바꾸기")+(k<.999f?" · "+UiText.t("축소"):k>1.001f?" · "+UiText.t("확대"):""),SettingsLayout.FW_L+10,SettingsLayout.FW_B-5,11,MUTED,false);
-        // the chosen cell's box under the preview: its name, 칸 값 바꾸기 and 단속 표시 칸
-        float[] cb=SettingsLayout.F_CELL_BOX;panel(c,cb[0],cb[1],cb[2]-cb[0],cb[3]-cb[1],0xff101315,LINE);
-        int sig=FloatPanel.signal(sel,profile);
-        fitted(c,String.format(Locale.US,UiText.t("%d번 칸"),sel+1)+" · "+UiText.t(FloatPanel.name(sig))+(!FloatPanel.graphsUsed()?"":" · "+UiText.t(FloatPanel.GRAPH_NAMES[FloatPanel.graphs[sel]])),cb[0]+12,cb[1]+22,14,cb[2]-cb[0]-24,off?MUTED:WHITE);
-        chip(c,SettingsLayout.F_EDIT_BOX,UiText.t("칸 값 바꾸기")+"  ›",null,false,false);
-        switchChip(c,SettingsLayout.F_CAM_BOX,UiText.t("단속 표시 칸"),FloatPanel.camSlotOn(shape,n,sel),off||!SettingsLayout.NAVI_ON);   // this cell shows a speed camera while the navi warns of one
-        // the right column in three tabs (owner 12-14 안 B1): 켜기 · 모양 · 크기
-        int tab=SettingsLayout.floatTab;float fl=SettingsLayout.FC_L,fr=SettingsLayout.FC_R;
-        for(int t=0;t<SettingsLayout.F_TABS.length;t++)chip(c,SettingsLayout.floatTabBox(t),UiText.t(SettingsLayout.F_TABS[t]),null,t==tab,false);
-        if(tab==SettingsLayout.F_TAB_ON){
-            switchChip(c,SettingsLayout.F_ON_BOX,UiText.t("플로팅"),!off,false);   // the main switch
-            switchChip(c,SettingsLayout.F_HIDE_BOX,UiText.t("내 앱 버튼 숨김"),FloatPanel.hideButton,off);
-            boolean ms=FloatPanel.musicStrip&&shape!=FloatPanel.MUSIC;   // the 음악 shape shows the track itself: the strip is dim there
-            if(shape==FloatPanel.LYRICS)chip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("가사 막대")+"  "+UiText.t(FloatPanel.name(FloatPanel.lyricBar))+"  ›",null,false,off);   // 가사 has no strip: the chip opens its bar's values
-            else switchChip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("음악 띠"),ms,shape==FloatPanel.MUSIC||off);
-            if(SettingsLayout.POWER_ON)switchChip(c,SettingsLayout.F_POWER_BOX,UiText.t("파워 밴드 띠"),FloatPanel.powerStrip,off);
-        }else if(tab==SettingsLayout.F_TAB_SHAPE){
-            for(int r=0;r<SettingsLayout.F_SHAPE_LABELS.length;r++)text(c,UiText.t(SettingsLayout.F_SHAPE_LABELS[r]),fl+2,SettingsLayout.F_SHAPE_LABEL_Y[r],13,MUTED,true);
-            chip(c,SettingsLayout.F_FORM_BOX,UiText.t(FloatPanel.SHAPE_NAMES[shape])+"  ›",null,false,off);
-            for(int i=0;i<SettingsLayout.F_COUNTS.length;i++)chip(c,SettingsLayout.floatBox(SettingsLayout.F_COUNT+i),SettingsLayout.F_COUNTS[i],null,n==FloatPanel.COUNTS[i],off||!FloatPanel.fits(shape,FloatPanel.COUNTS[i]));   // a count the shape would leave a hole in is dim
-            boolean rnd=FloatPanel.round(shape),auto=FloatPanel.skin<0;   // round gauges take the theme's colours; following the screen, the look is not picked here
-            switchChip(c,SettingsLayout.F_AUTO_BOX,UiText.t("계기판 따라"),auto&&!rnd,rnd||off);
-            boolean dimL=rnd||auto||off,pick=!rnd&&!auto,day=FloatPanel.dayNow();   // 자동 / 낮 / 밤 and the two looks: the side in use now is lit
-            for(int i=0;i<SettingsLayout.F_DN_NAMES.length;i++)chip(c,SettingsLayout.floatBox(SettingsLayout.F_DN+i),UiText.t(SettingsLayout.F_DN_NAMES[i]),null,pick&&FloatPanel.dn==i,dimL);
-            if(rnd)chip(c,ROUND_LOOK_BOX,UiText.t("원형 게이지는 테마 색"),null,false,true);
-            else{chip(c,SettingsLayout.F_SKIN_DAY_BOX,UiText.t("낮")+" "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinDay])+" ›",null,pick&&day,dimL);
-                chip(c,SettingsLayout.F_SKIN_BOX,UiText.t("밤")+" "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinNight])+" ›",null,pick&&!day,dimL);}
-        }else{   // 크기 · 배율 · 투명도: − value +, a dot per stop under the value
-            floatStep(c,0,SettingsLayout.F_SIZES,size,off);
-            floatStep(c,1,SettingsLayout.F_SCALES,(FloatPanel.scale-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP,off);
-            floatStep(c,2,SettingsLayout.F_ALPHAS,FloatPanel.alpha,off);
-        }
+            if(FloatPanel.round()){c.save();c.translate(sx,sy);c.scale(1,ch/cw);c.drawCircle(cw*k/2,cw*k/2,cw*k/2,paint);c.restore();}else c.drawRect(sx+2,sy+2,sx+cw*k-2,sy+ch*k-2,paint);paint.setStyle(Paint.Style.FILL);}
+        {String t=UiText.t("칸을 누르면 값 바꾸기"),z=k<.999f?UiText.t("축소"):k>1.001f?UiText.t("확대"):null;   // two lines beside the button
+            text(c,t,SettingsLayout.FW_L+8,SettingsLayout.FW_B-(z==null?18:25),roomFor(t,11,false,114),MUTED,false);if(z!=null)text(c,z,SettingsLayout.FW_L+8,SettingsLayout.FW_B-10,11,MUTED,false);}
+        {float[] b=SettingsLayout.floatBox(SettingsLayout.F_REAL);chip(c,b,UiText.t("실제 크기로 보기")+"  ›",null,false,false);if(NewMarks.row(SettingsLayout.FLOAT,SettingsLayout.F_REAL))NewMarks.draw(c,paint,b[2]-4,b[1],1);}
+        // the page's cells (SettingsLayout.F_TARGETS)
+        for(int t:SettingsLayout.F_TARGETS)if(t!=SettingsLayout.F_POWER||SettingsLayout.POWER_ON)floatCell(c,t,off,shape,n,size,sel);
         if(floatEdit==SettingsLayout.SKIN_SHEET||floatEdit==SettingsLayout.SKIN_SHEET_DAY||floatEdit==SettingsLayout.FORM_SHEET)cachedSheet(c,floatEdit);
         else{sheetBmp=null;if(floatEdit==SettingsLayout.BAR_SHEET)drawBarSheet(c);else if(floatEdit>=0)drawFloatSheet(c);}
     }
-    private static final float[] ROUND_LOOK_BOX={SettingsLayout.F_SKIN_DAY_BOX[0],SettingsLayout.F_SKIN_DAY_BOX[1],SettingsLayout.F_SKIN_BOX[2],SettingsLayout.F_SKIN_BOX[3]};
-    /** One − value + row of the 크기 tab (SettingsLayout.F_STEP_Y[row]): the name over it, − / + dim at the ends, a dot per stop (the one in use lit). */
-    private void floatStep(Canvas c,int row,String[] names,int value,boolean off){
-        float fl=SettingsLayout.FC_L,fr=SettingsLayout.FC_R,y=SettingsLayout.F_STEP_Y[row],sw=SettingsLayout.STEP_W;int n=names.length,v=Math.max(0,Math.min(n-1,value));
-        text(c,UiText.t(SettingsLayout.F_STEP_LABELS[row]),fl+2,y-6,13,MUTED,true);
-        stepButton(c,"−",fl,y,off||v==0);stepButton(c,"+",fr-sw,y,off||v==n-1);
-        float mid=(fl+fr)/2,room=fr-fl-2*sw-6;String s=UiText.t(names[v]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(16);float m=NumText.width(s,paint);
-        centered(c,s,mid,y+24,m>room?16*room/m:16,off?MUTED:BLUE,true);
-        float gap=n>5?7:9,x0=mid-gap*(n-1)/2;
-        for(int i=0;i<n;i++){float x=x0+i*gap;box(c,x-2,y+34,x+2,y+38,i==v&&!off?BLUE:LINE);}
+    /** One setting of the 플로팅 page. Round gauges take the theme's colours; while 계기판 따라 is on the looks are not picked here. */
+    private void floatCell(Canvas c,int t,boolean off,int shape,int n,int size,int sel){
+        float[] b=SettingsLayout.floatBox(t);int ends=SettingsLayout.floatEnds(t),sw=-1,pick=0,at=0;String name,sub=null,value=null;String[] seg=null;boolean dim=off,rnd=FloatPanel.round(shape),follow=FloatPanel.skin<0;
+        switch(t){
+            case SettingsLayout.F_ON:name="플로팅 창";sw=off?0:1;dim=false;break;
+            case SettingsLayout.F_FORM:name="모양";value=FloatPanel.SHAPE_NAMES[shape];break;
+            case SettingsLayout.F_AUTO:name="계기판 따라";sub=rnd?"원형 게이지는 테마 색":null;sw=follow&&!rnd?1:0;dim|=rnd;break;
+            case SettingsLayout.F_DN:name="낮 · 밤";seg=SettingsLayout.F_DN_NAMES;pick=FloatPanel.dn;dim|=rnd||follow;break;
+            case SettingsLayout.F_SKIN_DAY:case SettingsLayout.F_SKIN:{boolean day=t==SettingsLayout.F_SKIN_DAY;name=day?"낮 색감":"밤 색감";value=FloatPanel.SKIN_NAMES[day?FloatPanel.skinDay:FloatPanel.skinNight];dim|=rnd||follow;break;}
+            case SettingsLayout.F_CAM:name="단속 표시 칸";sub=String.format(Locale.US,UiText.t("%d번 칸"),sel+1);sw=FloatPanel.camSlotOn(shape,n,sel)?1:0;dim|=!SettingsLayout.NAVI_ON;break;   // this cell shows a speed camera while the navi warns of one
+            case SettingsLayout.F_COUNT:name="칸 수";seg=SettingsLayout.F_COUNTS;pick=-1;for(int i=0;i<seg.length;i++)if(n==FloatPanel.COUNTS[i])pick=i;
+                for(int i=0;i<seg.length;i++)if(!off&&!FloatPanel.fits(shape,FloatPanel.COUNTS[i]))at|=1<<i;break;
+            case SettingsLayout.F_SIZE:name="크기";value=SettingsLayout.F_SIZES[size];at=ends(size,SettingsLayout.F_SIZES.length);break;
+            case SettingsLayout.F_SCALE:{int k=FloatPanel.shownX();name="배율";value=FloatPanel.scaleText();if(FloatPanel.scaleY==0)at=(k<=FloatPanel.minScale()?1:0)|(k>=FloatPanel.maxScale()?2:0);break;}   // two ways: either key makes them one
+            case SettingsLayout.F_ALPHA:name="투명도";value=SettingsLayout.F_ALPHAS[FloatPanel.alpha];at=ends(FloatPanel.alpha,SettingsLayout.F_ALPHAS.length);break;
+            case SettingsLayout.F_MUSIC:if(shape==FloatPanel.LYRICS){name="가사 막대";value=FloatPanel.name(FloatPanel.lyricBar);}   // 가사 has no strip: its bar's values
+                else{name="음악 띠";sw=FloatPanel.musicStrip&&shape!=FloatPanel.MUSIC?1:0;dim|=shape==FloatPanel.MUSIC;}break;   // the 음악 shape shows the track itself
+            case SettingsLayout.F_POWER:name="파워 밴드 띠 / Cell";sw=FloatPanel.powerStrip?1:0;break;
+            default:name="내 앱 버튼 숨김 / Cell";sw=FloatPanel.hideButton?1:0;}
+        paneCell(c,b[0],b[1],b[2]-b[0],b[3]-b[1],ends,UiText.t(name),sub==null?null:UiText.t(sub),value==null?null:UiText.t(value),sw,seg,pick,SettingsLayout.F_SEG_W,dim,null,at,false);
     }
-    /** The 모양 / 색감 sheets draw 17-20 small windows: drawn once into a bitmap and shown from it until something they show changes
-     *  (a tap on the sheet redrew every window and lagged). */
-    private Bitmap sheetBmp;private int sheetKey;
-    private void cachedSheet(Canvas c,int which){
+    private static int ends(int k,int n){return (k<=0?1:0)|(k>=n-1?2:0);}
+    // ---- 실제 크기로 보기 (owner 12-29, 방식 A; the idea from upstream b28a97ab): the example map over the whole screen and the window on it at
+    // its real size and place, drawn by the floating window's own code; both are bitmaps, made again only when what they show changes,
+    // so a drag moves a picture. VehicleDash keeps the place (FloatPlace) and takes the touches.
+    /** The view, while it may be open (VehicleDash). */
+    public FloatPlace real;
+    private Bitmap realMap,realWin;private int realMapNight=-1,realKey;
+    private void realDrop(){realMap=ClusterKit.recycle(realMap);realWin=ClusterKit.recycle(realWin);realMapNight=-1;realKey=0;}
+    private void drawFloatReal(Canvas c){
+        FloatPlace f=real;int nt=f.night?1:0;boolean was=b(true);
+        if(realMap==null||realMapNight!=nt){realMap=canvasBitmap(realMap,800,480,Bitmap.Config.RGB_565);FloatMap.draw(new Canvas(realMap),!f.night);realMapNight=nt;}
+        c.drawBitmap(realMap,0,0,null);
+        int n=FloatPanel.count,size=FloatPanel.size,key=((floatKey(nt)*31+FloatPanel.scaleY)*31+f.w)*31+f.h;
+        if(realWin==null||realKey!=key){boolean car=DayNight.HOLD.night;
+            realWin=canvasBitmap(realWin,Math.max(1,f.w),Math.max(1,f.h));Canvas b=new Canvas(realWin);b.scale(FloatPanel.outX(f.shape,n,size),FloatPanel.outY(f.shape,n,size));
+            DayNight.HOLD.night=f.night;   // the car's day or night as picked here, for this drawing only
+            try{FloatPanel.drawStill(b,f.shape,n,size,FloatPanel.example(),profile,frameTime);}finally{DayNight.HOLD.night=car;Look.sync(car);}
+            realKey=key;}
+        c.drawBitmap(realWin,f.x,f.y,null);
+        if(!f.dragging()){int l=f.barL(),t=f.barT();   // not under a finger's way
+            round(c,l,t,l+FloatPlace.BAR_W,t+FloatPlace.BAR_H,Look.R_CARD,Look.S1);
+            boolean one=FloatPanel.scaleY==0;int at=FloatPanel.shownX();
+            for(int i=0;i<5;i++){boolean on=i==FloatPlace.CLOSE||i==(f.night?FloatPlace.NIGHT:FloatPlace.DAY),end=one&&(i==FloatPlace.MINUS&&at<=FloatPanel.minScale()||i==FloatPlace.PLUS&&at>=FloatPanel.maxScale());
+                float[] b=f.box(i);
+                if(i<=FloatPlace.PLUS){round(c,b[0],b[1],b[2],b[3],Look.R_BTN,Look.S2);centered(c,i==FloatPlace.MINUS?"−":"+",(b[0]+b[2])/2,(b[1]+b[3])/2+9,26,end?0xff566068:WHITE,false);}
+                else chip(c,b,UiText.t(REAL_KEYS[i]),null,on,false);}
+            float mid=(f.box(FloatPlace.MINUS)[2]+f.box(FloatPlace.PLUS)[0])/2;String sc=FloatPanel.scaleText(),note=f.note(),line=f.w+" × "+f.h+(note==null?"":"  ·  "+UiText.t(note));
+            centered(c,UiText.t("배율"),mid,t+25,12,MUTED,false);centered(c,sc,mid,t+47,roomFor(sc,16,true,120),BLUE,true);
+            centered(c,line,l+FloatPlace.BAR_W/2f,t+70,roomFor(line,12,false,FloatPlace.BAR_W-20),note==null?MUTED:WHITE,false);}
+        bBack(was);
+    }
+    private static final String[] REAL_KEYS={"","","낮","밤","닫기"};
+    /** What a picture of the floating window depends on. */
+    private int floatKey(int which){
         int key=which;key=key*31+FloatPanel.shape;key=key*31+FloatPanel.lastShape;key=key*31+FloatPanel.count;key=key*31+FloatPanel.size;key=key*31+FloatPanel.scale;
         key=key*31+FloatPanel.skin;key=key*31+FloatPanel.skinNow();key=key*31+FloatPanel.color;key=key*31+FloatPanel.alpha;
         key=key*31+FloatPanel.dn;key=key*31+FloatPanel.skinDay;key=key*31+FloatPanel.skinNight;
         key=key*31+(FloatPanel.musicStrip?1:0)+(FloatPanel.powerStrip?2:0)+FloatPanel.lyricBar*4;key=key*31+FloatPanel.lyricSize;key=key*31+java.util.Arrays.hashCode(FloatPanel.cells);key=key*31+java.util.Arrays.hashCode(FloatPanel.graphs);
         key=key*31+Theme.current().id.hashCode();key=key*31+UiText.language().hashCode();key=key*31+(profile==null?0:profile.hashCode());key=key*31+(samples==null?0:1);
         key=key*31+FloatMusic.sheetKey();   // not the position: the progress bars in the sheet stay where they were drawn
+        return key;
+    }
+    /** The 모양 / 색감 sheets draw 17-20 small windows: drawn once into a bitmap and shown from it until something they show changes
+     *  (a tap on the sheet redrew every window and lagged). */
+    private Bitmap sheetBmp;private int sheetKey;
+    private void cachedSheet(Canvas c,int which){
+        int key=floatKey(which);
         if(sheetBmp==null||sheetKey!=key){
             if(sheetBmp==null)sheetBmp=Bitmap.createBitmap(800,480,Bitmap.Config.ARGB_8888);else sheetBmp.eraseColor(0);
             Canvas sc=new Canvas(sheetBmp);if(which==SettingsLayout.FORM_SHEET)drawFormSheet(sc);else drawSkinSheet(sc,which==SettingsLayout.SKIN_SHEET_DAY);sheetKey=key;}
@@ -1296,7 +1434,7 @@ public final class PitRenderer {
                 c.save();c.translate((b[0]+b[2])/2-fw*sc/2,b[1]+28+(b[3]-b[1]-34-fh*sc)/2);c.scale(sc,sc);FloatPanel.drawStill(c,f,n,1,FloatPanel.example(),profile,frameTime);c.restore();}}
         }finally{FloatPanel.skin=keep;FloatPanel.dn=keepDn;if(day)FloatPanel.skinDay=cur;else FloatPanel.skinNight=cur;}
     }
-    /** The chooser for one cell: this car's values with their live readings, the graph buttons, 취소 / 완료. */
+    /** The chooser for one cell: this car's values with their live readings, the graph buttons, 닫기; a value is the cell's at once. */
     private void drawFloatSheet(Canvas c){
         box(c,0,0,800,480,0xc0000000);
         panel(c,SettingsLayout.SH_L,SettingsLayout.SH_T,SettingsLayout.SH_R-SettingsLayout.SH_L,SettingsLayout.SH_B-SettingsLayout.SH_T,0xff101315,LINE);
@@ -1330,8 +1468,7 @@ public final class PitRenderer {
             else if(g==FloatPanel.LED){float sw=(ir-il)/8;for(int j=0;j<8;j++)box(c,il+j*sw+1,cy-4,il+(j+1)*sw-1,cy+4,j<5?mark:lit?0x5504121a:0xff2a343b);}
 
             if(g==FloatPanel.NUM)centered(c,nm,(b[0]+b[2])/2,cy+5,14,ink,true);else fitted(c,nm,ir+8,cy+5,14,b[2]-ir-14,ink);}
-        chip(c,SettingsLayout.S_CANCEL_BOX,UiText.t("취소"),null,false,false);
-        chip(c,SettingsLayout.S_DONE_BOX,UiText.t("완료"),null,true,false);
+        chip(c,SettingsLayout.S_CLOSE_BOX,UiText.t("닫기"),null,false,false);
     }
     private static final int DARK_INK=0xff04121a;
     /** A pane that overflows: a scroll bar right of the pane, a fade and "▼ 아래에 더 있음" while rows are below,
@@ -1355,7 +1492,7 @@ public final class PitRenderer {
         int[] ord=ClusterPicker.rows(order,hidden,fav);rowFav=ClusterPicker.favOf(ord);   // the screens in use with the favourites line, the 미사용 line, the screens switched off
         float L=SettingsLayout.PANE_L,R=SettingsLayout.PANE_R,rh=SettingsLayout.SCREEN_ROW_H,top=SettingsLayout.TOP,bot=SettingsLayout.BOTTOM;
         boolean drag=dragRow>=0&&dragRow<ord.length;
-        thumbBudget=1;   // one preview made a frame: each is a whole screen drawn small
+        thumbBudget=listHeld?0:1;   // one preview made a frame: each is a whole screen drawn small; none under a finger
         thumbsLook();
         c.save();c.clipRect(L-6,top,800,bot);
         for(int p=0;p<ord.length;p++){
@@ -1369,7 +1506,7 @@ public final class PitRenderer {
             box(c,L,ly-2,R,ly+1,BLUE);   // where it lands
             screenRow(c,dragRow,ord.length,ord[dragRow],dragY-rh/2,8,true);}
         c.restore();
-        for(int s:ord)if(thumbBudget<=0&&thumbDisk==null)break;else if(s>=0)thumb(s);   // every kept one asked for in the first frame; a frame with none to make makes the next one down the list (the list redraws 10 a second)
+        for(int s:ord)if(thumbBudget<=0&&thumbDisk==null)break;else if(s>=0)thumb(s);   // every kept one asked for in the first frame; a frame with none to make makes the next one down the list
         if(maker!=null&&!thumbsMissing(ord))maker=null;   // all there: the second renderer goes
         drawScrollHint(c,settingsScroll,SettingsLayout.maxScreenScroll());
         if(undoUntil>frameTime){float[] b=SettingsLayout.UNDO_BOX;   // 되돌리기 (VehicleDash.undoScreens)
@@ -1452,6 +1589,14 @@ public final class PitRenderer {
     // screens keep their own state (needles, runs, trips), and what each kept for its picture goes at once.
     /** The disk's previews (VehicleDash); null: the phone (its own list, Board) and the PC, drawn each run. */
     static volatile ThumbDisk thumbDisk;
+    /** The screens' baked faces (ClusterKit.stored); null: the phone and the PC, baked each visit. */
+    static volatile ThumbDisk layerDisk;static long layerLook;private static VehicleProfile layerCar;private static int layerTarget;
+    /** Its folder for the look on show; null: none kept, or a preview is being drawn. UI thread. */
+    static synchronized ThumbDisk layers(){
+        ThumbDisk d=layerDisk;if(d==null||layerCar==null||Example.on()||ClusterKit.phone)return null;
+        long l=lookKey(layerCar,layerTarget);if(l!=layerLook){layerLook=l;d.look(l);}
+        return d;
+    }
     /** Runs when the disk answered (any thread): the list draws again. */
     static volatile Runnable thumbWake;
     private final ThumbDisk.Ask[] thumbAsk=new ThumbDisk.Ask[ClusterPicker.COUNT];
@@ -1479,6 +1624,7 @@ public final class PitRenderer {
         if(s==ClusterPicker.ECO)h=ThumbDisk.mix(h,(EcoCluster.price(p)*1000L+EcoCluster.goal)*8+(EcoCluster.l100?1:0)+(EcoCluster.vsAvg?2:0)+(EcoCluster.coins?4:0));
         if(s==ClusterPicker.MANUAL)h=ThumbDisk.mix(h,(LambdaCluster.downAlways?1:0)+(LambdaCluster.FACE!=null?2:0));   // its font is read off the UI thread
         if(s==ClusterPicker.MUSIC)h=ThumbDisk.mix(h,(MusicCluster.full?1:0)+(AlbumColor.on?2:0)+MusicCluster.lyricSize*4);
+        if(s==ClusterPicker.CARAUDIO)h=ThumbDisk.mix(h,ClusterKit.phone?audioShow():audioOwn());
         if(pixelScreen(s))h=ThumbDisk.mix(h,Weather.skyId());
         if(s==ClusterPicker.OVERVIEW)h=ThumbDisk.mix(h,overviewShape(ov,p));
         return h;
@@ -1486,7 +1632,7 @@ public final class PitRenderer {
     private static Typeface fontOf;private static long fontIs;
     /** The unit's font: the widths of a line of it (regular and bold), and the font list's and folder's dates (a new set of the same
      *  widths). The app reads the font at its start, so once a run. */
-    private static long fontKey(){
+    static synchronized long fontKey(){
         if(fontOf!=null&&fontOf==Typeface.DEFAULT)return fontIs;
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);long h=5;p.setTextSize(200);
         for(int b=0;b<2;b++){p.setTypeface(b==0?Typeface.DEFAULT:Typeface.DEFAULT_BOLD);h=ThumbDisk.mix(h,Float.floatToIntBits(p.measureText("RPM 0123456789 km/h 계기판")));h=ThumbDisk.mix(h,Float.floatToIntBits(p.measureText("ABCDEFGabcdefg 속도")));}
@@ -1500,8 +1646,8 @@ public final class PitRenderer {
     }
     /** Screen s's body (y 52..480) in w x h px, drawn into c with Example's values as it looks parked in the list: no NEW marks, no track. */
     void picture(Canvas c,int s,float w,float h){
-        Bitmap art=ClusterKit.artwork;boolean drv=ClusterKit.driving,quiet=NewMarks.quiet;ShiftGuide.Cue sc=ClusterKit.shiftCue;int cold=ColdRpm.shown;
-        Example.on(true);NewMarks.quiet=true;ClusterKit.artwork=null;ClusterKit.driving=false;
+        Bitmap art=ClusterKit.artwork;boolean drv=ClusterKit.driving,quiet=NewMarks.quiet;ShiftGuide.Cue sc=ClusterKit.shiftCue;int cold=ColdRpm.shown;long snap=ClusterKit.snapAt;
+        Example.on(true);NewMarks.quiet=true;ClusterKit.artwork=null;ClusterKit.driving=false;ClusterKit.snapAt=Example.NOW;
         try{
             PitRenderer m=maker;if(m==null)m=maker=new PitRenderer();
             if(m.thModel==null||m.profile!=profile||m.shiftFor!=shiftTarget){m.profile=profile;m.shiftFor=shiftTarget;m.thModel=Example.data(profile);}
@@ -1509,7 +1655,7 @@ public final class PitRenderer {
             m.samples=st.samples;m.shiftTarget=st.shiftTarget;m.cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;m.frameTime=Example.NOW;m.overviewLayout=overviewLayout;m.clock12=clock12;
             c.save();c.scale(w/800f,h/428f);c.translate(0,-52);
             try{m.drawBodyFor(c,s);}finally{c.restore();m.letGo(s);}
-        }finally{Example.on(false);NewMarks.quiet=quiet;ClusterKit.artwork=art;ClusterKit.driving=drv;ClusterKit.shiftCue=sc;ColdRpm.shown=cold;}
+        }finally{Example.on(false);NewMarks.quiet=quiet;ClusterKit.artwork=art;ClusterKit.driving=drv;ClusterKit.shiftCue=sc;ColdRpm.shown=cold;ClusterKit.snapAt=snap;}
     }
     private int shiftFor;
     /** What screen s kept to draw its one picture. */
@@ -1523,6 +1669,15 @@ public final class PitRenderer {
         if(themePreviewsPending())return true;
         if(!picker||!editing||settingsCat!=SettingsLayout.SCREENS||pickSlot>=0||thModel==null)return false;
         return thumbsMissing(ClusterPicker.rows(order,hidden,fav));
+    }
+    /** The 화면 list is scrolled or a row dragged (VehicleDash, ListTimer.held): no preview made meanwhile. */
+    public boolean listHeld;
+    /** Previews made since the start. */
+    int thumbsMade;
+    /** Rows of the 화면 list still without a preview; -1: the list is not on show. */
+    int previewsLeft(){
+        if(!picker||!editing||settingsCat!=SettingsLayout.SCREENS||pickSlot>=0||thModel==null)return -1;
+        int n=0;for(int s:ClusterPicker.rows(order,hidden,fav))if(s>=0&&s<thumbs.length&&thumbs[s]==null)n++;return n;
     }
     private boolean thumbsMissing(int[] rows){for(int s:rows)if(s>=0&&s<thumbs.length&&thumbs[s]==null)return true;return false;}
     /** Previews still to be made this frame (drawScreenList); one made while scrolling stalled the frame 4 to 6 times over. */
@@ -1538,17 +1693,17 @@ public final class PitRenderer {
             if(a==null||a.key!=key)a=thumbAsk[s]=d.ask("s"+s,key,thumbWake);
             if(!a.done)return null;
             if(a.b!=null){Bitmap b=a.b;a.b=null;if(b.getWidth()==TW&&b.getHeight()==TH){thumbs[s]=b;thumbKey[s]=key;}}}
-        if(thumbs[s]==null&&(own||thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||maker().drag().ready())&&(s!=ClusterPicker.CARAUDIO||maker().audio.ready()))){if(!own)thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
+        if(thumbs[s]==null&&(own||thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())&&(s!=ClusterPicker.DRAG||maker().drag().ready())&&(s!=ClusterPicker.CARAUDIO||maker().audio.ready())&&(s!=ClusterPicker.CASSETTE||maker().deck().ready()))){if(!own)thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.RGB_565);   // as it is kept: a stored one and a fresh one are the same px
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));if(own){tc.scale(TW/800f,TW/800f);tc.translate(0,-52);drawBodyFor(tc,s);}else picture(tc,s,TW,TW*428/800f);
-                thumbs[s]=b;thumbKey[s]=key;
-                if(d!=null&&!own&&(s!=ClusterPicker.ECO||!EcoCluster.coins||EcoCluster.CAR!=null))d.write("s"+s,key,b);   // 에코's car not read yet: this run's only
+                thumbs[s]=b;thumbKey[s]=key;if(!own)thumbsMade++;
+                if(d!=null&&!own&&(s!=ClusterPicker.ECO||!EcoCluster.coins||EcoCluster.painted()))d.write("s"+s,key,b);   // 에코's car not read yet: this run's only
             }catch(Throwable e){thumbs[s]=null;}
         }
         return thumbs[s];
     }
-    /** The screens the previews draw: 드래그's pictures and 카오디오's panel are read or made off this thread by them. */
+    /** The screens the previews draw: 드래그's pictures, 카오디오's panel and 카세트's decks are read or made off this thread by them. */
     private PitRenderer maker(){if(maker==null){Example.on(true);try{maker=new PitRenderer();}finally{Example.on(false);}}return maker;}
     /** Draw a given screen's body (no header) with the values set here (picture). */
     private void drawBodyFor(Canvas c,int s){boolean was=b(false);try{bodyFor(c,s);}finally{bBack(was);}}
@@ -2032,6 +2187,8 @@ public final class PitRenderer {
     }
     /** F1 미디어's 이전 ▶/Ⅱ 다음 (x edges; VehicleDash.F1_PREV.. taps them). */
     static final float[] F1_KEY_L={494,588,694},F1_KEY_R={580,686,782};
+    /** F1's shift target − (plus false) or + (true) as drawn, beside the media keys when they show: what a tap takes, on the car and the phone. */
+    public static float[] f1Step(boolean media,boolean plus){float l=plus?(media?440:740):(media?210:548);return new float[]{l,436,l+42,480};}
     private void compactPedal(Canvas c,String label,String prefix,String unit,int x,int width,int color,float maximum){
         text(c,label,x,415,11,MUTED,true);
         fitted(c,value(prefix)+" "+unit,x+66,417,18,width-66,WHITE);
@@ -2041,7 +2198,7 @@ public final class PitRenderer {
     }
     /** A settings − / + button: wide, the sign large and centred in the accent (the small grey sign was easy to miss). */
     /** The sound sheet's title, by SettingsLayout.spick. */
-    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리"};
+    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리","맞춤 소리 화면"};
     /** A synthesizer value as shown: made again only when a value or the language changed. */
     private final String[] synText=new String[SynthSet.ROWS.length];private int[] synFor;private String synLang;
     private String synthValue(SoundSettings.Row r){
@@ -2262,7 +2419,7 @@ public final class PitRenderer {
             if(bOn&&!hot){float bl=x+70,br=x+w-34,f=Float.isNaN(t[k])?0:Math.max(0,Math.min(1,t[k]/Telemetry.CLUTCH_HOT));   // B: a 3 px line to the red level under each
                 round(c,bl,ty+5,br,ty+8,1.5f,info?T(LINE):Look.S3);if(f>0)round(c,bl,ty+5,bl+Math.max(3,(br-bl)*f),ty+8,1.5f,T(lv==1?AMBER:BLUE));}}
         text(c,"°C",x+w-28,y+88,11,hot?BG:MUTED,false);
-        if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
+        if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(frameTime))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
     /** Candidate names: never reused (A·B were the 22 01A6 pairs dropped in v1.17.10; 1·2·3 were shown for a day on 2026-12-04),
      *  so an owner's "C" means one thing. F (22 01A9) became the clutch life on 12-22. */
@@ -2280,7 +2437,7 @@ public final class PitRenderer {
                 if(bOn&&!Float.isNaN(p[k])){float bl=x+70,br=x+w-34,f=Math.max(0,Math.min(1,p[k]/100));
                     round(c,bl,ty+5,br,ty+8,1.5f,info?T(LINE):Look.S3);if(f>0)round(c,bl,ty+5,bl+Math.max(3,(br-bl)*f),ty+8,1.5f,T(BLUE));}}
             text(c,"%",x+w-22,y+88,11,MUTED,false);
-            if(Float.isNaN(p[0])&&Float.isNaN(p[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+91,9,w-50,MUTED);
+            if(Float.isNaN(p[0])&&Float.isNaN(p[1])&&ObdSchedule.otherTester(frameTime))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+91,9,w-50,MUTED);
             return;}
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
         String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
@@ -2291,7 +2448,7 @@ public final class PitRenderer {
             text(c,s,x+w-12-NumText.width(s,paint),ty,11,bOn&&!info?WHITE:BLUE,true);}   // B: candidates in text colour (the accent is for state)
         if(v!=null)for(int k=0;k<4;k++){String r=v[3+k/2];int m=k%2*20;   // "WWWW WWWW WWWW WWWW WWWW …": 4 words = 19 characters
             fitted(c,(k%2==0?(k==0?"05 ":"39 "):"   ")+r.substring(m,m+19),x+10,y+72+k*8,8,w-20,MUTED);}
-        else fitted(c,UiText.t(ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+84,9,w-20,MUTED);
+        else fitted(c,UiText.t(ObdSchedule.otherTester(frameTime)?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+84,9,w-20,MUTED);
     }
     private float clutchT(int i){Telemetry.Sample k=samples[i];return k.valid?k.value:Float.NaN;}
     /** F1 brake card: the clutch temperatures where a 6MT shows its clutch switch; filled at red, nothing before the TCU answers. */
@@ -2387,6 +2544,7 @@ public final class PitRenderer {
             if(ovEdit){if(lpP())editMarks(c,i,x,y,w,h);continue;}   // 편집: the name and the chips only (owner 12-21: values under the chips crowded them)
             if(o.grouped(i)){if(lpP()){   // grouped cards: whole, live; 2 x 2 the same card twice as large
                 if(sz==OverviewLayout.S22){c.save();c.translate(x,y);c.scale(2,2);groupCard(c,i,0,0,w/2,h/2);c.restore();}else groupCard(c,i,x,y,w,h);}}
+            else if(i==Telemetry.BAT_VOLTAGE&&o.style(i)==2&&batFour())batteryCard(c,x,y,w,h,sz);
             else{String title=o.headline(i)?HEAD[o.headIndex(i)]:UiText.t(Telemetry.name(i));
                 if(sz==OverviewLayout.S11)overviewCard(c,i,title,x,y,w,h);else bigCard(c,i,title,x,y,w,h,sz);}
         }
@@ -2530,6 +2688,38 @@ public final class PitRenderer {
         if(!head&&!live)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
         peakTag(c,i,null,x+45,x+w-10,y+85,12,PEAK);   // the unit's line, at the right
         if(i==Telemetry.GRADE&&ok)GradeMark.draw(c,paint,x+w-10,y+85,24,Telemetry.displayValue(i,samples[i].value),T(BLUE));
+    }
+    // ---- 배터리 칸 (owner 12-24, "가"): the voltage card as a number carries the battery sensor's charge, current and temperature on a line under it ----
+    private static final int[] BAT={Telemetry.BAT_SOC,Telemetry.BAT_CURRENT,Telemetry.BAT_TEMP};
+    private static final String[] BAT_KO={"충전율","전류","온도"},BAT_EN={"Charge","Current","Temp"},BAT_U={"%","A","°C"};
+    /** The sensor has been heard since the start (a short gap shows —). A car without one keeps the voltage's own card, and so does a card turned to its bar or arc. */
+    private boolean batFour(){return samples!=null&&samples.length>Telemetry.BAT_REF&&samples[Telemetry.BAT_SOC].seen;}
+    private boolean batRef(){return samples[Telemetry.BAT_REF].valid&&samples[Telemetry.BAT_REF].value>0;}
+    private static String batName(int k){return ("ko".equals(UiText.language())?BAT_KO:BAT_EN)[k];}
+    /** Reading k with its unit small after it; al: x is its left end (-1), middle (0) or right end (1). Returns its width. */
+    private float batVal(Canvas c,int k,String u,float x,float y,float size,int al){
+        String s=value(BAT[k]);float us=Math.max(11,size*.68f);
+        paint.setTypeface(light());paint.setTextSize(size);float w=NumText.width(s,paint);
+        paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(us);float uw=widths.width(u,paint)+1;
+        float l=al<0?x:al>0?x-w-uw:x-(w+uw)/2;num(c,s,l,y,size,BLUE);text(c,u,l+w+1,y,us,MUTED,false);return w+uw;}
+    /** The voltage and its V, in the room of "00.00" always, so the V stays put. Returns the V's right end. */
+    private float batVolt(Canvas c,float x,float y,float size){
+        float dw=digitW.of(paint,size,light())[10],vw=4*dw+NumText.advance(paint,'.'),us=Math.max(12,size*.4f);
+        fittedNumber(c,value(Telemetry.BAT_VOLTAGE),x,y,size,vw+1,WHITE);text(c,"V",x+vw+3,y,us,MUTED,false);return x+vw+3+us*.7f;}
+    /** A bolt while charging, a down arrow while discharging, nothing at 0 A or without the reading: middle cx, foot b, h high. */
+    private void batMark(Canvas c,float cx,float b,float h){
+        Telemetry.Sample a=samples[Telemetry.BAT_CURRENT];if(!a.valid||a.value==0)return;BatteryMark.draw(c,paint,cx,b,h,a.value>0,a.value>0?T(BLUE):T(WHITE));}
+    private void batteryCard(Canvas c,float x,float y,float w,float h,int sz){
+        boolean big=sz==OverviewLayout.S22,wide=sz==OverviewLayout.S21,tall=sz==OverviewLayout.S12,one=!big&&!wide&&!tall;float l=x+10,r=x+w-10;
+        if(spP()){panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);float z=big?16:13,ty=y+(big?26:one?20:22);text(c,UiText.t("배터리"),l,ty,z,MUTED,false);
+            if(batRef()){String nt=UiText.t("충전율 참고");float ns=big?14:11;paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(ns);text(c,nt,r-widths.width(nt,paint),ty,ns,MUTED,false);}
+            for(int k=0;k<3&&!one;k++){if(wide)text(c,batName(k),l+(k==0?0:k==1?92:208),y+88,11,MUTED,false);else if(tall)text(c,batName(k),l,y+114+k*34,12,MUTED,false);else text(c,batName(k),l+(k==2?202:k*96),y+148,15,MUTED,false);}}
+        if(!lpP())return;
+        if(one){batVolt(c,l,y+58,35);batMark(c,r-7,y+58,22);
+            float a=l+batVal(c,0,"%",l,y+86,16,-1),b=r-batVal(c,2,"°",r,y+86,16,1);batVal(c,1,"A",(a+b)/2,y+86,16,0);return;}
+        if(wide){batMark(c,batVolt(c,l,y+63,44)+22,y+63,28);for(int k=0;k<3;k++)batVal(c,k,BAT_U[k],l+(k==0?79:k==1?198:282),y+88,17,1);}
+        else if(tall){batVolt(c,l,y+66,38);batMark(c,r-8,y+66,24);for(int k=0;k<3;k++)batVal(c,k,BAT_U[k],r,y+114+k*34,22,1);}
+        else{batMark(c,batVolt(c,l,y+96,66)+24,y+96,40);for(int k=0;k<3;k++)batVal(c,k,BAT_U[k],l+(k==2?202:k*96),y+180,26,-1);}
     }
     /** A value card larger than 1 x 1 (owner 12-13): the number larger and its gauge with the scale's ends, whatever the
      *  1 x 1 style. 2 x 1: the number at the left, a bar at the right; 1 x 2: the number on top, an arc under it; 2 x 2: a

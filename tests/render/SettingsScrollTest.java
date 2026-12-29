@@ -26,7 +26,7 @@ public final class SettingsScrollTest {
     static void transRow(){
         final java.util.List<float[]> at=new java.util.ArrayList<float[]>();final java.util.List<String> said=new java.util.ArrayList<String>();
         final float l=SettingsLayout.left(SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS),r=l+SettingsLayout.itemW(SettingsLayout.PAINT);
-        for(String car:new String[]{"pd_kr","ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr"})for(String lang:new String[]{"ko","en"}){
+        for(String car:new String[]{"pd_kr","ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","ig19_kr"})for(String lang:new String[]{"ko","en"}){
             CarModel.use(car);com.veloster.i18n.UiText.configure(lang,lang);
             for(CarSpec row:CarSpec.rows(CarModel.current().product)){
                 CarSense.pick(row);NewMarks.load(null,true,"v1.35.8",null,1000,20000,false);

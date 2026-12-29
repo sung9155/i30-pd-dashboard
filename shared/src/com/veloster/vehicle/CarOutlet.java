@@ -90,6 +90,9 @@ public final class CarOutlet {
     /** Command {"cmd":"media","k":-1|0|1}: the phone's 음악 keys ◀◀ / ▶·❚❚ / ▶▶ (issue #11), for the main thread
      *  (VehicleDash.mediaOut) as the car's own keys; {"ack":"media",..} back. An older car answers nothing. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<Integer> mediaCmds=new java.util.concurrent.ConcurrentLinkedQueue<Integer>();
+    /** Command {"cmd":"drag","on":true|false}: 드래그's 측정 준비 / 취소 pressed on the phone (owner 12-25), for the main thread
+     *  (VehicleDash.dragOut); {"ack":"drag",..} back. An older car answers nothing, the phone's own tree runs all the same. */
+    public static final java.util.concurrent.ConcurrentLinkedQueue<Boolean> dragCmds=new java.util.concurrent.ConcurrentLinkedQueue<Boolean>();
     /** 5 (2026-12-07): {"maint":1,..} the car's 정비 records, odometer and change times (RemoteEdits.line): once after the
      *  taxi line, then when they change. Command {"cmd":"edit",..}: an edit made on the phone (editCmds, done on the main
      *  thread by RemoteEdits); its answer {"ack":"edit",..} comes back through reply(). */
@@ -142,6 +145,7 @@ public final class CarOutlet {
             String to=Tbt.towardShort(s);if(to.length()>0){b.append(",\"x\":");MediaLine.json(b,to);}}   // 방면, the header chip's (12-17)
         if(left){if(s.destKm>0)b.append(",\"dk\":").append(Math.round(s.destKm*10)/10f);if(s.etaMin>=0){b.append(",\"eta\":");MediaLine.json(b,Tbt.eta(s,wallMs));}}
         if(c.on){b.append(",\"lim\":").append(c.limit).append(",\"cam\":").append(step(c.metres));if(c.section())b.append(",\"avg\":").append(c.avg);if(c.over())b.append(",\"over\":true");}
+        if(s.active)b.append(",\"way\":1");   // a route is guided and this car takes 경유지 (NaviDest): the phone shows its button
         return b.append('}').toString();
     }
     /** Metres as a HUD says them: 10 m steps under 1 km, then 100 m (Tbt.distance, SpeedCam.distance); -1 for none. */
@@ -178,15 +182,19 @@ public final class CarOutlet {
     public interface ArtSource{byte[] jpeg(String key);}
     public static volatile ArtSource artSource;
     static final int ART_PART=2048;static final long ART_GAP_MS=150,ART_ACK_MS=3000;
+    /** While our engine sound plays (EngineSynth.playing: its audio threads in this process) the phone's picture is made this long after it was
+     *  asked for: a song change already reads and decodes the screen's own, and both at once collected garbage for a third of a
+     *  second, in which the sound had a gap. Well inside the phone's 8 s before it looks elsewhere (ArtFill.ASK_WAIT_MS). */
+    static final long ART_LATER_MS=2500;
     private static final byte[] ART_NONE=new byte[0];
     private static final java.util.concurrent.ExecutorService ARTPREP=java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory(){
         public Thread newThread(Runnable r){Thread t=new Thread(r,"car-outlet-art");t.setDaemon(true);return t;}});
     /** The art job of one phone: what it asked last, the art being made or sent, where the sending is. */
-    public static final class ArtOut{String ask;int askLen;boolean making;String key;byte[] art;int off,len;boolean waiting;long next,due;}
+    public static final class ArtOut{String ask;int askLen;boolean making;String key;byte[] art;int off,len;boolean waiting;long next,due,since=-1;}
     /** {"cmd":"artreq","k","len"}: what the phone wants next (the phone app's 가짜 차 runs the same steps). */
     public static void artAsk(ArtOut a,String line){
         String k=artKey(line);if(k==null)return;java.util.regex.Matcher n=java.util.regex.Pattern.compile("\"len\"\\s*:\\s*(\\d{1,9})").matcher(line);
-        synchronized(a){a.ask=k;a.askLen=n.find()?Integer.parseInt(n.group(1)):0;}
+        synchronized(a){a.since=-1;a.ask=k;a.askLen=n.find()?Integer.parseInt(n.group(1)):0;}
     }
     private static String artKey(String line){
         try{Object k=SettingsBackup.parseJson(line).get("k");return k instanceof String&&!((String)k).isEmpty()?(String)k:null;}catch(RuntimeException e){return null;}
@@ -195,7 +203,8 @@ public final class CarOutlet {
      *  (a part, none, same), or null. */
     public static String artStep(final ArtOut a,long now){
         synchronized(a){
-            if(a.ask!=null&&!a.making){final String k=a.ask;final int len=a.askLen;a.ask=null;a.making=true;a.art=null;a.waiting=false;
+            if(a.ask!=null&&!a.making){a.art=null;a.waiting=false;if(a.since<0)a.since=now;if(EngineSynth.playing.get()>0&&now-a.since<ART_LATER_MS)return null;
+                final String k=a.ask;final int len=a.askLen;a.ask=null;a.making=true;
                 try{ARTPREP.execute(new Runnable(){public void run(){byte[] b=null;
                     try{ArtSource s=artSource;b=s==null?null:s.jpeg(k);}catch(RuntimeException|OutOfMemoryError e){b=null;}
                     synchronized(a){a.making=false;if(a.ask!=null)return;   // asked for another meanwhile: that one next
@@ -280,11 +289,13 @@ public final class CarOutlet {
         if(ui!=null)for(java.util.Map.Entry<String,?> e:ui.entrySet()){Object v=e.getValue();
             if(synced(e.getKey())&&(v instanceof String||v instanceof Boolean||v instanceof Number))m.put(e.getKey(),v);}
         if(language!=null)m.put("language",language);
+        if(!m.containsKey(ShiftGuide.BEEP_KEY))m.put(ShiftGuide.BEEP_KEY,0);   // always there: a phone shows its row only then (an older car would refuse it)
         if(!SettingsLayout.TRIAL_SOUNDS){Object e=m.get("engine_sound_engine");if(e instanceof Integer)m.put("engine_sound_engine",SettingsLayout.engine((Integer)e));}   // as it plays; no 소리 종류: the phone shows no synthesizers
-        else if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);   // always there: how a phone knows this car has the synthesizers (SoundSheet)
+        else{m.put(SynthSet.COUNT,SynthSet.B_ENGINES.length);m.put(SoundSettings.USERS,SettingsLayout.USER_NAMES.length);if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);SynthSet.carPops(m);if(!m.containsKey(SoundSettings.LAUNCH))m.put(SoundSettings.LAUNCH,false);}   // always there: how a phone knows this car has the synthesizers, and which (SoundSheet)
         {Object g=ui==null?null:ui.get(GearRatios.KEY);if(CarModel.current()!=CarModel.PD&&g instanceof String)m.put(GearRatios.KEY,g);}   // 배운 기어비: another car's phone shows the same gear rpm
         if(CarSpec.rows(CarModel.current().product).length>0)m.put(CarSense.SENT,CarSense.text());   // 구성: the car's result, the phone picks none of its own
         m.put("car_product",CarModel.current().product);   // the phone draws the same logo (owner 12-22); not a setting, never edited back
+        {Object k=ui==null?null:ui.get(CarModel.ICON_KEY);m.put("car_icon",CarModel.icon(k instanceof String?(String)k:"",CarModel.current().product));}   // 앱 아이콘 as shown, for the phone's update page
         if(!m.equals(cfg)){cfg=java.util.Collections.unmodifiableMap(m);cfgSeq++;}
     }
     /** The cfg line for now against what was sent (null: all, "full"); null when nothing differs. */
@@ -299,7 +310,7 @@ public final class CarOutlet {
         return b.append("}}").toString();
     }
     private static void str(StringBuilder b,String s){b.append('"');for(char c:s.toCharArray()){if(c=='"'||c=='\\')b.append('\\').append(c);else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}b.append('"');}
-    public static String hello(){return "{\"hello\":"+PROTO+",\"hz\":"+HZ+",\"torque\":"+Telemetry.torqueUnit+",\"keys\":"+Telemetry.LABELS.length+",\"artp\":1}";}   // artp: the car sends its album art when asked (artreq)
+    public static String hello(){return "{\"hello\":"+PROTO+",\"hz\":"+HZ+",\"torque\":"+Telemetry.torqueUnit+",\"keys\":"+Telemetry.LABELS.length+",\"artp\":1,\"line\":"+LINE_MAX+"}";}   // artp: the car sends its album art when asked (artreq)
     // ---- 폰 엔진음 (owner 12-23): a phone makes the engine sound and plays it over Bluetooth, the car's own rests meanwhile ----
     /** The phone says so again every 2 s; one that stops saying it (or goes: stream's finally) gives the car its sound back.
      *  Only in memory: the car's 엔진 사운드 settings are never written. */
@@ -323,9 +334,12 @@ public final class CarOutlet {
         if(c.equals("taxi")){java.util.regex.Matcher a=java.util.regex.Pattern.compile("\"a\"\\s*:\\s*\"(button|receipt)\"").matcher(line);
             if(!a.find()||taxiCmds.size()>=4)return "{\"ack\":\"taxi\",\"ok\":false}";
             taxiCmds.add(a.group(1));return "{\"ack\":\"taxi\",\"a\":\""+a.group(1)+"\"}";}
-        if(c.equals("media")){java.util.regex.Matcher k=java.util.regex.Pattern.compile("\"k\"\\s*:\\s*(-?[01])\\b").matcher(line);
+        if(c.equals("media")){java.util.regex.Matcher k=java.util.regex.Pattern.compile("\"k\"\\s*:\\s*(-?[01]|[78])\\b").matcher(line);   // 7 랜덤, 8 반복 (the media line's "rp")
             if(!k.find()||mediaCmds.size()>=4)return "{\"ack\":\"media\",\"ok\":false}";
             mediaCmds.add(Integer.valueOf(k.group(1)));return "{\"ack\":\"media\",\"k\":"+k.group(1)+"}";}
+        if(c.equals("drag")){java.util.regex.Matcher o=java.util.regex.Pattern.compile("\"on\"\\s*:\\s*(true|false)\\b").matcher(line);
+            if(!o.find()||dragCmds.size()>=4)return "{\"ack\":\"drag\",\"ok\":false}";
+            dragCmds.add(Boolean.valueOf(o.group(1)));return "{\"ack\":\"drag\",\"on\":"+o.group(1)+"}";}
         if(c.equals("edit")){if(editCmds.size()>=32)return "{\"ack\":\"edit\",\"id\":-1,\"state\":\"refused\",\"what\":\"\",\"why\":\"요청 과다\"}";
             if(from!=null){java.util.regex.Matcher i=ID.matcher(line);
                 if(i.find())synchronized(routes){int id=nextId++;if(nextId>1000000000)nextId=1;routes.put(id,new Object[]{from,i.group(1)});line=line.substring(0,i.start(1))+id+line.substring(i.end(1));}}
@@ -344,17 +358,21 @@ public final class CarOutlet {
             if(from!=null)synchronized(from){if(!from.gone&&from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
         if(c.equals("dest"))return NaviDest.command(line);   // 내비 목적지 (from upstream 7c68a868): to the stock navigation, stopped only
         if(c.equals("pack")&&SettingsLayout.TRIAL_SOUNDS)return EnginePackIn.command(line);   // 녹음 엔진음 음원팩 from the phone (from upstream 1fbe28d3)
+        if(c.equals("model"))return ModelPack.command(line);   // 벨로스터 3D 모델 from the phone
         if(c.equals("navsearch"))return NaviSearch.command(line,from==null?null:from.q);   // 내비 검색 (from upstream 3a23e795): the navi's own list, answered later
         if(c.equals("peakclr")){peakClear=true;return null;}   // 최고값 지우기: the next peaks line shows it
         if(c.equals("sbin")){if(from!=null)from.bin=line.matches(".*\"on\"\\s*:\\s*(1|true)\\b.*");return null;}   // 바뀐 값만 바이너리 (StateBin), the phone asks on connecting
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }
-    /** readLine with a cap: a client's line over 16 KB is dropped whole ("", not a command), so a client that never sends
+    /** Longest line taken from a client (bytes), told in the hello ("line"): 64 KB since 12-26, for a settings backup with full
+     *  records coming back; a car without it takes 16 KB. */
+    public static final int LINE_MAX=65536;
+    /** readLine with a cap: a client's line over LINE_MAX is dropped whole ("", not a command), so a client that never sends
      *  a newline cannot grow the head unit's memory. null at the end of the stream. */
     public static String readLine(java.io.InputStream r,java.io.ByteArrayOutputStream b)throws IOException{
         b.reset();boolean over=false;int c;
-        while((c=r.read())>=0){if(c=='\n')return over?"":b.toString("UTF-8");if(c=='\r')continue;if(b.size()<16384)b.write(c);else over=true;}
+        while((c=r.read())>=0){if(c=='\n')return over?"":b.toString("UTF-8");if(c=='\r')continue;if(b.size()<LINE_MAX)b.write(c);else over=true;}
         return b.size()>0&&!over?b.toString("UTF-8"):null;
     }
     /** A client's lines, and the raw bytes after a bin line (BtUpdate: 바이너리 조각) handed over whole. Bytes, not a Reader:

@@ -25,7 +25,7 @@ final class PreviewBar extends LinearLayout {
     private static String tr(String s){return PhoneText.tr(s);}
     private void sync(){
         int m=src.demoing();double[] n=src.now;boolean brake=n[2]>.05;
-        String s=m==0?src.chosen():(n[3]<1?"N":tr("기어")+" "+(int)n[3])+" · "+String.format(Locale.US,"%,d",Math.round(n[0]/10)*10)+" rpm · "+tr(brake?"브레이크":"액셀")+" "+Math.round(n[brake?2:1]*100)+" %";
+        String s=m==0?src.chosen():(n[3]<1?"N":tr("기어")+" "+(int)n[3])+" · "+String.format(Locale.US,"%,d",Math.round(n[0]/10)*10)+" rpm · "+tr(brake?"브레이크":"가속 페달")+" "+Math.round(n[brake?2:1]*100)+" %";
         if(!s.contentEquals(read.getText())){read.setText(s);read.setTextColor(Sheet.col(m==0?Sheet.BLUE:Sheet.WHITE));}
         if(m==shown)return;shown=m;btns.removeAllViews();
         if(carOnly){TextView b=look.label("차에서만 미리듣기",14,Sheet.MUTED,true);b.setGravity(Gravity.CENTER);b.setBackgroundDrawable(look.new Box(Sheet.col(Sheet.PANEL),0,false,false));btns.addView(b,new LayoutParams(-1,-1));return;}

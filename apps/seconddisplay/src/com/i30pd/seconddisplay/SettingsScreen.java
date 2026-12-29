@@ -83,7 +83,7 @@ final class SettingsScreen extends FrameLayout {
     void show(int g){
         keep();
         if(g==ENGINE)a.engine.ready();if(g>=0){group=g;list=false;}else list=true;
-        setVisibility(VISIBLE);a.board.setVisibility(INVISIBLE);build();   // the page under it stops drawing (its frame chain lives in onDraw) and comes back on close
+        setVisibility(VISIBLE);a.board.setVisibility(INVISIBLE);a.board.carCovered();build();   // the page under it stops drawing (its frame chain lives in onDraw) and comes back on close
     }
     /** Group g's rows are on the screen. */
     boolean at(int g){return open()&&group==g&&(land||!list);}
@@ -92,7 +92,7 @@ final class SettingsScreen extends FrameLayout {
         if(!open())return false;
         if(group==ENGINE&&!list){show(SOUND);return true;}
         if((!land||group==FLOAT)&&!list){keep();list=true;build();return true;}   // landscape 플로팅 alone (wide): back to the groups
-        keep();setVisibility(GONE);a.board.setVisibility(VISIBLE);return true;
+        keep();setVisibility(GONE);a.board.setVisibility(VISIBLE);a.board.carCovered();return true;
     }
     /** Colours changed (테마): everything again, same group and scroll. */
     void restyle(){if(open()){keep();build();}}
@@ -220,7 +220,7 @@ final class SettingsScreen extends FrameLayout {
     private View row(String s,final int i){
         if(acts.get(i) instanceof Card)return ((Card)acts.get(i)).view(look);
         View.OnClickListener tap=acts.get(i)==null?null:new OnClickListener(){public void onClick(View v){Runnable r=i<acts.size()?acts.get(i):null;if(r!=null)r.run();}};
-        look.fresh=group==SOUND&&s.startsWith("엔진음 — ")&&com.veloster.vehicle.NewMarks.row(com.veloster.vehicle.NewMarks.PHONE+SOUND,0);
+        look.fresh=group==SOUND&&s.startsWith("엔진음 — ")&&(com.veloster.vehicle.NewMarks.row(com.veloster.vehicle.NewMarks.PHONE+SOUND,0)|com.veloster.vehicle.NewMarks.row(com.veloster.vehicle.NewMarks.PHONE+SOUND,1));
         View v=look.row(s,tap,i==0);if(tap==null)v.setClickable(false);return v;
     }
     /** The open group's rows again: only those whose text changed are replaced; the scroll stays. */

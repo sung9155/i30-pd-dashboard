@@ -38,11 +38,11 @@ public final class TripSummary {
      *  Returns the ended drive's line when the engine has been away QUIET_MS (no ACC broadcast on this head unit), else null. */
     public String feed(Telemetry.Sample[] s,long now,long wall){
         Telemetry.Sample sp=s[7];
-        float oil=f(s[Telemetry.OIL_ECU]);if(Float.isNaN(oil))oil=f(s[1]);
-        return feed(now,wall,f(s[0]),sp.valid&&sp.ageMs<=1000?sp.value*Telemetry.speedScale:Float.NaN,now-sp.ageMs,
-            f(s[Telemetry.BOOST]),f(s[2]),oil,f(s[Telemetry.FUEL_RATE]),f(s[Telemetry.ODOMETER]));
+        float oil=f(s[Telemetry.OIL_ECU],now);if(Float.isNaN(oil))oil=f(s[1],now);
+        return feed(now,wall,f(s[0],now),sp.valid&&sp.age(now)<=1000?sp.value*Telemetry.speedScale:Float.NaN,now-sp.age(now),
+            f(s[Telemetry.BOOST],now),f(s[2],now),oil,f(s[Telemetry.FUEL_RATE],now),f(s[Telemetry.ODOMETER],now));
     }
-    private static float f(Telemetry.Sample x){return x!=null&&x.valid&&x.ageMs<=1000?x.value:Float.NaN;}
+    private static float f(Telemetry.Sample x,long now){return x!=null&&x.valid&&x.age(now)<=1000?x.value:Float.NaN;}
 
     /** The same with the values themselves (NaN: not received); kmhAt is the speed sample's time. */
     public String feed(long now,long wall,float rpm,float kmh,long kmhAt,float boost,float cool,float oil,float fuelLh,float odo){

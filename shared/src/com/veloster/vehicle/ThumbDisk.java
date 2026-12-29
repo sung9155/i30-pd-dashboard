@@ -83,6 +83,39 @@ public final class ThumbDisk {
             catch(IOException e){t.delete();}
             finally{if(o!=null)try{o.close();}catch(IOException e){/* deleted */}}}});
     }
+    // ---- 화면의 구운 층 (12-26): a screen's still picture in full colour, so its first frame reads it instead of drawing it again. Deflated
+    // (1.4 MB of mostly flat panels is about a tenth), in strips: neither way holds a second whole picture for long. zlib's own sum tells a cut one.
+    private static final int LAYER=0x4c415931,STRIP=32;private volatile boolean saving;
+    private static int bpp(Bitmap b){return b.getConfig()==Bitmap.Config.RGB_565?2:4;}
+    /** Puts NAME's picture into b (clear before: laid over nothing, the px are the file's), on this thread: false (b cleared) when there is none of this key and size. */
+    public boolean load(String name,long key,Bitmap b){
+        File d=dir;if(d==null)return false;File f=new File(d,name+".lay");if(!f.exists())return false;
+        int w=b.getWidth(),h=b.getHeight(),n=bpp(b);DataInputStream in=null;Bitmap s=null;java.util.zip.Inflater z=new java.util.zip.Inflater();
+        try{in=new DataInputStream(new BufferedInputStream(new FileInputStream(f),16384));
+            if(in.readInt()!=LAYER||in.readLong()!=key||in.readInt()!=w||in.readInt()!=h||in.readInt()!=n)return false;   // another look's: written over once this one is drawn
+            DataInputStream px=new DataInputStream(new java.util.zip.InflaterInputStream(in,z,16384));
+            byte[] row=new byte[w*STRIP*n];s=Bitmap.createBitmap(w,STRIP,b.getConfig());android.graphics.Canvas c=new android.graphics.Canvas(b);
+            for(int y=0;y<h;y+=STRIP){px.readFully(row,0,w*Math.min(STRIP,h-y)*n);s.copyPixelsFromBuffer(ByteBuffer.wrap(row));c.drawBitmap(s,0,y,null);}
+            if(px.read()!=-1)throw new IOException("size");reads++;return true;}
+        catch(IOException e){f.delete();}catch(RuntimeException e){f.delete();}catch(OutOfMemoryError e){/* drawn */}
+        finally{if(in!=null)try{in.close();}catch(IOException e){/* read */}if(s!=null)s.recycle();z.end();}
+        b.eraseColor(0);return false;
+    }
+    /** Keeps b as NAME: copied here, written off this thread. One at a time (the next visit keeps one passed over now). */
+    public void save(final String name,final long key,Bitmap b){
+        final File d=dir;final int w=b.getWidth(),h=b.getHeight(),n=bpp(b);if(d==null||saving||b.getRowBytes()!=n*w)return;
+        final byte[] px;try{px=new byte[n*w*h];b.copyPixelsToBuffer(ByteBuffer.wrap(px));}catch(RuntimeException e){return;}catch(OutOfMemoryError e){return;}
+        saving=true;
+        io.execute(new Runnable(){public void run(){
+            File t=new File(d,name+".tmp");DataOutputStream o=null;java.util.zip.Deflater z=new java.util.zip.Deflater(1);
+            try{if(!d.isDirectory()&&!d.mkdirs())return;
+                java.io.OutputStream f=new java.io.BufferedOutputStream(new FileOutputStream(t),16384);o=new DataOutputStream(f);
+                o.writeInt(LAYER);o.writeLong(key);o.writeInt(w);o.writeInt(h);o.writeInt(n);o.flush();
+                o=new DataOutputStream(new java.util.zip.DeflaterOutputStream(f,z,16384));o.write(px);o.close();o=null;
+                if(t.renameTo(new File(d,name+".lay")))writes++;else t.delete();}
+            catch(IOException e){t.delete();}
+            finally{z.end();saving=false;if(o!=null)try{o.close();}catch(IOException e){/* deleted */}}}});
+    }
     /** Everything asked so far is on the disk or answered (tests). */
     void settle()throws Exception{io.submit(new Runnable(){public void run(){}}).get();}
     private static long crc(byte[] b){CRC32 c=new CRC32();c.update(b,0,b.length);return c.getValue();}

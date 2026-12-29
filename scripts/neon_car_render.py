@@ -11,7 +11,7 @@ rendered in layers so the phone can paint the car its CarPaint colour and light 
   rest     everything but the paint (glass, lamps unlit, tyres, trim, plate blank), the paint held out
   tail / brake / turn  the lamps' own light only (everything else black): tail lamps, brake (+ high-mount), turn signals
 The model is "hyundai i30 n" by amogusstrikesback2 (Sketchfab), CC BY 4.0; i30n.bin is this repository's adaptation of it
-(apps/dashboard/assets/car3d/LICENSE.txt). This script is MIT like the rest of the repository.
+(apps/dashboard/assets/car3d/LICENSE.txt). This script has the licence of the rest of the repository.
 """
 import json
 import math

@@ -43,7 +43,7 @@ import org.jf.dexlib2.writer.pool.DexPool;
  * (the dashboard's own code, merged from bridge.dex), and one standard classes.dex comes out.
  *
  * Wrappers only: no instruction is inserted into a factory method, so no code offset, branch, try block or debug item
- * moves. Deodexing swaps optimised instructions for their standard forms of the same size; that is checked per method.
+ * moves (the optional map pacing, NaviMapPatch, swaps two calls for calls of the same width). Deodexing swaps optimised instructions for their standard forms of the same size; that is checked per method.
  * Plain Java with dexlib2 (no Android): the same code runs on the head unit and in host tests.
  */
 public final class NaviPatcher {
@@ -140,11 +140,28 @@ public final class NaviPatcher {
      * A patch made earlier (its marker) installs again as it is: same factory apk and odex, same patch version and the
      * same bridge (this build's bridge.dex), every hash present.
      */
-    public static boolean canReuse(java.util.Properties p, String apkSha, String odexSha, String bridgeSha) {
-        return apkSha.length() > 0 && odexSha.length() > 0 && bridgeSha.length() > 0
+    public static boolean canReuse(java.util.Properties p, String apkSha, String odexSha, String bridgeSha) { return canReuse(p, apkSha, odexSha, bridgeSha, null); }
+    /** paceSha: this build's pace.dex when 지도 자주 그리기 is wanted, null when not (a patch without it is the same as ever). */
+    public static boolean canReuse(java.util.Properties p, String apkSha, String odexSha, String bridgeSha, String paceSha) {
+        return (paceSha == null ? mapPace(p) != MAP_ON : mapPace(p) != MAP_NONE && paceSha.length() > 0 && paceSha.equals(p.getProperty("pace_sha256")))
+            && apkSha.length() > 0 && odexSha.length() > 0 && bridgeSha.length() > 0
             && apkSha.equals(p.getProperty("source_apk_sha256")) && odexSha.equals(p.getProperty("source_odex_sha256"))
             && bridgeSha.equals(p.getProperty("bridge_sha256")) && String.valueOf(VERSION).equals(p.getProperty("version"));
     }
+
+    /** 지도 자주 그리기 in a patch's marker: not asked for, in it, or asked for but this navigation's structure did not fit
+     *  (then the patch is the plain one). Only a patch asked for with it carries the lines. */
+    public static final int MAP_NONE = 0, MAP_ON = 1, MAP_UNFIT = 2;
+    public static int mapPace(java.util.Properties p) {
+        String v = p.getProperty("map_pace");
+        return "on".equals(v) ? MAP_ON : "unfit".equals(v) ? MAP_UNFIT : MAP_NONE;
+    }
+    /** The marker's lines for it: none when it was not asked for, so that marker stays as it was. */
+    public static String mapPaceLines(String paceSha, boolean in) {
+        return paceSha == null ? "" : "map_pace=" + (in ? "on" : "unfit") + "\npace_sha256=" + paceSha + "\n";
+    }
+    /** The installed patch and the switch disagree: 다시 설치 needed. Off and never asked for: never. */
+    public static boolean mapPaceStale(boolean wanted, int installed) { return wanted ? installed == MAP_NONE : installed == MAP_ON; }
 
     /** busybox tar options leaving BACKUP_EXCLUDE out of an archive of /data/data/p (firmware busybox 1.31.1, emulator). */
     public static String excludes(String p) {
@@ -223,7 +240,9 @@ public final class NaviPatcher {
      * odex: /system/app/HKMC_Navi_ExSL.odex; frameworkDirs: where its boot class path (/system/framework/*.odex)
      * is; bridgeDex: the dashboard's bridge classes.
      */
-    public static Result patch(File odex, List<String> frameworkDirs, byte[] bridgeDex, Log log) throws IOException {
+    public static Result patch(File odex, List<String> frameworkDirs, byte[] bridgeDex, Log log) throws IOException { return patch(odex, frameworkDirs, bridgeDex, null, log); }
+    /** paceDex: VnMapPace for 지도 자주 그리기 (NaviMapPatch), or null: then nothing of the map is touched. */
+    public static Result patch(File odex, List<String> frameworkDirs, byte[] bridgeDex, byte[] paceDex, Log log) throws IOException {
         Opcodes opcodes = Opcodes.forApi(API);
         MultiDexContainer<? extends DexBackedDexFile> container = DexFileFactory.loadDexContainer(odex, opcodes);
         List<String> names = container.getDexEntryNames();
@@ -239,13 +258,17 @@ public final class NaviPatcher {
         ClassPath classPath = new ClassPath(resolver.getResolvedClassProviders(), false, VersionMap.mapApiToArtVersion(API));
         InlineMethodResolver inline = InlineMethodResolver.createInlineMethodResolver(odexFile.getOdexVersion());
         log.progress(15);
-        return rewrite(odexFile.getClasses(), classPath, inline, bridgeDex, log);
+        return rewrite(odexFile.getClasses(), classPath, inline, bridgeDex, paceDex, log);
     }
 
     /** Deodexes (when a method has optimised instructions), wraps, adds the bridge and writes one dex. */
     static Result rewrite(Iterable<? extends ClassDef> input, ClassPath classPath, InlineMethodResolver inline, byte[] bridgeDex, Log log)
+            throws IOException { return rewrite(input, classPath, inline, bridgeDex, null, log); }
+    static Result rewrite(Iterable<? extends ClassDef> input, ClassPath classPath, InlineMethodResolver inline, byte[] bridgeDex, byte[] paceDex, Log log)
             throws IOException {
         Opcodes opcodes = Opcodes.forApi(API);
+        DexFile pace = paceDex == null ? null : new DexBackedDexFile(opcodes, paceDex);
+        boolean canPace = pace != null && NaviMapPatch.available(input, pace.getClasses()), paced = false;
         DexPool pool = new DexPool(opcodes);
         int classes = 0, deodexed = 0;
         List<String> wrapped = new ArrayList<String>();
@@ -260,6 +283,7 @@ public final class NaviPatcher {
             for (Method m : c.getDirectMethods()) direct.add(deodex(classPath, inline, m, count));
             for (Method m : c.getVirtualMethods()) virtual.add(deodex(classPath, inline, m, count));
             deodexed += count[0];
+            if (canPace && NaviMapPatch.GL.equals(c.getType())) paced = NaviMapPatch.apply(direct);
             for (Wrap w : WRAPS) {
                 if (!w.cls.equals(c.getType())) continue;
                 int at = find(direct, w);
@@ -286,6 +310,8 @@ public final class NaviPatcher {
             bridgeClasses++;
         }
         if (bridgeClasses == 0) throw new Refused("empty bridge");
+        if (paced) for (ClassDef c : pace.getClasses()) if (NaviMapPatch.PACE.equals(c.getType())) pool.internClass(c);
+        if (pace != null) log.line(paced ? "map pacing in" : "map pacing does not fit this navigation: factory timing kept");
         MemoryDataStore out = new MemoryDataStore();
         log.progress(96);
         pool.writeTo(out);
@@ -293,6 +319,15 @@ public final class NaviPatcher {
         log.progress(100);
         log.line(classes + " classes, " + deodexed + " methods deodexed, " + wrapped.size() + " wrapped, " + bridgeClasses + " bridge classes, " + data.length + " bytes");
         return new Result(data, classes, deodexed, Collections.unmodifiableList(wrapped));
+    }
+
+    /** Whether a made dex carries the map pacing (it may have been made in another process). */
+    static boolean hasMapPace(byte[] dex) {
+        for (ClassDef c : new DexBackedDexFile(Opcodes.forApi(API), dex).getClasses())
+            if (NaviMapPatch.GL.equals(c.getType()))
+                for (Method m : c.getDirectMethods())
+                    if (NaviMapPatch.ref(NaviMapPatch.GL, "vnDrawInterval", "I", "I").equals(m)) return true;
+        return false;
     }
 
     /** The method with its optimised instructions replaced (MethodAnalyzer), or itself when it has none. */

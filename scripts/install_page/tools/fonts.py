@@ -24,7 +24,8 @@ def words(text):
 def seen():
     pages = [(SRC / n).read_text(encoding="utf-8") for n in ("index.html", "faq.html", "details.html", "foot.html") if (SRC / n).exists()]
     text = "".join(pages) + (HERE / "build.py").read_text(encoding="utf-8") + "".join(p.read_text(encoding="utf-8") for p in sorted(KIT.glob("*.js")) if p.stat().st_size < 90000 and p.name != "synth.js")
-    return "".join(sorted(set(BASE + html.unescape(text) + (ROOT / "docs" / "changes.txt").read_text(encoding="utf-8")) - {"\n", "\t", "\r"}))
+    return "".join(sorted(set(BASE + html.unescape(text) + (ROOT / "docs" / "changes.txt").read_text(encoding="utf-8") + (ROOT / "docs/install/changes.html").read_text(encoding="utf-8")   # the page is made on main: its words may be gone from beta's changes.txt
+                         ) - {"\n", "\t", "\r"}))
 
 
 def make(weight, out, text):

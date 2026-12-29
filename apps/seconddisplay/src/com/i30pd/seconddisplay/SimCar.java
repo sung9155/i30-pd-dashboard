@@ -93,7 +93,7 @@ final class SimCar {
     private static volatile double kmh,odo=23456.7;
     static{prefs.put("theme","n");prefs.put("torque_unit",0);prefs.put("float_on",true);}
     /** --ei simretro N (test path): the car's 레트로 9종 style, as its settings would send it. */
-    static void put(String k,Object v){synchronized(prefs){prefs.put(k,v);}}
+    static void put(String k,Object v){synchronized(prefs){prefs.put(k,v);}if(k.equals("car_product")||k.equals("car_icon"))cfgSeq++;}
     private static final RemoteEdits.Car CAR=new RemoteEdits.Car(){
         public float speed(){return (float)kmh;}
         public float odo(){return (float)odo;}
@@ -141,7 +141,7 @@ final class SimCar {
             if(m.equals("off"))return;
             taxi.presses();
             {String nv=navi;if(nv!=null&&!nv.equals(sentNav)){sentNav=nv;send(out,nv);}}
-            for(Object o;(o=cmds.poll())!=null;){if(o instanceof Object[]){String a=com.veloster.vehicle.BtUpdate.bin((String)((Object[])o)[0],(byte[])((Object[])o)[1]);if(a!=null)send(out,a);continue;}String l=(String)o;if(l.contains("\"artreq\""))CarOutlet.artAsk(artOut,l);if(l.contains("\"artack\""))CarOutlet.artAck(artOut,l,now);String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("crashclr"))android.util.Log.i("SimCar",l+" -> "+a);if(l.contains("\"media\""))for(Integer k;(k=CarOutlet.mediaCmds.poll())!=null;)android.util.Log.i("SimCar","media key "+k+": "+l+" -> "+a);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
+            for(Object o;(o=cmds.poll())!=null;){if(o instanceof Object[]){String a=com.veloster.vehicle.BtUpdate.bin((String)((Object[])o)[0],(byte[])((Object[])o)[1]);if(a!=null)send(out,a);continue;}String l=(String)o;if(l.contains("\"artreq\""))CarOutlet.artAsk(artOut,l);if(l.contains("\"artack\""))CarOutlet.artAck(artOut,l,now);String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("crashclr"))android.util.Log.i("SimCar",l+" -> "+a);if(l.contains("\"media\""))for(Integer k;(k=CarOutlet.mediaCmds.poll())!=null;)android.util.Log.i("SimCar","media key "+k+": "+l+" -> "+a);if(l.contains("\"drag\""))for(Boolean k;(k=CarOutlet.dragCmds.poll())!=null;)android.util.Log.i("SimCar","drag "+k+" -> "+a);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
             for(String a:RemoteEdits.tick(CAR))send(out,a);
             for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);   // 차 업데이트: the car's later answers (checked, refused)
             {String st=com.veloster.vehicle.BtUpdate.state();   // the car's screen: asks at 0 km/h, the tap comes 6 s later
@@ -152,7 +152,7 @@ final class SimCar {
                 for(Object[] a;(a=CarOutlet.lyrIn.poll())!=null;){simMedia.lyrics((String)a[0],(com.veloster.vehicle.Lrc)a[1]);android.util.Log.i("SimCar","lyrics in "+((com.veloster.vehicle.Lrc)a[1]).at.length+" lines");}
                 for(Object[] a;(a=CarOutlet.infIn.poll())!=null;){simMedia.info((String)a[0],(com.veloster.vehicle.MediaState.Info)a[1]);android.util.Log.i("SimCar","info in");}
                 int ti=(int)((now-t0)/40000%TRACKS.length);String[] tr=TRACKS[ti];   // a track every 40 s, over BT, no art of its own
-                if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,tr.length>2?Integer.parseInt(tr[2].trim())*1000:200000,false,android.os.SystemClock.elapsedRealtime());simMedia.playback(1,1);}
+                if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,tr.length>2?Integer.parseInt(tr[2].trim())*1000:200000,false,android.os.SystemClock.elapsedRealtime());if(tr.length>3)simMedia.album(1,tr[3]);simMedia.playback(1,1);}
                 String ml=simLine.next(simMedia.snapshot(android.os.SystemClock.elapsedRealtime()),carArt||simArt.contains(com.veloster.vehicle.ArtCache.key(tr[0],tr[1])),now);if(ml!=null)send(out,ml);}
             if(tripSeq!=ts){ts=tripSeq;String l=com.veloster.vehicle.TripSummary.outLine(kept);if(l!=null)send(out,l);}   // as CarOutlet: on connecting, then when one ends
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
@@ -169,14 +169,15 @@ final class SimCar {
         }
     }
     private static volatile String[][] TRACKS={{"Moonbird","Coastline Drive"},{"Blue Wiper","Lantern Rain"},{"Redline Club","Gear Four"}};
-    /** --es simtrack "artist|title[|seconds];...": real songs instead (LRCLIB wants the length within 3 s; default 200), the first playing now. */
+    /** --es simtrack "artist|title[|seconds[|album]];...": real songs instead (LRCLIB wants the length within 3 s; default 200), the first playing now. */
     static void tracks(String s){if(s==null||s.isEmpty())return;String[] p=s.split(";");String[][] t=new String[p.length][];
-        for(int i=0;i<p.length;i++){String[] x=p[i].split("\\|",3);t[i]=x.length<2?new String[]{"",x[0]}:x;}TRACKS=t;simTrack=-1;}
+        for(int i=0;i<p.length;i++){String[] x=p[i].split("\\|",4);t[i]=x.length<2?new String[]{"",x[0]}:x;}TRACKS=t;simTrack=-1;}
     private static final com.veloster.vehicle.MediaState simMedia=new com.veloster.vehicle.MediaState();
     private static final com.veloster.vehicle.MediaLine simLine=new com.veloster.vehicle.MediaLine();private static int simTrack=-1;
     private static final java.util.Set<String> simArt=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     private static Map<String,Object> cfg(){synchronized(prefs){Map<String,Object> m=new TreeMap<String,Object>();
-        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language",lang);return m;}}
+        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language",lang);if(prefs.containsKey(com.veloster.vehicle.SynthSet.KIND.key)){m.put(com.veloster.vehicle.SynthSet.COUNT,com.veloster.vehicle.SynthSet.B_ENGINES.length);m.put(com.veloster.vehicle.SoundSettings.USERS,com.veloster.vehicle.SettingsLayout.USER_NAMES.length);com.veloster.vehicle.SynthSet.carShifts(m);if(!m.containsKey(com.veloster.vehicle.SoundSettings.LAUNCH))m.put(com.veloster.vehicle.SoundSettings.LAUNCH,false);}
+        Object p=prefs.get("car_product");if(p!=null)m.put("car_product",p);p=prefs.get("car_icon");if(p!=null)m.put("car_icon",p);return m;}}   // --es simlook car_product=js_kr: another car model; none, as an older car app
     /** A broken line, one of: cut short, not JSON, NaN / huge / negative values, a value list too short or too long. */
     private static String junk(String l,java.util.Random r){
         switch(r.nextInt(6)){

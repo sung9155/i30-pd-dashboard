@@ -57,7 +57,9 @@ final class DeckMotion {
     void levels(float rmsDb,float peakDb){rms.follow(playing?Scale.RMS.level(rmsDb):0,dt);peak.follow(playing?Scale.PEAK.level(peakDb):0,dt);}
     static final float RED_FRACTION=.8f;
     private float boostRange=1.5f;
-    float boostRange(){return boostRange;}
+    /** The new decks' boost scale ends where every other screen's does (DriveStats.boostTop); 0: this class's own, the first deck's. */
+    float scaleTop;
+    float boostRange(){return scaleTop>0?scaleTop:boostRange;}
 
     // Keep the scale steady after a pull. The face ends at 1.5 bar, with
     // half-bar extensions for cars that actually report higher pressure.
@@ -120,7 +122,7 @@ final class DeckMotion {
         last=now;
         throttle.follow(pedal,dt);
         includePeak(pressureBar);
-        boost.follow((pressureBar-BoostCluster.LO)/(boostRange-BoostCluster.LO),dt);   // -0.2 at the left stop (CassetteCluster.scaleMarks)
+        boost.follow((pressureBar-BoostCluster.LO)/(boostRange()-BoostCluster.LO),dt);   // -0.2 at the left stop (CassetteCluster.scaleMarks)
         boolean known=track!=null&&track.hasProgress();
         boolean same=track!=null&&previous!=null&&track.source.equals(previous.source)
             &&track.title.equals(previous.title)&&track.durationMs==previous.durationMs;

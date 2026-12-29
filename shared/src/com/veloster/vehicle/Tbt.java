@@ -70,7 +70,7 @@ public final class Tbt {
         // CrossName (car 2026-11-27): the next maneuver's signpost ("가람IC, 별빛호수공원, 북가람IC, 나래신도시" at UNDERPASS LEFT,
         // "하늘IC, 하늘") or the road turned onto ("은하대로" at U TURN, "별빛산단9길" at TURN). Kept after arrival and still the
         // last maneuver's at a projection icon 400 m off (0x48 before the U-turn), so only with a named maneuver.
-        return new State(active,maneuver,type,label,dir,dist,dkm,min,utf16(field(nav,"DestName")),maneuver&&icon<0?utf16(field(nav,"CrossName")):"");
+        return new State(active,maneuver,type,label,dir,dist,dkm,min,name(0,field(nav,"DestName")),maneuver&&icon<0?name(1,field(nav,"CrossName")):"");
     }
     /** The number in "Unknown display type(0x5b)", or -1. */
     static int iconCode(String t){
@@ -199,22 +199,28 @@ public final class Tbt {
         return m<1000?String.format(Locale.US,"%d m",Math.round(m/10)*10):String.format(Locale.US,"%.1f km",m/1000);
     }
 
-    /** The block under a heading line (indented lines that follow it), or null. */
+    /** The block under a heading line (indented lines that follow it), or null. Cut out in one piece, and field() looks in place:
+     *  the dump is read every 1.5 s, and a String a line made most of the 109 KB of garbage each time. */
     static String section(String s,String head){
         if(s==null)return null;int i=s.indexOf(head);if(i<0)return null;i=s.indexOf('\n',i);if(i<0)return "";
-        int indent=-1;StringBuilder b=new StringBuilder();
-        for(String line:s.substring(i+1).split("\n",-1)){
-            int lead=0;while(lead<line.length()&&line.charAt(lead)==' ')lead++;
-            if(line.trim().length()==0){if(indent<0)continue;b.append('\n');continue;}
-            if(indent<0)indent=lead;else if(lead<indent)break;
-            b.append(line).append('\n');
+        int indent=-1,from=0,to=0;
+        for(int a=i+1,n=s.length(),z;a<n;a=z+1){
+            z=s.indexOf('\n',a);if(z<0)z=n;
+            int p=a;while(p<z&&s.charAt(p)==' ')p++;int q=p;while(q<z&&s.charAt(q)<=' ')q++;
+            if(q==z)continue;   // an empty line
+            if(indent<0){indent=p-a;from=a;}else if(p-a<indent)break;
+            to=z;
         }
-        return b.toString();
+        return s.substring(from,to);
     }
     /** "Name = value" in a block (trimmed), or null. */
     static String field(String block,String name){
         if(block==null)return null;
-        for(String line:block.split("\n")){int e=line.indexOf('=');if(e<0)continue;if(line.substring(0,e).trim().equals(name))return line.substring(e+1).trim();}
+        for(int a=0,n=block.length(),z;a<n;a=z+1){
+            z=block.indexOf('\n',a);if(z<0)z=n;int e=block.indexOf('=',a);if(e<0)return null;if(e>=z)continue;
+            int p=a,q=e;while(p<q&&block.charAt(p)<=' ')p++;while(q>p&&block.charAt(q-1)<=' ')q--;
+            if(q-p==name.length()&&block.startsWith(name,p))return block.substring(e+1,z).trim();
+        }
         return null;
     }
     static float num(String v){
@@ -228,6 +234,12 @@ public final class Tbt {
     public static String towardShort(State s){
         if(s.toward.isEmpty())return "";int c=s.toward.indexOf(',');String n=c<0?s.toward:s.toward.substring(0,c);
         return s.road?n:com.veloster.i18n.UiText.t("%s 방면").replace("%s",n);}
+    private static final String[] nameHex=new String[2],nameText=new String[2];
+    /** utf16 for DestName (0) and CrossName (1): the same bytes through a leg, so the last text again. */
+    private static synchronized String name(int slot,String hex){
+        if(hex==null)return "";
+        if(!hex.equals(nameHex[slot])){nameText[slot]=utf16(hex);nameHex[slot]=hex;}
+        return nameText[slot];}
     static String utf16(String hex){
         if(hex==null)return "";String[] p=hex.trim().split("\\s+");
         // a header byte (0xf?) first: DestName "0xf4 0x00" then UTF-16LE, CrossName one "0xf0" (an odd count of bytes)

@@ -87,7 +87,7 @@
 - **설정**: 화면(순서 · 즐겨찾기 · 미사용), 화면 옵션(모드별 강조색 · 화면 전환 · 길안내 · 상단 바 로고), 플로팅(내비 위 작은 창, 모양 20가지 × 색감), 테마, 차 · 번호판, 언어 · 단위(한국어/English · GPS 속도 보정 · 토크 단위 N·m/kgf·m/lb·ft · 경사 단위 %/°), 글꼴 [원작](내비 시스템 글꼴 바꾸기), RPM(변속 목표 · 레드라인 · 변속 알림음, 음량 300 %까지), 엔진 사운드(합성, 기본 꺼짐), 알림음(과속 차임 50~250 km/h · 차임 소리), 진단(고장코드 읽기 · USB 디버깅 · 시험 기록 지우기).
 - **기록실**: 제로백 · 구간 가속 · 100→0 제동 · 400 m · 서킷 랩의 종목별 상위 5개.
 - **설정 백업**: 내비 저장공간 `i30dashboard/settings.txt`, 다시 설치하면 되돌릴지 묻습니다.
-- **'내 앱'** [원작]: 홈 가장자리 `계기판` 버튼, ☆ 버튼 → 계기판(계기판에서는 ☆ 원래 기능), 운전대 MODE 버튼 → 계기판 ↔ 고른 앱(MODE 길게 → '내 앱'), USB 디버깅 켜기/끄기, USB 업데이트, 차에서 앱 삭제.
+- **'내 앱'** [원작]: 홈 가장자리 `계기판` 버튼, ☆ 짧게 → 계기판(계기판에서는 ☆ 원래 기능) 또는 후방 카메라, 운전대 MODE 짧게 → 계기판 ↔ 고른 앱 또는 후방 카메라, MODE 길게 → '내 앱' 또는 후방 카메라(후방 카메라는 테스트 버전, 실차 미확인), USB 디버깅 켜기/끄기, USB 업데이트, 차에서 앱 삭제.
 - **시동 안내 화면 1초 (선택)**: PC 설치기 4번 단추로 순정 안내 화면이 10초 대신 약 1초 뒤 닫힙니다. 내비 소프트웨어 업데이트 전에는 5번 단추로 되돌려야 합니다. 자세한 내용은 [`INSTALL.md`](INSTALL.md#시동-안내-화면-1초-선택).
 - **설정 → 내비** [원작]: 내비 알림(OSD) · 안내 카드 · 내비 패치. **알림과 안내 카드는 둘 다 기본 꺼짐**이고, **내비 패치는 자동으로 깔리지 않습니다** — 설정 → 내비 → `패치 설치`를 눌러야만, 정차 중에, 확인 창을 거쳐 이 차의 순정 내비 파일로 만들어 설치합니다(현대 코드는 배포물에 없음). 내비 소프트웨어 업데이트 전에는 설정 → 내비 → [원래대로]로 되돌리세요. 자세한 내용: [`docs/NAVI_PATCH_ko.md`](docs/NAVI_PATCH_ko.md).
 - **출력·토크 화면**(다이노 · 견인력 · 파워밴드 · 풀가속 4탭, 화면 오른쪽·왼쪽 절반 탭으로 다음·이전 탭; 곡선·기록은 저장되고 설정 → 진단에서 지움) · **파워 밴드 줄**(레이스 화면 맨 아래 줄 = 설정 → RPM → `레이스 파워 밴드`, 플로팅 창 = `파워 밴드 띠`, 다른 RPM 바 화면 = 설정 → RPM → `RPM 바 토크 음영`, 모두 기본 끔), **순정 내비 길안내 띠**(설정 → 화면 옵션 → `길안내`, 기본 켬).
@@ -121,7 +121,7 @@
 
 ## 직접 빌드
 
-이 레포를 받아 바로 빌드 · 서명합니다. 원작 대비 바뀐 내용은 `git diff 2be141b`로 볼 수 있습니다. 절차는 [`i30pd_port/app/README.md`](i30pd_port/app/README.md)의 "빌드"와 "내 앱" 절, 도구 설치는 [`i30pd_port/SETUP_laptop.md`](i30pd_port/SETUP_laptop.md), 릴리스 만들기는 `scripts/release.py`에 있습니다.
+이 레포를 받아 바로 빌드 · 서명합니다. 원작 대비 바뀐 내용은 `git diff 2be141b`로 볼 수 있습니다. 절차는 [`i30pd_port/app/README.md`](i30pd_port/app/README.md)의 "빌드"와 "내 앱" 절, 도구 설치는 [`i30pd_port/SETUP_laptop.md`](i30pd_port/SETUP_laptop.md), 릴리스 만들기는 [`docs/RELEASE_ko.md`](docs/RELEASE_ko.md)에 있습니다.
 
 코드를 고칠 때는 [`docs/ENGINE_UI_RULES.md`](docs/ENGINE_UI_RULES.md)(데이터 엔진 · 화면 원칙)를 먼저 읽고 따르세요.
 
@@ -141,12 +141,12 @@
 
 ## 라이선스와 감사
 
-MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 자료(opendbc, OBDb, 글꼴, 3D 모델 등), 상표, 이 레포에 넣지 않은 것은 [`NOTICE.md`](NOTICE.md)를 보세요.
+**이 버전부터 [GNU GPL 제3판 전용](LICENSE)(GPL-3.0-only)이고, 이전 버전은 MIT 그대로입니다.** 고쳐서 배포하면 소스도 같은 GPL로 공개해야 합니다. 원작과 기존 기여자의 MIT 저작권 표시와 허가문은 [`LICENSE-MIT.txt`](LICENSE-MIT.txt)에 그대로 있습니다. 3D 모델, 글꼴 등은 각자의 조건을 따르고, 서킷 · 와인딩 지도 자료(© OpenStreetMap 기여자)에는 GPL이 아니라 ODbL 1.0이 적용됩니다. 출처, 함께 쓴 자료(opendbc, OBDb, 글꼴, 3D 모델 등), 상표, 이 레포에 넣지 않은 것은 [`NOTICE.md`](NOTICE.md)를 보세요.
 
 - 원작: [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) — 앱의 바탕, '내 앱', 글꼴 관리, 네온 드라이브, 내 차, 레트로 9종, 내비 알림 · 회전 카드 · 내비 패치, USB 마운트 검사.
 - 외부 기여: EddieHyun(PR #7~#9, 상단 바 시계 · MODE 버튼 · ☆ 원래 기능), icq4ever(PR #5 A–A 케이블 안내 · #6 신호 목록) — 고맙습니다.
 
-**출처 표기 부탁**: 이 레포를 포크하거나 코드 · 화면을 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요(README, 배포 노트, 앱 정보 화면처럼 보이는 곳에). [`LICENSE`](LICENSE)의 두 저작권 표시는 MIT 조건이라 지우면 안 됩니다.
+**출처 표기 부탁**: 이 레포를 포크하거나 코드 · 화면을 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요(README, 배포 노트, 앱 정보 화면처럼 보이는 곳에). [`LICENSE-MIT.txt`](LICENSE-MIT.txt)의 두 저작권 표시는 MIT 조건이라 지우면 안 됩니다.
 
 ---
 
@@ -161,4 +161,4 @@ MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 �
 - **Steering-wheel buttons** (My Apps, off by default): ☆ → dashboard (on the dashboard ☆ keeps its stock function), MODE → dashboard ↔ the app you pick (hold MODE → My Apps).
 - **Screens**: 40 (overview, 출력·토크 power / torque, music, car audio, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM ×5 looks and retro ×9 (tap right/left half for next/previous look, kept), Λ, synthwave, neon drive, my car 3D (lighter reflections since v1.25.0), service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Power (PS) and torque (N·m) computed the stock N-mode way from the engine ECU's torque values. Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
 - **Branches**: `main` = stable release (its notes say what is not yet checked in a car); `beta` = the `test` pre-release. Optional: navigation OSD / turn card / navigation patch from the original (off by default; the patch installs only when you press its button).
-- Signal decoding: [`i30pd_port/HSCAN_DECODE.md`](i30pd_port/HSCAN_DECODE.md). License: MIT, see [`NOTICE.md`](NOTICE.md). If you fork or reuse it, please credit both [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) and [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) where people can see it, and keep both copyright lines in [`LICENSE`](LICENSE).
+- Signal decoding: [`i30pd_port/HSCAN_DECODE.md`](i30pd_port/HSCAN_DECODE.md). License: **GPL-3.0-only from this version on** ([`LICENSE`](LICENSE)); earlier versions stay under MIT, whose notices are kept in [`LICENSE-MIT.txt`](LICENSE-MIT.txt). The 3D models, map data and fonts keep their own terms, see [`NOTICE.md`](NOTICE.md). If you fork or reuse it, please credit both [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) and [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) where people can see it, and keep both copyright lines in [`LICENSE-MIT.txt`](LICENSE-MIT.txt).

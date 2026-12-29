@@ -14,6 +14,7 @@ public final class CarPage {
 
     public CarPage(Context context, DriveSignals signals, Runnable onExit) {
         final Context ctx = context;
+        com.veloster.vehicle.VehicleDash.modelPack(context);   // before the view reads the mesh
         view = new CarView(context, signals, true, new CarView.Host() {
             public float[] g() { return com.veloster.vehicle.VehicleDash.gSensor(); }
             public boolean plateButton() { return true; }

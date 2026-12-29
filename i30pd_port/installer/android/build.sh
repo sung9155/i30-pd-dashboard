@@ -31,7 +31,7 @@ javac --release 8 -encoding UTF-8 -cp "$JAR" -d build/classes src/com/i30/instal
 "${D8_JAVA:-java}" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --min-api 26 --lib "$JAR" --output build $(find build/classes -name '*.class')
 # [주행 기록] pushes the receive-only hscan dumper to the car; it rides along as an asset.
 bash ../../build_dump.sh >/dev/null
-python -X utf8 -c "import zipfile; z=zipfile.ZipFile('build/base.apk','a'); z.write('build/classes.dex','classes.dex'); z.write('../../hscandump.jar','assets/hscandump.jar')"
+python -X utf8 -c "import zipfile; z=zipfile.ZipFile('build/base.apk','a'); z.write('build/classes.dex','classes.dex'); z.write('../../hscandump.jar','assets/hscandump.jar'); [z.write('../../../'+f,'assets/licenses/'+n) for f,n in (('LICENSE','LICENSE.txt'),('LICENSE-MIT.txt','LICENSE-MIT.txt'),('NOTICE.md','NOTICE.md'))]"
 "$BT/zipalign" -f -p 4 build/base.apk build/aligned.apk
 [ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$KS_PASS" -alias installer \
   -keyalg RSA -keysize 3072 -validity 36500 -dname "CN=i30 PD dashboard installer"

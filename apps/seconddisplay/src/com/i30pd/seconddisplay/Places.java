@@ -19,6 +19,12 @@ final class Places {
         /** The same place: its coordinates, or the words of a search. */
         String key(){return route?lat+","+lon:"?"+name;}
     }
+    /** 보낼 목적지 comes up once per run, not again at each reconnect; kept again (연결 시 보내기 pressed once more), again. */
+    static final class Once{
+        private String key;
+        void kept(){key=null;}
+        boolean first(Place p){if(p==null||p.key().equals(key))return false;key=p.key();return true;}
+    }
     /** Words for the navi to search itself (works offline), or null when empty. */
     static Place words(String q){String n=clean(q,100);return n.isEmpty()?null:new Place(false,n,"","","");}
     /** Upstream's text(): control and format characters to spaces, runs of spaces to one, at most n characters, trimmed. */
@@ -73,8 +79,10 @@ final class Places {
     }
     static String deg(double d){return String.format(Locale.US,"%.6f",d);}
     /** The car's command (CarOutlet "dest", NaviDest); id: hex, new for each press of 보내기. */
-    static String line(Place p,String id){
-        StringBuilder b=new StringBuilder(200).append("{\"cmd\":\"dest\",\"id\":\"").append(id).append("\",\"t\":\"").append(p.route?"route":"search").append("\",\"n\":");
+    static String line(Place p,String id){return line(p,id,false);}
+    /** way: 경유지, a place only. */
+    static String line(Place p,String id,boolean way){
+        StringBuilder b=new StringBuilder(200).append("{\"cmd\":\"dest\",\"id\":\"").append(id).append("\",\"t\":\"").append(way&&p.route?"way":p.route?"route":"search").append("\",\"n\":");
         MediaLine.json(b,p.name);b.append(",\"a\":");MediaLine.json(b,p.addr);
         return b.append(",\"la\":\"").append(p.lat).append("\",\"lo\":\"").append(p.lon).append("\"}").toString();
     }
@@ -140,6 +148,7 @@ final class Places {
         if("sent".equals(r))return "내비로 보냄";
         if("unavailable".equals(r))return "순정 내비 사용 불가";
         if("moving".equals(r)||"wait".equals(r))return "정차 중에만";
+        if("noroute".equals(r))return "안내 중에만";
         if("slow".equals(r))return "잠시 후 다시";
         if("dup".equals(r))return null;
         return "보내기 실패";

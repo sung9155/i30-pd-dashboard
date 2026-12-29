@@ -41,8 +41,21 @@
 | | 3.3 가솔린 · 8단 자동 | `33g_at` | — | 됨 |
 | | 2.2 디젤 · 8단 자동 | `22d_at` | — | 됨 |
 | | 3.0 LPi · 6단 자동 | `30l_at` | — | 3.0 가솔린과 안 갈림 |
+| 그랜저 IG 후기형 (2019.11~2022) | 2.5 가솔린 · 8단 자동 | `25g_at` | — | 됨 |
+| | 3.3 가솔린 · 8단 자동 | `33g_at` | — | 됨 |
+| | 3.0 LPi · 6단 자동 | `30l_at` | — | 됨 |
+| 코나 (`os_kr` · `os19_kr`) | 1.6 터보 · 7단 DCT | `16t_dct` | D7GF1 | 됨 |
+| | 1.6 디젤 · 7단 DCT | `16d_dct` | — | 됨 |
+| 투싼 TL 후기형 (2018.8~2020.9) | 2.0 디젤 · 8단 자동 | `20d_at` | — | 됨 |
+| | 1.6 디젤 · 7단 DCT | `16d_dct` | — | 됨 |
+| | 1.6 터보 · 7단 DCT | `16t_dct` | — | 됨 |
+| 베뉴 (2019.7~) | 1.6 가솔린 · 무단 | `16g_ivt` | — | 됨 |
+| | 1.6 가솔린 · 6단 수동 | `16g_mt` | — | 됨 |
+| 싼타페 TM 초기형 (2018.2~2020.6) | 2.0 디젤 · 8단 자동 | `20d_at` | — | 됨 |
+| | 2.2 디젤 · 8단 자동 | `22d_at` | — | 됨 |
+| | 2.0 터보 · 8단 자동 | `20t_at` | — | 됨 |
 
-구성 출처(차마다 둘 이상): i30 PD K1 K2 K3 · 아반떼 AD K4 K5 K6 · 아반떼 AD 후기형 K12 K13, 스포츠 K14 · 벨로스터 JS K7 K8 K9 · LF 뉴 라이즈 K10 K11 · 그랜저 IG K15 K16.
+구성 출처(차마다 둘 이상): i30 PD K1 K2 K3 · 아반떼 AD K4 K5 K6 · 아반떼 AD 후기형 K12 K13, 스포츠 K14 · 벨로스터 JS K7 K8 K9 · LF 뉴 라이즈 K10 K11 · 그랜저 IG K15 K16 · 코나 K17 K18 · 투싼 K19 K20 · 베뉴 K21 K22 · 싼타페 K23 K24 · 그랜저 IG 후기형 K25 K26.
 
 "됨"은 i30 PD 기록에서 본 신호 뜻이 다른 차에도 같다고 본 것이다. **i30 PD 말고는 실차 기록이 없어 모두 실차 확인 남음.**
 
@@ -68,7 +81,7 @@
 | 기어비 | 배운 두 단 이상이 그 변속기 표와 5 % 넘게 어긋남 | — |
 
 - 3초 같은 결과면 `spec_seen`에 저장하고, 다음 시동에는 처음부터 쓴다. 저장된 결과와 반대인 증거가 30초 이어질 때만 다시 판단하므로 화면이 왔다 갔다 하지 않는다.
-- 남은 구성이 여럿이면 모두에게 같은 값만 쓴다. 다른 것(부스트, 기어비, 탱크 등)은 `—`이고, 변속기 종류는 정해질 때까지 그 차의 흔한 것으로 본다(AD · LF 자동, AD 후기형 무단).
+- 남은 구성이 여럿이면 모두에게 같은 값만 쓴다. 다른 것(부스트, 기어비, 탱크 등)은 `—`이고, 변속기 종류는 정해질 때까지 그 차의 흔한 것으로 본다(AD · LF · IG · 싼타페 자동, AD 후기형 · 베뉴 무단, 코나 · 투싼 DCT).
 - 직접 고르면(`spec_pick`) 늘 그것을 쓴다. 전의 변속기 설정(`trans_pick`)은 이어진다: 그 변속기를 쓰는 구성이 하나면 그 구성, 여럿이면 그 가운데서 자동, 그 차에 없던 변속기면 자동.
 - 폰은 차가 보낸 결과(`car_spec`)만 쓴다. 폰에서는 고르지 않는다.
 - i30 PD는 이름만 보이고 화면 값은 전과 같은 판정(`Telemetry.profile`)을 쓴다. 1.4 터보는 기어비 표가 확인되지 않았지만 전처럼 1.6 터보 표가 나오고, 달린 단은 배운 값이 이긴다.
@@ -79,7 +92,7 @@
 
 | 변속기 | 차 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 최종 감속비 | 출처 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 7DCT D7GF1 | i30 PD 1.6T · 아반떼 AD 스포츠 · 벨로스터 JS 1.6T | 3.643 | 2.174 | 1.826 | 1.024 | 0.809 | 0.854 | 0.717 | | 4.643(1·2·4·5) / 3.611(3·6·7) | A1 A2 A3, PD 실차 |
+| 7DCT D7GF1 | i30 PD 1.6T · 아반떼 AD 스포츠 · 벨로스터 JS 1.6T · 코나 1.6T | 3.643 | 2.174 | 1.826 | 1.024 | 0.809 | 0.854 | 0.717 | | 4.643(1·2·4·5) / 3.611(3·6·7) | A1 A2 A3, PD 실차, 코나 C1 C2 |
 | 6MT M6CF3 | i30 PD N 라인 · 아반떼 AD 스포츠 · 벨로스터 JS 1.6T | 3.308 | 1.962 | 1.294 | 0.976 | 0.778 | 0.633 | | | 4.467 | A1 A4 A5 A6 |
 | 6AT A6GF1 | 아반떼 AD 1.6 · 2.0 | 4.400 | 2.726 | 1.834 | 1.392 | 1.000 | 0.774 | | | **미확인** 3.270 또는 3.065 | A6 A7 (감속비 A1 A7 / A8) |
 | 7DCT D7UF1 | LF 쏘나타 1.6T | 3.929 | 2.318 | 2.043 | 1.070 | 0.822 | 0.884 | 0.721 | | 4.294(1·2·4·5) / 3.174(3·6·7) | L1 L2 L3 |
@@ -97,7 +110,9 @@
 | 벨로스터 JS 1.4T 7DCT | 없음 | 국내에 1.4T도 있어 JS의 DCT는 차종만으로 1.6T라고 볼 수 없다 (J1) |
 | LF 쏘나타 2.0 · LPi 6AT | LF 자료 없음 | 4.400 … / 3.383은 다음 세대(DN8) 자료 (L8) |
 | LF 쏘나타 1.7 디젤 7DCT, 2.0 6MT | 없음 | |
+| 투싼 1.6T · 디젤, 코나 디젤 7DCT, 싼타페 · 투싼 8AT, 베뉴 6MT | 그 차 자료 둘을 찾지 못함 | |
 | 그랜저 IG 6AT · 8AT | IG 자료로 맞는 것 없음, 감속비가 서로 다름 | |
+| 그랜저 IG 후기형 6AT · 8AT | 그 차 자료 둘을 찾지 못함 | |
 
 벨로스터 JS 6MT의 3단은 호주 제원표 검색 결과에 1.323도 보인다(2 % 차이). 둘 이상이 맞는 1.294를 쓰고, 달리면 배운 값이 이긴다.
 
@@ -158,6 +173,13 @@
 - L6 https://transmissionaudit.com/units/hyundai-kia-transmissions/a6mf2/
 - L7 https://www.truecar.com/hyundai/sonata/2018/se-2-4l/specs/ (검색 결과로 봄)
 - L8 https://hyundai-vitebsk.by/showroom/cars/sonata/highlights/
+- C1 https://www.hyundai.com/content/dam/hyundai/au/en/models/kona/docs/Hyundai_Kona_Specification_Sheet.pdf (현대 호주)
+- C2 https://www.hyundai.news/newsroom/dam/eu/press-kits/20200902_new_kona_and_kona_n-line/202009_Technical_Data_new_Kona_and_all-new_Kona_N-Line.pdf (현대 유럽)
+- K17 https://www.hyundai.com/kr/ko/vehicles/kona/20my/specifications.html · K18 https://www.autoview.co.kr/ko-kr/articles/61807
+- K19 https://www.hyundai.com/kr/ko/vehicles/tucson/20my/specifications.html · K20 https://www.autoview.co.kr/ko-kr/articles/65236
+- K21 https://www.autoview.co.kr/ko-kr/articles/68253 · K22 https://www.carwiki.co.kr/model/10345_2019/
+- K23 https://www.hyundai.com/kr/ko/vehicles/new-santafe/19my/specifications.html · K24 https://www.heydealer.com/blog/hyundai-santafe-tm
+- K25 https://www.hyundai.com/kr/ko/vehicles/grandeur/20fl/specifications.html · K26 https://www.auto-data.net/en/x-45747 · 45748 · 45749, 네 가지 구성(디젤 없음) https://news.tf.co.kr/read/ogmeta/1768768.htm
 - K1 https://auto.danawa.com/auto/?Work=model&Model=3398&Lineup=41883&Tab=spec · https://auto.danawa.com/auto/?Lineup=43779&Model=3398&Tab=price&Work=model
 - K2 https://www.motorgraph.com/news/articleView.html?idxno=10312 · K3 https://www.autoview.co.kr/content/article.asp?num_code=65903 (N 라인 수동)
 - K4 https://auto.danawa.com/auto/?Work=model&Model=3259&Lineup=41541&Tab=spec · https://auto.danawa.com/auto/?Lineup=41368&Model=3259&Tab=price&Work=model · https://auto.danawa.com/auto/?Lineup=42242&Model=3259&Tab=price&Work=model

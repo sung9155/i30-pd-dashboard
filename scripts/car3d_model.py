@@ -5,7 +5,7 @@
 
 Model: "hyundai i30 n" by amogusstrikesback2, https://sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f,
 CC BY 4.0. The mesh and lamp atlas written here are an adaptation of it (apps/dashboard/assets/car3d/LICENSE.txt); this
-script itself is MIT like the rest of the repository. The material and node names below are this model's: the script
+script itself has the licence of the rest of the repository. The material and node names below are this model's: the script
 is i30-specific (the Veloster N converter it replaces read a different model).
 
 What the conversion does, for a Telechips tcc893x (GLES 2.0) at 800x480:

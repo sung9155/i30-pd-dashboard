@@ -14,6 +14,8 @@ public final class ErrorLog implements Thread.UncaughtExceptionHandler {
     static String app(){Object c=car;String s=null;try{if(c!=null)s=c.toString();}catch(RuntimeException e){/* the record without it */}return s==null||s.isEmpty()?version:version+" · "+s;}
     /** The phone link's last tries for the crash records (LinkRetry.note sets them); null: none. */
     public static volatile java.util.List<String> link;
+    /** Run before the record is written: what must not wait for a dying app (후방 보기 gives the camera back). */
+    public static volatile Runnable onCrash;
     private final File directory;
     private final Thread.UncaughtExceptionHandler previous;
     public ErrorLog(File directory,Thread.UncaughtExceptionHandler previous){this.directory=directory;this.previous=previous;}
@@ -26,6 +28,7 @@ public final class ErrorLog implements Thread.UncaughtExceptionHandler {
     /** The installed logger's folder (the crash records the outlet hands to the phone), null before install. */
     public static File dir(){ErrorLog logger=installed;return logger==null?null:logger.directory;}
     public void uncaughtException(Thread thread,Throwable error){
+        try{Runnable r=onCrash;if(r!=null)r.run();}catch(Throwable ignored){/* the record all the same */}
         try{write("uncaught",error);long now=System.currentTimeMillis();CarCrash.keep(directory,now,CarCrash.text(now,CarCrash.CRASH,app(),thread.getName(),error,null,recentLog(),link));}
         catch(Throwable ignored){/* the record is best effort */}
         finally{if(previous!=null)previous.uncaughtException(thread,error);else error.printStackTrace(System.err);}

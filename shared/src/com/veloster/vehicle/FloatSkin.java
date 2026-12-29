@@ -29,7 +29,7 @@ final class FloatSkin extends ClusterKit {
     /** sn: the name a skin shows: the app's language (Korean in Korean); en: always English, for the 8-bit font (no Hangul). */
     /** qmin: a 4-wheel cell's lowest pressure (highest temperature) with its wheel ("RL 34"), for a slot too narrow for all four;
      *  qf / qlv its scale place and warning; es: en shortened for the 8-bit font (shortEn). */
-    static final class Cell{String name,en,sn,es,val,unit,pk,qmin,wide;float f,zero,pf,qf,tilt=Float.NaN;int lv,qlv;boolean first,bar,rpm;String[] quad;final String[] q4=new String[4];final int[] l4=new int[4];final String[] t4=new String[4];
+    static final class Cell{String name,en,sn,es,val,unit,pk,qmin,wide;float f,zero,pf,qf,tilt=Float.NaN;int lv,qlv;boolean first,bar,rpm;/** 배터리 종합: the frame's readings, null for any other cell. */Telemetry.Sample[] bat;String[] quad;final String[] q4=new String[4];final int[] l4=new int[4];final String[] t4=new String[4];
         int qmW=-1;String qmV;}
     /** Short English names for the 8-bit font's narrow lines (the long ones only); the rest stay as they are. */
     private static final String[] SHORT={"TIRE PRESSURE","TIRES","TIRE TEMP","TIRE T","DCT CLUTCH","CLUTCH","ENGINE LOAD","LOAD","CLUTCH ODD","CL ODD","CLUTCH EVEN","CL EVEN",
@@ -90,8 +90,23 @@ final class FloatSkin extends ClusterKit {
 
     private void cellImpl(Canvas c,int skin,float x,float y,float cw,float ch,float k,Cell d){
         if(d.quad!=null){String v=d.val,u=d.unit;d.val="";d.unit="";d.bar=false;cellBody(c,skin,x,y,cw,ch,k,d);d.val=v;d.unit=u;if(dy())quadIn(c,skin,x,y,cw,ch,k,d);return;}
-        cellBody(c,skin,x,y,cw,ch,k,d);
+        if(d.bat!=null&&skin==VU){String v=d.val,u=d.unit;d.val="";d.unit="";cellBody(c,skin,x,y,cw,ch,k,d);d.val=v;d.unit=u;}else cellBody(c,skin,x,y,cw,ch,k,d);
+        if(d.bat!=null&&dy())batIn(c,skin,x,y,cw,ch,k,d);
     }
+    /** 배터리 종합: its line where the skin has its bar (F1: its shift lights), in the skin's ink, and the mark at the right of the name's line. */
+    private void batIn(Canvas c,int skin,float x,float y,float cw,float ch,float k,Cell d){
+        int ink=ink(skin,d);Typeface tf=skin==RETRO||skin==HUD?Typeface.MONOSPACE:skin==CARD||skin==WHITE||skin==OEM||skin==NIGHT?Typeface.DEFAULT:face();
+        float a=FloatPanel.amps(d.bat),in=(skin==RACE||skin==CARD||skin==WHITE||skin==NIGHT||skin==PIXEL||skin==HUD?12:10)*k,l=x+in,rr=x+cw-in,ly=y+(skin==F1?15:skin==VU?46:skin==NIGHT||skin==CARD||skin==WHITE||skin==OEM?60:58)*k;
+        if(skin==VU){float vs=24*k;fitVal(c,d,x+cw/2+18*k,y+31*k,vs,70*k,warn(d.lv,ink),Paint.Align.RIGHT,vf());text(c,d.unit,x+cw/2+21*k,y+31*k,10*k,ink,Paint.Align.LEFT,face());}
+        if(a!=0){float mx=skin==VU||skin==VFD?x+18*k:rr-3*k,my=y+(skin==F1?28:skin==VU?31:skin==VFD?42:skin==RETRO?12.5f:18)*k;
+            BatteryMark.draw(c,p,mx,my,(skin==VU||skin==VFD?15:skin==RETRO?8:11)*k,a>0,col(skin==RETRO?0xff000000:ink));}
+        if(skin==PIXEL){FloatLayouts.batPix(c,d.bat,l,rr,y+54*k,k,ink);return;}
+        if(skin==HUD)FloatPanel.batLine(c,d.bat,l+k,rr+k,ly+k,11*k,0xb4000000,tf);   // its dark copy, as the skin's other lines
+        FloatPanel.batLine(c,d.bat,l,rr,ly,11*k,ink,tf);}
+    /** A skin's value ink. */
+    private static int ink(int skin,Cell d){
+        switch(skin){case RACE:return d.first?0xff061015:0xfff2f6f8;case RETRO:return 0xffffb347;case VFD:return 0xff5ef2d2;case HUD:return 0xff62ff8a;
+            case VU:return 0xff3a3226;case NIGHT:return FloatPanel.carDay()?0xffeef2f4:0xffc5ccd0;case WHITE:return 0xff1c1c1e;default:return 0xffffffff;}}
     /** A 4-wheel cell: the skin draws its frame and name, then the wheels go in its value ink and type. */
     private void quadIn(Canvas c,int skin,float x,float y,float cw,float ch,float k,Cell d){
         int ink;Typeface tf=faceBold();
@@ -180,7 +195,7 @@ final class FloatSkin extends ClusterKit {
         case VU:{   // the cassette screen's ivory VU meter: an arc, a red zone, a needle, the value at the bottom
             float fx=x+4*k,fy=y+4*k,fw=cw-8*k,fh=ch-8*k,cx=fx+fw/2,cy=fy+fh+16*k,R=fh+4*k;
             if(st()){round(c,fx,fy,fx+fw,fy+fh,3*k,0xffece0bc);fill(c,fx,fy+fh*.62f,fx+fw,fy+fh-3*k,0xffe4d3a6);}
-            if(st()&&d.quad==null){   // the meter's scale; a 4-wheel cell keeps the plate only, its numbers sit there
+            if(st()&&d.quad==null&&d.bat==null){   // the meter's scale; a 4-wheel cell keeps the plate only, its numbers sit there
             r.set(cx-(R-8*k),cy-(R-8*k),cx+(R-8*k),cy+(R-8*k));
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(k);p.setColor(0xff3a3226);c.drawArc(r,225,90,false,p);
             r.set(cx-(R-9*k),cy-(R-9*k),cx+(R-9*k),cy+(R-9*k));p.setStrokeWidth(2.4f*k);p.setColor(0xffc8302a);c.drawArc(r,291.6f,23.4f,false,p);p.setStyle(Paint.Style.FILL);

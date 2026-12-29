@@ -130,9 +130,9 @@ public final class Telemetry {
     /** How long slot i keeps its last value before it reads stale. */
     /** 느린 값 나이 (owner 12-19 C2): a slow value (STALE_MS, not one of hscan's fast ones) shown OLD_MS after it came is one
      *  step dimmer on the value tiles: an OBD value asked every 60 s, or coolant with hscan stopped, does not read as live. The
-     *  same clock as Sample.valid (ageMs, staleMs): dim at OLD_MS, '—' at STALE_MS. The asking does not change. */
+     *  same clock as Sample.valid (Sample.age, staleMs): dim at OLD_MS, '—' at STALE_MS. The asking does not change. */
     public static final long OLD_MS = STALE_MS/2;
-    public static boolean old(Sample s,int i){return s!=null&&s.valid&&!s.stale&&i>=0&&i<FAST.length&&staleMs(i)==STALE_MS&&s.ageMs>=OLD_MS;}
+    public static boolean old(Sample s,int i){return s!=null&&s.valid&&!s.stale&&i>=0&&i<FAST.length&&staleMs(i)==STALE_MS&&(s.dim||s.t>=OLD_MS);}
     public static long staleMs(int i){return i==DCT_GEAR_ODD||i==DCT_GEAR_EVEN?GearRpm.GEARS_FRESH_MS:i>=DCT_LIFE_ODD&&i<=DCT_LIFE_LOW?LIFE_STALE_MS:FAST[i]?FAST_STALE_MS:STALE_MS;}
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
@@ -173,6 +173,10 @@ public final class Telemetry {
         /** The peak and its rpm; take: the car's, on the phone (Peaks.take). */
         synchronized float[] get(){return new float[]{value,rpm};}
         synchronized void take(float v,float atRpm){n=0;value=v;rpm=atRpm;version++;}
+        /** The app started again on the same drive (Peaks.restore): the kept peak, last read at `at`, unless a higher one came since. */
+        synchronized void restore(float v,float atRpm,long at){
+            if(Float.isNaN(v))return;if(lastAt==Long.MIN_VALUE)lastAt=at;
+            if(Float.isNaN(value)||v>value){value=v;rpm=atRpm;version++;}}
         synchronized void feed(float x,float rpmNow,long now){
             if(lastAt!=Long.MIN_VALUE&&(now<lastAt||now-lastAt>IDLE_MS)){n=0;value=Float.NaN;rpm=Float.NaN;version++;lastAt=Long.MIN_VALUE;}
             heldV=heldR=Float.NaN;
@@ -199,9 +203,12 @@ public final class Telemetry {
     public static final Peak POWER_PEAK=new Peak(POWER),TORQUE_PEAK=new Peak(TORQUE);
     /** The peak of a power or torque signal, null for any other. */
     public static Peak peak(int s){if(Example.on())return Example.peak(s);return s==POWER?POWER_PEAK:s==TORQUE?TORQUE_PEAK:null;}
-    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*(Example.on()?1:speedScale):signal==TORQUE?raw*torqueScale:signal==GRADE&&gradeUnit==1?Math.round(Math.toDegrees(Math.atan(raw/100))*2)/2f:raw;}
-    /** What the outlet sends: as shown, but 경사 always in %; a phone turns it into the unit the car's settings line says. */
-    static float outValue(int signal,float raw){return signal==GRADE?raw:displayValue(signal,raw);}
+    /** 주행거리 as every screen shows it: the whole km gone by, as the car's own meter (never rounded up). */
+    public static float odoKm(float km){return (float)Math.floor(km);}
+    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*(Example.on()?1:speedScale):signal==TORQUE?raw*torqueScale:signal==ODOMETER?odoKm(raw):signal==GRADE&&gradeUnit==1?Math.round(Math.toDegrees(Math.atan(raw/100))*2)/2f:raw;}
+    /** What the outlet sends: as shown, but 경사 always in % (a phone turns it into the unit the car's settings line says) and
+     *  주행거리 with its tenths (a drive's distance; the phone cuts them when it shows it). */
+    static float outValue(int signal,float raw){return signal==GRADE||signal==ODOMETER?raw:displayValue(signal,raw);}
     /** 경사 as shown, 설정 → 언어 · 단위 → 경사 단위: 0 % (the default), 1 ° (by 0.5). GRADE stays % inside. */
     public static final String[] GRADE_UNITS={"%","°"};
     public static volatile int gradeUnit;
@@ -312,13 +319,21 @@ public final class Telemetry {
         float power,torque,boost;
         boolean valid;
     }
+    /** One value of a snapshot. While nothing of it moves the next snapshots hand out the same object (sample), so it keeps when
+     *  the value came, not how old it was: ask age() with its snapshot's own time. */
     public static final class Sample {
         public final float value;
-        public final long ageMs;
         public final boolean valid, changed, seen, stale;
-        public Sample(float v, boolean ok, boolean diff, boolean received, boolean old,long age) {
-            ageMs=age;value=v; valid=ok; changed=diff; seen=received; stale=old;
+        /** OLD_MS or older in its snapshot (Telemetry.old). */
+        final boolean dim;
+        /** 0 or more: an age told outright; below 0: ~ the time the value came. */
+        private final long t;
+        public Sample(float v, boolean ok, boolean diff, boolean received, boolean old,long age) {this(v,ok,diff,received,old,false,age);}
+        private Sample(float v, boolean ok, boolean diff, boolean received, boolean old,boolean dim,long t) {
+            this.t=t;this.dim=dim;value=v; valid=ok; changed=diff; seen=received; stale=old;
         }
+        /** How old the value was (ms) in the snapshot taken at `at` (CarEngine.CarState.at); Long.MAX_VALUE: never received. */
+        public long age(long at){return t>=0?t:Math.max(0,at-~t);}
     }
     private float boostGood=Float.NaN,boostLast=Float.NaN;private long boostGoodAt;
     /**
@@ -496,12 +511,18 @@ public final class Telemetry {
     }
     // Many signals have no source on this car. They share one sample instead of a new object each, every frame (from upstream 760eed8f).
     private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
+    /** The last one handed out for each signal: given again while the value, its time and its flags are the same (every snapshot
+     *  made ~100 of them, most equal to the last). */
+    private final Sample[] made=new Sample[LABELS.length];
     public synchronized Sample sample(int i, long now) {
         if(!seen[i])return NEVER;
-        boolean stale=seen[i] && now-times[i]>=staleMs(i);   // 01A5's gears 2.5 s (an old one is the shafts' estimate's to replace; the phone gets null), hscan's fast values 2.5 s, the rest 60 s
+        boolean stale=now-times[i]>=staleMs(i);   // 01A5's gears 2.5 s (an old one is the shafts' estimate's to replace; the phone gets null), hscan's fast values 2.5 s, the rest 60 s
         // brake pressure rests at 1-2 bar with the pedal up; with the switch known released every screen reads 0, not "slightly pressed"
         float v=i==10&&valid[BRAKE_SWITCH]&&values[BRAKE_SWITCH]==0&&now-times[BRAKE_SWITCH]<FAST_STALE_MS?0:values[i];
-        return new Sample(v, valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
+        boolean ok=valid[i]&&!stale,diff=changed[i]&&!stale,dim=ok&&staleMs(i)==STALE_MS&&now-times[i]>=OLD_MS;
+        long t=~times[i];Sample k=made[i];
+        if(k!=null&&k.t==t&&k.valid==ok&&k.changed==diff&&k.stale==stale&&k.dim==dim&&Float.floatToRawIntBits(k.value)==Float.floatToRawIntBits(v))return k;
+        return made[i]=new Sample(v,ok,diff,true,stale,dim,t);
     }
     public synchronized Sample[] snapshot(long now) {
         Sample[] result=new Sample[LABELS.length];
@@ -610,15 +631,15 @@ public final class Telemetry {
             // gas temperature x4.709803922 + 99 °C, 53..56 distance since the last regeneration in metres. A diesel PD showed
             // "—" on 22 ED03; this is the other form the same engines answer.
             case LID_DPF: if(n>=47){egtDirect=(d[46]&255)*4.709803922f+99;egtDirectAt=now;put(DPF_TEMP,egtDirect,true,now);}
-                if(n>=57)put(DPF_SINCE_KM,(((long)u16(d,53)<<16)|u16(d,55))/1000f,true,now); break;
+                if(n>=57)ecuSince(d,53,now); break;
             case DID_DPF: if(n>=56){put(DPF_DP,(d[36]&255)*0.431373f,true,now);egtCat=(d[37]&255)*4.7098f+99;put(EGT_CAT,egtCat,true,now);egtDirect=(d[38]&255)*4.7098f+99;egtDirectAt=now;put(DPF_TEMP,egtDirect,true,now);
-                put(DPF_SINCE_KM,(((long)u16(d,45)<<16)|u16(d,47))/1000f,true,now);} break;
+                ecuSince(d,45,now);} break;
             // 62 E0 F1, the block a DAG3 polls: data bytes 34..37 distance since the last regeneration in metres. A diesel PD
             // with a DAG3 read 293.25 km here minutes after the DAG3 showed 287.32 km, ED03 282.2 km earlier that day.
             // 16..17 is NOT a temperature: it follows the engine speed, about 8 x rpm (2026-11-09 video beside a DAG3 whose
             // temperatures stayed at 131 / 127 C: 7,314 at 899 rpm, 18,850 at 2,327, 28,554 at 3,649). The early 0x1C89 that matched a
             // DAG3 183 C was an idle value, a coincidence. Kept only in the status line; no exhaust temperature is read while ED03 is silent.
-            case DID_DPF2: if(n>=38)put(DPF_SINCE_KM,(((long)u16(d,34)<<16)|u16(d,36))/1000f,true,now);
+            case DID_DPF2: if(n>=38)ecuSince(d,34,now);
                 if(n>=18)egtE0f1=u16(d,16);break;
             default: obd(pid,n>0?d[0]&255:0,n>1?d[1]&255:0,now);
         }
@@ -649,13 +670,16 @@ public final class Telemetry {
         return String.format(java.util.Locale.US," | egt ed03 dpf %.0f cat %.0f, e0f1 raw16 %.0f",egtDirect,egtCat,egtE0f1);
     }
     private boolean sootObd;   // 22 ED1D answered: its soot (g) replaces the hscan byte
+    private long ecuSinceAt=Long.MIN_VALUE/2;   // the ECU's own distance last came: regen()'s count stays out for STALE_MS
+    /** The ECU's distance since the last regeneration: u32 metres at data byte i. */
+    private void ecuSince(byte[] d,int i,long now){ecuSinceAt=now;put(DPF_SINCE_KM,(((long)u16(d,i)<<16)|u16(d,i+2))/1000f,true,now);}
     /** Regeneration on (1) or off (0), from OBD 01 8B or the diesel's EMS19 slot; counts the km since the last one ended. */
     private void regen(int r,long now){
         Sample odo=sample(ODOMETER,now);
         put(DPF_REGEN,r,true,now);
         if(lastRegen==1&&r==0)regenFellOdo=odo.valid?odo.value:Float.NaN;   // over, or only a pause: dpfRegenJudged() tells
         lastRegen=r;
-        if(odo.valid&&!Float.isNaN(regenEndOdo)&&odo.value>=regenEndOdo)put(DPF_SINCE_KM,odo.value-regenEndOdo,true,now);
+        if(now-ecuSinceAt>=STALE_MS&&odo.valid&&!Float.isNaN(regenEndOdo)&&odo.value>=regenEndOdo)put(DPF_SINCE_KM,odo.value-regenEndOdo,true,now);
     }
     /** DpfChime.state(), from every engine tick: a regeneration judged over counts from where the bit went off. (The bit alone
      *  took a 12 s pause at idle for the end, 2026-11-05.) */
@@ -738,6 +762,16 @@ public final class Telemetry {
         return s.toString();
     }
     public synchronized boolean rearCamera(){return rearView==1||rearView==3;}
+    /** The stock rear view's last event as it came (0: none). */
+    public synchronized int rearView(){return rearView;}
+    /** 후방 보기: the lever as 'P' 'R' 'N' 'D' (S too), 0 not known. A manual has no lever (its LVR12 slot stands at P): its gear as
+     *  shown, with the clutch up; '?' with the clutch pressed or no gear made out. P counts only from a lever seen alive. */
+    public synchronized char lever(long now){
+        if(mtReverse||rearView==1||rearView==3)return 'R';
+        if(profile().trans==VehicleProfile.Trans.MT){Sample g=sample(8,now);return g.valid&&g.value==14?'R':!g.valid||clutchLast==1?'?':g.value==0?'N':'D';}
+        Sample s=sample(GEAR_SELECTOR,now);
+        return !s.valid||!leverAlive?0:s.value==0?'P':s.value==1?'R':s.value==2?'N':'D';
+    }
     public synchronized void rearView(int view) {
         rearView=view;
         if(view==1 || view==3) { valid[8]=false;changed[8]=false; }

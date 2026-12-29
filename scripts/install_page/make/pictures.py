@@ -18,6 +18,8 @@ KIT = ROOT / "docs/install/kit"
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else KIT
 # into TabsPreview.java after the English font pane: every pane as it opens, further down where it goes on, and the inner tabs
 AFTER = 'com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_font_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");\n'
+# ponytail: one 플로팅 page, four 엔진 사운드 tabs and no scrolled panes since 12-25; src/details.html still tells of 정식's tabs and
+# lower parts (float1 · float2, *_end), to be redone with the 정식 that has them.
 PANES = '''{   FloatPanel.shape=FloatPanel.CARD;FloatPanel.count=4;for(int t=0;t<4;t++)FloatPanel.cells[t]=-1;rec.setFloatEdit(-1,0,-1,0,0);rec.devOpen=false;rec.linkOpen=false;rec.setOrder(null,0);SettingsLayout.spick=-1;rec.setModeOptions(true,true);rec.setPicker(true,true,0);rec.setBeep(true,2,70,new int[]{0,2,-1},1);
     rec.btOutName=null;rec.btOutState="";
     java.util.Map<String,Object> sm=new java.util.HashMap<String,Object>();sm.put("engine_sound_kind",0);SynthSet.vals=SynthSet.read(sm);
@@ -28,12 +30,12 @@ PANES = '''{   FloatPanel.shape=FloatPanel.CARD;FloatPanel.count=4;for(int t=0;t
                 for(int i=0;i<BundledFonts.FONTS.length;i++){BundledFonts.Font b=BundledFonts.FONTS[i];v.names[i+1]=com.veloster.i18n.UiText.t(b.name);v.details[i+1]=com.veloster.i18n.UiText.t(b.pack?"글꼴 팩":"앱에 포함")+" · "+com.veloster.i18n.UiText.t(b.kind==BundledFonts.HANDWRITING?"손글씨":b.kind==BundledFonts.MYEONGJO?"명조":"고딕")+" · "+(b.boldUsed()?"R·B":"R")+" · "+com.veloster.i18n.UiText.t("한글 전체")+String.format(java.util.Locale.US," · %.1f MB",b.bytes/1048576.0);v.usable[i+1]=true;}
                 rec.setFonts(v);}
             for(int nn=0;nn<200;nn++){rec.draw(new android.graphics.Canvas(scrap.createGraphics()),800,480,false,model,now,0,false,null);if(!rec.previewsPending())break;}
-            if(k==SettingsLayout.FLOAT)for(int t=0;t<SettingsLayout.F_TABS.length;t++){SettingsLayout.floatTab=t;save(out,"g_float"+t+x,rec,model,now,false,false);}
-            else if(k==SettingsLayout.SOUND){SoundPane.open();save(out,"g_sound0"+x,rec,model,now,false,false);SoundPane.tab=SoundPane.TUNE;save(out,"g_sound1"+x,rec,model,now,false,false);SoundPane.fine=1;save(out,"g_sound2"+x,rec,model,now,false,false);SoundPane.fine=0;SoundPane.tab=SoundPane.PLAY;save(out,"g_sound3"+x,rec,model,now,false,false);SoundPane.open();}
+            if(k==SettingsLayout.FLOAT)save(out,"g_float0"+x,rec,model,now,false,false);
+            else if(k==SettingsLayout.SOUND){SoundPane.open();for(int t=0;t<SoundPane.TABS.length;t++){SoundPane.go(t);save(out,"g_sound"+t+x,rec,model,now,false,false);}SoundPane.open();}
             else{save(out,"g_"+cats[k]+x,rec,model,now,false,false);float end=SettingsLayout.maxPaneScroll(k);
                 if(k!=SettingsLayout.SCREENS&&end>0){rec.setOrder(null,end);save(out,"g_"+cats[k]+"_end"+x,rec,model,now,false,false);rec.setOrder(null,0);}
                 if(k==SettingsLayout.DIAG){rec.devOpen=true;save(out,"g_diag_dev"+x,rec,model,now,false,false);rec.devOpen=false;}}
-            SettingsLayout.floatTab=0;}
+            }
     }
     if(true)return;
 }

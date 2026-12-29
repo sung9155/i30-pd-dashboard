@@ -147,7 +147,7 @@ $log = New-Object System.Windows.Forms.TextBox
 $log.Multiline = $true; $log.ReadOnly = $true; $log.ScrollBars = 'Vertical'; $log.WordWrap = $true
 $log.Font = New-Object System.Drawing.Font('Malgun Gothic', 9); $log.BackColor = [System.Drawing.Color]::White
 Row $log 'Percent' 100
-$intro = "[설치]는 i30 PD(pd_kr)·아반떼 AD(ad_kr)·벨로스터 JS(js_kr)·쏘나타 뉴 라이즈(lffl_kr)·아반떼 AD 후기형(adpe_kr)·그랜저 IG(ig_kr)에만 두 앱을 설치합니다(PD 말고는 시험, 실차에서 확인 전). 차가 아닌 기기에는 아무것도 하지 않습니다.`r`n" +
+$intro = "[설치]는 i30 PD와 시험 차종(아반떼 AD·AD 후기형, 벨로스터 JS, 쏘나타 뉴 라이즈, 그랜저 IG·IG 후기형, 코나, 투싼 TL 후기형, 베뉴, 싼타페 TM)에만 두 앱을 설치합니다(시험 차종은 실차에서 확인 전). 차가 아닌 기기에는 아무것도 하지 않습니다.`r`n" +
   "[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다(다른 차종도).`r`n" +
   "[USB 업데이트 메모리 만들기]는 차와 잇지 않고, 이 PC에 꽂은 USB 메모리에만 씁니다(내장·외장 하드는 목록에 없음).`r`n" +
   "[계기판 띄우기]·[내 앱 띄우기]는 설치된 앱을 차 화면에 열기만 합니다(아이콘이 사라졌을 때).`r`n" +
@@ -161,13 +161,13 @@ $script:mode = ''; $script:openPath = $null
 $PS = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
 function Say([string]$m){ $log.AppendText($m + "`r`n") }
-function Idle([bool]$on){ foreach($b in $installBtn, $removeBtn, $diagBtn, $updateBtn, $fastBtn, $stockBtn, $usbBtn, $dashBtn, $hubBtn, $stable, $test){ $b.Enabled = $on }; $cancelBtn.Enabled = -not $on }
+function Idle([bool]$on){ foreach($b in $installBtn, $removeBtn, $diagBtn, $updateBtn, $fastBtn, $stockBtn, $usbBtn, $dashBtn, $hubBtn, $backBtn, $stable, $test){ $b.Enabled = $on }; $cancelBtn.Enabled = -not $on }
 function Finish([bool]$ok, [string]$msg){
   if($script:done){ return }; $script:done = $true
   $status.Text = ''; $script:waitMsg = $null; $bar.Visible = $false
   $banner.BackColor = $(if($ok){ [System.Drawing.Color]::FromArgb(210, 245, 220) } else { [System.Drawing.Color]::FromArgb(250, 215, 210) })
   $launch = $script:mode -like 'launch*'   # 앱 띄우기: 짧게(설치 안 됨은 고장이 아니라 보낼 것 없음, USB 디버깅은 계속 쓸 수 있게 둔다)
-  $banner.Text = $(if($ok){ "완료했습니다. $msg" } elseif($launch -and $msg -like '설치 안 됨*'){ $msg } else { "중단했습니다: $msg`n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다." }) +
+  $banner.Text = $(if($ok){ "완료했습니다. $msg" } elseif($launch -and $msg -like '설치 안 됨*'){ $msg } else { "중단했습니다: $msg`n$(if($script:file){ '[파일 보기]의 기록 파일을' } else { '기록 칸 내용을' }) 보내 주시면 원인을 볼 수 있습니다." }) +
     $(if($script:mode -ne 'update' -and $script:mode -ne 'usb' -and -not $launch){ "`n$UsbOff" } else { '' })
   $banner.Visible = $true
   Idle $true

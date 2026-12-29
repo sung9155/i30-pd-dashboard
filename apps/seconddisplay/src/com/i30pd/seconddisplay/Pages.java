@@ -629,6 +629,8 @@ public final class Pages {
     /** Lying down, drawn over the phone's whole area (Board.pixelDash): 쇼, its edge light round it, and the pictures (scene). */
     public static boolean lit(int screen,int sub,float w,float h){return w>=h&&(screen==7||screen==ClusterPicker.NAMP&&scene(screen,sub));}
     /** The screens with look dots (ClusterKit.lookDots), upright at the bottom of the phone (Board.lookOverlay). */
+    /** The car screens' places (ClusterKit.taps ids) the phone's page passes on (Board): taxiTap, ecoTap, lookTap's controls, powerTap, musicTap, keyTap. */
+    public static final java.util.regex.Pattern TAKES=java.util.regex.Pattern.compile("taxi\\.|eco\\.(panel|unit)|lambda\\.switch|power\\.(tab|dyno)\\.|apex\\.|namp\\.(switch|film)|music\\.|f1\\.shift|drag\\.(key|sound)");
     static boolean dots(int s){switch(s){case ClusterPicker.CLASSIC:case ClusterPicker.TAXI:case 17:case ClusterPicker.MANUAL:case ClusterPicker.TACHO:case ClusterPicker.ANALOG:case ClusterPicker.NEON:case ClusterPicker.RETRO8:case ClusterPicker.BOOST:return true;default:return false;}}
     /** A picture that goes on past the car's screen instead of ending at it (owner 12-24): 8비트, 아케이드, N앰프's 영상 재생기 and
      *  시네마; lying down it fills the area by itself, its readouts at the area's edges, no tiles (네온 드라이브: Board.neonDash). */
@@ -847,7 +849,16 @@ public final class Pages {
             b.append('}');}
         b.append(']');
     }
-    private static String n(double d){return Double.isNaN(d)?"null":String.format(Locale.US,"%.4f",d).replaceAll("0+$","").replaceAll("\\.$",".0");}
+    /** d with up to four decimals ("0.25", "3.0"). Written by hand but for a fifth decimal on the edge: a page set makes hundreds of
+     *  them, and a Formatter and two patterns each were most of the time to compare or send one. */
+    private static String n(double d){
+        double x=Math.abs(d)*1e4;long k=Math.round(x);
+        if(!(x<1e11&&Math.abs(x-k)<.499))return Double.isNaN(d)?"null":String.format(Locale.US,"%.4f",d).replaceAll("0+$","").replaceAll("\\.$",".0");
+        StringBuilder b=new StringBuilder(12);if(d<0||1/d<0)b.append('-');b.append(k/10000).append('.');int f=(int)(k%10000);
+        if(f==0)return b.append('0').toString();
+        for(int q=1000;f>0;q/=10){b.append((char)('0'+f/q));f%=q;}
+        return b.toString();
+    }
     static String q(String s){
         StringBuilder b=new StringBuilder("\"");
         for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\').append(c);else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}

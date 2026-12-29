@@ -9,7 +9,7 @@ package com.veloster.vehicle;
 final class GraphSpan {
     private float lo=Float.NaN,hi=Float.NaN;private int signal=-1;private String unit="",text="";
     /** Same decimals as the axis labels and the current value of the card. */
-    static String number(int i,float value){if(i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT)return Tiles.text(i,value);return Telemetry.format(i==0||i==7||i>=3&&i<=6||i==8?"%.0f":i==11||i==12||i==17?"%+.2f":i==13?"%+.1f":"%.1f",value);}
+    static String number(int i,float value){if(i==Telemetry.GRADE||i==Telemetry.BAT_CURRENT||i==Telemetry.ODOMETER)return Tiles.text(i,value);return Telemetry.format(i==0||i==7||i>=3&&i<=6||i==8?"%.0f":i==11||i==12||i==17?"%+.2f":i==13?"%+.1f":"%.1f",value);}
     String text(int signal,float lo,float hi,String unit){
         if(signal!=this.signal||lo!=this.lo||hi!=this.hi||!unit.equals(this.unit)){
             this.signal=signal;this.lo=lo;this.hi=hi;this.unit=unit;

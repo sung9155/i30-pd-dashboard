@@ -22,7 +22,7 @@ abstract class EnginePlay {
         try{while(true){boolean go=on();Map<String,Object> v=voice();
             if(!go&&(en==null||gain<=0))return;   // ended: faded out first
             boolean swap=en!=null&&en.other(v);   // the other synthesizer: this one faded out first, the track kept
-            if(en==null||swap&&gain<=0){int was=en==null?0:en.rate*en.channels;if(en!=null)en.close();en=PhoneEngine.open(v);swap=false;pcm=new short[en.block*en.channels];gain=0;
+            if(en==null||swap&&gain<=0){int was=en==null?0:en.rate*en.channels;if(en!=null)en.close();com.veloster.vehicle.UserV6Load.prepare(a);en=PhoneEngine.open(v);swap=false;pcm=new short[en.block*en.channels];gain=0;
                 if(t!=null&&en.rate*en.channels!=was){stop(t);t=null;}}
             if(t==null){
                 int mask=en.channels==2?AudioFormat.CHANNEL_OUT_STEREO:AudioFormat.CHANNEL_OUT_MONO,min=AudioTrack.getMinBufferSize(en.rate,mask,AudioFormat.ENCODING_PCM_16BIT);

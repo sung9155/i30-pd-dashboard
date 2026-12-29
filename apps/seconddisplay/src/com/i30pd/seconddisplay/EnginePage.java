@@ -15,6 +15,7 @@ import com.veloster.vehicle.SoundPane;
 import com.veloster.vehicle.SoundSettings;
 import com.veloster.vehicle.SynthSet;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -58,14 +59,14 @@ final class EnginePage {
             final int[] kinds=phone?new int[]{SynthSet.A,SynthSet.B}:s.synths()?SoundPane.KINDS:new int[]{SynthSet.OLD};
             int at=0;for(int i=0;i<kinds.length;i++)if(kinds[i]==fam)at=i;fam=kinds[at];
             final SoundSettings.Row er=fam==SynthSet.OLD?old:SynthSet.engine(fam);
-            if(kinds.length>1){String[] n=new String[kinds.length];final int[] cnt=new int[n.length];for(int i=0;i<n.length;i++){n[i]=SynthSet.KINDS[kinds[i]];cnt[i]=(kinds[i]==SynthSet.OLD?old:SynthSet.engine(kinds[i])).names.length;}
+            if(kinds.length>1){String[] n=new String[kinds.length];final int[] cnt=new int[n.length];for(int i=0;i<n.length;i++){n[i]=SynthSet.KINDS[kinds[i]];cnt[i]=s.engines(kinds[i]);}
                 add(it,ac,new Fams("소리 종류",n,cnt,at,new MainActivity.Pick(){public void picked(int i){fam=kinds[i];a.screen.top();}}));}
-            String[] sub=new String[er.names.length];if(fam!=SynthSet.OLD)for(int i=0;i<sub.length;i++)sub[i]=SynthSet.about(fam,i);
-            add(it,ac,new Tiles(er.names,sub,fam==kind&&!s.unknown()?er.index(SoundSettings.get(d,er)):-1,new MainActivity.Pick(){public void picked(int i){
+            String[] sub=new String[er.names.length];for(int i=0;i<sub.length;i++)sub[i]=fam!=SynthSet.OLD?SynthSet.about(fam,i):SettingsLayout.user(er.value(i))?"기여: 인치범":null;
+            add(it,ac,new Tiles(Arrays.copyOf(er.names,s.engines(fam)),sub,fam==kind&&!s.unknown()?er.index(SoundSettings.get(d,er)):-1,new MainActivity.Pick(){public void picked(int i){
                 s.put(er,er.value(i));if(fam!=kind)s.put(SynthSet.KIND,fam);a.screen.refresh();}}));   // the family and its engine at once; 끔 stays 끔
         }else if(tab==1)tune(it,ac,d,v,en);
         else if(phone)link(it,ac);else play(it,ac,d);
-        final boolean carOnly=!phone&&kind==SynthSet.OLD&&(en>=SettingsLayout.SOUND_SYNTH||old.index(en)<0);   // no recordings on the phone
+        final boolean carOnly=!phone&&kind==SynthSet.OLD&&(en>=SettingsLayout.SOUND_SYNTH&&!SettingsLayout.user(en)||old.index(en)<0);   // no recordings on the phone
         add(it,ac,new SettingsScreen.Card(SettingsScreen.FOOT){String key(){return "preview:"+phone+carOnly;}View view(Sheet look){return new PreviewBar(a,s,phone,carOnly);}});
         if(phone){
             add(it,ac,new SettingsScreen.Chips("폰 소리",new String[]{"끔","켬"},a.phoneSound.on()?1:0,false,new MainActivity.Pick(){public void picked(int i){
@@ -84,10 +85,12 @@ final class EnginePage {
     private void tune(List<String> it,List<Runnable> ac,Map<String,Object> d,final int[] v,int en){
         final int kind=v[SynthSet.KIND.at];final List<SoundSettings.Row> main=new ArrayList<SoundSettings.Row>(),more=new ArrayList<SoundSettings.Row>();
         if(kind!=SynthSet.OLD){for(SoundSettings.Row r:SynthSet.main(v))main.add(r);for(SoundSettings.Row r:SynthSet.fine(v))more.add(r);
-            if(phone){main.retainAll(PhoneVoice.only(SynthSet.main(v)));more.retainAll(PhoneVoice.only(SynthSet.fine(v)));}}
+            if(phone){main.retainAll(PhoneVoice.only(SynthSet.main(v)));more.retainAll(PhoneVoice.only(SynthSet.fine(v)));}
+            else for(SoundSettings.Row r:SynthSet.main(v))if(SynthSet.shift(r)&&!a.cfg.car.containsKey(r.key))main.remove(r);}   // a car app from before 변속음
         else{for(String k:new String[]{"engine_sound_exhaust","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov"})if(!SoundSettings.unused(k,en))main.add(SoundSettings.row(k));
             for(String k:new String[]{"engine_sound_hpf","engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"})if(!SoundSettings.unused(k,en))more.add(SoundSettings.row(k));
-            more.add(SoundSettings.row("engine_sound_loud"));}
+            if(a.cfg.car.containsKey(SoundSettings.LAUNCH)&&!SoundSettings.unused(SoundSettings.LAUNCH,en))more.add(SoundSettings.row(SoundSettings.LAUNCH));
+            if(!SoundSettings.unused("engine_sound_loud",en))more.add(SoundSettings.row("engine_sound_loud"));}
         if(main.isEmpty()){it.add("ⓘ "+tr("완성된 소리 · 스피커 설정만"));ac.add(null);for(SoundSettings.Row r:more)row(it,ac,r,d);return;}   // a recording, 차분한 순정+
         add(it,ac,new Fams("범위",SoundPane.FINE,null,fine,new MainActivity.Pick(){public void picked(int i){fine=i;a.screen.top();}}));
         for(SoundSettings.Row r:fine==0?main:more)row(it,ac,r,d);
@@ -95,10 +98,10 @@ final class EnginePage {
         it.add("기본값으로 — "+tr(kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":SettingsLayout.TRIAL_SOUNDS?"기존 엔진 모두":"모든 엔진")+Sheet.OPENS);
         ac.add(new Runnable(){public void run(){final SoundSheet s=sheet();
             a.dlg(tr(kind==SynthSet.A?name(s.draftMap()):SettingsLayout.TRIAL_SOUNDS?SynthSet.KINDS[kind]:"엔진 사운드")+" · "+tr("기본값으로"))
-                .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진의 회전수 · 팝 빈도":SettingsLayout.TRIAL_SOUNDS?"기존 엔진이 모두 같이 쓰는 조절 값":"모든 엔진이 같이 쓰는 조절 값")
+                .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진만의 조절 값":SettingsLayout.TRIAL_SOUNDS?"기존 엔진이 모두 같이 쓰는 조절 값":"모든 엔진이 같이 쓰는 조절 값")
                 .setPositiveButton("기본값으로",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
                     if(kind==SynthSet.OLD){for(SoundSettings.Row r:SoundSettings.ENGINE)if(SynthSet.oldOnly(r.key)&&!r.key.equals("engine_sound_engine"))s.put(r,r.def);}   // as the car's: also those this engine does not use
-                    else for(SoundSettings.Row r:phone?PhoneVoice.resets(v):java.util.Arrays.asList(SynthSet.resets(v)))s.put(r,r.def);
+                    else for(SoundSettings.Row r:phone?PhoneVoice.resets(v):java.util.Arrays.asList(SynthSet.resets(v)))s.put(r,phone?PhoneVoice.def(r):r.def);
                     a.screen.refresh();}})
                 .setNegativeButton("취소",null).show();}});
     }
@@ -112,7 +115,7 @@ final class EnginePage {
     }
     private Slide slide(final SoundSettings.Row r,Map<String,Object> d){
         int v=SoundSettings.get(d,r);final int[] all=SynthSet.read(d);final boolean steps=r.kind==SoundSettings.CHOICE;   // 저음: its steps, a Hz between two of them at the nearest
-        int def=r.def,x=v,lo=r.min,hi=r.max;if(steps){def=r.index(r.def);x=SettingsLayout.bassIndex(v);lo=0;hi=r.names.length-1;}
+        int def=phone?PhoneVoice.def(r):r.def,x=v,lo=r.min,hi=r.max;if(steps){def=r.index(r.def);x=SettingsLayout.bassIndex(v);lo=0;hi=r.names.length-1;}
         return new Slide(r.name,x,lo,hi,r.step,def,!phone&&v!=SoundSettings.get(sheet().car(),r)){
             String text(int y){return r.at>=0?SynthSet.shownText(r,y,all):tr(SoundSheet.value(r,steps?r.value(y):y));}
             void set(int y){sheet().put(r,steps?r.value(y):y);}};}
@@ -120,8 +123,8 @@ final class EnginePage {
     private void play(List<String> it,List<Runnable> ac,Map<String,Object> d){
         for(String k:new String[]{"engine_sound_place","engine_sound_yield","engine_sound_boost","engine_sound_fast","engine_sound_lead_ms","engine_sound_route"})row(it,ac,SoundSettings.row(k),d);
         if(!SettingsLayout.TRIAL_SOUNDS)return;
-        if(EnginePackOut.carHas<0)EnginePackOut.ask(a);   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car
-        it.add("녹음 음원팩 — "+EnginePackOut.state(a)+Sheet.OPENS);ac.add(new Runnable(){public void run(){EnginePackOut.tap(a);}});
+        if(PackOut.ENGINE.carHas<0)PackOut.ENGINE.ask(a);   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car
+        it.add("녹음 음원팩 — "+PackOut.ENGINE.state(a)+Sheet.OPENS);ac.add(new Runnable(){public void run(){PackOut.ENGINE.tap(a);}});
     }
     private void link(List<String> it,List<Runnable> ac){
         final PhoneSound p=a.phoneSound;
@@ -184,13 +187,22 @@ final class EnginePage {
         @Override View view(Sheet look){Activity a=look.activity();android.util.DisplayMetrics m=a.getResources().getDisplayMetrics();int cols=m.widthPixels>m.heightPixels?3:2;
             LinearLayout v=new LinearLayout(a);v.setOrientation(LinearLayout.VERTICAL);
             for(int r=0;r*cols<names.length;r++){LinearLayout l=line(look);((LinearLayout.LayoutParams)l.getLayoutParams()).bottomMargin=look.px(6);
-                for(int j=0;j<cols;j++){final int k=r*cols+j;LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,look.px(sub[0]==null?46:54),1);if(j>0)p.leftMargin=look.px(6);
+                for(int j=0;j<cols;j++){final int k=r*cols+j;LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);if(j>0)p.leftMargin=look.px(6);
                     if(k>=names.length){l.addView(new View(a),p);continue;}boolean on=k==sel;
-                    LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(12),0,look.px(8),0);c.addView(one(look,names[k],15,on?Sheet.BLUE:Sheet.WHITE,on));
+                    LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(12),look.px(6),look.px(8),look.px(6));c.setMinimumHeight(look.px(sub[Math.min(r*cols+cols,names.length)-1]==null?46:54));c.addView(new Name(look,names[k],on));
                     if(sub[k]!=null){TextView s=one(look,sub[k],12,on?Sheet.WHITE:Sheet.MUTED,false);s.setPadding(0,look.px(2),0,0);c.addView(s);}face(look,c,on);
                     if(!on)c.setOnClickListener(new View.OnClickListener(){public void onClick(View x){pick.picked(k);}});l.addView(c,p);}
                 v.addView(l);}
             return v;}
+    }
+    /** An engine's name, whole: too long for its tile (사용자 기여, two in a row) = two lines, broken at its " · ". */
+    private static final class Name extends TextView {
+        private final String name;
+        Name(Sheet look,String n,boolean on){super(look.activity());TextView t=look.label(n,15,on?Sheet.BLUE:Sheet.WHITE,on);name=t.getText().toString();
+            setText(name);setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,t.getTextSize());setTextColor(t.getTextColors());setTypeface(t.getTypeface());setIncludeFontPadding(false);}
+        @Override protected void onMeasure(int w,int h){
+            String s=MeasureSpec.getMode(w)!=MeasureSpec.UNSPECIFIED&&getPaint().measureText(name)>MeasureSpec.getSize(w)?name.replace(" · "," ·\n"):name;
+            if(!s.contentEquals(getText()))setText(s);super.onMeasure(w,h);}
     }
     /** A slider in its row: moved and heard at once (set), the page drawn again when the finger lifts. */
     abstract class Slide extends SettingsScreen.Card {

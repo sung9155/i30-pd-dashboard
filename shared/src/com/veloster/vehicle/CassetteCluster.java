@@ -14,27 +14,35 @@ import java.io.InputStream;
  *  14 colours and 6 motifs picked from the album art (TapePalette · TapePrint) and follows the transport; the 32 bars and the
  *  two needles follow the music session (AmpCapture). A tap on the needles shows the pedal and the boost instead (owner
  *  12-23, carNeedles). An album change lifts the tape out and drops the next one in (설정 → 테이프 교체 움직임);
- *  another song of the album turns the side over (DeckMotion.selectTrack, owner 12-25). */
+ *  another song of the album turns the side over (DeckMotion.selectTrack, owner 12-25).
+ *  Its own tab tapped again: the next of six decks (owner 12-26), this one first; the other five are DeckFace's, whose lid opens
+ *  for the exchange. Tape, transport and readings are the same for all. */
 final class CassetteCluster extends ClusterKit {
     @Override boolean showsMusic(){return true;}   // the label is the track
     private static final int VF=0xff5effc0,VF_OFF=0xff0b2a20,INK=0xff1f3a8a,FACE=0xffefe3c2;
     private static final float LEFT=166,RIGHT=380,AXIS=199;
-    private final DeckMotion motion=new DeckMotion();
+    final DeckMotion motion=new DeckMotion();
     /** The needles: false music (VU · PEAK), true accelerator pedal and boost. Kept as cassette_needles; the phone has no
      *  music signal, so there they are always the car's. */
     static boolean carNeedles;
+    /** The deck, 0 the first one (DeckFace.NAMES). Kept above the needles' bit of cassette_needles, so that what was saved before
+     *  the decks (0, 1) is the first deck with the same needles. The phone always shows the first: the others have no upright form. */
+    private static int deck;
+    static int deck(){return phone?0:deck;}
+    static int look(){return (carNeedles?1:0)|deck<<1;}
+    static void look(int v){if(v<0||v>>1>=DeckFace.COUNT)v=0;carNeedles=(v&1)!=0;deck=v>>1;}
     private static boolean carVu(){return carNeedles||phone;}
     /** 설정 → 화면 옵션 → 테이프 교체 움직임 (tape_motion, on by default). Off: the next tape is simply there, on side A. */
     public static volatile boolean tapeMotion=true;
     AmpSpectrum spectrum;
-    private final float[] bars=new float[AmpSpectrum.BANDS],caps=new float[AmpSpectrum.BANDS],db=new float[2];
+    final float[] bars=new float[AmpSpectrum.BANDS],caps=new float[AmpSpectrum.BANDS],db=new float[2];
     int session(){return motion.playing&&music!=null?AmpSpectrum.session(music.source):0;}
     private Bitmap shell,pocket,meter,key,display,rmsFace,peakFace,pedalFace,boostFace,panel;
     private float boostLimit;private int panelKeys=-1;private boolean loaded;
     private Bitmap tapeWindow;
     private Canvas tapeCanvas;
     private int leftSize,rightSize;
-    private final Paint coverPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    final Paint coverPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Shader window=new LinearGradient(0,167,0,231,
         new int[]{0xb5000000,0x27ffe1c5,0x00ffffff,0x1bfcd3ad,0x91000000},
         new float[]{0,.22f,.52f,.78f,1},Shader.TileMode.CLAMP);
@@ -43,6 +51,7 @@ final class CassetteCluster extends ClusterKit {
     private void load(){
         loaded=true;
         if(shell==null)shell=read("tape");
+        if(deck()>0){own();return;}   // the other decks need the tape alone
         if(pocket==null)pocket=read("well");
         if(key==null)key=read("key");
         if(display==null)display=read("display");
@@ -56,12 +65,43 @@ final class CassetteCluster extends ClusterKit {
             try{return "tape".equals(name)?BitmapFactory.decodeStream(stream):decodeOpaque(stream,false);}finally{stream.close();}
         }catch(IOException e){android.util.Log.w("Cassette","Cannot load "+name,e);return null;}
     }
+    /** Lets go of the first deck's own pictures. */
+    private void own(){
+        pocket=recycle(pocket);meter=recycle(meter);key=recycle(key);display=recycle(display);
+        panel=recycle(panel);rmsFace=recycle(rmsFace);peakFace=recycle(peakFace);pedalFace=recycle(pedalFace);boostFace=recycle(boostFace);
+    }
+    // ---- the other decks: the face on show and the one being made (as CarAudioCluster)
+    private DeckFace face,made;private boolean baking;private int epoch,drawn;private long bad=-1,lookUntil;private final Object faceLock=new Object();
+    private final boolean sample=Example.on();   // the screen list's own copy
+    private int[] deckKeys(){return sample?ALL:keys();}
+    private long want(){return deck()|(carVu()?8:0)|(Look.night?16:0)|("en".equals(com.veloster.i18n.UiText.language())?32:0)|(long)deckKeys().length<<6|(long)Math.round(boostTop()*2)<<10;}
+    /** Has the picked deck's face made if it is not (in the car on a worker thread); true when it is the one on show. The old one stays until then. */
+    boolean ready(){
+        if(deck()==0)return true;
+        final long w=want();final DeckFace f;final int job;
+        synchronized(faceLock){
+            if(made!=null){if(made.key==w){if(face!=null)face.drop();face=made;}else made.drop();made=null;}
+            if(face!=null&&face.key==w||bad==w)return true;
+            if(baking)return false;
+            baking=true;job=epoch;f=new DeckFace(w,deck(),carVu(),Look.night,deckKeys(),boostTop());
+        }
+        if(!CarAudioCluster.async){bake(f,job);return ready();}
+        Thread t=new Thread("cassette-deck"){@Override public void run(){android.os.Process.setThreadPriority(5);bake(f,job);}};   // below the UI, not the background group (CarAudioCluster)
+        t.setDaemon(true);t.start();return false;
+    }
+    private void bake(DeckFace f,int job){
+        boolean ok=false;
+        try{f.bake();ok=true;}catch(RuntimeException e){android.util.Log.w("VehicleDash","cassette deck",e);}
+        catch(OutOfMemoryError e){android.util.Log.w("VehicleDash","cassette deck: no memory");}
+        synchronized(faceLock){baking=false;if(ok&&job==epoch)made=f;else f.drop();if(!ok)bad=f.key;}
+    }
+    private void dropFaces(){synchronized(faceLock){epoch++;if(made!=null)made.drop();if(face!=null)face.drop();made=face=null;bad=-1;}}
+    @Override boolean tabAgain(){if(lookArmed(this,now))deck=stepped(deck,1,DeckFace.COUNT);lookUntil=now+1800;return true;}   // driving: two taps
     @Override void trim(){
         super.trim();
-        pocket=recycle(pocket);shell=recycle(shell);meter=recycle(meter);key=recycle(key);display=recycle(display);
-        panel=recycle(panel);rmsFace=recycle(rmsFace);peakFace=recycle(peakFace);pedalFace=recycle(pedalFace);boostFace=recycle(boostFace);spectrum=null;loaded=false;
+        own();dropFaces();shell=recycle(shell);spectrum=null;loaded=false;
         tapeCanvas=null;tapeWindow=recycle(tapeWindow);
-        printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;tapeAlbum="";
+        printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;tapeAlbum=tapeTag="";settled=false;
         stage=SEATED_TAPE;lift=0;coverLoading=false;motion.reset();
     }
     /** 카세트 찰칵 소리 switch (설정 → 사운드). The click fires only when a key is pressed on screen — never on play/track
@@ -70,28 +110,37 @@ final class CassetteCluster extends ClusterKit {
     static volatile int cue;      // ShiftBeep.LATCH/UP/TAP, set by a key press; VehicleDash plays and clears it
     static volatile int keyCmd;   // the media command a pressed key asks VehicleDash to send: -1 prev, 1 next, 2/5 playback toggle
     static int consumeKeyCmd(){int k=keyCmd;keyCmd=0;return k;}
-    private long tapUntil;private int tapKey=-1;
+    /** 테이프 소리 (TapeSound): ShiftBeep.TAPE_OUT / TAPE_IN when the tape starts out or in (the first deck, which has no lid: PLAIN_*). VehicleDash plays and clears it. */
+    static volatile int tapeCue;
+    static volatile boolean tapeSound;   // its switch (tape_sound, 알림음), off by default
+    private void cueTape(int k){if(!sample)tapeCue=deck()>0?k:k+ShiftBeep.PLAIN;}
+    long tapUntil;int tapKey=-1;
     // The decoder owns tapeArt. We own only the cached print, never the cover itself.
     private Bitmap tapeArt,printed;
-    private TapePalette palette;
+    TapePalette palette;
     private static final int SEATED_TAPE=0,UP=1,EMPTY=2,DOWN=3;
     private static final long RAISE_MS=320,EMPTY_MS=240;
+    /** The other decks: the lid too, and DeckFace eases each part itself. The sounds are cut to these (TapeSound). */
+    private static final float LID_UP_MS=960,LID_DOWN_MS=1040;
     private int stage;
     private long stageAt,trackAt;
     private float lift,liftFrom,mountedPack;
     private String tapeAlbum="";   // the mounted tape's album, the last one a song of it named
-    private boolean coverLoading;
-    private MediaState.Snapshot mounted,target;
+    private String tapeTag="";   // and as the phone names it over AVRCP (BT)
+    boolean coverLoading;
+    MediaState.Snapshot mounted;private MediaState.Snapshot target;
     private Bitmap sampled;
     private final int[] swatch=new int[32*32],mountedPixels=new int[32*32];
 
     /** Something here moves between two readings (VehicleDash.run): else a few frames a second do. */
-    boolean moving(){return carVu()||motion.playing||motion.reversing()||stage!=SEATED_TAPE||scrolling||now<tapUntil||mounted!=target||!motion.musicAtRest();}
+    boolean moving(){return carVu()||motion.playing||motion.reversing()||stage!=SEATED_TAPE||scrolling||now<tapUntil||mounted!=target||!motion.musicAtRest()||deck()>0&&(baking||now<lookUntil);}
     private boolean scrolling;
 
     @Override protected void draw(Canvas c){
         scrolling=false;
+        if(drawn!=deck()){drawn=deck();loaded=false;if(drawn==0)dropFaces();}
         if(!loaded)load();
+        motion.scaleTop=drawn>0?boostTop():0;
         boolean known=music!=null&&music.hasProgress();
         boolean has=music!=null&&(!music.title.isEmpty()||music.positionMs>=0||music.playState==1);
         coverLoading=has&&music.hasArt&&artwork==null;
@@ -103,6 +152,11 @@ final class CassetteCluster extends ClusterKit {
         String[] scale=spectrum!=null&&session()==spectrum.session?spectrum.copyDeck(bars,caps,db,now):null;
         if(scale==null)db[0]=db[1]=Float.NaN;
         motion.levels(db[0],db[1]);
+        if(drawn>0){
+            ready();
+            if(face==null)fill(c,0,52,800,480,0xff101113);else{scrolling|=drawn==DeckFace.BOOM;face.show(c,this,scale,has,known,Math.max(entryLift,lift));}
+            lookBanner(c,DeckFace.NAMES[drawn],drawn,DeckFace.COUNT,lookUntil);return;
+        }
         int[] ks=keys();
         if(stale(panel,800,428)||panelKeys!=ks.length){panel=recycle(panel);panel=faceplate(ks);panelKeys=ks.length;}
         put(c,panel,0,52,800,428);
@@ -125,10 +179,11 @@ final class CassetteCluster extends ClusterKit {
         if(phone){engine(c);c.save();c.translate(0,ey);}else analyzer(c,scale);
         counter(c,has,known);
         if(phone)c.restore();
+        lookBanner(c,DeckFace.NAMES[0],0,DeckFace.COUNT,lookUntil);
     }
-    private static String decibel(float x){return Float.isNaN(x)?"— dB":Float.isInfinite(x)?"−∞ dB":Fmt.f("%.1f dB",x);}
+    static String decibel(float x){return Float.isNaN(x)?"— dB":Float.isInfinite(x)?"−∞ dB":Fmt.f("%.1f dB",x);}
 
-    private void drawTape(Canvas c){
+    void drawTape(Canvas c){
         if(shell!=null)blit(c,printed!=null?printed:shell,0,0,480,282,34,67,514,349);
         else{
             round(c,34,67,514,349,12,0xff503c2d);
@@ -299,23 +354,53 @@ final class CassetteCluster extends ClusterKit {
     }
     static final int NEEDLES_L=410,NEEDLES_T=66,NEEDLES_R=788,NEEDLES_B=204;
     @Override void taps(Taps t){String[] k={"rewind","play","fast forward","stop","pause"};int[] ks=keys();
+        if(deck()>0){
+            for(int j=0;j<ks.length;j++){float[] q=DeckFace.keyBox(deck(),ks.length,j);t.add("cassette.key"+ks[j],k[ks[j]]+" (sound: no test)","",q[0],q[1]+52,q[2],q[3]+52,Taps.TAP);}
+            for(int[] q:DeckFace.NEEDLES[deck()])t.add("cassette.needles","music / pedal and boost",carNeedles?"car":"music",q[0],q[1]+52,q[2],q[3]+52,Taps.TAP);return;}
         for(int j=0;j<ks.length;j++){int i=ks[j];float x=kx(ks.length,j);t.add("cassette.key"+i,k[i]+" (sound: no test)","",x,364,x+KEY_WIDTH,449,Taps.TAP);}
         if(!phone)t.add("cassette.needles","music / pedal and boost",carNeedles?"car":"music",NEEDLES_L,NEEDLES_T,NEEDLES_R,NEEDLES_B,Taps.TAP);}
     /** A key press drives the media (VehicleDash reads keyCmd) and makes the only click; the needles change what they read. */
     @Override boolean tap(float x,float y){
+        if(deck()>0){int k=DeckFace.hit(deck(),keys(),x,y-52);if(k==DeckFace.NEEDLE_TAP)carNeedles=!carNeedles;else if(k>=0)press(k);return k>=0;}
         if(!phone&&x>=NEEDLES_L&&x<=NEEDLES_R&&y>=NEEDLES_T&&y<=NEEDLES_B){carNeedles=!carNeedles;return true;}
         if(y<364||y>449)return false;
         int[] ks=keys();
-        for(int j=0;j<ks.length;j++){int i=ks[j];float kx=kx(ks.length,j);if(x>=kx&&x<=kx+KEY_WIDTH){
-            tapKey=i;tapUntil=now+180;
-            cue=(i==0||i==2)?ShiftBeep.TAP:ShiftBeep.LATCH;   // ◀◀/▶▶ spring back, ▶/■/❚❚ latch
-            keyCmd=i==0?-1:i==2?1:i==1?2:5;   // VehicleDash routes the three transport keys through requestMedia(0)
-            return true;}}
+        for(int j=0;j<ks.length;j++){int i=ks[j];float kx=kx(ks.length,j);if(x>=kx&&x<=kx+KEY_WIDTH){press(i);return true;}}
         return false;
+    }
+    private void press(int i){
+        tapKey=i;tapUntil=now+180;
+        cue=(i==0||i==2)?ShiftBeep.TAP:ShiftBeep.LATCH;   // ◀◀/▶▶ spring back, ▶/■/❚❚ latch
+        keyCmd=i==0?-1:i==2?1:i==1?2:5;   // VehicleDash routes the three transport keys through requestMedia(0)
     }
     private static boolean sameTrack(MediaState.Snapshot a,MediaState.Snapshot b){
         return a==b||a!=null&&b!=null&&a.source.equals(b.source)&&a.title.equals(b.title)
                 &&a.album.equalsIgnoreCase(b.album);
+    }
+
+    // ---- Bluetooth: the stock app finds the cover on the internet, 3.0-5.2 s after the title (car logs), and sends no album.
+    /** The longest a BT song waits for something to tell its album by. */
+    static final long BT_WAIT_MS=5500;
+    private long songAt;   // the BT song on since
+    private boolean settled;   // and its one move is decided
+    private static final int WAIT=0,SIDE=1,TAPE=2;
+    /** The same BT song: a restart of the widget may leave the artist out for a moment. */
+    private static boolean sameSong(MediaState.Snapshot a,MediaState.Snapshot b){
+        return a!=null&&b!=null&&a.source.equals(b.source)&&a.title.equals(b.title)
+            &&(a.artist.isEmpty()||b.artist.isEmpty()||a.artist.equals(b.artist));
+    }
+    /** What the tape in the deck does for a new BT song, by the best there is: the album over AVRCP, the phone app's (each only against
+     *  its own kind: the two name one record differently), the cover. Nothing in BT_WAIT_MS: the side. A cover being read is waited for. */
+    private int decide(MediaState.Snapshot track,Bitmap art){
+        int what;String by;
+        if(!tapeTag.isEmpty()&&!track.tag.isEmpty()){what=tapeTag.equalsIgnoreCase(track.tag)?SIDE:TAPE;by="album";}
+        else if(track.tagRead==MediaState.TAG_READING&&now-songAt<BT_WAIT_MS)return WAIT;
+        else if(!tapeAlbum.isEmpty()&&!track.album.isEmpty()){what=tapeAlbum.equalsIgnoreCase(track.album)?SIDE:TAPE;by="phone app album";}
+        else if(art!=null){what=tapeArt!=null&&sameCover(art)?SIDE:TAPE;by=tapeArt!=null?"cover":"first cover";}
+        else if(coverLoading||now-songAt<BT_WAIT_MS)return WAIT;
+        else{what=SIDE;by="nothing came";}
+        if(!sample)android.util.Log.i("VehicleDash","Cassette BT: "+(what==TAPE?"new tape":"side")+" by "+by+" after "+(now-songAt)+" ms, album "+MediaState.TAG[track.tagRead]);
+        return what;
     }
 
     // Widget metadata and artwork may arrive in separate broadcasts. The old print, track
@@ -325,6 +410,7 @@ final class CassetteCluster extends ClusterKit {
             trackAt=now;
             if(mounted==target)mountedPack=motion.rightPack;
         }
+        if(!sameSong(target,track)){songAt=now;settled=false;}
         target=track;
         Bitmap art=track==null||coverLoading?null:artwork;
         if(track==null||track.title.isEmpty()){
@@ -336,7 +422,9 @@ final class CassetteCluster extends ClusterKit {
         // The same song, its album named only now: news for a tape without a cover; with one, the covers told already.
         boolean same=mounted!=null&&mounted.source.equals(track.source)&&mounted.title.equals(track.title);
         boolean late=same&&mounted.album.isEmpty()&&tapeArt!=null;
-        boolean named=mounted!=null&&!tapeAlbum.isEmpty()&&!track.album.isEmpty()&&!late;
+        boolean bt="Bluetooth".equals(track.source);if(bt)same=sameSong(mounted,track);
+        boolean named=bt?mounted!=null&&(!tapeTag.isEmpty()&&!track.tag.isEmpty()||!tapeAlbum.isEmpty()&&!track.album.isEmpty())
+            :mounted!=null&&!tapeAlbum.isEmpty()&&!track.album.isEmpty()&&!late;
         boolean changed=!sameTrack(mounted,track);
         boolean requested=track.artworkBytes!=null||!track.artworkUri.isEmpty();
         // A finished decode with no image selects plain stock.
@@ -344,13 +432,16 @@ final class CassetteCluster extends ClusterKit {
         boolean ready=art!=null||!coverLoading&&(requested);
         boolean bare=!coverLoading&&!requested&&now-trackAt>=2500,untagged=!named&&bare;
         if(stage==DOWN){
-            lift=DeckMotion.insertionLift(now-stageAt);
+            lift=deck()>0?Math.max(0,1-(now-stageAt)/LID_DOWN_MS):DeckMotion.insertionLift(now-stageAt);
             if(lift==0)stage=SEATED_TAPE;
         }
         if(!tapeMotion){stage=SEATED_TAPE;lift=0;}
         if(stage!=UP&&stage!=EMPTY&&mounted!=null&&!mounted.title.isEmpty()){
             boolean different=named&&!tapeAlbum.equalsIgnoreCase(track.album);
-            if(changed&&!named&&tapeArt!=null){
+            if(bt){   // one move a song: what comes later only names or prints the tape
+                different=false;
+                if(!same&&!settled){int d=decide(track,art);if(d==WAIT)return;settled=true;different=d==TAPE;}
+            }else if(changed&&!named&&tapeArt!=null){
                 if(!ready&&!untagged)return; // No album tag. Compare the decoded covers, never their reused URIs.
                 different=art!=null&&!sameCover(art);
             }
@@ -358,25 +449,26 @@ final class CassetteCluster extends ClusterKit {
             else if(different){
                 motion.cancelReverse();
                 stage=UP;
-                liftFrom=lift;stageAt=now;
+                liftFrom=lift;stageAt=now;cueTape(ShiftBeep.TAPE_OUT);
             }else if(stage==SEATED_TAPE&&!motion.selectTrack(now,!same,mountedPack))return;
         }
         if(stage==UP){
-            float f=Math.min(1,(now-stageAt)/(float)RAISE_MS);
-            lift=liftFrom+(1-liftFrom)*f*f*(3-2*f);
+            boolean lid=deck()>0;float f=Math.min(1,(now-stageAt)/(lid?LID_UP_MS:RAISE_MS));
+            lift=liftFrom+(1-liftFrom)*(lid?f:f*f*(3-2*f));
             if(f<1)return;
             stage=EMPTY;stageAt=now;
         }
         if(stage==EMPTY){
             if(!ready&&!bare||now-stageAt<EMPTY_MS||now-trackAt<180)return;
-            stage=DOWN;stageAt=now;newTape();selectTape(art);
+            stage=DOWN;stageAt=now;cueTape(ShiftBeep.TAPE_IN);newTape();selectTape(art);
         }
         mounted=track;
         if(!track.album.isEmpty())tapeAlbum=track.album;
+        if(!track.tag.isEmpty())tapeTag=track.tag;
         if(ready||untagged)selectTape(art);
     }
 
-    private void newTape(){motion.newTape();tapeAlbum="";}
+    private void newTape(){motion.newTape();tapeAlbum=tapeTag="";}
 
     private void sample(Bitmap art){
         if(sampled==art)return;
@@ -538,7 +630,7 @@ final class CassetteCluster extends ClusterKit {
         for(int i=1;i<rows;i++)fill(c,439,foot-i*5,759,foot+1-i*5,0xff05110f);
     }
     /** The faces of a meter: RMS and peak dB (DeckMotion.Scale), pedal %, boost bar (from -0.2, as every boost scale here). */
-    private static final int RMS=0,PEDAL=1,BOOST=2,PEAK=3;
+    static final int RMS=0,PEDAL=1,BOOST=2,PEAK=3;
     private static boolean music(int kind){return kind==RMS||kind==PEAK;}
     private Bitmap dial(int kind){
         Bitmap face=opaqueBitmap(180,127);
@@ -586,5 +678,5 @@ final class CassetteCluster extends ClusterKit {
         if(hot)dot(c,157,28,1.2f,0xffffd67e);
         c.restore();
     }
-    private static String mmss(long ms){long s=ms/1000;return Fmt.f("%02d:%02d",s/60,s%60);}
+    static String mmss(long ms){long s=ms/1000;return Fmt.f("%02d:%02d",s/60,s%60);}
 }

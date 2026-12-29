@@ -328,7 +328,7 @@ final class CarView extends FrameLayout implements Runnable {
             yawVel *= decay; pitchVel *= decay; moving = true;
         }
         if (tracking) renderer.track(tour); else renderer.setCamera(yaw, pitch, dist);
-        renderer.setState(state);
+        renderer.setState(state, Look.accent());
         CarProbe.tick(now); applyScale();
         boolean changed = applyPaint() | applyPlate() | moving || dragging || pinching || state.animating() || stateChanged() || CarProbe.spin;
         if (changed) {
@@ -361,11 +361,13 @@ final class CarView extends FrameLayout implements Runnable {
         return k << 12 | (Math.round(state.speedKmh) & 4095);
     }
 
+    private final float[] lastLane = new float[3];
     private boolean stateChanged() {
         boolean c = state.wheelDeg != lastWheel || state.rollDeg != lastRoll;
         lastWheel = state.wheelDeg; lastRoll = state.rollDeg;
         for (int g = 0; g < CarState.GROUPS; g++) if (state.glow[g] != lastGlow[g]) { c = true; lastGlow[g] = state.glow[g]; }
         for (int h = 0; h < CarState.OPENINGS; h++) if (state.open[h] != lastOpen[h]) { c = true; lastOpen[h] = state.open[h]; }
+        for (int i = 0; i < 3; i++) if (state.lane[i] != lastLane[i]) { c = true; lastLane[i] = state.lane[i]; }
         return c;
     }
 

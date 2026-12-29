@@ -12,6 +12,7 @@ public final class SecondDisplayFrameTest {
         check(f.feed("{\"seq\":8883,\"at\":3777759,\"fuel\":\"PETROL\",\"trans\":\"DCT\",\"shift\":true,\"leds\":3,\"downs\":0,\"v\":[705.0,null,-1.5E-4,2]}")&&f.kind==Frame.STATE,"state");
         check(f.values.get("엔진 회전수")==705.0&&!f.values.containsKey("유온")&&f.values.get("차량 속도")==-1.5E-4&&f.values.get("a \"q\"")==2.0,"values: "+f.values);
         check("true".equals(f.fields.get("shift"))&&"3".equals(f.fields.get("leds"))&&"DCT".equals(f.fields.get("trans"))&&"8883".equals(f.fields.get("seq")),"fields: "+f.fields);
+        check(!f.feed("{\"lane\":5}")&&f.kind==Frame.LANE&&f.lane==5&&Frame.liveOnly(Frame.LANE)&&!f.feed("{\"lane\":0}")&&f.lane==0&&!f.feed("{\"lane\":x}")&&f.lane==0,"크루즈 · 차로");
         check(!f.feed("{\"hb\":3777760}")&&f.kind==Frame.HEARTBEAT,"heartbeat");
         check(!f.feed("{\"pong\":1234}")&&f.kind==Frame.PONG&&f.pong==1234,"pong");
         check(!f.feed("{\"ack\":\"rec\",\"on\":true}")&&f.kind==Frame.ACK,"ack");

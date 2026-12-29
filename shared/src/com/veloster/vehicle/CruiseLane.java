@@ -27,6 +27,13 @@ final class CruiseLane {
     /** lane(), NONE too: 대기 (under about 60 km/h it does not look: not "no lane") · 못 찾음 · 양쪽 인식 · 보조 중. */
     static final int WAIT = 1, LOST = 2, BOTH = 3, ASSIST = 4;
 
+    /** What the screens may draw, as bits (marks): 크루즈 작동, 양쪽 인식, 조향 보조 중 (SHOW: any of them), and DOTTED = the lane is
+     *  looked for but not seen on both sides (대기 · 못 찾음), drawn only beside a working cruise. An unsettled value has no bit. */
+    static final int CRUISING = 1, BOTH_SIDES = 2, STEERING = 4, SHOW = 7, DOTTED = 8;
+    static int marks(int cruise, int lane) {
+        return (cruise == ON ? CRUISING : 0) | (lane == BOTH ? BOTH_SIDES : lane == ASSIST ? STEERING : lane == WAIT || lane == LOST ? DOTTED : 0);
+    }
+
     static final String FILE = "scc_lane.log", OLD = "scc_lane.1.log";
     static final int MAX_B = 512 << 10;
     /** Lines waiting for the writer; past it (no writer) the oldest go. */

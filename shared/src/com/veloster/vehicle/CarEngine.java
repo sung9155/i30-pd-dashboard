@@ -49,7 +49,7 @@ public final class CarEngine {
          *  seq goes up with every hscan block (~12 a second) whether a value moved or not. */
         public final long look;
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){this(at,seq,s,p,target,ColdRpm.temp(s));}
-        /** 스마트 크루즈 작동 · 차로 인식 (CruiseLane.cruise, lane), NONE = '—'. No screen draws them yet. */
+        /** 스마트 크루즈 작동 · 차로 인식 (CruiseLane.cruise, lane), NONE = '—'; drawn through CruiseLane.marks. */
         public final int cruise,lane;
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){this(at,seq,s,p,target,temp,CruiseLane.NONE,CruiseLane.NONE);}
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp,int cruise,int lane){this.cruise=cruise;this.lane=lane;

@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1229k] 2026-12-29
+상단 바: 크루즈 · 차로 표시 (i30 PD) | Top bar: cruise and lane mark (i30 PD)
+화면 옵션: 크루즈 · 차로 그림 · 글자 · 끔 | Screen options: cruise · lane picture, text or off
+네온 드라이브 · 내 차 3D: 내 차로 선과 바닥 색 | Neon Drive, My Car 3D: your lane's lines and floor
+설정 속도 · 차간 · 앞차 거리는 신호가 없어 없음 | No set speed, gap or lead distance: no such signal
+
 [car test-1229j] 2026-12-29
 블루투스: 곡 알림 띠를 꺼도 속도계 곡 이름은 바뀜 | Bluetooth: cluster song name kept with the pop-up off
 
@@ -40,6 +46,10 @@ ECU 번호 읽기: 다른 시험 차종에서도 · 정차 중 누를 때만 (�
 [car test-1229d] 2026-12-29
 정식 v1.40.0에 들어간 것 포함 · 테스트 기능은 그대로 | Includes stable v1.40.0; test features stay
 설정: NEW 표시가 칸 이름을 가리던 것 고침 | Fixed: a NEW mark covered a setting's name
+
+[phone 2.81] 2026-12-29
+네온 드라이브 · 내 차 3D: 크루즈 · 차로 (i30 PD) | Neon Drive, My Car 3D: cruise and lane (i30 PD)
+차 앱 test-1229k 이상 필요 | Needs car app test-1229k or newer
 
 [phone 2.80] 2026-12-29
 정식 2.79에 들어간 것 포함 · 테스트 기능은 그대로 | Includes stable 2.79; test features stay

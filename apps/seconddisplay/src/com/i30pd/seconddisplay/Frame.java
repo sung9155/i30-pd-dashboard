@@ -12,9 +12,9 @@ import java.util.regex.Pattern;
 public final class Frame {
     private static final Pattern STR=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),
         FIELD=Pattern.compile("\"(\\w+)\":(\"[^\"]*\"|true|false|-?[0-9.eE+-]+)");
-    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10,UP=11,MEDIA=12,LOC=13,NAVI=14,TRIPS=15,CRASH=16,DYNO=17,ARTP=18,SUMS=19,PEAKS=20,BTLOG=21;
+    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10,UP=11,MEDIA=12,LOC=13,NAVI=14,TRIPS=15,CRASH=16,DYNO=17,ARTP=18,SUMS=19,PEAKS=20,BTLOG=21,LANE=22;
     /** What only a live line may change: the car's settings, curve, meter, records and answers (a replay of an old drive is not this car now). */
-    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK||kind==UP||kind==MEDIA||kind==LOC||kind==NAVI||kind==TRIPS||kind==CRASH||kind==DYNO||kind==ARTP||kind==SUMS||kind==PEAKS||kind==BTLOG;}
+    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK||kind==UP||kind==MEDIA||kind==LOC||kind==NAVI||kind==TRIPS||kind==CRASH||kind==DYNO||kind==ARTP||kind==SUMS||kind==PEAKS||kind==BTLOG||kind==LANE;}
     /** The last cfg line's values (null in it: back to the default) and whether it was the whole set. */
     public Map<String,Object> cfg;public boolean cfgFull;
     /** The last taxi line's values (protocol 4: the head unit's meter, TaxiCluster.line). */
@@ -41,6 +41,8 @@ public final class Frame {
     public java.util.List<Map<String,Object>> crash;
     /** The last {"btlog":1,"l":[text..]} line: the car's tries to reach a phone, with CarPlay on / off / unknown (LinkRetry). */
     public java.util.List<String> btlog;
+    /** The last {"lane"} line (CarOutlet.lane): the car's 크루즈 · 차로 bits, 0 nothing to show. */
+    public int lane;
     private String[] labels;
     /** Values by label of the last state line; null until labels and a state line came. */
     public Map<String,Double> values;
@@ -72,6 +74,7 @@ public final class Frame {
         if(line.startsWith("{\"media\":")){try{media=com.veloster.vehicle.SettingsBackup.parseJson(line);kind=MEDIA;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"artp\":")){try{artp=com.veloster.vehicle.SettingsBackup.parseJson(line);kind=ARTP;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"navi\":")){try{navi=com.veloster.vehicle.SettingsBackup.parseJson(line);kind=NAVI;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
+        if(line.startsWith("{\"lane\":")){fields(line);lane=num("lane",0);kind=LANE;return false;}
         if(line.startsWith("{\"loc\":")){fields(line);String g=fields.get("g");if(g!=null&&WxFetch.cell(g)!=null){loc=g;kind=LOC;}return false;}
         if(line.startsWith("{\"trips\":")){try{trips=list(line);kind=TRIPS;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"crash\":")){try{crash=list(line);kind=CRASH;}catch(RuntimeException e){/* a broken line: skipped */}return false;}

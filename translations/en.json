@@ -2627,7 +2627,7 @@
   "출력·토크 칸 · 게이지 · 그래프": "Power·torque cells · gauges · graphs",
   "RPM 숫자만 · 바늘·막대는 그대로": "RPM numbers only · needles and bars as they are",
   "최근 5개 버전": "The last five versions",
-  "켜면 시계는 오른쪽으로": "On: the clock moves right",
+  "켜면 시계 오른쪽": "On: the clock moves right",
   "내비 알림을 계기판 모양으로 · 패치 필요": "Navigation alerts in the dashboard look · needs the patch",
   "내 차 · 네온 드라이브": "My Car · Neon Drive",
   "알림 · 안내 카드": "Alerts · guidance card",
@@ -3750,5 +3750,7 @@
   "플로팅 창이 꺼져 있음": "The floating window is off",
   "창 색은 계기판을 따름": "Window colours follow the dashboard",
   "창 색은 밤 색감으로 고정됨": "Window colours are fixed to the night look",
-  "창 색은 낮 색감으로 고정됨": "Window colours are fixed to the day look"
+  "창 색은 낮 색감으로 고정됨": "Window colours are fixed to the day look",
+  "크루즈 · 차로": "Cruise · lane",
+  "글자": "Text"
 }

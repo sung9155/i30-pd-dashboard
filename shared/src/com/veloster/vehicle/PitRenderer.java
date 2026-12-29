@@ -714,6 +714,9 @@ public final class PitRenderer {
         float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
         boolean listOn=picker&&!editing;   // the list open: 묶음 | 내 순서 in the chip's place
         String chip=blank||listOn?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(listOn?HeaderTabs.VIEW_ROOM:chip==null?0:chipWx>0?wxChipW(chip):chipW);   // the next turn at the strip's end: the tabs give way to it too
+        CarEngine.CarState cs=CarEngine.state;int cm=blank||cruiseMark==CRUISE_OFF||cs==null?0:CruiseLane.marks(cs.cruise,cs.lane);   // 크루즈 · 차로, left of the chip: the guidance keeps its place
+        if((cm&CruiseLane.SHOW)==0)cm=0;float mw=cruiseMark==CRUISE_TEXT?HeaderTabs.CRUISE_TEXT:HeaderTabs.CRUISE_PIC;
+        if(header.mark(cruiseMark==CRUISE_OFF||HeaderTabs.CHIP_L-HeaderTabs.LEFT-TABS_MIN<mw?-1:cm!=0?mw:0,frameTime)!=mw)cm=0;
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
         for(int i=0;i<shownTabs.length;i++){tabW[i]=tabWidth(UiText.t(ClusterPicker.NAMES[shownTabs[i]]));if(shownTabs[i]==cur)curTab=i;}
@@ -721,7 +724,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(HeaderTabs.rearOn?rearOpen?2:1:0);k=k*31+(gearOn?1:0)+(listOn?ClusterPicker.groups?6:2:0);if(listOn)k=k*31+UiText.t(HeaderTabs.VIEWS[1]).hashCode();k=k*31+time.hashCode();k=k*31+curTab;k=k*31+NewMarks.version;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(HeaderTabs.rearOn?rearOpen?2:1:0);k=k*31+(gearOn?1:0)+(listOn?ClusterPicker.groups?6:2:0);if(listOn)k=k*31+UiText.t(HeaderTabs.VIEWS[1]).hashCode();k=k*31+time.hashCode();k=k*31+curTab;k=k*31+(cm==0?0:cm+16*(cruiseMark+1));k=k*31+NewMarks.version;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -738,7 +741,7 @@ public final class PitRenderer {
             h.restore();
             if(header.moreLeft())arrow(h,HeaderTabs.LEFT+HeaderTabs.ARROW/2-1,-1);
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-HeaderTabs.ARROW/2+1,1);
-            if(chip!=null)drawChip(h,chip);if(listOn)viewSwitch(h);
+            if(chip!=null)drawChip(h,chip);if(listOn)viewSwitch(h);if(cm!=0)drawCruise(h,cm,mw);
             if(HeaderTabs.rearOn)rearButton(h,rearOpen);listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
             if(!listOn&&NewMarks.list())NewMarks.draw(h,paint,HeaderTabs.LIST_L+HeaderTabs.GEAR_W+1,8f,1);if(!gearOn&&NewMarks.gear())NewMarks.draw(h,paint,HeaderTabs.GEAR_L+HeaderTabs.GEAR_W+1,8f,1);
             }finally{bBack(wasB);}
@@ -895,7 +898,7 @@ public final class PitRenderer {
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
                 case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (their places: SettingsLayout.Grid)
                     if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
-                    else if(i==SettingsLayout.MODE_LOGO){name="로고";sub="켜면 시계는 오른쪽으로";seg=SettingsLayout.LOGOS;segSel=!headerLogo?0:headerLogoN?2:1;}
+                    else if(i==SettingsLayout.MODE_LOGO){name="로고";sub="켜면 시계 오른쪽";seg=SettingsLayout.LOGOS;segSel=!headerLogo?0:headerLogoN?2:1;}
                     else if(i==SettingsLayout.MODE_CLOCK){name="시계";sub="시계 길게 눌러도 바뀜";seg=SettingsLayout.CLOCKS;segSel=clock12?1:0;}
                     else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
@@ -903,6 +906,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
                     else if(i==SettingsLayout.MODE_OPEN){sel=openAtStart;name="시동 때 계기판 열기";sub="순정 홈일 때 한 번";value=sel?"켬":"끔";}   // owner 12-25
                     else if(i==SettingsLayout.MODE_REAR){sel=HeaderTabs.rearOn;name="후방 보기";sub="상단 바 버튼";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_CRUISE){name="크루즈 · 차로";value=SettingsLayout.CRUISE_MARKS[cruiseMark];}   // owner 12-29
                     else if(i==SettingsLayout.MODE_TAPE){sel=CassetteCluster.tapeMotion;name="테이프 교체 움직임";sub="카세트 · 앨범 바뀔 때";value=sel?"켬":"끔";}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";value=SettingsLayout.TRIPLE_COLORS[Math.max(0,Math.min(3,look(ClusterPicker.TRIPLE)))];}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TAXI){sel=TaxiCluster.launchStart;name="택시 미터 바로 시작";sub="계기판 켜면 · 정차 중에도";value=sel?"켬":"끔";}   // upstream 89edaab9, off: on departure
@@ -1840,7 +1844,7 @@ public final class PitRenderer {
             if(chipTurn!=null||chipCam>0||chipLanes!=null){
                 float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
                 // short of room: the lanes' distance smaller, narrower lanes, no distance, no lanes, then no plain limit sign
-                chipLaneW=LANE_W;chipLaneDs=LANE_D;if(chipNeed()>room)chipTow=null;   // 방면 goes first
+                chipLaneW=LANE_W;chipLaneDs=LANE_D;if(chipNeed()>room-(cruiseMark==CRUISE_OFF||!CarModel.current().cruiseLane()?0:cruiseMark==CRUISE_TEXT?HeaderTabs.CRUISE_TEXT:HeaderTabs.CRUISE_PIC))chipTow=null;   // 방면 goes first, also for the 크루즈 mark's room (kept free with the cruise off too, else the 방면 would come and go with it)
                 if(chipNeed()>room)chipLaneDs=LANE_D_MIN;
                 if(chipNeed()>room)chipLaneW=LANE_MIN;
                 if(chipNeed()>room)chipLaneD=null;
@@ -1891,8 +1895,25 @@ public final class PitRenderer {
         return 4+CHIP_PAD+w+ln+c+Math.max(0,n-1)*6;}
     /** 터널 내기 알림's text in the chip (null: none). */
     private String chipTun;private final RectF tunArc=new RectF();
+    /** 상단 바의 크루즈 · 차로 (owner 12-29; cruise_mark): a picture or the words, one place, in CruiseLane.marks' states only. */
+    static final int CRUISE_ICON=0,CRUISE_TEXT=1,CRUISE_OFF=2;public static int cruiseMark=CRUISE_ICON;
+    private final Path cruisePath=new Path();
+    private void drawCruise(Canvas c,int m,float w){
+        float l=HeaderTabs.RIGHT+4,r=HeaderTabs.RIGHT+w,t=HeaderTabs.TOP,b=t+HeaderTabs.H,cx=(l+r)/2,cy=(t+b)/2;
+        round(c,l,t,r,b,(b-t)/2,chipFace(false,false));
+        boolean on=(m&CruiseLane.CRUISING)!=0,steer=(m&CruiseLane.STEERING)!=0,solid=steer||(m&CruiseLane.BOTH_SIDES)!=0,text=cruiseMark==CRUISE_TEXT;
+        int line=steer?BLUE:solid?WHITE:MUTED;float h=text?18:22,top=text?(r-l)/2-18:h*.30f,foot=text?top+4:h*.62f;
+        if(solid||(m&CruiseLane.DOTTED)!=0)for(int s=-1;s<=1;s+=2)for(int k=0;k<(solid?1:3);k++){
+            float a=solid?0:k/2.6f,e=solid?1:a+.23f;   // the lane's two sides: whole when seen, three dashes when not
+            stroke(c,cx+s*(top+(foot-top)*a),cy-h/2+h*a,cx+s*(top+(foot-top)*e),cy-h/2+h*e,line,solid?3:2);}
+        paint.setStyle(Paint.Style.FILL);int ink=on?BLUE:MUTED;
+        if(text){centered(c,"SCC",cx,cy+4.6f,13,ink,true);return;}
+        float q=h/30;paint.setColor(T(ink));rr.set(cx-7*q,cy+q,cx+7*q,cy+9*q);c.drawRoundRect(rr,2.4f*q,2.4f*q,paint);   // the car between them
+        cruisePath.reset();cruisePath.moveTo(cx-5.6f*q,cy+2*q);cruisePath.lineTo(cx-3.8f*q,cy-4.5f*q);cruisePath.lineTo(cx+3.8f*q,cy-4.5f*q);cruisePath.lineTo(cx+5.6f*q,cy+2*q);cruisePath.close();c.drawPath(cruisePath,paint);
+        c.drawRect(cx-6.4f*q,cy+8*q,cx-3.6f*q,cy+11.5f*q,paint);c.drawRect(cx+3.6f*q,cy+8*q,cx+6.4f*q,cy+11.5f*q,paint);
+    }
     private void drawChip(Canvas h,String dist){
-        float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
+        float l=HeaderTabs.CHIP_L+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
         if(chipTun!=null){   // B pill (owner 12-19, no frame); a tunnel mouth (an arch on the road), then the words
             round(h,l,t,r,b,(b-t)/2,chipFace(false,false));
             float cx=l+CHIP_PAD/2+20,cy=(t+b)/2+2;tunArc.set(cx-13,cy-11,cx+13,cy+15);

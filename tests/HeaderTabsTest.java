@@ -99,6 +99,24 @@ public final class HeaderTabsTest {
                 HeaderTabs.chip(0);check(HeaderTabs.viewL(0)>=HeaderTabs.LEFT&&!(on&&HeaderTabs.view(rx,gy)>=0),at+": the list's two buttons");}
         }
         HeaderTabs.rearOn=false;HeaderTabs.clockCell(HeaderClock.cell(false));HeaderTabs.chip(0);
+        // 크루즈 · 차로 (owner 12-29): its room between the tabs and the chip
+        {HeaderTabs t=new HeaderTabs();float M=HeaderTabs.CRUISE_PIC,E=HeaderTabs.END;long at=100000;
+         check(t.mark(0,at)==0&&HeaderTabs.RIGHT==E,"nothing to show: no room taken");
+         HeaderTabs.chip(150);float chip=HeaderTabs.CHIP_L;t.mark(M,at);t.setTabs(ids,w,0);
+         check(HeaderTabs.CHIP_L==chip&&HeaderTabs.RIGHT==chip-M,"the mark stands left of the chip, which does not move");
+         check(HeaderTabs.onChip(chip+5,gy)&&!HeaderTabs.onChip(chip-5,gy)&&t.hit(chip-5,gy)==-1,"the mark is neither the chip nor a tab");
+         HeaderTabs.chip(150);check(t.mark(0,at+1000)==M&&t.mark(M,at+2000)==M&&t.mark(0,at+3000)==M,"gone for a moment: the room stays");
+         check(t.mark(0,at+3000+HeaderTabs.MARK_HOLD_MS-1)==M&&t.mark(0,at+3000+HeaderTabs.MARK_HOLD_MS)==0&&HeaderTabs.RIGHT==chip,"gone for good: given back");
+         t.setTabs(ids,w,0);t.down(300,gy);check(t.mark(M,at+9000)==0,"a finger on the tabs: nothing moves");t.up();check(t.mark(M,at+9100)==M,"then it comes");
+         t.down(300,gy);check(t.mark(0,at+9200)==M&&t.mark(0,at+20000)==M,"nor goes");t.up();check(t.mark(-1,at+20001)==0,"끔: at once");
+         // the last tab current: the room takes its place, the tabs move, and a tap in that moment is dropped
+         HeaderTabs.chip(0);t.mark(0,at+30000);t.setTabs(ids,w,n-1);float x0=t.x(n-1);t.mark(M,at+31000);t.setTabs(ids,w,n-1);
+         check(t.x(n-1)==x0-M&&t.x(n-1)+w[n-1]<=HeaderTabs.RIGHT+0.5f,"the current tab stays in view");
+         check(t.justMoved(at+31100)&&!t.justMoved(at+31000+HeaderTabs.MARK_TAP_MS),"a tap right after the tabs moved is not taken");
+         // looked past: the user scrolled the current tab away; the mark does not pull the strip back
+         HeaderTabs.chip(0);t.mark(-1,at+40000);t.setTabs(ids,w,0);t.down(500,gy);t.move(300,gy);t.up();t.setTabs(ids,w,0);float sc=t.scroll();
+         HeaderTabs.chip(0);t.mark(M,at+41000);t.setTabs(ids,w,0);check(sc>0&&t.scroll()==sc&&!t.justMoved(at+41001),"scrolled elsewhere: left there");
+         HeaderTabs.chip(0);t.mark(-1,at+42000);}
         System.out.println("PASS "+checks+" header tab checks");
     }
 }

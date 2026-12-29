@@ -10,6 +10,11 @@ import java.util.List;
 public final class CruiseLaneTest {
     static int checks;
     static void check(boolean ok,String m){checks++;if(!ok)throw new AssertionError(m);}
+    /** The {"lane"} lines a phone gets that connects now, joined; null none. */
+    static String sent(final long now)throws Exception{
+        final java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();CarOutlet.open=true;
+        Thread c=new Thread(){public void run(){try{CarOutlet.stream(out);}catch(java.io.IOException e){throw new RuntimeException(e);}}};c.start();Thread.sleep(250);CarOutlet.open=false;c.join(2000);
+        String r=null;for(String l:out.toString("UTF-8").split("\n"))if(l.startsWith("{\"lane\":"))r=(r==null?"":r+",")+l.substring(8,l.length()-1);return r;}
     static final int NONE=CruiseLane.NONE,OFF=CruiseLane.OFF,ON=CruiseLane.ON;
 
     static byte[] set(byte[] b,int from,int n,int v){for(int i=0;i<n;i++)if((v>>i&1)!=0)b[from+i>>3]|=1<<(from+i&7);else b[from+i>>3]&=~(1<<(from+i&7));return b;}
@@ -89,6 +94,19 @@ public final class CruiseLaneTest {
         File f=new File(dir,CruiseLane.FILE),old=new File(dir,CruiseLane.OLD);
         check(f.length()<=60&&old.length()<=60&&old.length()>50&&dir.list().length==2,"two files, each a line past the limit at most: "+f.length()+" "+old.length());
         check(new String(Files.readAllBytes(f.toPath()),"UTF-8").endsWith("line 29\n"),"the last line is there");
+        // what the screens may draw (CruiseLane.marks), from every pair of values
+        for(int cr=-1;cr<2;cr++)for(int ln=-1;ln<5;ln++){int k=CruiseLane.marks(cr,ln);
+            check((k&CruiseLane.CRUISING)!=0==(cr==ON)&&(k&CruiseLane.BOTH_SIDES)!=0==(ln==CruiseLane.BOTH)&&(k&CruiseLane.STEERING)!=0==(ln==CruiseLane.ASSIST),"marks "+cr+" "+ln);
+            check((k&CruiseLane.SHOW)==0==(cr!=ON&&ln!=CruiseLane.BOTH&&ln!=CruiseLane.ASSIST),"nothing to show "+cr+" "+ln);}
+        // told from outside (the phone, TEST cruise): only until then
+        Telemetry t=new Telemetry();t.cruiseTold(CruiseLane.CRUISING|CruiseLane.STEERING,5000);
+        check(t.cruiseOn(4999)&&t.laneBoth(4999)&&t.laneAssist(4999)&&!t.cruiseOn(5000)&&!t.laneBoth(5000),"told, then let go");
+        t.cruiseTold(CruiseLane.BOTH_SIDES,9000);check(!t.cruiseOn(6000)&&t.laneBoth(6000)&&!t.laneAssist(6000),"both sides alone");
+        t.cruiseTold(0,9000);check(!t.cruiseOn(6000)&&!t.laneBoth(6000),"0: nothing");
+        // to the phone (CarOutlet.lane): when it changes, again every 2 s while there is something, never from a car without it
+        CarOutlet.lane(0,1000);CarOutlet.lane(CruiseLane.DOTTED,1100);check(sent(2000)==null,"nothing ever shown: no line");
+        CarOutlet.lane(9,3000);CarOutlet.lane(1,3500);check("1".equals(sent(4000)),"the bits without the dotted one, a phone that comes later gets them");
+        CarOutlet.lane(0,5000);check(sent(6000)==null,"over before the phone came: no line");
         System.out.println("PASS "+checks+" cruise and lane checks");
     }
 }

@@ -297,6 +297,14 @@ public final class NeonDriveTest {
         check(!pd.snapshot(p0 + 1600).leftActive, "PD: no lit phase for longer than the hold ends it");
         check(!pd.snapshot(p0 + 400 + DriveSignals.FRESH_MS).live, "PD: stale after FRESH_MS");
         check(new DriveModel().update(pd, p0 + 10, 0.033f).mode == DriveModel.LIVE, "PD: the model runs live from Telemetry");
+        // 크루즈 · 차로 (owner 12-29): only with the car's signals live, eased in and out, whole in the end
+        tel.cruiseTold(1 | 4, p0 + 60_000);
+        n = pd.snapshot(p0 + 10); check(n.cruise && n.laneBoth && n.laneAssist, "PD: cruise and lane");
+        n = pd.snapshot(p0 + 5000); check(!n.live && !n.cruise && !n.laneBoth && !n.laneAssist, "PD: the car gone, no lane");
+        { DriveModel lnm = new DriveModel(); DriveModel.State ls = lnm.update(pd, p0 + 10, 0.033f); check(ls.laneBand > 0 && ls.laneBand < 0.5f, "eased in");
+          for (int i = 0; i < 40; i++) ls = lnm.update(pd, p0 + 10, 0.033f); check(ls.laneBand == 1 && ls.laneLines == 1 && ls.laneAssist == 1, "all there");
+          tel.cruiseTold(1, p0 + 60_000); ls = lnm.update(pd, p0 + 10, 0.033f); check(ls.laneBand == 1 && ls.laneLines < 1 && ls.laneAssist == 1, "the lines fade in their colour");
+          tel.cruiseTold(0, p0 + 60_000); for (int i = 0; i < 40; i++) ls = lnm.update(pd, p0 + 10, 0.033f); check(ls.laneBand == 0 && ls.laneLines == 0 && ls.laneAssist == 0, "and are gone"); }
         // PD lever (LVR12) read like the dashboard's gear box: P stays P, not folded into N (2026-11-28 in-car: P showed N).
         long q = p0 + 20_000;
         byte[] lvr = new byte[8];

@@ -52,6 +52,8 @@ public final class DriveModel {
         public float shownSteer = Float.NaN;
         /** The car's drive mode (DriveSignals.Snapshot.driveMode), -1 without live data. */
         public int driveMode = -1;
+        /** 크루즈 · 차로, eased 0..1: the own lane's floor, its two lines whole, their colour from white to the accent. */
+        public float laneBand, laneLines, laneAssist;
         public long now;
     }
 
@@ -143,6 +145,9 @@ public final class DriveModel {
             s.gear = snap.gear;   // gear comes from its own OEM listener; keep showing the last one
             targetSteer = 0f;
         }
+        boolean car = s.mode == LIVE;
+        s.laneBand = ease(s.laneBand, car && snap.cruise, dt); s.laneLines = ease(s.laneLines, car && snap.laneBoth, dt);
+        if (s.laneLines == 0) s.laneAssist = 0; else if (!car || snap.laneBoth) s.laneAssist = ease(s.laneAssist, car && snap.laneAssist, dt);   // fading out they keep their colour
         s.speedKmh += (targetSpeed - s.speedKmh) * Math.min(1f, dt * 4f);
         if (s.speedKmh < 0.2f && targetSpeed <= 0f) s.speedKmh = 0f;
         s.throttle += (targetThrottle - s.throttle) * Math.min(1f, dt * 10f);
@@ -182,6 +187,9 @@ public final class DriveModel {
         }
         return s;
     }
+
+    /** About a third of a second, and it arrives. */
+    static float ease(float v, boolean on, float dt) { float to = on ? 1 : 0, n = v + (to - v) * Math.min(1f, dt * 8f); return Math.abs(to - n) < 0.01f ? to : n; }
 
     /** Pressure at which the HUD gauge is full (bar), the same scale as the N dashboard's brake bar. */
     static final float GAUGE_FULL_BAR = 100f;

@@ -26,6 +26,9 @@ public final class RemoteState {
     /** The sender's torque unit (its hello): the numbers come in it, and the screens then label them the same. */
     public static void torque(int unit){Telemetry.setTorqueUnit(unit);}
 
+    /** The car's 크루즈 · 차로 (its {"lane"} line), let go a while after the last one. */
+    public void lane(int marks,long now){model.cruiseTold(marks,now+CarOutlet.LANE_KEEP_MS);}
+
     /** One state line: values by label (absent = not valid), the sender's fuel and trans ("PETROL"/"DCT"), now on the clock
      *  the screens draw with. Publishes and returns the state. */
     public CarEngine.CarState apply(Map<String,Double> v,String fuel,String trans,long now){

@@ -1,3 +1,4 @@
+import com.veloster.vehicle.CarModel;
 import com.veloster.vehicle.CarPaint;
 import com.veloster.vehicle.ClusterPicker;
 import com.veloster.vehicle.FloatSettings;
@@ -21,10 +22,13 @@ public final class SettingsLayoutTest {
         for(int p=0;p<SettingsLayout.count(SettingsLayout.PAINT);p++)check(SettingsLayout.row(SettingsLayout.PAINT,p)==p,"차 · 번호판: the places are the rows");
         check(SettingsLayout.count(SettingsLayout.DONE)==0&&SettingsLayout.item(SettingsLayout.DONE,400,200)==-1,"완료 has no pane");
         {int M=SettingsLayout.MODE,nm=SettingsLayout.count(M);   // 화면 옵션 (owner 12-14): 주행 모드 | 상단 바 | 기타, each row once
-        check(nm==(SettingsLayout.NAVI_ON?16:15)+(com.veloster.vehicle.TunnelAlert.ENABLED?1:0)+(SettingsLayout.REAR_VIEW?1:0)&&SettingsLayout.MODE_LYR_COLOR==SettingsLayout.MODE_FIRST+ClusterPicker.MODES.length,"화면 옵션: 16 rows and 후방 보기");
+        check(nm==(SettingsLayout.NAVI_ON?16:15)+(com.veloster.vehicle.TunnelAlert.ENABLED?1:0)+(SettingsLayout.REAR_VIEW?1:0)+(SettingsLayout.CRUISE_LANE?1:0)&&SettingsLayout.MODE_LYR_COLOR==SettingsLayout.MODE_FIRST+ClusterPicker.MODES.length,"화면 옵션: 16 rows and 후방 보기");
         java.util.Set<Integer> seen=new java.util.HashSet<Integer>();for(int p=0;p<nm;p++)seen.add(SettingsLayout.row(M,p));
         check(seen.size()==nm&&seen.contains(SettingsLayout.MODE_LOGO)&&seen.contains(SettingsLayout.MODE_CLOCK)&&seen.contains(SettingsLayout.MODE_WEATHER)&&seen.contains(SettingsLayout.MODE_TBT)==SettingsLayout.NAVI_ON&&seen.contains(SettingsLayout.MODE_TUNNEL)==com.veloster.vehicle.TunnelAlert.ENABLED&&seen.contains(SettingsLayout.MODE_FX)&&seen.contains(SettingsLayout.MODE_OPEN)&&seen.contains(SettingsLayout.MODE_REAR)==SettingsLayout.REAR_VIEW&&seen.contains(SettingsLayout.MODE_TAXI)&&seen.contains(SettingsLayout.MODE_TAPE)&&seen.contains(SettingsLayout.MODE_TRIPLE),"화면 옵션: every row once, 로고 · 시계 · 날씨 · 길안내 · 화면 전환 효과 · 택시 미터 there");
         check("ECO".equals(ClusterPicker.MODE_NAMES[0])&&"SPORT".equals(ClusterPicker.MODE_NAMES[2]),"주행 모드: ECO · NORMAL · SPORT");
+        check(seen.contains(SettingsLayout.MODE_CRUISE)==SettingsLayout.CRUISE_LANE,"크루즈 · 차로: on the i30 PD");
+        CarModel.use("js_kr");{int o=SettingsLayout.count(M);java.util.Set<Integer> os=new java.util.HashSet<Integer>();for(int p=0;p<o;p++)os.add(SettingsLayout.row(M,p));
+        check(!os.contains(SettingsLayout.MODE_CRUISE)&&os.size()==nm-(SettingsLayout.CRUISE_LANE?1:0),"another car: no 크루즈 · 차로 cell, every other one");}CarModel.use("pd_kr");
         for(int i=0;i<=SettingsLayout.MODE_TBT;i++)check((SettingsLayout.modeSlot(i)>=0)==(i>=SettingsLayout.MODE_FIRST&&i<SettingsLayout.MODE_LYR_COLOR),"mode slot "+i);}
         check(SettingsLayout.count(SettingsLayout.RPM)==(SettingsLayout.POWER_ON?9:5)&&SettingsLayout.row(SettingsLayout.RPM,0)==SettingsLayout.RPM_SHIFT&&SettingsLayout.row(SettingsLayout.RPM,1)==SettingsLayout.RPM_BEEP&&SettingsLayout.row(SettingsLayout.RPM,2)==SettingsLayout.RPM_RED&&SettingsLayout.row(SettingsLayout.RPM,SettingsLayout.RPM_BEEP)==SettingsLayout.RPM_BEEP-1&&SettingsLayout.itemH(SettingsLayout.RPM)>=40&&!SettingsLayout.scrolls(SettingsLayout.RPM),"RPM: the numbers (and 파워 밴드 · 토크 음영 · 차량 무게 · 다이노 보정), no scroll");
         check(SettingsLayout.count(SettingsLayout.DIAG)==7&&SettingsLayout.DIAG_DEV==6&&SettingsLayout.DEV_BACK==0&&!SettingsLayout.carplayTest&&SettingsLayout.count(SettingsLayout.DEV)==(SettingsLayout.POWER_ON?5:4),"진단: 4 rows, 연결 상태, status, 개발자 항목; DEV: ◂ 진단 then the developer rows");

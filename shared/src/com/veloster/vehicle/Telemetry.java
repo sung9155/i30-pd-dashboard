@@ -835,8 +835,18 @@ public final class Telemetry {
     private final CruiseLane cruiseLane=new CruiseLane();
     /** Its line when a value ran out (the engine's tick), then CruiseLane.cruise / lane: NONE on every car but the PD. */
     synchronized void cruiseTick(long now){if(CarModel.current().cruiseLane())cruiseLane.tick(now);}
-    synchronized int cruise(long now){return CarModel.current().cruiseLane()?cruiseLane.cruise(now):CruiseLane.NONE;}
-    synchronized int lane(long now){return CarModel.current().cruiseLane()?cruiseLane.lane(now):CruiseLane.NONE;}
+    /** The two values said from outside until then: the phone's, from the car's line (CarOutlet.lane), and a bench unit's (TEST cruise). */
+    private int toldCruise=CruiseLane.NONE,toldLane=CruiseLane.NONE;private long toldUntil=Long.MIN_VALUE;
+    synchronized void cruiseTold(int cruise,int lane,long until){toldCruise=cruise;toldLane=lane;toldUntil=until;}
+    /** The same from the car's bits (CruiseLane.marks). */
+    public void cruiseTold(int marks,long until){cruiseTold((marks&CruiseLane.CRUISING)!=0?CruiseLane.ON:CruiseLane.NONE,
+        (marks&CruiseLane.STEERING)!=0?CruiseLane.ASSIST:(marks&CruiseLane.BOTH_SIDES)!=0?CruiseLane.BOTH:CruiseLane.NONE,until);}
+    /** 네온 드라이브 · 내 차 3D (PdSignals): cruise working, both sides seen (also while steering), steering. */
+    public synchronized boolean cruiseOn(long now){return cruise(now)==CruiseLane.ON;}
+    public synchronized boolean laneBoth(long now){int l=lane(now);return l==CruiseLane.BOTH||l==CruiseLane.ASSIST;}
+    public synchronized boolean laneAssist(long now){return lane(now)==CruiseLane.ASSIST;}
+    synchronized int cruise(long now){if(now<toldUntil)return toldCruise;return CarModel.current().cruiseLane()?cruiseLane.cruise(now):CruiseLane.NONE;}
+    synchronized int lane(long now){if(now<toldUntil)return toldLane;return CarModel.current().cruiseLane()?cruiseLane.lane(now):CruiseLane.NONE;}
     synchronized java.util.List<String> cruiseLines(long now,long wall){return cruiseLane.take(now,wall);}
     public synchronized void hscanPd(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||b==null)return;

@@ -43,6 +43,8 @@ final class SimCar {
     static String news;
     /** A {"navi"} line the car sends (--es simnav '{"navi":1,"t":"우회전",..}': the HUD pages' guidance row, CarOutlet.naviLine). */
     static volatile String navi;
+    /** --ei simlane N: the car's 크루즈 · 차로 bits (CarOutlet.lane), said again every 2 s. */
+    static volatile int lane;
     /** --ei simcrash N: the car hands N made-up crash · stall records on connecting (오류 자동 첨부, test path only). */
     static volatile int crashes;
     /** --ez simcarart true: the tracks have art of their own on the car (a colour square each), sent when the phone asks
@@ -133,13 +135,14 @@ final class SimCar {
             String l=com.veloster.diagnostics.CarCrash.outLine(d,now);if(l!=null)send(out,l);}
         Map<String,Object> sent=cfg();send(out,CarOutlet.cfgLine(sent,null));int cs=cfgSeq;
         send(out,com.veloster.vehicle.BtUpdate.status());   // 차 업데이트: the build and a transfer's state, as CarOutlet.stream sends it
-        long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null,sentNav=null;int n=0,ts=-1;
+        long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;long laneAt=0;String lastMaintLine=null,sentNav=null;int n=0,ts=-1;
         java.util.Random rnd=new java.util.Random(7);
         while(true){
             String m=mode;long now=System.currentTimeMillis();
             if(m.equals("drop")&&now-t0>20000){android.util.Log.i("SimCar","drop");return;}
             if(m.equals("off"))return;
             taxi.presses();
+            if(lane!=0&&now-laneAt>=2000){laneAt=now;send(out,"{\"lane\":"+lane+"}");}
             {String nv=navi;if(nv!=null&&!nv.equals(sentNav)){sentNav=nv;send(out,nv);}}
             for(Object o;(o=cmds.poll())!=null;){if(o instanceof Object[]){String a=com.veloster.vehicle.BtUpdate.bin((String)((Object[])o)[0],(byte[])((Object[])o)[1]);if(a!=null)send(out,a);continue;}String l=(String)o;if(l.contains("\"artreq\""))CarOutlet.artAsk(artOut,l);if(l.contains("\"artack\""))CarOutlet.artAck(artOut,l,now);String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("crashclr"))android.util.Log.i("SimCar",l+" -> "+a);if(l.contains("\"media\""))for(Integer k;(k=CarOutlet.mediaCmds.poll())!=null;)android.util.Log.i("SimCar","media key "+k+": "+l+" -> "+a);if(l.contains("\"drag\""))for(Boolean k;(k=CarOutlet.dragCmds.poll())!=null;)android.util.Log.i("SimCar","drag "+k+" -> "+a);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
             for(String a:RemoteEdits.tick(CAR))send(out,a);

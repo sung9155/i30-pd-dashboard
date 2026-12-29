@@ -35,6 +35,7 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_CRUISE,       "1229k",null},   // 크루즈 · 차로
         {ROW ,SettingsLayout.FLOAT,SettingsLayout.F_REAL,          "1229c",null},   // 플로팅: 실제 크기로 보기
         {ROW ,SettingsLayout.RPM,SettingsLayout.RPM_BEEP,           "1228e",null},   // 변속 알림음 RPM
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_USER,       "1227h",null},   // 엔진 사운드 → 사용자 기여 (1227g: the first three)
@@ -50,7 +51,6 @@ public final class NewMarks {
         {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1225n",null},   // 엔진 · 변속기: 구성 목록
         {VIEW,0,0,                                                  "1225d",null},   // 화면 목록: 묶음 | 내 순서
         {SCREEN,ClusterPicker.CARAUDIO,0,                           "1225c",null},
-        {PART,ClusterPicker.MUSIC,0,                                "1224o","2.37"}, // 가사 전체 화면
         {ROW ,PHONE+4,0,                                            null,"2.19"},    // 폰 소리 → 엔진음
         {LOOK,ClusterPicker.CLASSIC,4,                              "1223v","2.24"}, // 입체
         {SCREEN,ClusterPicker.TRIPLE,0,                             "1223q","2.18"},

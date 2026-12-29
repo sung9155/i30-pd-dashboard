@@ -219,7 +219,7 @@ public final class SettingsLayout {
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). Grids.mode places them. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYR_COLOR=MODE_FIRST+3,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,
-        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1,MODE_TAXI=MODE_FX+1,MODE_TAPE=MODE_TAXI+1,MODE_TRIPLE=MODE_TAPE+1,MODE_OPEN=MODE_TRIPLE+1,MODE_REAR=MODE_OPEN+1;   // MODE_OPEN: 시동 때 계기판 열기; MODE_FX: 화면 전환 효과 (owner 12-18); MODE_TAXI: 택시 미터 바로 시작 (upstream 89edaab9)
+        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1,MODE_TAXI=MODE_FX+1,MODE_TAPE=MODE_TAXI+1,MODE_TRIPLE=MODE_TAPE+1,MODE_OPEN=MODE_TRIPLE+1,MODE_REAR=MODE_OPEN+1,MODE_CRUISE=MODE_REAR+1;   // MODE_OPEN: 시동 때 계기판 열기; MODE_FX: 화면 전환 효과 (owner 12-18); MODE_TAXI: 택시 미터 바로 시작 (upstream 89edaab9)
     /** 화면 옵션 · 알림음 · 내비 on one page (owner 12-25): cells side by side, nothing scrolls. A row is {id, share of the width, id,
      *  share, ...}: a cell is as wide as its words and buttons need at their own size, in both languages (GridPaneTest). */
     public static final class Grid{
@@ -236,15 +236,17 @@ public final class SettingsLayout {
     private static final class Grids{
         static final Grid PAINTS=new Grid(BOTTOM,new int[]{0,2,1,2,2,2},new int[]{3,2,4,2,5,2},new int[]{6,2,7,2,8,2},new int[]{9,2,10,2,11,2},new int[]{12,3,13,3},
             new int[]{PAINT_SKY,3,PAINT_WIDE_PLATE,3},new int[]{PAINT_NARROW_PLATE,3,PAINT_TRANS,3},new int[]{PAINT_ICON,6});   // the paints, the 8-bit sky (Weather), the two plates, 변속기, 앱 아이콘: places = rows
-        static final Grid MODES=mode(),FX_PETROL=fx(false),FX_DIESEL=fx(true),
+        static final Grid MODES=mode(false),MODES_CRUISE=mode(true),FX_PETROL=fx(false),FX_DIESEL=fx(true),
             NAVIS=navi();
         private static Grid navi(){
             int[][] r={{NAVI_STATE,6},{NAVI_INSTALL,3,NAVI_REMOVE,3},{NAVI_OSD,3,NAVI_HUD,3},{NAVI_SAFETY,3,NAVI_MINI,3},{NAVI_ALPHA,6},{NAVI_MAP,6}};
             return new Grid(BOTTOM-NAVI_NOTE_H,MAP_PACE?r:java.util.Arrays.copyOf(r,r.length-1));}
-        /** 주행 모드 (모드 색 · 모드 화면, their three screens), 상단 바 (로고 · 날씨 · 시계 · 길안내), then the screens' own. */
-        private static Grid mode(){
+        /** 주행 모드 (모드 색 · 모드 화면, their three screens), 상단 바 (로고 · 날씨 · 시계 · 길안내), then the screens' own. cruise: a car whose 크루즈 · 차로
+         *  is read (CarModel.cruiseLane), its cell beside the logo's. */
+        private static Grid mode(boolean cruise){
             int[][] r={{MODE_COLOR,3,MODE_SCREEN,3},{MODE_FIRST,2,MODE_FIRST+1,2,MODE_FIRST+2,2},{MODE_LOGO,4,MODE_WEATHER,2},NAVI_ON?new int[]{MODE_CLOCK,3,MODE_TBT,2,MODE_ICE,2}:new int[]{MODE_CLOCK,4,MODE_ICE,2},
                 {MODE_LYR_COLOR,3,MODE_TRIPLE,3},{MODE_FX,3,MODE_OPEN,3},REAR_VIEW?new int[]{MODE_TAPE,5,MODE_TAXI,5,MODE_REAR,4}:new int[]{MODE_TAPE,3,MODE_TAXI,3},{MODE_TUNNEL,6}};
+            if(cruise){r[2]=new int[]{MODE_LOGO,61,MODE_CRUISE,39};r[3]=NAVI_ON?new int[]{MODE_CLOCK,5,MODE_TBT,3,MODE_WEATHER,3}:new int[]{MODE_CLOCK,4,MODE_WEATHER,2};r[5]=new int[]{MODE_FX,211,MODE_OPEN,214,MODE_ICE,173};}
             return new Grid(BOTTOM,TunnelAlert.ENABLED?r:java.util.Arrays.copyOf(r,r.length-1));}   // 터널 내기 알림: 보류 (owner 12-16)
         /** The shift beep, the matched sounds, the chime; the three volumes and speeds with the effects' switches beside them. */
         private static Grid fx(boolean diesel){
@@ -255,13 +257,13 @@ public final class SettingsLayout {
             return new Grid(BOTTOM,r);}
     }
     /** The pane's cells, or null: a pane of plain rows. */
-    public static Grid grid(int cat){return cat==MODE?Grids.MODES:cat==FX?diesel?Grids.FX_DIESEL:Grids.FX_PETROL:cat==NAVI?Grids.NAVIS:cat==PAINT?Grids.PAINTS:null;}
+    public static Grid grid(int cat){return cat==MODE?CarModel.current().cruiseLane()?Grids.MODES_CRUISE:Grids.MODES:cat==FX?diesel?Grids.FX_DIESEL:Grids.FX_PETROL:cat==NAVI?Grids.NAVIS:cat==PAINT?Grids.PAINTS:null;}
     /** A cell with a button at each end and its name over its value between: STEPPED − and + (a number), PICKED ‹ and › (the value
      *  before or after, round and round; the name between opens the whole list). */
     public static final int STEPPED=1,PICKED=2;
     public static int ends(int cat,int i){
         if(cat==FX)return i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL?STEPPED:i==FX_BEEP_SOUND||i==FX_DOWN_SCOPE||i==FX_CHIME_SOUND||i>=FX_DOWN1&&i<FX_DOWN1+3?PICKED:0;
-        return cat==MODE&&i==MODE_TRIPLE?PICKED:0;}
+        return cat==MODE&&(i==MODE_TRIPLE||i==MODE_CRUISE)?PICKED:0;}
     /** The parts of such a cell under x: 1 the left button, 2 the right one, 0 [기본값], 3 the rest. A finger may land a little inside. A cell
      *  of 350 px or less has no room for [기본값]. */
     public static int part(float l,float r,boolean def,float x){return x<l+STEP_W+10?1:x>r-STEP_W-10?2:def&&r-l>350&&x>=r-STEP_W-14-DEF_W&&x<=r-STEP_W-10?0:3;}
@@ -271,6 +273,8 @@ public final class SettingsLayout {
     public static final String[] LOGOS={"끔","i30 PD","N"},CLOCKS={"24시간","12시간"};
     /** 트리플 게이지 색 (triple_look, TripleCluster.THEME ...). */
     public static final String[] TRIPLE_COLORS={"테마","흰색","빨강","파랑"};
+    /** 상단 바의 크루즈 · 차로 (cruise_mark, PitRenderer.CRUISE_ICON ...). */
+    public static final String[] CRUISE_MARKS={"그림","글자","끔"};
     /** A mode row (MODE_FIRST ...): its ClusterPicker.MODES slot, or -1. */
     public static int modeSlot(int row){int k=row-MODE_FIRST;return k>=0&&k<3?k:-1;}
     public static final float TITLE_H=30;

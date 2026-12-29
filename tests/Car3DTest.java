@@ -250,6 +250,11 @@ public class Car3DTest {
         check(op.open[CarModel.DOOR_FL] == 0 && op.open[CarModel.MIRROR_R] == 0 && !op.animating(), "released: shut again and still");
         for (int i = 0; i < 10; i++) op.update(null, CarState.TEST_DOORS_REAR, td += 100);
         check(op.open[CarModel.DOOR_RL] == 1 && op.open[CarModel.DOOR_RR] == 1 && op.open[CarModel.DOOR_FL] == 0, "one button opens both rear doors");
+        // 크루즈 · 차로 (owner 12-29): eased, the view idles after, nothing without the car
+        CarState la = new CarState(); DriveSignals.Snapshot road = new DriveSignals.Snapshot(); road.live = true; la.update(road, 0, td);
+        road.cruise = road.laneBoth = true; la.update(road, 0, td += 100); check(la.lane[0] > 0 && la.lane[0] < 1 && la.animating(), "the lane comes in");
+        for (int i = 0; i < 20; i++) la.update(road, 0, td += 100); check(la.lane[0] == 1 && la.lane[1] == 1 && la.lane[2] == 0 && !la.animating(), "there, and still");
+        for (int i = 0; i < 20; i++) la.update(null, 0, td += 100); check(la.lane[0] == 0 && la.lane[1] == 0 && !la.animating(), "the signal lost: gone");
         // the car's door switches (PdSignals) open the same parts; a stale feed (not live) leaves them to the buttons
         CarState ds = new CarState(); DriveSignals.Snapshot door = new DriveSignals.Snapshot(); door.live = true; door.driverOpen = door.hatchOpen = true;
         for (int i = 0; i < 10; i++) ds.update(door, 0, td += 100);

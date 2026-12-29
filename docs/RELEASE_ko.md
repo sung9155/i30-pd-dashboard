@@ -36,6 +36,7 @@ python -X utf8 scripts/release.py test --publish
 **정식에 넣지 않은 기능이 있을 때** (v1.40.0부터 이 방법):
 
 - 정식 브랜치는 beta의 내용 전체에서 시작해(`git merge`가 아니라 부모는 main과 beta, 내용은 beta와 같은 커밋), 넣지 않을 기능의 커밋을 새것부터 `git revert`하고, 스위치가 있는 것은 스위치(`SettingsLayout`, 폰 `CarUpdateUi.SPEED_PROBE`)로 끕니다.
+- **크루즈 · 차로 표시(test-1229k)는 실차에서 확인할 때까지 정식에서 `SettingsLayout.CRUISE_LANE=false`.** 값 읽기, 상단 바, 설정 칸, 네온 드라이브 · 내 차 3D의 선, 폰으로 보내는 줄이 함께 꺼진다. 정식 `changes.txt`에서도 뺀다.
 - 다음 정식에서 beta를 그냥 merge하면 되돌린 기능이 **돌아오지 않습니다**(git은 이미 합친 커밋으로 봄). 같은 방법으로 beta의 내용에서 다시 시작합니다.
 - 정식을 낸 뒤 beta에는 `git merge -s ours`로 이력만 잇고, 업데이트 내역과 문서만 손으로 옮깁니다. 그냥 merge하면 beta의 기능이 지워집니다.
 - `release.py notes`의 "정식에 있음" 표시는 이력을 보므로 되돌린 기능도 정식에 있다고 나올 수 있습니다. test 노트는 손으로 확인합니다.

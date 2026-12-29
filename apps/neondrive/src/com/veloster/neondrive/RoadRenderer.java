@@ -25,6 +25,12 @@ final class RoadRenderer {
     /** Drive mode colour of the rumble strips, edge lines, grid and haze (amount 0 keeps the theme's). */
     void setTint(int rgb, float amount) { tint = 0xff000000 | rgb; tintAmount = amount; }
 
+    /** 크루즈 · 차로 (owner 12-29): the own lane's floor while the cruise works, its lines whole when both sides are seen and in LANE_ON
+     *  while the car steers. 0..1 each (DriveModel.State); all 0: the road as it always was. */
+    static final int LANE_ON = 0xff35f2ff;
+    private float laneBand, laneLines, laneAssist;
+    void setLane(float band, float lines, float assist) { laneBand = band; laneLines = lines; laneAssist = assist; }
+
     /** pad: columns past each side of the 800 (a wide phone, NeonRenderer.fill; negative: left out). x() stays the scene's. */
     final int width, height, pad;
     final float horizon, carZ, centreX;
@@ -123,6 +129,8 @@ final class RoadRenderer {
             fillSpan(row, cx - half - rum, cx - half, rumble);
             fillSpan(row, cx + half, cx + half + rum, rumble);
             fillSpan(row, cx - half, cx + half, asphalt);
+            float own = F * (ROAD_HALF / 3f) / z;
+            if (laneBand > 0) fillSpan(row, cx - own, cx + own, NeonRenderer.mix(asphalt, LANE_ON, 0.16f * laneBand));   // one colour a row: no blending per pixel
             float ew = Math.max(1f, F * EDGE / z);
             fillSpan(row, cx - half, cx - half + ew, pal[Theme.EDGE]);
             fillSpan(row, cx + half - ew, cx + half, pal[Theme.EDGE]);
@@ -132,6 +140,15 @@ final class RoadRenderer {
                 for (int side = -1; side <= 1; side += 2) {
                     float lx = cx + side * F * (ROAD_HALF / 3f) / z;
                     fillSpan(row, lx - lw / 2, lx + lw / 2, pal[Theme.LANE]);
+                }
+            }
+            if (laneLines > 0) {
+                int lit = NeonRenderer.mix(0xffffffff, LANE_ON, laneAssist);
+                float lw = Math.max(1.4f, F * 0.17f / z);
+                for (int side = -1; side <= 1; side += 2) {
+                    float lx = cx + side * own;
+                    blendSpan(row, lx - lw * 1.6f, lx + lw * 1.6f, lit, 0.28f * laneLines);
+                    blendSpan(row, lx - lw / 2, lx + lw / 2, lit, laneLines);
                 }
             }
             if (r < 14) { // distance haze right under the horizon

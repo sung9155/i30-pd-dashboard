@@ -265,6 +265,7 @@ public final class NeonRenderer {
         road.setCurvature(s.bend * DriveModel.CURVE_MAX);
         int tint = look.colour(ModeLook.TINT), hot = look.colour(ModeLook.HOT);
         road.setTint(tint, look.value(ModeLook.ROAD));
+        road.setLane(s.laneBand, s.laneLines, s.laneAssist);
         // SPORT: the picture trembles with the pedal (not the HUD).
         float tremble = look.value(ModeLook.SHAKE) * s.throttle * Math.min(1f, s.speedKmh / 15f) * 2.6f;
         int scene = c.save();

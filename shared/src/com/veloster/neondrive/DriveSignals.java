@@ -64,6 +64,8 @@ public class DriveSignals {
         public boolean live;
         /** The car's drive mode (Telemetry.DRIVE_MODE: 0 NORMAL, 1 SPORT, 3 ECO), -1 when not received. */
         public int driveMode = -1;
+        /** 스마트 크루즈 working; both lane lines seen; the steering assist (then laneBoth too). False: no, or not known. */
+        public boolean cruise, laneBoth, laneAssist;
         public long records;
     }
 

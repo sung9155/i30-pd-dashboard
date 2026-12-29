@@ -83,7 +83,7 @@ hscan 슬롯 이름(EMS11, CLU11 …)은 공개 DBC(commaai/opendbc `hyundai_201
 
 ## 스마트 크루즈 · 차로 인식 (i30 PD만)
 
-번호가 없는 값이다. `Telemetry.LABELS`에 없고 화면·폰에 아직 나오지 않는다. 해석은 `shared/.../CruiseLane.java`, 화면은 `CarEngine.CarState.cruise`·`lane`을 읽으면 된다. 비트는 `시작|길이`(b0의 최하위 비트가 0, opendbc `hyundai_can.dbc`).
+번호가 없는 값이다. `Telemetry.LABELS`에 없다. 해석은 `shared/.../CruiseLane.java`. 화면은 상단 바 · 네온 드라이브 · 내 차 3D(폰은 뒤의 둘)이고, `CruiseLane.marks`가 켜짐 · 양쪽 인식 · 보조 중 셋만 골라 준다. 비트는 `시작|길이`(b0의 최하위 비트가 0, opendbc `hyundai_can.dbc`).
 
 | 값 | 상태 | 출처 | 파싱 | 상태 · 메모 |
 |---|---|---|---|---|

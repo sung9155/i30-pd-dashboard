@@ -63,6 +63,9 @@ public final class CarState {
     /** How far each hinged part is open, 0 (shut) .. 1, moving at a steady pace (the renderer eases it). */
     public final float[] open = new float[OPENINGS];
     private final boolean[] openTarget = new boolean[OPENINGS];
+    /** 크루즈 · 차로 on the road backdrops, eased 0..1: the own lane's floor, its two lines whole, their colour from white to the accent. */
+    public final float[] lane = new float[3];
+    private final float[] laneTo = new float[3];
     /** Shown values. */
     public boolean live, left, right, leftActive, rightActive, hazard, tail, head, stop, reverse;
     /** Steering wheel degrees (positive = right) and km/h; NaN when unknown. */
@@ -137,6 +140,10 @@ public final class CarState {
             glow[g] = dt <= 0 ? target[g] : glow[g] + (target[g] - glow[g]) * Math.min(1f, dt / tau);
         }
 
+        laneTo[0] = live && s.cruise ? 1f : 0f; laneTo[1] = live && s.laneBoth ? 1f : 0f;
+        if (laneTo[1] > 0 || lane[1] == 0) laneTo[2] = laneTo[1] > 0 && s.laneAssist ? 1f : 0f;   // fading out they keep their colour
+        for (int i = 0; i < 3; i++) { lane[i] += (laneTo[i] - lane[i]) * (dt <= 0 ? 1f : Math.min(1f, dt * 8f)); if (Math.abs(laneTo[i] - lane[i]) < 0.01f) lane[i] = laneTo[i]; }
+
         float want = Float.isNaN(steer) ? 0f : clamp(-steer / STEER_RATIO, -MAX_WHEEL_DEG, MAX_WHEEL_DEG);
         wheelDeg = dt <= 0 ? want : wheelDeg + (want - wheelDeg) * Math.min(1f, dt / 0.08f);
         float dps = (float) Math.toDegrees(speed / 3.6f / tyreRadius);
@@ -183,6 +190,7 @@ public final class CarState {
         for (int h = 0; h < OPENINGS; h++) if (open[h] != (openTarget[h] ? 1f : 0f)) return true;
         if (Math.abs(pitchVel) > 0.02f || Math.abs(rollVel) > 0.02f || Math.abs(pitchTo - pitchDeg) > 0.01f || Math.abs(rollTo - rollBodyDeg) > 0.01f) return true;   // the body not at rest yet (a steady G, parked on a slope, is rest)
         for (int g = 0; g < GROUPS; g++) if (Math.abs(glow[g] - target[g]) > 0.002f) return true;
+        for (int i = 0; i < 3; i++) if (lane[i] != laneTo[i]) return true;
         float want = Float.isNaN(steerDeg) ? 0f : clamp(-steerDeg / STEER_RATIO, -MAX_WHEEL_DEG, MAX_WHEEL_DEG);
         return Math.abs(want - wheelDeg) > 0.01f;
     }

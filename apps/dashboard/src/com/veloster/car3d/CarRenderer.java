@@ -35,6 +35,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private final float[] hinge = new float[CarState.OPENINGS];
     private final float[][] hingeAt = new float[CarModel.HINGES][3];
     private final float[] hingeM = new float[16 * CarState.OPENINGS];
+    /** 크루즈 · 차로 (CarState.lane) and the theme's accent; the drawing thread's copy. */
+    private final float[] lane = new float[3], laneNow = new float[3];
+    private int accent, accentNow;
     private float wheelDeg, rollDeg, blur, bodyPitch, bodyRoll, distance;
     private int scene = CarScene.STUDIO;
     /** Backdrop panorama (sharp, behind the car), a small blurred copy for the reflections and its cube faces (built on the
@@ -83,8 +86,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             for (CarModel.Chunk c : m.chunks) if (c.motion == CarModel.HINGE && c.corner < CarModel.HINGES) { hingeAt[c.corner][0] = c.px; hingeAt[c.corner][1] = c.py; hingeAt[c.corner][2] = c.pz; }
         }
     }
-    void setState(CarState s) {
+    void setState(CarState s, int accent) {
         synchronized (lock) {
+            System.arraycopy(s.lane, 0, lane, 0, 3); this.accent = accent;
             System.arraycopy(s.glow, 0, glow, 0, glow.length); wheelDeg = s.wheelDeg; rollDeg = s.rollDeg; blur = s.blur; bodyPitch = s.pitchDeg; bodyRoll = s.rollBodyDeg; distance = s.distanceM;
             for (int h = 0; h < CarState.OPENINGS; h++) hinge[h] = s.hingeDeg(h);
         }
@@ -204,7 +208,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         CarModel m; CarKind k; int cam;
         Bitmap base = null, lamps = null, plate = null, skyImage = null, envImage = null; ByteBuffer[] faces = null; int facesN = 0;
         synchronized (lock) {
-            yaw = camera.yaw; pitch = camera.pitch; dist = camera.dist; wd = wheelDeg; roll = rollDeg; bl = blur; road = distance; sc = scene;
+            yaw = camera.yaw; pitch = camera.pitch; dist = camera.dist; wd = wheelDeg; roll = rollDeg; bl = blur; road = distance; sc = scene; System.arraycopy(lane, 0, laneNow, 0, 3); accentNow = accent;
             bodyMatrix(bodyPitch, bodyRoll); hingeMatrices(); pOn = paintOn; pGloss = paintGloss;
             System.arraycopy(glow, 0, g, 0, g.length); System.arraycopy(paint, 0, pc, 0, 3);
             cam = shot; if (cam >= 0) System.arraycopy(tracking, 0, pose, 0, 7);
@@ -542,6 +546,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(floor.u("uScene"), sc);
         GLES20.glUniform3f(floor.u("uWh"), wheelAt[0], wheelAt[1], wheelAt[2]);
         GLES20.glUniform1f(floor.u("uRoad"), road);
+        GLES20.glUniform3f(floor.u("uLane"), laneNow[0], laneNow[1], laneNow[2]);
+        GLES20.glUniform3f(floor.u("uAccent"), (accentNow >> 16 & 255) / 255f, (accentNow >> 8 & 255) / 255f, (accentNow & 255) / 255f);
         GLES20.glUniform4f(floor.u("uLamps"), g[CarState.HEAD], Math.max(g[CarState.TAIL], g[CarState.STOP]), g[CarState.REVERSE], g[CarState.POSITION]);
         GLES20.glUniform2f(floor.u("uTurn"), g[CarState.TURN_L], g[CarState.TURN_R]);
         quadDraw(floor);
@@ -719,7 +725,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         "void main(){ vXZ=aCorner*uSize; gl_Position=uMVP*vec4(vXZ.x,0.0,vXZ.y,1.0); }\n";
     private static final String FLOOR_FS =
         "precision mediump float;\n" +
-        "uniform vec3 uFloor; uniform float uScene; uniform float uRoad; uniform vec4 uLamps; uniform vec2 uTurn;\n" +
+        "uniform vec3 uFloor; uniform float uScene; uniform float uRoad; uniform vec3 uLane; uniform vec3 uAccent; uniform vec4 uLamps; uniform vec2 uTurn;\n" +
         "uniform vec3 uEye; uniform sampler2D uEnv; uniform float uRefl; varying vec2 vXZ;\n" + ENV_LOOKUP +
         "float pool(vec2 p, vec2 at, float r){ return exp(-dot(p-at,p-at)/(r*r)); }\n" +
         "float line(float x, float at, float w){ return 1.0-smoothstep(w*0.5,w*0.5+0.02,abs(x-at)); }\n" +
@@ -731,6 +737,10 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         "   float bay=(line(p.x,1.45,0.1)+line(p.x,-1.45,0.1))*step(abs(p.y),2.8); f=mix(f,vec3(0.85,0.7,0.1),0.8*bay); refl*=1.0-bay; }\n" +
         " else { float dash=step(0.55,fract((p.y+uRoad)/6.0));\n" +                                                             // night road and the day ones: lane marks scroll with speed
         "   float paint=0.85*dash*(line(p.x,1.85,0.12)+line(p.x,-1.85,0.12))+0.8*(line(p.x,5.6,0.15)+line(p.x,-5.6,0.15));\n" +
+        // 크루즈 · 차로 (owner 12-29): this lane's floor, then its two lines whole. In the road's own metres, so any camera sees them
+        // where the road is; the backdrops without lanes (studio, sunset, garage) draw none.
+        "   if(uLane.x>0.0) f+=uAccent*(0.16*uLane.x*(1.0-smoothstep(1.75,1.85,abs(p.x))));\n" +
+        "   if(uLane.y>0.0){ float own=line(abs(p.x),1.85,0.16); f=mix(f,mix(vec3(1.0),uAccent,uLane.z),own*uLane.y); refl*=1.0-0.7*own*uLane.y; paint*=1.0-own*uLane.y; }\n" +
         "   f=mix(f,vec3(0.7,0.7,0.66),paint); refl*=(1.0-0.7*paint)*(0.75+0.5*fract(sin(dot(floor(p*1.7),vec2(7.1,3.7)))*9631.7)); }\n" +   // puddles
         " vec3 vd=normalize(vec3(p.x,0.0,p.y)-uEye);\n" +
         " float q=1.0-abs(vd.y); float fres=0.25+0.75*q*q*q;\n" +

@@ -685,6 +685,7 @@ public final class UiText {
         EN.put("글꼴 팩 필요","Font pack needed");
         EN.put("글꼴을 찾는 중…","Looking for fonts…");
         EN.put("글래스","Glass");
+        EN.put("글자","Text");
         EN.put("급가속","Hard acceleration");
         EN.put("급우회전","Sharp right");
         EN.put("급제동","Hard braking");
@@ -3313,7 +3314,7 @@ public final class UiText {
         EN.put("켜기 · 상하 반전","On · up-down flip");
         EN.put("켜기 · 좌우 반전","On · left-right flip");
         EN.put("켜면 USB 카플레이 동글 안 됨","On: no USB CarPlay dongle");
-        EN.put("켜면 시계는 오른쪽으로","On: the clock moves right");
+        EN.put("켜면 시계 오른쪽","On: the clock moves right");
         EN.put("켜지면 대기","waits when on");
         EN.put("켜짐","On");
         EN.put("켠 사용 화면 1개 이상 필요","At least one screen on");
@@ -3348,6 +3349,7 @@ public final class UiText {
         EN.put("크랭크-흡기 캠 위치 상관관계 이상","Crankshaft / intake camshaft position correlation fault");
         EN.put("크롬 원형 바늘","Chrome round dials");
         EN.put("크루저 V트윈","Cruiser V-twin");
+        EN.put("크루즈 · 차로","Cruise · lane");
         EN.put("크루즈 스위치 입력 회로 이상","Cruise switch input circuit");
         EN.put("크루즈 입력 회로 이상","Cruise control input circuit");
         EN.put("크루즈 제어기와 통신 끊김","Lost communication with cruise module");

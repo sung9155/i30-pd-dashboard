@@ -75,6 +75,7 @@ public final class PdSignals extends DriveSignals {
         else s.gear = GEAR_UNKNOWN;
         Telemetry.Sample mode = t.sample(Telemetry.DRIVE_MODE, now);   // held like the gear (CLU13 only sends it on a change)
         s.driveMode = mode.valid ? Math.round(mode.value) : -1;
+        s.cruise = s.live && t.cruiseOn(now); s.laneBoth = s.live && t.laneBoth(now); s.laneAssist = s.laneBoth && t.laneAssist(now);
         s.records = s.live ? 1 : 0;
         return s;
     }

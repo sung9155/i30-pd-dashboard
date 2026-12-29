@@ -21,11 +21,16 @@ public final class HeaderTabs {
     public static boolean rearOn;
     private static float stripR(){return rearOn?STRIP_R-REAR_ROOM:STRIP_R;}
     public static float RIGHT=STRIP_R;
+    /** Where the chip begins (END without one); the strip ends there too, or CRUISE_* earlier with the 크루즈 · 차로 mark between
+     *  them (mark). The chip and the buttons never move for the mark. */
+    public static float CHIP_L=STRIP_R;
+    /** 크루즈 · 차로 (owner 12-29): the picture's and the words' room, each one width for every state. */
+    public static final float CRUISE_PIC=50,CRUISE_TEXT=76;
     /** Where the strip and the chip end: STRIP_R, or left of the clock when the clock stands before the buttons. */
     public static float END=STRIP_R;
-    public static void chip(boolean on){RIGHT=on?END-CHIP_W:END;}
+    public static void chip(boolean on){chip(on?CHIP_W:0);}
     /** A chip w wide (0: none): the turn and camera chips are CHIP_W, the weather chip as wide as its number (PitRenderer.wxChipW). */
-    public static void chip(float w){RIGHT=w>0?END-w:END;}
+    public static void chip(float w){RIGHT=CHIP_L=w>0?END-w:END;}
     /** While the list of every screen is open, 묶음 | 내 순서 stands at the strip's end, beside the button that opened it, where the
      *  chip does otherwise (the list's tiles fill the page below). */
     public static final float VIEW_W=84,VIEW_ROOM=2*VIEW_W+8;
@@ -34,7 +39,7 @@ public final class HeaderTabs {
     /** 0 묶음, 1 내 순서, -1 neither; the whole height of the bar takes the finger. Only while the list is open. */
     public static int view(float x,float y){return y<0||y>LINE||x<viewL(0)||x>END?-1:x<viewL(1)?0:1;}
     /** On the turn chip (only while it shows). */
-    public static boolean onChip(float x,float y){return RIGHT<END&&x>=RIGHT&&x<=END&&y>=TOP&&y<=TOP+H;}
+    public static boolean onChip(float x,float y){return CHIP_L<END&&x>=CHIP_L&&x<=END&&y>=TOP&&y<=TOP+H;}
     /** The strip's left edge, where the clock's cell (HeaderClock) ends. Not a constant: the cell is wider on the 12-hour
      *  clock and the strip gives way to it. As placed for the 24-hour clock until clockCell says otherwise. */
     public static float LEFT=92;
@@ -67,17 +72,35 @@ public final class HeaderTabs {
     // font, 12-hour clock or logo moves them (the English "Service" stood clipped to "S" at the strip's end until another screen)
     private boolean tracking,dragging;
 
+    /** The mark's room: taken when there is something to show, given back MARK_HOLD_MS after (a lane line lost for a moment does not
+     *  move the tabs), and never changed under a finger or a flick. want: its width now, 0 nothing to show, -1 no room or 끔 (at once). */
+    public static final long MARK_HOLD_MS=3000,MARK_TAP_MS=500;
+    private float markW,wasR=STRIP_R;private long markGone=-1,markNow,movedAt=Long.MIN_VALUE/2;private boolean markMoved;
+    public float mark(float want,long now){
+        float was=markW;markNow=now;
+        if(want<0){markW=0;markGone=-1;}
+        else if(want>0){markGone=-1;if(!tracking&&!moving())markW=want;}
+        else if(markW>0){if(markGone<0||now<markGone)markGone=now;if(!tracking&&!moving()&&now-markGone>=MARK_HOLD_MS)markW=0;}
+        if(markW!=was)markMoved=true;
+        RIGHT=CHIP_L-markW;return markW;
+    }
+    /** The tabs moved for the mark a moment ago: a finger already on its way would press the wrong one. */
+    public boolean justMoved(long now){return now-movedAt>=0&&now-movedAt<MARK_TAP_MS;}
+
     /** PitRenderer sets the shown screens, their widths and which one is current, each frame. */
     public void setTabs(int[] screenIds,float[] widths,int currentIndex){
+        float oldX=current>=0&&current<w.length?xRel(current):0,oldW=current>=0&&current<w.length?w[current]:0,oldS=scroll;
+        boolean inView=oldX>=-0.5f&&oldX+oldW<=wasR-LEFT+0.5f;wasR=RIGHT;   // the mark took room: only a current tab that was in view is kept so
         ids=screenIds;w=widths;current=currentIndex;
         scrollTo(scroll);                      // clamp to the new content
         int cur=current>=0&&current<ids.length?ids[current]:-1;
         float end=cur>=0?xRel(current)+scroll+w[current]:-1;
-        if(cur>=0&&(cur!=snapped||current!=snappedAt||RIGHT!=snappedR||LEFT!=snappedL||end!=snappedEnd)){   // a new current screen, or its tab moved (it left the favourites: now last; wider labels; a wider clock): bring it fully into view, once
-            snapped=cur;snappedAt=current;snappedR=RIGHT;snappedL=LEFT;snappedEnd=end;flingV=0;
+        if(cur>=0&&(cur!=snapped||current!=snappedAt||CHIP_L!=snappedR||markMoved&&inView||LEFT!=snappedL||end!=snappedEnd)){   // a new current screen, or its tab moved (it left the favourites: now last; wider labels; a wider clock): bring it fully into view, once
+            snapped=cur;snappedAt=current;snappedR=CHIP_L;snappedL=LEFT;snappedEnd=end;flingV=0;
             float l=xRel(current),r=l+w[current],a=current>0?ARROW:0,b=current<ids.length-1?ARROW:0;   // clear of the arrow that shows when tabs lie past it
             if(l<a)scrollTo(scroll+l-a);else if(r>RIGHT-LEFT-b)scrollTo(scroll+r-(RIGHT-LEFT-b));
         }
+        if(markMoved){markMoved=false;if(scroll!=oldS)movedAt=markNow;}
     }
     public int count(){return ids.length;}
     public int screenAt(int i){return i>=0&&i<ids.length?ids[i]:-1;}

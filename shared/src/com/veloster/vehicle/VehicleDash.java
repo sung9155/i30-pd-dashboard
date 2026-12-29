@@ -1016,6 +1016,7 @@ public final class VehicleDash extends View implements Runnable {
         try{PitRenderer.screenFx=p.getBoolean("screen_fx",false);}catch(ClassCastException e){PitRenderer.screenFx=false;}   // 화면 전환 효과 (owner 12-18): read with these, at start and from the phone
         try{PitRenderer.openAtStart=p.getBoolean(com.veloster.dashboard.OpenAtStart.KEY,false);}catch(ClassCastException e){PitRenderer.openAtStart=false;}   // 시동 때 계기판 열기 (owner 12-25)
         try{HeaderTabs.rearOn=SettingsLayout.REAR_VIEW&&p.getBoolean("rear_view",false);}catch(ClassCastException e){HeaderTabs.rearOn=false;}   // 후방 보기
+        try{int v=p.getInt("cruise_mark",0);PitRenderer.cruiseMark=v<0||v>2?0:v;}catch(ClassCastException e){PitRenderer.cruiseMark=0;}   // 상단 바의 크루즈 · 차로 (owner 12-29)
         try{CarModel.iconPick=p.getString(CarModel.ICON_KEY,"");}catch(ClassCastException e){CarModel.iconPick="";}   // 앱 아이콘 (owner 12-25)
         try{CassetteCluster.tapeMotion=p.getBoolean("tape_motion",true);}catch(ClassCastException e){CassetteCluster.tapeMotion=true;}   // 테이프 교체 움직임 (owner 12-23)
         try{TaxiCluster.launchStart=p.getBoolean("taxi_launch",false);}catch(ClassCastException e){TaxiCluster.launchStart=false;}   // 택시 미터 바로 시작 (upstream 89edaab9)
@@ -1800,7 +1801,7 @@ public final class VehicleDash extends View implements Runnable {
         if(CarEngine.chimeDue&&now>=dpfUntil&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
         {String n=taxiKeep==null?null:taxiKeep.note;if(n!=null){taxiKeep.note=null;android.util.Log.i("VehicleDash",n);}}
-        if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);dragOut();naviOut(now);}
+        if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);dragOut();naviOut(now);CarOutlet.lane(CarOutlet.clients.get()>0?CruiseLane.marks(st.cruise,st.lane):0,now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림
         cruiseLog();   // 크루즈 · 차로 기록
@@ -2507,6 +2508,15 @@ public final class VehicleDash extends View implements Runnable {
                 String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused rear: "+no);return;}
                 String how=w.length>1?w[1]:"";int f=how.equals("black")?0:how.equals("blue")?0xff:how.equals("gray")?0x131313:how.equals("night")?-4:how.equals("off")?-1:-2;
                 if(f!=-2)com.veloster.dashboard.RearPip.fake=f;testLog(f==-2?"TEST rear black | blue | gray | night | off":"TEST rear "+how);return;}
+            if(verb.equals("cruise")){   // 크루즈 · 차로 as if the car said so (Telemetry.cruiseTold); bright bench's rules
+                String me=null;try{me=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* null: refused */}
+                String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused cruise: "+no);return;}
+                java.util.List<String> cv=java.util.Arrays.asList("none","off","on"),lv=java.util.Arrays.asList("none","","wait","lost","both","assist");
+                int cr=w.length>2?cv.indexOf(w[1]):-1,ln=w.length>2?lv.indexOf(w[2]):-1,secs=w.length>3?Integer.parseInt(w[3]):120;
+                if(w.length==2&&w[1].equals("stop"))DATA.cruiseTold(CruiseLane.NONE,CruiseLane.NONE,0);
+                else if(cr<0||ln<0){testLog("TEST cruise on|off|none both|assist|wait|lost|none [S] | cruise stop");return;}
+                else DATA.cruiseTold(cr-1,ln-1,SystemClock.elapsedRealtime()+secs*1000L);
+                testLog("TEST "+cmd.trim());return;}
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
             if(verb.equals("daynight")){String m=w.length>1?w[1]:"";int v=m.equals("night")?2:m.equals("day")?1:m.equals("auto")?DayNight.UNKNOWN:-9;   // the stock screen mode (DayNight.oemDim) as the car would send it: B 밤 · the floating window's day / night on a bench unit
                 if(v==-9){testLog("TEST daynight day | night | auto");return;}DayNight.oemDim=v;FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST daynight "+m);return;}
@@ -2813,7 +2823,7 @@ public final class VehicleDash extends View implements Runnable {
         // the header (HeaderTabs): the tabs shown, the chip at the strip's end, the clock, ☷ ⚙ ⌂
         for(int i=0;i<header.count();i++)if(header.shown(i)){int s=header.screenAt(i);float l=Math.max(header.x(i),header.visL()),r=Math.min(header.x(i)+header.width(i),header.visR());
             if(r>l)t.add("tab."+s,UiText.t(ClusterPicker.NAMES[s]),i==header.current()?"current":"",l,HeaderTabs.TOP,r,HeaderTabs.TOP+HeaderTabs.H,A|Taps.HOLD);}
-        if(!list&&HeaderTabs.RIGHT<HeaderTabs.END)t.add("head.chip",UiText.t(renderer.wxHit(HeaderTabs.RIGHT+1,HeaderTabs.TOP+1)?"날씨":"길안내"),"",HeaderTabs.RIGHT,HeaderTabs.TOP,HeaderTabs.END,HeaderTabs.TOP+HeaderTabs.H,A);
+        if(!list&&HeaderTabs.CHIP_L<HeaderTabs.END)t.add("head.chip",UiText.t(renderer.wxHit(HeaderTabs.CHIP_L+1,HeaderTabs.TOP+1)?"날씨":"길안내"),"",HeaderTabs.CHIP_L,HeaderTabs.TOP,HeaderTabs.END,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.clock",UiText.t("시계"),renderer.clock12?"12h":"24h",HeaderClock.left(),HeaderTabs.TOP,HeaderClock.right(),HeaderTabs.TOP+HeaderTabs.H,Taps.HOLD);
         if(HeaderTabs.rearOn)t.add("head.rear",UiText.t("후방 보기"),rear!=null?"open":"",HeaderTabs.REAR_L,HeaderTabs.TOP,HeaderTabs.REAR_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
         t.add("head.list",UiText.t("화면 목록"),list?"open":"",HeaderTabs.LIST_L,HeaderTabs.TOP,HeaderTabs.LIST_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
@@ -3209,6 +3219,7 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_TAXI){TaxiCluster.launchStart=!TaxiCluster.launchStart;e.putBoolean("taxi_launch",TaxiCluster.launchStart);}
                     else if(i==SettingsLayout.MODE_OPEN){PitRenderer.openAtStart=!PitRenderer.openAtStart;e.putBoolean(com.veloster.dashboard.OpenAtStart.KEY,PitRenderer.openAtStart);}   // owner 12-25
                     else if(i==SettingsLayout.MODE_REAR){HeaderTabs.rearOn=!HeaderTabs.rearOn;e.putBoolean("rear_view",HeaderTabs.rearOn);}   // 후방 보기
+                    else if(i==SettingsLayout.MODE_CRUISE){int n=SettingsLayout.CRUISE_MARKS.length;PitRenderer.cruiseMark=(PitRenderer.cruiseMark+(cz==1?n-1:1))%n;e.putInt("cruise_mark",PitRenderer.cruiseMark);}   // ‹ ›
                     else if(i==SettingsLayout.MODE_TAPE){CassetteCluster.tapeMotion=!CassetteCluster.tapeMotion;e.putBoolean("tape_motion",CassetteCluster.tapeMotion);}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){int n=SettingsLayout.TRIPLE_COLORS.length,sg=(PitRenderer.look(ClusterPicker.TRIPLE)+(cz==1?n-1:1))%n;
                         PitRenderer.look(ClusterPicker.TRIPLE,sg);e.putInt(PitRenderer.lookKey(ClusterPicker.TRIPLE),sg);}   // ‹ ›; the name steps on
@@ -3354,7 +3365,7 @@ public final class VehicleDash extends View implements Runnable {
         if(!tap || blocked || y<8 || y>46 || downY<8 || downY>46)return true;
         gaugeEditor.dismiss();graphEditor.dismiss();
         int id=header.hit(x,y);
-        if(id>=0&&id==header.hit(downX,downY))selectTab(id);
+        if(id>=0&&id==header.hit(downX,downY)){if(!header.justMoved(SystemClock.elapsedRealtime()))selectTab(id);}
         else if(HeaderTabs.home(x,y)&&HeaderTabs.home(downX,downY))close();
         return true;
     }

@@ -148,6 +148,14 @@ public final class CarOutlet {
         if(s.active)b.append(",\"way\":1");   // a route is guided and this car takes 경유지 (NaviDest): the phone shows its button
         return b.append('}').toString();
     }
+    /** {"lane":N} 크루즈 · 차로 for the phone's 네온 드라이브 and 내 차 3D (CruiseLane.marks & SHOW; 0 nothing to show), when it changes
+     *  and every LANE_MS while there is something: the phone lets it go LANE_KEEP_MS after the last one. A car without it never sends
+     *  one; a phone that does not know the line skips it (no protocol bump). The state line, JSON or binary, is as it was. */
+    static final long LANE_MS=2000,LANE_KEEP_MS=5000;
+    private static volatile int laneMarks,laneSeq;private static long laneAt;
+    static void lane(int marks,long now){marks=(marks&CruiseLane.SHOW)==0?0:marks&CruiseLane.SHOW;
+        if(marks!=laneMarks||marks!=0&&(now-laneAt>=LANE_MS||now<laneAt)){laneMarks=marks;laneAt=now;laneSeq++;}}
+    static String laneLine(int marks){return "{\"lane\":"+marks+"}";}
     /** Metres as a HUD says them: 10 m steps under 1 km, then 100 m (Tbt.distance, SpeedCam.distance); -1 for none. */
     static int step(float m){return Float.isNaN(m)||m<0?-1:m<1000?Math.round(m/10)*10:Math.round(m/100)*100;}
     /** Album art from the phone ({"cmd":"art","k":ArtCache.key,"o":offset,"n":total,"d":base64}, a few KB a part, the next part
@@ -414,7 +422,7 @@ public final class CarOutlet {
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
         if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);
             if(bt){l=LinkRetry.outLine();if(l!=null)send(out,l);}}   // the tries before this link, for 문제 신고 (LinkRetry); before it, 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
-        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1,pks=-1;
+        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1,pks=-1,las=laneMarks==0?laneSeq:-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();final StateBin.Enc enc=new StateBin.Enc();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{commands(in,out,me);}
@@ -432,6 +440,7 @@ public final class CarOutlet {
                 if(dynoSeq!=ys){ys=dynoSeq;String l=dyno;if(l!=null)send(out,l);}   // 휠 다이노 results
                 if(mediaSeq!=ds){ds=mediaSeq;String l=media;if(l!=null)send(out,l);}   // the track now
                 if(naviSeq!=ns){ns=naviSeq;String l=navi;if(l!=null)send(out,l);}   // the navigation's guidance (the HUD pages)
+                if(laneSeq!=las){las=laneSeq;send(out,laneLine(laneMarks));}   // 크루즈 · 차로
                 if(tripsSeq!=rs){rs=tripsSeq;String l=trips;if(l!=null)send(out,l);}   // 주행 요약: the kept drives
                 if(sumsSeq!=ss){ss=sumsSeq;String l=sums;if(l!=null)send(out,l);}   // TRIP · 에코 · 기록: the car's numbers (all_dup 3A)
                 if(peaksSeq!=pks){pks=peaksSeq;String l=peaks;if(l!=null)send(out,l);}   // 최고값: the car's own, so the phone's is the same

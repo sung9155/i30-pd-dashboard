@@ -1102,7 +1102,7 @@ public final class PitRenderer {
             centered(c,name,mid,cy-5,roomFor(name,CELL_SMALL,false,room),MUTED,false);
             if(value!=null)centered(c,value,mid,cy+16,roomFor(value,CELL_NAME,true,room),dim?MUTED:BLUE,true);
             if(def!=null&&w>350){defBox[2]=r-kw-14;defBox[0]=defBox[2]-SettingsLayout.DEF_W;defBox[1]=cy-SettingsLayout.DEF_H/2;defBox[3]=defBox[1]+SettingsLayout.DEF_H;chip(c,defBox,def,null,false,false);}
-            if(fresh)NewMarks.draw(c,paint,b,t+9,1);
+            if(fresh){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(CELL_SMALL);if(mid+NumText.width(name,paint)/2+4<=b-NewMarks.W)NewMarks.draw(c,paint,b,t+9,1);else NewMarks.draw(c,paint,r-8,t+2,1);}   // never over the name either
             return;}
         float x=r-14;boolean over=false;
         if(seg!=null){int n=seg.length;float a=SettingsLayout.segL(r,n,0,segW),k=h<50?2:4;if(bOn)round(c,a-3,t+k,a+n*segW-1,t+h-k,Look.R_BTN,Look.S2);

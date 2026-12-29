@@ -11,7 +11,6 @@ import android.widget.TextView;
 import com.veloster.vehicle.FloatPanel;
 import com.veloster.vehicle.FloatSettings;
 import com.veloster.vehicle.PhoneEngine;
-import com.veloster.vehicle.ShiftGuide;
 import com.veloster.vehicle.SettingsLayout;
 import com.veloster.vehicle.SoundSettings;
 import com.veloster.vehicle.SynthSet;
@@ -79,7 +78,6 @@ final class SoundSheet implements ApplyBar.Src {
         if(r.kind==SoundSettings.CHOICE){int i=r.index(v);return i>=0?r.names[i]:r.key.equals("engine_sound_hpf")?v+" Hz":"—";}
         if(r.key.equals("speed_chime_kmh")&&v<=0)return "끔";
         if(r.unit.equals("ms")&&v==0)return "끔";
-        if(r.key.equals(ShiftGuide.BEEP_KEY)&&v<=0)return "변속 목표와 같게";
         return v+" "+r.unit;
     }
 
@@ -91,7 +89,7 @@ final class SoundSheet implements ApplyBar.Src {
         if(a.cfg.car.isEmpty()){items.add("ⓘ "+tr("차 값 받기 전 · 기본값 표시"));acts.add(null);}
         items.add("엔진음 — "+a.engine.summary()+Sheet.OPENS);acts.add(new Runnable(){public void run(){a.engine.open();}});
         items.add("## 차 효과음");acts.add(null);
-        for(SoundSettings.Row r:SoundSettings.FX)if(!r.key.equals(ShiftGuide.BEEP_KEY)||a.cfg.car.containsKey(r.key))row(items,acts,r,d);   // an older car has no 변속 알림음 RPM
+        for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);
     }
     /** "미드십 V8 · 로드": what 미리듣기 plays. */
     String chosen(){Map<String,Object> d=draft();if(!SettingsLayout.TRIAL_SOUNDS)return tr(EnginePage.name(d));return tr(EnginePage.name(d))+" · "+tr(SynthSet.KINDS[synth(d)[SynthSet.KIND.at]]);}
@@ -123,7 +121,6 @@ final class SoundSheet implements ApplyBar.Src {
         final List<Integer> vals=new ArrayList<Integer>();
         if(r.kind==SoundSettings.CHOICE)for(int i=0;i<r.names.length;i++)vals.add(r.value(i));
         else{if(r.key.equals("speed_chime_kmh")){vals.add(0);for(int k=com.veloster.vehicle.SpeedChime.MIN;k<=r.max;k+=r.step)vals.add(k);}
-            else if(r.key.equals(ShiftGuide.BEEP_KEY)){vals.add(0);com.veloster.vehicle.VehicleProfile p=a.remote.model.profile();for(int k=p.shiftMin;k<=p.shiftTop();k+=r.step)vals.add(k);}   // the car's own range
             else for(int k=r.min;k<=r.max;k+=r.step)vals.add(k);}
         String[] names=new String[vals.size()];
         for(int i=0;i<names.length;i++)names[i]=(vals.get(i)==v?"▶ ":"")+tr(value(r,vals.get(i)))+(r.kind==SoundSettings.RANGE&&vals.get(i)==r.def?" · "+tr("기본"):"");

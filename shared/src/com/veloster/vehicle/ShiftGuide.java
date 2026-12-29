@@ -9,15 +9,6 @@ public final class ShiftGuide {
     public static int step(int saved,VehicleProfile p,int rpm) { return clamp(from(saved,p)+rpm,p.shiftMin,p.shiftTop()); }
     /** target(), the class's usual one while the car's own is not known ("—"): where a − / + starts from. */
     private static int from(int saved,VehicleProfile p) { int t=target(saved,p);return p.unknown(t)?p.shiftBase:t; }
-    /** 변속 알림음 RPM (from upstream 342ebf7b; not the engine sounds' 변속음): BEEP_KEY as saved, 0 = with the shift target. Set by VehicleDash. */
-    public static final String BEEP_KEY="shift_beep_rpm";public static volatile int beepRpm;
-    /** A stored value: 0, or 100 rpm steps any powertrain can have. */
-    public static int beepClean(int rpm) { return rpm<=0?0:clamp(rpm,VehicleProfile.DIESEL_DCT.shiftMin,VehicleProfile.PETROL_DCT.shiftMax); }
-    /** Where the beep sounds: at target (the shift lights'), or at its own rpm inside this car's range (its redline not known: the class's). */
-    public static int beepTarget(int saved,int target,VehicleProfile p) { return saved<=0?target:clamp(saved,p.shiftMin,p.shiftTop()); }
-    /** One press of its − / + from the value on screen; at the end of the range it stays as it was, with the target too. */
-    public static int beepStep(int saved,int target,VehicleProfile p,int rpm) {
-        int t=beepTarget(saved,p.unknown(target)?p.shiftBase:target,p),n=clamp(t+rpm,p.shiftMin,p.shiftTop());return n==t?saved:n; }
     public static final class Cue {
         public final int leds;
         public final boolean shift;
@@ -52,14 +43,9 @@ public final class ShiftGuide {
         // 3000, so a low everyday target does not light the bar from idle.
         float window=target/4f;
         int leds=fresh?Math.max(0,Math.min(15,(int)Math.floor((s[0].value-(target-window))/(window/15))+1)):0;
-        return new Cue(leds,reached(s,target,p,at));
-    }
-    /** An upshift is due at target rpm: moving, in a gear below the top one. */
-    public static boolean reached(Telemetry.Sample[] s,int target,VehicleProfile p,long at) {
-        if(p.unknown(target))return false;
         boolean moving=s[7].valid && s[7].age(at)<=500 && s[7].value>0;
         // No upshift cue out of the top gear: 7th on the DCT, 6th on the 6MT (profile.topGear).
         boolean gear=s[8].valid && s[8].age(at)<=500 && s[8].value>=1 && s[8].value<p.topGear;
-        return s[0].valid && s[0].age(at)<=500 && moving && gear && s[0].value>=target;
+        return new Cue(leds,fresh && moving && gear && s[0].value>=target);
     }
 }

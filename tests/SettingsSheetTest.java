@@ -40,7 +40,7 @@ public final class SettingsSheetTest {
             int z=hz[0];check(SettingsLayout.bassStep(z,1)==z,"the least stays");for(int k=1;k<hz.length;k++){check(SettingsLayout.bassStep(z,2)==hz[k]&&SettingsLayout.bassStep(hz[k],1)==z,"one step each way");z=hz[k];}
             check(SettingsLayout.bassStep(z,2)==z&&SettingsLayout.bassStep(z,0)==150&&SettingsLayout.bassStep(100,2)==90&&SettingsLayout.bassStep(100,1)==105&&SettingsLayout.bassStep(0,1)==30&&SettingsLayout.bassStep(0,2)==0,"the ends, 기본값, from between");
             check(SettingsLayout.bassIndex(150)==3&&SettingsLayout.bassIndex(90)==7&&hz[SettingsLayout.bassIndex(100)]>=90&&hz[SettingsLayout.bassIndex(100)]<=105,"저음's place on its bar, the nearest for a Hz between two");}
-        check(SettingsLayout.row(SettingsLayout.LANG,3)==3,"plain panes: the place is the row");
+        check(SettingsLayout.row(SettingsLayout.RPM,3)==3,"plain panes: the place is the row");
         // short choices side by side: each cell hits itself, clear of the name
         for(int n=2;n<=4;n++){check(SettingsLayout.segL(n,0)>=SettingsLayout.PANE_L+240,n+" cells leave the name room");
             for(int k=0;k<n;k++)check(SettingsLayout.segHit(SettingsLayout.segL(n,k)+SettingsLayout.SEG_W/2,n)==k,n+" cells: cell "+k);

@@ -211,7 +211,7 @@ public final class PitRenderer {
     private boolean stepChanged(int cat,int i){
         if(cat==SettingsLayout.FX)return i==SettingsLayout.FX_CHIME?SpeedChime.kmh>0:i==SettingsLayout.FX_BEEP_VOL?beepVol!=SettingsLayout.BEEP_VOL_DEFAULT:SettingsLayout.fxVol!=SettingsLayout.FX_VOL_DEFAULT;
         if(i==SettingsLayout.RPM_DYNO_MASS)return VirtualDyno.massKg!=VirtualDyno.massDefault();if(i==SettingsLayout.RPM_DYNO_K)return VirtualDyno.kPct!=VirtualDyno.K_DEFAULT;
-        return i==SettingsLayout.RPM_SHIFT?shiftSet:i==SettingsLayout.RPM_BEEP?ShiftGuide.beepRpm>0:i==SettingsLayout.RPM_RED?redSet:ColdRpm.rpm!=ColdRpm.DEFAULT;
+        return i==SettingsLayout.RPM_SHIFT?shiftSet:i==SettingsLayout.RPM_RED?redSet:ColdRpm.rpm!=ColdRpm.DEFAULT;
     }
     private static String screenName(int s){return s>=0&&s<ClusterPicker.COUNT&&(ClusterPicker.missing()&(1L<<s))==0?ClusterPicker.NAMES[s]:"원래 화면";}
     /** False when the shown layout draws its own track controls (the corner album-art button is hidden). */
@@ -918,7 +918,6 @@ public final class PitRenderer {
                 case SettingsLayout.PICK:{int s=ClusterPicker.pick(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
                     if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용";}break;}
                 case SettingsLayout.RPM:   // the numbers; the shift beep rows are in 알림음 since 12-10
-                    if(i==SettingsLayout.RPM_BEEP){name="변속 알림음 RPM";dim=!beepOn;sub=!beepOn?"변속 알림음 꺼짐":ShiftGuide.beepRpm>0?"변속 목표와 따로":"변속 목표와 같게";break;}
                     if(i==SettingsLayout.RPM_COLD){sel=ColdRpm.on;name="냉간 한계";sub="엔진 찰 때 RPM 게이지 선 · 80 °C까지";value=sel?"켬":"끔";break;}
                     if(i==SettingsLayout.RPM_COLD_RPM){name="냉간 RPM";dim=!ColdRpm.on;sub="60 °C 아래 한계";break;}
                     if(i==SettingsLayout.RPM_POWER){sel=RaceRenderer.powerLine;name="레이스 파워 밴드";sub="레이스 화면 맨 아래 줄";value=sel?"켬":"끔";break;}
@@ -1074,7 +1073,7 @@ public final class PitRenderer {
     /** The sounds as a cell shows them: the ones too long for it in English under a short name ("… / Cell"). */
     private static final String[] BEEP_CELL=cellNames(SettingsLayout.BEEP_SOUNDS),CHIME_CELL=cellNames(SpeedChime.NAMES);
     private static String[] cellNames(String[] a){a=a.clone();for(int i=0;i<a.length;i++)if("삐빅 · 높게".equals(a[i])||"빠른 상승 4음".equals(a[i])||"GR86 삐삐삐".equals(a[i]))a[i]+=" / Cell";return a;}
-    private String stepText(int cat,int i){return cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?VirtualDyno.massText()+" kg":i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":profile.rpmText(i==SettingsLayout.RPM_SHIFT?shiftTarget:i==SettingsLayout.RPM_BEEP?ShiftGuide.beepTarget(ShiftGuide.beepRpm,shiftTarget,profile):profile.redline)+" rpm";}
+    private String stepText(int cat,int i){return cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?VirtualDyno.massText()+" kg":i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":profile.rpmText(i==SettingsLayout.RPM_SHIFT?shiftTarget:profile.redline)+" rpm";}
     /** Texts of a cell drawn smaller than asked, to fit, and which (GridPaneTest: none, in either language). */
     static int shrunk;static final java.util.Set<String> SHRUNK=new java.util.TreeSet<String>();
     private float roomFor(String s,float size,boolean bold,float room){paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);float m=NumText.width(s,paint);

@@ -37,7 +37,7 @@ public final class SettingsBackupTest {
         Map<String,Map<String,Object>> cur=new TreeMap<String,Map<String,Object>>();
         Map<String,Object> ui=new TreeMap<String,Object>();
         ui.put("theme","n \"quoted\" \\ 한글\t");ui.put("cluster_order","3,1,2");ui.put("float_shape",1);ui.put("float_hide_button",true);
-        ui.put("float_x_1",120);ui.put("torque_unit",1);ui.put("rpm_step",50);ui.put("shift_beep",true);ui.put("shift_beep_rpm",4500);ui.put("speed_chime_kmh",105);
+        ui.put("float_x_1",120);ui.put("torque_unit",1);ui.put("rpm_step",50);ui.put("shift_beep",true);ui.put("speed_chime_kmh",105);
         ui.put("header_logo","i30N");ui.put("eco_price_0",1689);
         ui.put("power_curve","LEARNED");ui.put("maint_log","oil");ui.put("speed_cal_ratio",0.97f);ui.put("backup_asked",true);ui.put("usb_debug_at_boot",true);ui.put("dpf_regen_end_odo",1234f);ui.put("new_marks","1|2|s40.0|s40.0:1:0:0");
         cur.put("pit_vehicle_ui",ui);
@@ -57,7 +57,7 @@ public final class SettingsBackupTest {
         Map<String,Object> ou=new TreeMap<String,Object>();ou.put("theme","red");ou.put("float_shape",0);ou.put("float_hide_button",false);ou.put("power_curve","MINE");ou.put("maint_log","mine");ou.put("fx_vol",30);ou.put("new_marks","mine");ou.put("eco_price_0",1500);
         other.put("pit_vehicle_ui",ou);Map<String,Object> oc=new TreeMap<String,Object>();oc.put("yaw",2f);other.put("car3d",oc);other.put("pit_vehicle_records",new TreeMap<String,Object>(rec));
         Map<String,Map<String,Object>> after=SettingsBackup.imported(parsed,other);Map<String,Object> au=after.get("pit_vehicle_ui");
-        check(au.get("theme").equals(ui.get("theme"))&&au.get("rpm_step").equals(50)&&au.get("shift_beep_rpm").equals(4500)&&au.get("torque_unit").equals(1)&&au.get("float_shape").equals(1)&&au.get("float_hide_button").equals(true),"settings over: "+au);
+        check(au.get("theme").equals(ui.get("theme"))&&au.get("rpm_step").equals(50)&&au.get("torque_unit").equals(1)&&au.get("float_shape").equals(1)&&au.get("float_hide_button").equals(true),"settings over: "+au);
         check("mine".equals(au.get("new_marks")),"NEW 표시: what this unit has opened stays its own");
         check(au.get("power_curve").equals("MINE")&&au.get("maint_log").equals("mine")&&!after.containsKey("pit_vehicle_records"),"learned curve, 정비 and records stay");
         check(!au.containsKey("fx_vol"),"a key the file lacks goes back to its default");

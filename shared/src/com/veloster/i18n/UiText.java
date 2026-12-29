@@ -1440,13 +1440,9 @@ public final class UiText {
         EN.put("변속 목표에서 깜빡일 때 울림 · 앞 스피커","Sounds with the shift flash · front speakers");
         EN.put("변속 목표에서 울림 · 맞춤 소리 화면에선 클러치를 뗐을 때만","At the shift target · on match-sound screens only with the clutch out");
         EN.put("변속 목표에서 울림 · 항상 = 플로팅 창에서도 · 맞춤 소리 화면에선 클러치 뗐을 때만","At the shift target · Always = with the floating window too · match-sound screens: clutch out");
-        EN.put("변속 목표와 같게","Same as the shift target");
-        EN.put("변속 목표와 따로","Apart from the shift target");
         EN.put("변속 알림","Shift alert");
         EN.put("변속 알림음","Shift beep");
-        EN.put("변속 알림음 RPM","Shift beep RPM");
         EN.put("변속 알림음 · 맞춤 소리","Shift beep · rev-match sounds");
-        EN.put("변속 알림음 꺼짐","The shift beep is off");
         EN.put("변속 알림음 음량","Shift beep volume");
         EN.put("변속 없음","No shifts");
         EN.put("변속 전","Before");

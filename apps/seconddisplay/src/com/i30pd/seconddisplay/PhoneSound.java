@@ -122,7 +122,7 @@ final class PhoneSound {
             }else if(go&&t==null&&!fake){SystemClock.sleep(20);continue;}
             boolean swap=en!=null&&en.other(set);   // the other synthesizer: this one faded out first, the track kept
             if(en==null||swap&&gain<=0){int was=en==null?0:en.rate*en.channels;if(en!=null)en.close();swap=false;
-                com.veloster.vehicle.UserV6Load.prepare(a);en=PhoneEngine.open(set);if(t!=null&&en.rate*en.channels!=was){track=null;hush(t);t.release();t=null;}pcm=new short[en.block*en.channels];gain=0;Log.i(MainActivity.TAG,"phone sound: "+(en.synth()?"synthesizer, level "+PhoneEngine.level:"old sound")+" "+en.rate+" Hz x"+en.channels);}
+                en=PhoneEngine.open(set);if(t!=null&&en.rate*en.channels!=was){track=null;hush(t);t.release();t=null;}pcm=new short[en.block*en.channels];gain=0;Log.i(MainActivity.TAG,"phone sound: "+(en.synth()?"synthesizer, level "+PhoneEngine.level:"old sound")+" "+en.rate+" Hz x"+en.channels);}
             if(fake){if(file==null)file=new java.io.BufferedOutputStream(new java.io.FileOutputStream(new java.io.File(a.getFilesDir(),"phonesound.pcm")));}
             else if(t==null){t=open(en.rate,en.channels);track=t;t.addOnRoutingChangedListener(moved,a.ui);t.play();dry=0;to=false;}   // silence until the track says it plays to the car
             if(!swap)use=set;VehicleProfile prof=a.remote.model.profile();long c0=android.os.Debug.threadCpuTimeNanos();

@@ -48,7 +48,7 @@ public final class SoundPaneTest {
         check(presses(all,tile(all,SynthSet.A,0))==1,"같은 쪽 엔진: 1");
         SoundPane.open();check(presses(all,tile(all,SynthSet.B,5))==2,"다른 쪽 엔진: 2");
         SoundPane.open();check(presses(all,tile(all,SynthSet.OLD,21))==2,"사용자 기여: 2");SynthSet.vals=vals();SoundPane.open(21);check(SoundPane.fam==SoundPane.USER,"opens on it");SoundPane.open(3);check(SoundPane.fam==SynthSet.OLD,"기존 소리");
-        {int on=0;for(int e=0;e<25;e++)for(SoundPane.Cell c:SoundPane.cells(vals(),e))if(c.row==SettingsLayout.SOUND_LAUNCH){on++;check(e>=20&&e<22&&c.sub==1&&c.in==SoundPane.TUNE,"런치 소리 in 세부");}check(on==2,"only the two 사용자 기여 engines that have one: "+on);}
+        {int on=0;for(int e=0;e<25;e++)for(SoundPane.Cell c:SoundPane.cells(vals(),e))if(c.row==SettingsLayout.SOUND_LAUNCH){on++;check(e>=20&&c.sub==1&&c.in==SoundPane.TUNE,"런치 소리 in 세부");}check(on==5,"only the 사용자 기여 engines have it: "+on);}
         SynthSet.vals=vals("engine_sound_kind",1);all=SoundPane.cells(SynthSet.vals,0);
         SoundPane.open();check(presses(all,cell(all,SoundPane.STEP,SettingsLayout.SOUND_VOLUME))==1,"크기: 1");
         SoundPane.open();check(presses(all,cell(all,SoundPane.LISTEN,SettingsLayout.SOUND_REV))+presses(all,cell(all,SoundPane.SLIDE,SettingsLayout.SOUND_SYN+SynthSet.SL_A[4][6].at))==3,"들으며 조절: 3");

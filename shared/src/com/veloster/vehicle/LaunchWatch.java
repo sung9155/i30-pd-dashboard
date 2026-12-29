@@ -1,7 +1,7 @@
 package com.veloster.vehicle;
 
 /**
- * 런치 소리 (engine_sound_launch, off by default; 사용자 기여, 2026-12-27): when UserSynth may play it. It only reads: the car
+ * 런치 소리 (engine_sound_launch, off by default; 사용자 기여, 2026-12-27): when RaceVoice may play it. It only reads: the car
  * stands (0 km/h), the parking brake is on, the lever in N, an automatic, and every one of those values and the rpm came
  * within FRESH_MS. Then the brake pedal twice, held a third time for HOLD_MS, and let go: the sound, for LAST_MS at most. Any of
  * it gone, or the brake again: over at once. Nothing beeps before it and nothing reaches the car. No Android: host-tested.

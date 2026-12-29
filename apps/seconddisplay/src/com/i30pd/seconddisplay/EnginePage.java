@@ -90,7 +90,7 @@ final class EnginePage {
         else{for(String k:new String[]{"engine_sound_exhaust","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov"})if(!SoundSettings.unused(k,en))main.add(SoundSettings.row(k));
             for(String k:new String[]{"engine_sound_hpf","engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"})if(!SoundSettings.unused(k,en))more.add(SoundSettings.row(k));
             if(a.cfg.car.containsKey(SoundSettings.LAUNCH)&&!SoundSettings.unused(SoundSettings.LAUNCH,en))more.add(SoundSettings.row(SoundSettings.LAUNCH));
-            if(!SoundSettings.unused("engine_sound_loud",en))more.add(SoundSettings.row("engine_sound_loud"));}
+            more.add(SoundSettings.row("engine_sound_loud"));}
         if(main.isEmpty()){it.add("ⓘ "+tr("완성된 소리 · 스피커 설정만"));ac.add(null);for(SoundSettings.Row r:more)row(it,ac,r,d);return;}   // a recording, 차분한 순정+
         add(it,ac,new Fams("범위",SoundPane.FINE,null,fine,new MainActivity.Pick(){public void picked(int i){fine=i;a.screen.top();}}));
         for(SoundSettings.Row r:fine==0?main:more)row(it,ac,r,d);
@@ -187,22 +187,13 @@ final class EnginePage {
         @Override View view(Sheet look){Activity a=look.activity();android.util.DisplayMetrics m=a.getResources().getDisplayMetrics();int cols=m.widthPixels>m.heightPixels?3:2;
             LinearLayout v=new LinearLayout(a);v.setOrientation(LinearLayout.VERTICAL);
             for(int r=0;r*cols<names.length;r++){LinearLayout l=line(look);((LinearLayout.LayoutParams)l.getLayoutParams()).bottomMargin=look.px(6);
-                for(int j=0;j<cols;j++){final int k=r*cols+j;LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);if(j>0)p.leftMargin=look.px(6);
+                for(int j=0;j<cols;j++){final int k=r*cols+j;LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,look.px(sub[Math.min(r*cols+cols,names.length)-1]==null?46:54),1);if(j>0)p.leftMargin=look.px(6);
                     if(k>=names.length){l.addView(new View(a),p);continue;}boolean on=k==sel;
-                    LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(12),look.px(6),look.px(8),look.px(6));c.setMinimumHeight(look.px(sub[Math.min(r*cols+cols,names.length)-1]==null?46:54));c.addView(new Name(look,names[k],on));
+                    LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(12),0,look.px(8),0);c.addView(one(look,names[k],15,on?Sheet.BLUE:Sheet.WHITE,on));
                     if(sub[k]!=null){TextView s=one(look,sub[k],12,on?Sheet.WHITE:Sheet.MUTED,false);s.setPadding(0,look.px(2),0,0);c.addView(s);}face(look,c,on);
                     if(!on)c.setOnClickListener(new View.OnClickListener(){public void onClick(View x){pick.picked(k);}});l.addView(c,p);}
                 v.addView(l);}
             return v;}
-    }
-    /** An engine's name, whole: too long for its tile (사용자 기여, two in a row) = two lines, broken at its " · ". */
-    private static final class Name extends TextView {
-        private final String name;
-        Name(Sheet look,String n,boolean on){super(look.activity());TextView t=look.label(n,15,on?Sheet.BLUE:Sheet.WHITE,on);name=t.getText().toString();
-            setText(name);setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,t.getTextSize());setTextColor(t.getTextColors());setTypeface(t.getTypeface());setIncludeFontPadding(false);}
-        @Override protected void onMeasure(int w,int h){
-            String s=MeasureSpec.getMode(w)!=MeasureSpec.UNSPECIFIED&&getPaint().measureText(name)>MeasureSpec.getSize(w)?name.replace(" · "," ·\n"):name;
-            if(!s.contentEquals(getText()))setText(s);super.onMeasure(w,h);}
     }
     /** A slider in its row: moved and heard at once (set), the page drawn again when the finger lifts. */
     abstract class Slide extends SettingsScreen.Card {

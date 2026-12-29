@@ -1,7 +1,6 @@
 package com.veloster.dashboard;
 
 import android.app.Activity;
-import android.graphics.Bitmap;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.Camera;
@@ -22,14 +21,13 @@ import com.veloster.i18n.UiText;
 import com.veloster.vehicle.Look;
 
 /**
- * 후방 보기 (upstream RearPip 679fa54c .. 2144cb42): the rear camera's picture in a small window inside the dashboard. Its frames
- * are not kept or sent; the parking lines are in the camera's own picture. Everything here exists only while the window is up.
+ * 후방 보기 (upstream RearPip 679fa54c .. 2144cb42): the rear camera's picture in a small window inside the dashboard. No capture, no
+ * file, no sending; the parking lines are in the camera's own picture. Everything here exists only while the window is up.
  *
  * The camera is the stock reverse view's: RearGate says when ours may have it, and every way out ends in free(). Three threads, so
  * that none waiting stops the way out: "vn-rear" alone opens and frees the camera; "vn-rear-guard" asks the gate every 40 ms, also
  * while an open is still running, and ends the process when the camera is not back in time; the UI thread watches the picture, what
- * covers it, and the guard; it also looks now and then whether the frames hold a picture at all (RearSignal: a small label, nothing
- * else; its numbers go to the log and FILE, written on a thread of its own). The stock events (VehicleDataClient) come in through give().
+ * covers it, and the guard. The stock events (VehicleDataClient) come in through give().
  */
 public final class RearPip implements TextureView.SurfaceTextureListener {
     public interface Host{
@@ -37,8 +35,6 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         String blocked(RearGate.Stock stock);
         /** Another page, the settings or the list is over the window's place. UI thread. */
         boolean covered();
-        /** Speed and lever for the log. */
-        String driving();
         void say(String text);
         void released();
     }
@@ -67,16 +63,11 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     public static String carplay(int dipo,RearGate.Stock stock,int view,float kmh,char lever){
         long at=stockAt;return CarPlayDest.blocked(dipo,stock,view,gear,at==0?-1:SystemClock.elapsedRealtime()-at,kmh,lever);}
     private static final String FAILED="후방 영상 없음";
-    /** In the navi storage's i30dashboard folder: what REAR lines said, with the time. FILE, then OLD, MAX_B each. */
-    static final String FILE="rear_view.log",OLD="rear_view.1.log";private static final int MAX_B=256*1024;
-    /** TEST rear (a bench unit): the picture taken for one colour, -1 the camera's own. */
-    public static volatile int fake=-1;
 
     private final Activity activity;private final Host host;private final FrameLayout parent,panel;private final TextureView video;
-    private final TextView status,size,none;private final Handler ui=new Handler(),worker;private final HandlerThread thread=new HandlerThread("vn-rear",android.os.Process.THREAD_PRIORITY_DISPLAY);
+    private final TextView status,size;private final Handler ui=new Handler(),worker;private final HandlerThread thread=new HandlerThread("vn-rear",android.os.Process.THREAD_PRIORITY_DISPLAY);
     private final int slop;private final RearBox box;private final long started=now(),key;
     private long frame;private SurfaceTexture texture;                       // UI thread
-    private final RearSignal signal=new RearSignal();private Bitmap small;private int[] px;private long lookAt,saidAt;private double slowest;private View cover;   // UI thread
     private RearStock stock;private volatile Camera camera;                 // vn-rear
     /** From just before Camera.open until the release came back. */
     private volatile boolean held;
@@ -91,8 +82,6 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         panel=new FrameLayout(a);GradientDrawable bg=new GradientDrawable();bg.setColor(Look.S1);bg.setCornerRadius(box.bar*.3f);bg.setStroke(box.border,Look.LINE);panel.setBackgroundDrawable(bg);
         video=new TextureView(a);video.setSurfaceTextureListener(this);panel.addView(video,contents());
         status=label(UiText.t("여는 중…"),.36f,Look.TEXT2);status.setBackgroundColor(Look.S1);panel.addView(status,contents());
-        none=label(UiText.t("영상 신호 없음"),.36f,Look.TEXT);none.setBackgroundColor(Look.S1);none.setPadding(box.bar/4,box.bar/12,box.bar/4,box.bar/12);none.setVisibility(View.GONE);
-        FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);at.bottomMargin=box.bar/6;panel.addView(none,at);
         TextView title=label(UiText.t("후방 보기"),.42f,Look.TEXT);title.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);title.setPadding(box.bar/3,0,0,0);
         panel.addView(title,new FrameLayout.LayoutParams(-1,box.bar));
         size=label(box.sizeLabel(),.36f,Look.TEXT2);panel.addView(size,new FrameLayout.LayoutParams(-1,box.bar));
@@ -124,44 +113,14 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         if(!activity.hasWindowFocus()||activity.isFinishing()||host.covered())close("covered");
         else if(!RearGate.fresh(t,started,frame))stop(FAILED,true);
         else if(beat!=0&&t-beat>RearGate.STALE_MS)stop(RearGate.UNREAD,true);
-        else{look(t);ui.postDelayed(this,80);}
+        else ui.postDelayed(this,80);
     }};
-    /** UI thread, RearSignal.EVERY_MS or more apart: a W x H copy of what the window shows. The camera and the way out are not touched. */
-    private void look(long t){
-        if(frame==0||t<lookAt)return;
-        double ms;boolean changed;
-        try{
-            if(small==null){small=Bitmap.createBitmap(RearSignal.W,RearSignal.H,Bitmap.Config.ARGB_8888);px=new int[RearSignal.W*RearSignal.H];}
-            small.eraseColor(0);long n=System.nanoTime();video.getBitmap(small);small.getPixels(px,0,RearSignal.W,0,0,RearSignal.W,RearSignal.H);
-            int f=fake;cover(f);if(f!=-1)java.util.Arrays.fill(px,0xff000000|f);
-            changed=signal.look(px,t);ms=(System.nanoTime()-n)/1e6;
-        }catch(RuntimeException e){lookAt=Long.MAX_VALUE;Log.w("VehicleDash","REAR picture not read",e);return;}
-        lookAt=RearSignal.next(now(),ms);slowest=Math.max(slowest,ms);
-        if(changed)none.setVisibility(signal.lost?View.VISIBLE:View.GONE);
-        if(!changed&&saidAt!=0&&t-saidAt<RearSignal.LOG_MS)return;
-        saidAt=t;note("REAR picture "+signal+(px[RearSignal.W*RearSignal.H/2]>>>24==0?" (not read)":"")+", "+host.driving()+String.format(java.util.Locale.US,", look %.1f ms",slowest));slowest=0;
-    }
-    private void cover(int f){
-        if(f==-1){if(cover!=null){panel.removeView(cover);cover=null;}return;}
-        if(cover==null){cover=new View(activity);panel.addView(cover,1,contents());}cover.setBackgroundColor(0xff000000|f);}
-    /** Any thread: the log, and FILE without waiting for it. */
-    private static void note(final String s){
-        Log.i("VehicleDash",s);final long at=System.currentTimeMillis();
-        try{android.os.AsyncTask.SERIAL_EXECUTOR.execute(new Runnable(){public void run(){
-            try{
-                java.io.File dir=new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30dashboard"),f=new java.io.File(dir,FILE),old=new java.io.File(dir,OLD);dir.mkdirs();
-                if(f.length()>MAX_B){old.delete();f.renameTo(old);}
-                java.io.FileWriter w=new java.io.FileWriter(f,true);
-                try{w.write(new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS",java.util.Locale.US).format(new java.util.Date(at))+" "+s+"\n");}finally{w.close();}
-            }catch(java.io.IOException e){Log.w("VehicleDash","REAR file: "+e);}
-        }});}catch(java.util.concurrent.RejectedExecutionException e){/* the log has it */}
-    }
     public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){if(stopping||texture!=null)return;texture=s;worker.post(new Runnable(){public void run(){open();}});}
     public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){}
     public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(texture!=s)return true;close("texture gone");return false;}   // the camera may still draw into it: let go after the release
     public void onSurfaceTextureUpdated(SurfaceTexture s){
         if(stopping||texture!=s)return;
-        if(frame==0){status.setVisibility(View.GONE);note("REAR first frame +"+(now()-started)+" ms"+(key==0?"":", key +"+(now()-key)+" ms"));}
+        if(frame==0){status.setVisibility(View.GONE);Log.i("VehicleDash","REAR first frame +"+(now()-started)+" ms"+(key==0?"":", key +"+(now()-key)+" ms"));}
         frame=now();
     }
 
@@ -183,7 +142,7 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
             no=host.blocked(stock.read());if(no!=null){stop(no,true);return;}if(stopping)return;
             c.setPreviewTexture(texture);if(stopping)return;
             c.startPreview();
-            note("REAR opened, camera +"+(now()-t)+" ms");
+            Log.i("VehicleDash","REAR opened, camera +"+(now()-t)+" ms");
         }catch(Throwable e){opening=0;Log.w("VehicleDash","REAR not opened",e);stop(FAILED,true);}
     }
     private final Runnable guard=new Runnable(){public void run(){
@@ -218,8 +177,8 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         Camera c=camera;camera=null;boolean had=held;
         if(c!=null){try{c.setErrorCallback(null);c.stopPreview();}catch(RuntimeException e){/* the release does it */}try{c.release();}catch(RuntimeException e){Log.w("VehicleDash","REAR release",e);}}
         held=false;if(ErrorLog.onCrash==crash)ErrorLog.onCrash=null;if(up==this)up=null;
-        if(had)note("REAR released +"+(now()-stopAt)+" ms: "+why+(why==RearGate.REVERSE?" (stock "+stock.detected()+", now "+now()+")":""));
-        else note("REAR not opened: "+why);
+        if(had)Log.i("VehicleDash","REAR released +"+(now()-stopAt)+" ms: "+why+(why==RearGate.REVERSE?" (stock "+stock.detected()+", now "+now()+")":""));
+        else Log.i("VehicleDash","REAR not opened: "+why);
         thread.quit();
         ui.post(new Runnable(){public void run(){video.setSurfaceTextureListener(null);if(texture!=null&&!video.isAvailable())texture.release();parent.removeView(panel);texture=null;host.released();}});
     }

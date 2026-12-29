@@ -10,9 +10,9 @@ F(void,destroy)(JNIEnv *e,jclass c,jlong p){(void)e;(void)c;if(p){rig_free(h(p)-
 F(void,param)(JNIEnv *e,jclass c,jlong p,jdoubleArray a){(void)c;double q[P_N]={0};int n=(*e)->GetArrayLength(e,a);(*e)->GetDoubleArrayRegion(e,a,0,n<P_N?n:P_N,q);rig_param(h(p)->r,q);}
 /* in: SynthRig.IN_*; beep: mono 44.1 kHz pcm of 32000 at gain, or null; out: stereo pcm. Returns the pops so far, -1: nothing made. */
 F(jint,render)(JNIEnv *e,jclass c,jlong p,jdoubleArray in,jshortArray beep,jfloat gain,jshortArray out,jint n){
-    (void)c;H *x=h(p);double v[17];if(n<1||n>N)return -1;
-    (*e)->GetDoubleArrayRegion(e,in,0,17,v);
-    Car k={v[0],v[1],v[2],v[3],v[4],v[5],(int)v[6],v[7]>.5,v[15],v[16]};Out o={v[8],v[9],v[10],v[11],v[12],v[13],v[14]>.5};
+    (void)c;H *x=h(p);double v[15];if(n<1||n>N)return -1;
+    (*e)->GetDoubleArrayRegion(e,in,0,15,v);
+    Car k={v[0],v[1],v[2],v[3],v[4],v[5],(int)v[6],v[7]>.5};Out o={v[8],v[9],v[10],v[11],v[12],v[13],v[14]>.5};
     if(beep){(*e)->GetShortArrayRegion(e,beep,0,n,x->s);for(int i=0;i<n;i++)x->beep[i]=x->s[i]/32000.f*gain;}
     rig_car(x->r,&k);if(!rig_render(x->r,n,&o,beep?x->beep:0,x->L,x->R))return -1;
     for(int i=0;i<n;i++){float a=x->L[i]*32000.f,b=x->R[i]*32000.f;x->s[i*2]=(jshort)(a<0?a-.5f:a+.5f);x->s[i*2+1]=(jshort)(b<0?b-.5f:b+.5f);}

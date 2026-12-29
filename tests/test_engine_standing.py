@@ -36,7 +36,7 @@ S['com/veloster/vehicle/Telemetry.java'] = S['com/veloster/vehicle/Telemetry.jav
 S['android/os/SystemClock.java'] = '''package android.os; public class SystemClock {public static long elapsedRealtime(){return 1000000+System.nanoTime()/1000000%100000000;}public static long uptimeMillis(){return elapsedRealtime();}
  public static void sleep(long ms){try{Thread.sleep(ms);}catch(InterruptedException e){Thread.currentThread().interrupt();}}}'''
 S['com/veloster/vehicle/SynthSet.java'] = S['com/veloster/vehicle/SynthSet.java'].replace('return new int[1];', 'return new int[]{Standing.kind};').replace('BASS_HZ={0}', 'BASS_HZ={0,0,0}')
-S['com/veloster/vehicle/SynthRig.java'] = '''package com.veloster.vehicle; class SynthRig {static final int RPM=0,PEDAL=1,BOOST=2,SPEED=3,REDLINE=4,LEAD=5,GEAR=6,DCT=7,VOLUME=8,Y0=9,Y1=10,CUT=11,G0=12,G1=13,TONE=14,AT=15,AGE=16;final double[] in=new double[17];int pops;
+S['com/veloster/vehicle/SynthRig.java'] = '''package com.veloster.vehicle; class SynthRig {static final int RPM=0,PEDAL=1,BOOST=2,SPEED=3,REDLINE=4,LEAD=5,GEAR=6,DCT=7,VOLUME=8,Y0=9,Y1=10,CUT=11,G0=12,G1=13,TONE=14;final double[] in=new double[15];int pops;
  static volatile int opened,rendered;static volatile double dct;static SynthRig open(int k,int r,int u){if(k==0)return null;SynthRig x=new SynthRig();x.pops=opened++==0?3:0;return x;}static boolean neon(){return true;}void set(int[] v,long n){}
  boolean render(short[] b,float g,short[] o,int n){dct=in[DCT];rendered++;for(int i=0;i<n;i++){double e=in[G0]+(in[G1]-in[G0])*i/n;o[2*i]=o[2*i+1]=(short)(e*1000+(b!=null?b[i]*g:0));}return true;}double rpmNow(){return 2500;}void close(){}}'''
 S['com/veloster/vehicle/Standing.java'] = '''package com.veloster.vehicle; import android.media.AudioTrack;import android.content.Context;import com.hkmc.media.MicomAudioManager;
@@ -83,7 +83,7 @@ class EngineStandingTests(unittest.TestCase):
                 p.write_text(body, encoding='utf-8')
                 src.append(p)
             src += [ROOT / 'shared/src/com/veloster/vehicle' / (n + '.java') for n in (
-                'EngineSound', 'ShiftBeep', 'SoundLink', 'SourceTone', 'EngineSynth', 'RpmProjection', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
+                'EngineSound', 'ShiftBeep', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
                 'EngineSamplePack', 'LoopEngine', 'LaunchWatch', *USERS, 'ExhaustEngine', 'CpuWatch', 'RingTail', 'SourceWatch')]
             r = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', tmp, *map(str, src)], capture_output=True, text=True, errors='replace')
             self.assertEqual(r.returncode, 0, r.stderr)

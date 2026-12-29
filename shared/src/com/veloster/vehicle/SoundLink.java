@@ -153,7 +153,7 @@ final class SoundLink {
     }
 
     static void values(DataOutputStream out,Telemetry data)throws IOException{
-        long now=SystemClock.elapsedRealtime();out.writeByte('V');out.writeLong(now);
+        long now=SystemClock.elapsedRealtime();out.writeByte('V');
         for(int k:SIGS){Telemetry.Sample x=data.sample(k,now);out.writeFloat(x.value);out.writeBoolean(x.valid);out.writeInt((int)Math.min(Integer.MAX_VALUE,x.age(now)));}
         VehicleProfile p=data.profile();out.writeByte(p.fuel.ordinal());out.writeByte(p.trans.ordinal());out.writeFloat(p.redline);out.writeBoolean(RevPreview.held);
     }
@@ -191,11 +191,11 @@ final class SoundLink {
         private static final VehicleProfile.Fuel[] FUELS=VehicleProfile.Fuel.values();private static final VehicleProfile.Trans[] TRANS=VehicleProfile.Trans.values();   // values() copies its array on every call
         /** One 'V' record (its type byte already read); the socket is read before the lock. Allocates nothing (the :sound GC). */
         void read(DataInputStream in)throws IOException{
-            long sent=in.readLong();for(int k=0;k<SIGS.length;k++){rv[k]=in.readFloat();rok[k]=in.readBoolean();rage[k]=in.readInt();}
+            for(int k=0;k<SIGS.length;k++){rv[k]=in.readFloat();rok[k]=in.readBoolean();rage[k]=in.readInt();}
             int fuel=in.readByte(),trans=in.readByte();float red=in.readFloat();boolean held=in.readBoolean();
             VehicleProfile p=VehicleProfile.of(FUELS[fuel],TRANS[trans]);p.redline=red;
             RevPreview.held=held;
-            synchronized(this){System.arraycopy(rv,0,v,0,v.length);System.arraycopy(rok,0,ok,0,ok.length);System.arraycopy(rage,0,age,0,age.length);prof=p;at=sent;}   // the app's time, not this one's: a value keeps its own time on every record (RpmProjection)
+            synchronized(this){System.arraycopy(rv,0,v,0,v.length);System.arraycopy(rok,0,ok,0,ok.length);System.arraycopy(rage,0,age,0,age.length);prof=p;at=SystemClock.elapsedRealtime();}
         }
         synchronized long at(){return at;}
         public synchronized void sample(int sig,long now,EngineSound.Val o){

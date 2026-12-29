@@ -574,7 +574,7 @@ final class EngineSound implements Runnable {
             clog.setDaemon(true);clog.start();
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK],pcm4=new short[BLOCK*UP44];int flames=0;
             Val rpm=new Val(),pedal=new Val(),boost=new Val(),selector=new Val(),gear=new Val(),speed=new Val(),brake=new Val(),park=new Val();LaunchWatch watch=new LaunchWatch();UserLaunch launching=new UserLaunch();Smooth smoothing=new Smooth();
-            RevPreview rev=new RevPreview();boolean revOn=false;double revAt=0;
+            RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0,ringCost=0,lateLogged=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             short[] hi=null,hiBeep=null;Up4 beepUp=null;long slow=0;int slowMade=0;   // the rig's: a block of the output, the beep at its rate, its CPU for SLOW_CPU
             int swapR=-1,swapS=0;   // 자동's next output, once this one faded out (-1 = none)
@@ -629,10 +629,9 @@ final class EngineSound implements Runnable {
                 if(!still)RevPreview.held=false;
                 boolean revHeld=RevPreview.held&&volume>0;
                 final boolean own=playing.user>0,cam=playing.user==UserSynth.CAMV;   // a 사용자 기여 engine: its values and its preview as it was made with them
-                if(revHeld&&!revOn){rev.reset();rev.rpm=live&&!cam?Math.max(RevPreview.IDLE,rpm.value):RevPreview.IDLE;revOn=true;revAt=0;}
-                if(revOn){double sec=blk/(double)EngineSynth.RATE;revAt+=sec*1000;if(cam)rev.stepCam(sec,revHeld);else rev.step(sec,revHeld&&rev.foot(sec),own?UserSynth.maxRpm():prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
+                if(revHeld&&!revOn){rev.reset();rev.rpm=live&&!cam?Math.max(RevPreview.IDLE,rpm.value):RevPreview.IDLE;revOn=true;}
+                if(revOn){double sec=blk/(double)EngineSynth.RATE;if(cam)rev.stepCam(sec,revHeld);else rev.step(sec,revHeld&&rev.foot(sec),own?UserSynth.maxRpm():prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
                 revActive=revOn;synth.demo=revOn;
-                long at=revOn?(long)revAt:now-rpm.ageMs,age=revOn?0:rpm.ageMs;   // when the rpm came (RpmProjection); 미리듣기 makes one a block, on the sound's own clock
                 float vol=volume*(float)SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
                 long t0=android.os.Debug.threadCpuTimeNanos();
                 double bs=bass;synth.bass=bs;if(o.tone!=null&&!flat)o.tone=tone(o.tone,bs);
@@ -641,17 +640,17 @@ final class EngineSound implements Runnable {
                     if(launch&&EngineSynth.launches(playing.user)){src.sample(Telemetry.BRAKE_SWITCH,now,brake);src.sample(Telemetry.PARK_BRAKE,now,park);
                         ready=!revOn&&!revHeld&&live&&launchReady(prof,speed,park,selector,brake);}
                     boolean foot=ready&&brake.value>0,on=watch.step(now,ready,foot);synth.launch(launching.step(on,ready&&!foot,pedal.valid&&pedal.ageMs<=1000?pedal.value/100.0:0));}
-                if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true,Math.max(0,(rev.rpm-RevPreview.IDLE)*.010),at,age);   // the speed: made up, for the gear whine to be heard
+                if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true,Math.max(0,(rev.rpm-RevPreview.IDLE)*.010));   // the speed: made up, for the gear whine to be heard
                 else if(own){boolean dct=prof.trans==VehicleProfile.Trans.DCT;int gr=gear.valid&&(cam||gear.ageMs<=1000)?(int)gear.value:-1,sel=selector.valid&&selector.ageMs<=1000?(int)selector.value:-1;
                     if(EngineSynth.launches(playing.user)&&dct&&sel!=3&&sel!=4)gr=0;   // in N, P, R a DCT's number is the gear it holds ready, not one it drives in
                     synth.set(live?rpm.value:Double.NaN,pedal.valid&&(cam||pedal.ageMs<=1000)?pedal.value/100.0:cam?0:Double.NaN,
                         boost.valid&&(playing.user!=UserSynth.V8||boost.ageMs<=1000)?boost.value:0,gr,dct,speed.valid&&speed.ageMs<=1000?speed.value:Double.NaN);}
                 else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;
-                    synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct,Double.NaN,at,age);}
+                    synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct);}
                 if(rig!=null){/* below, once the voices' yield is known */}
                 else if(calm!=null){
                     calm.lead=lead;calm.volume=vol*(o.tone!=null&&!loud?CALM_QUIET:1);   // 음악 중 크게: the music's output only, as for the others
-                    calm.set(revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,revOn?rev.gear:gear.valid?(int)gear.value:-1,at,age);
+                    calm.set(revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,revOn?rev.gear:gear.valid?(int)gear.value:-1);
                     calm.render(f,0,blk);}
                 else if(recorded!=null)recorded.render(f,0,blk,revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,vol);   // pitch = the real rpm
                 else{
@@ -694,7 +693,6 @@ final class EngineSound implements Runnable {
                     in[SynthRig.RPM]=revOn?rev.rpm:live?rpm.value:Double.NaN;in[SynthRig.PEDAL]=revOn?rev.pedal:pedal.valid?pedal.value/100.0:0;in[SynthRig.BOOST]=revOn?rev.boost:boost.valid?boost.value:Double.NaN;
                     in[SynthRig.SPEED]=!revOn&&speed.valid?speed.value:0;in[SynthRig.REDLINE]=prof.redline;in[SynthRig.LEAD]=lead;in[SynthRig.GEAR]=revOn?rev.gear:gear.valid?(int)gear.value:-1;
                     in[SynthRig.DCT]=revOn||prof.trans==VehicleProfile.Trans.DCT||prof.trans==VehicleProfile.Trans.AT?1:0;   // an automatic's gear number is the car's own too: 변속음 waits for the fall after it (a manual's is worked out, late)
-                    in[SynthRig.AT]=at;in[SynthRig.AGE]=age/1000.0;
                     in[SynthRig.VOLUME]=vol;in[SynthRig.Y0]=y0;in[SynthRig.Y1]=y1;
                     in[SynthRig.CUT]=SynthSet.BASS_HZ[this.synth[SynthSet.BASS.at]];in[SynthRig.TONE]=o.r==SRC?1:0;
                     in[SynthRig.G0]=edge(o,0);in[SynthRig.G1]=edge(o,blk);if(o.fadeOut>=0)o.fadeOut=Math.max(0,o.fadeOut-blk);o.frames+=blk;

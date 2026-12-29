@@ -2,7 +2,7 @@
  *   fx <a|b> <sr> <in> <out> <view> <space> <vol>        a core's floats through the pages' graph (rig.c's mix)
  *   page <a|b> <engine> <idle|pull> <out> [low cut Hz]   the app's final sound (what goes to the track) for a made-up car, with the
  *       page's graph before the app's own stage, and in <out>.frames what the core was given: tests/native/page.mjs, page_levels.txt
- *   pages <page_levels.txt> <folder>   the final sound's third-octave levels against the pages' own, 지연 보정 off (written with the C that was within 0.7 dB of them)
+ *   pages <page_levels.txt> <folder>   the final sound's third-octave levels against the pages' own (page.mjs wrote them)
  *   lap <a|b> <engine> <seconds> <out>   시연 주행 from the starter motor on, the page's defaults and volume .4; <out>.frames as above
  *   laps <lap_flow.txt> <folder>   the same against the pages' own drives (page.mjs LAP=1 wrote them): rpm, throttle, gear, levels
  *   shift <shift_levels.txt> <folder>   변속음: the owner's pick on the listening page (levels every 10 ms), and which shifts have none
@@ -130,7 +130,7 @@ static int page(int argc,char **v){
     double p[P_N];defaults(kind,e,p);p[P_FIT]=0;if(kind)p[P_ROUGH]=1;rig_param(r,p);Out o={.4,1,1,argc>6?atof(v[6]):0,1,1,1};float L[2048],R[2048];long over=0;double top=0;
     if(argc>7)o.volume=atof(v[7]);
     for(int i=0;i<n;i+=2048){
-        double t=i/44100.;Car c={630+(i/2048%5)*2,0,0,0,6500,0,1,1};
+        double t=i/44100.;Car c={630+(i/2048%5)*2,0,0,0,6500,.08,1,1};
         if(pull&&t>=2){double x=fmin(1,(t-2)/5);c.rpm=1500+x*4700;c.pedal=.95;c.boost=fmin(1.1,.3+x*2);c.speed=20+x*40;c.gear=2;}
         rig_car(r,&c);if(!rig_render(r,2048,&o,0,L,R))return 4;
         for(int q=0;q<2048;q++){float s[2]={L[q],R[q]};fwrite(s,4,2,out);double g=fmax(fabs(tapL[i+q]),fabs(tapR[i+q]));top=fmax(top,g);if(g>1)over++;}
@@ -215,11 +215,10 @@ static Car shifting(int d,int how,double t){
 }
 #define SHN ((int)(8.2*44100/2048)*2048)
 /* how many shift sounds; the sound in SL, SR_ */
-static double shLead=.08;
 static int shifted(int e,int mode,double amount,int d,int how,double *at){
     double p[P_N];Out o={.6,1,1,0,1,1,1};defaults(1,e,p);p[P_POPS]=0;p[P_FIT]=0;p[P_MODE]=mode;p[P_SHIFT]=amount;int n=0,was=0;double last=-1;Car c;
     Rig *r=rig_new(1,44100,2048);rig_param(r,p);if(rig_wants(r)){Bank *b=bank_make(e,44100,p[P_MUFF],p[P_PIPE],rig_wants(r),1,0,0);rig_bank(r,b,p);}
-    for(int i=0;i<SHN;i+=2048){double q=floor(i/44100./.08)*.08;if(q!=last){c=shifting(d,how,q);c.lead=shLead;last=q;rig_car(r,&c);}rig_render(r,2048,&o,0,SL+i,SR_+i);
+    for(int i=0;i<SHN;i+=2048){double q=floor(i/44100./.08)*.08;if(q!=last){c=shifting(d,how,q);last=q;rig_car(r,&c);}rig_render(r,2048,&o,0,SL+i,SR_+i);
         int now=b_shifting(r->b)!=0;if(now&&!was&&n<8&&at)at[n]=i/44100.;n+=now&&!was;was=now;}
     rig_free(r);return n;
 }
@@ -234,8 +233,7 @@ static int shifts_check(const char *ref,const char *dir){
             printf("B%d mode %d %s %d: %d sounds, peak %.3f\n",e,m,DN_[d],how,n,pk);CHECK(n==want,"B%d mode %d %s %d: %d shift sounds, not %d",e,m,DN_[d],how,n,want);CHECK(pk<=.9001,"B%d over the ceiling",e);}
         double at[8]={0},on[3];shifted(e,M_PHYS,1,LATE,0,at);printf("B%d heard %.2f s after the gear number at %.2f\n",e,at[0]-2.25,2.25);CHECK(at[0]>2.5&&at[0]<2.8,"B%d not at the fall",e);
         for(int a=0;a<3;a++){shifted(e,M_PHYS,a*.5,PULL,0,0);on[a]=rms(2.3,2.5);}printf("B%d at 0, 50, 100 %%: %.4f %.4f %.4f\n",e,on[0],on[1],on[2]);CHECK(on[1]!=on[0]&&on[2]!=on[1],"B%d amount",e);
-        shLead=0;shifted(e,M_PHYS,1,PULL,0,0);shLead=.08;double worst=0;   /* 지연 보정 off: the levels go by where in its turn the engine is, and those are the sound's, not the projection's */
-int rows=0;
+        shifted(e,M_PHYS,1,PULL,0,0);double worst=0;int rows=0;
         if(f){rewind(f);while(fscanf(f,"%d %d %lf %lf",&g,&i,&v,&w)==4)if(g==e){double s=0,h=0;for(int j=i*441;j<i*441+441;j++){double x=SL[j]-SL[j-1];s+=SL[j]*SL[j];h+=x*x;}
                 worst=fmax(worst,fmax(fabs(10*log10(s/441)-v),fabs(10*log10(h/441)-w)));rows++;}}
         printf("B%d against the page: %.2f dB at most in %d stretches\n",e,worst,rows);CHECK(rows>50&&worst<1,"B%d is not the page's",e);
@@ -244,25 +242,7 @@ int rows=0;
     for(e=1;e<9;e++){shifted(e,M_PHYS,0,PULL,0,0);memcpy(KL,SL,sizeof KL);int n=shifted(e,M_PHYS,1,PULL,0,0);CHECK(!n&&!memcmp(KL,SL,SHN*sizeof*SL),"B%d has a shift sound",e);}
     if(f)fclose(f);printf(fails?"FAILED %d\n":"SHIFT OK\n",fails);return fails?1:0;
 }
-/* ---- 지연 보정: the car's rpm every 81 ms, each read again until the next, as tests/RpmProjectionTest.java. how 0 levels off at 2 s, 1 the gear
- * number moves at 2.03 s, 2 nothing comes after 2 s; way: up or down. Returns the rpm heard at `at`. */
-static double heard(int kind,int how,double way,int timed,double at){
-    double p[P_N];Out o={.6,1,1,0,1,1,1};defaults(kind,0,p);p[P_FIT]=0;static float L[2048],R[2048];Rig *r=rig_new(kind,44100,1024);rig_param(r,p);
-    for(int i=0;i*1024/44100.<at;i++){double t=.02+i*1024/44100.,s=floor((t-.01)/.081)*.081+.01;if(s<0)s=0;if(how&&s>2)s=floor((2-.01)/.081)*.081+.01;
-        Car c={3500+way*(fmin(s,2)-1)*1000,.6,.4,50,6500,.08,how==1&&t>=2.03?4:3,1,timed?1000+s*1000:0,t-s};rig_car(r,&c);rig_render(r,1024,&o,0,L,R);}
-    double x=rig_rpm(r);rig_free(r);return x;
-}
-static int ahead_check(void){
-    for(int kind=0;kind<2;kind++)for(int way=-1;way<=1;way+=2){double end=3500+way*1000,last=3500+way*(floor(1.99/.081)*.081+.01-1)*1000,x;
-        x=heard(kind,0,way,1,1.9);CHECK(fabs(x-(3500+way*(.9+.08)*1000))<60,"%c %+d climbing: %.0f",kind?'B':'A',way,x);
-        x=heard(kind,0,way,1,2.25);CHECK(fabs(x-end)<20,"%c %+d levelled off: %.0f, not %.0f",kind?'B':'A',way,x,end);
-        x=heard(kind,1,way,1,2.17);CHECK(fabs(x-last)<20,"%c %+d gear change: %.0f, not %.0f",kind?'B':'A',way,x,last);
-        x=heard(kind,2,way,1,2.4);CHECK(fabs(x-last)<20,"%c %+d nothing came: %.0f, not %.0f",kind?'B':'A',way,x,last);
-        x=heard(kind,0,way,0,2.5);CHECK(fabs(x-end)<20,"%c %+d no times, levelled off: %.0f, not %.0f",kind?'B':'A',way,x,end);}
-    printf(fails?"FAILED %d\n":"AHEAD OK\n",fails);return fails?1:0;
-}
 int main(int argc,char **v){
-    if(argc>1&&!strcmp(v[1],"ahead"))return ahead_check();
     if(argc>3&&!strcmp(v[1],"shift"))return shifts_check(v[2],v[3]);
     if(argc>3&&!strcmp(v[1],"laps"))return laps(v[2],v[3]);
     if(argc>5&&!strcmp(v[1],"lap"))return lap(v[2][0]=='b',atoi(v[3]),atof(v[4]),v[5],-1,0);

@@ -1,10 +1,10 @@
-// The engine sounds in an AudioWorklet: what the stable app makes (synth.js, built from its Java) and what only the test version has
+// The engine sounds in an AudioWorklet: what the stable app makes (synth.js, built from its Java) and the 로드 · 트랙 synthesizers
 // (engine.wasm, built from the owner's C). Nothing sounds until start() is called from a press, the first loudness is low, and hiding
 // or leaving the page stops it.
 import {t} from "./lang.js";
 const kit = window.I30_KIT || {}, base = new URL(".", import.meta.url).href, at = n => kit[n] || base + n, bytes = async n => (await fetch(at(n))).arrayBuffer();
 const list = (kind, names) => names.map(([ko, en], i) => ({kind, i, name: t(ko, en)}));
-/** [stable's 12, the test version's 17], by the app's own names. kind 0 road, 1 track (both wasm), 2 synth.js. */
+/** [기존 12, 로드 · 트랙 17], by the app's own names. kind 0 road, 1 track (both wasm), 2 synth.js. */
 export const SETS = [
   list(2, [["1.6 터보 4기통", "1.6 turbo I4"], ["직렬 6기통 터보", "Inline-6 turbo"], ["V6 트윈터보", "V6 twin-turbo"], ["V8 크로스플레인", "V8 cross-plane"], ["V8 플랫플레인", "V8 flat-plane"], ["2.0 터보 핫해치", "2.0 turbo hot hatch"], ["고회전 캠 전환", "High-rev cam switch"], ["수평대향 터보", "Flat-four turbo"], ["랠리 안티랙", "Rally anti-lag"], ["경량 자연흡기", "Light NA four"], ["디젤 터보", "Turbo diesel"], ["차분한 순정+", "Calm stock+"]]),
   [...list(0, [["핫해치 4기통", "Hot hatch I4"], ["부등장 박서", "Unequal boxer"], ["고회전 6기통", "High-rev I6"], ["머슬카 V8", "Muscle V8"], ["미드십 V8", "Mid-engine V8"], ["레이스카 V10", "Race V10"], ["GT V12", "GT V12"], ["크루저 V트윈", "Cruiser V-twin"]]),

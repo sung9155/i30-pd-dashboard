@@ -13,6 +13,27 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1229d] 2026-12-29
+정식 v1.40.0에 들어간 것 포함 · 테스트 기능은 그대로 | Includes stable v1.40.0; test features stay
+설정: NEW 표시가 칸 이름을 가리던 것 고침 | Fixed: a NEW mark covered a setting's name
+
+[phone 2.80] 2026-12-29
+정식 2.79에 들어간 것 포함 · 테스트 기능은 그대로 | Includes stable 2.79; test features stay
+
+[car v1.40.0] 2026-12-29
+이 버전부터 GPL-3.0 전용 · 이전 버전은 MIT 그대로 | GPL-3.0-only from this version; earlier ones stay MIT
+시험: 코나 · 투싼 TL · 베뉴 · 싼타페 TM · 그랜저 IG 후기형 | Trial: Kona, Tucson TL, Venue, Santa Fe TM, Grandeur FL
+후방 보기 · 엔진음 로드 · 트랙 18종 (기본 꺼짐, 실차 미확인) | Rear view; 18 Road · Track engines (off, not car-checked)
+카세트 데크 5종 · 카오디오 표시 · QR 신고 · 앱 아이콘 | 5 cassette decks, Car Audio displays, QR report, app icon
+고장코드 개수와 설명 고침 · 최고값과 택시 요금 이어 가기 | Fixed trouble codes; peaks and taxi fare carry on
+
+[phone 2.79] 2026-12-29
+이 버전부터 GPL-3.0 전용 · 벨로스터 3D 모델은 따로 받기 | GPL-3.0-only now; Veloster 3D model is a separate download
+새 시험 차종 5종 · 차 앱 아이콘 (차 v1.40.0부터) | 5 trial cars and their app icons (car v1.40.0 or later)
+드래그 측정 준비 · F1 변속 목표 · 곡 버튼을 폰에서 | Drag arming, F1 shift target and track keys on the phone
+차 켜지면 자동 실행: 주행마다 한 번만 열림 | Auto open with the car: once a drive
+고침: 차 업데이트 · 설정 백업 · 주행 요약 알림 · 앨범 그림 | Fixed: car update, backup, drive summary, album art
+
 [car test-1229c] 2026-12-29
 플로팅: 실제 크기로 보기, 지도 위에서 끌어 자리 정하기 (원작) | Floating: real-size view, drag to place it (upstream)
 플로팅: 실제 크기 화면에서 배율 · 낮/밤 보기 | Floating: scale and day/night in the real-size view

@@ -3760,5 +3760,17 @@
   "종소리 내림": "Bells down",
   "음량 −": "Volume −",
   "음량 +": "Volume +",
-  "글자": "Text"
+  "글자": "Text",
+  "설치 중 내 앱 잠시 닫힘": "My Apps closes briefly while it installs",
+  "처음에는 설치기로 설치": "First install: use the installer",
+  "처음은 설치기로": "First install: use the installer",
+  "내 앱 업데이트 후 가능": "After the My Apps update",
+  "계기판 설치 후 가능": "After the dashboard is installed",
+  "내 앱 설치 안 됨": "My Apps not installed",
+  "내 앱 없음": "No My Apps",
+  "업데이트 파일에 내 앱 없음": "No My Apps in the update file",
+  "내 앱 업데이트 완료": "My Apps update complete",
+  "내 앱 업데이트 실패": "My Apps update failed",
+  "새 버전 있음": "New version available",
+  "폰 앱 블루투스로도 업데이트 가능": "The phone app can update by Bluetooth too"
 }

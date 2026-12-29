@@ -39,6 +39,9 @@ final class SimCar {
 
     /** The build this car says it has (test path: --es simapp). */
     static String app="v1.29.5";static long built;
+    /** Its My Apps (--es simhub 1.81@80; "none": a dashboard that does not take it from the phone; "" not installed). */
+    static String hub="1.81@80";
+    private static void hub(String name,int code){com.veloster.vehicle.BtUpdate.hubSha=name.isEmpty()?null:"1111111111111111111111111111111111111111111111111111111111111111";com.veloster.vehicle.BtUpdate.hubCode=code;com.veloster.vehicle.BtUpdate.hubName=name;}
     /** Its newest 업데이트 내역 (--es simnews test-1210m: the update card lists the kept build's above it). */
     static String news;
     /** A {"navi"} line the car sends (--es simnav '{"navi":1,"t":"우회전",..}': the HUD pages' guidance row, CarOutlet.naviLine). */
@@ -63,16 +66,19 @@ final class SimCar {
         // 차 업데이트: the car's receiver with stand-in checks (the manifest's sha and size, the car's build rule; --es sim
         // uplow: refused as older; --es simapp NAME or NAME@COMMIT_TIME: the build this car says it has)
         com.veloster.vehicle.BtUpdate.appName=app;com.veloster.vehicle.BtUpdate.appBuilt=built;com.veloster.vehicle.BtUpdate.appCode=6;com.veloster.vehicle.BtUpdate.appSha="0000000000000000000000000000000000000000000000000000000000000000";com.veloster.vehicle.BtUpdate.appNews=news;
+        if(!"none".equals(hub)){int i=hub.indexOf('@');hub(i<0?hub:hub.substring(0,i),i<0?0:Integer.parseInt(hub.substring(i+1)));}
         com.veloster.vehicle.BtUpdate.init(new java.io.File(System.getProperty("java.io.tmpdir"),"simcar-up"),new com.veloster.vehicle.BtUpdate.Check(){
             public void first(java.io.File d,String sha,long size)throws Exception{
                 if("uplow".equals(mode))throw new IOException("낮은 버전");
                 String m=man(d);
                 if(!m.contains(","+size+","+sha+","))throw new IOException("서명 정보와 다른 파일");
-                String no=com.veloster.vehicle.BuildOrder.refuse(app,6,built,name(m),6,0);
+                boolean h=com.veloster.vehicle.BtUpdate.hub();if(h&&com.veloster.vehicle.BtUpdate.hubName==null)throw new IOException("서명 정보와 다른 파일");
+                String no=h?com.veloster.vehicle.BuildOrder.refuse(com.veloster.vehicle.BtUpdate.hubName,com.veloster.vehicle.BtUpdate.hubCode,0,name(m),code(m),0):com.veloster.vehicle.BuildOrder.refuse(app,6,built,name(m),6,0);
                 if(no!=null)throw new IOException(no);}
-            String name(String m){return m.replaceFirst("(?s).*app=com.veloster.dashboard,[^\n]*,([^,\n]+)\n.*","$1");}
-            public String full(java.io.File d)throws Exception{String m=man(d);
-                return m.replaceFirst("(?s).*app=com.veloster.dashboard,[^\n]*,([^,\n]+)\n.*","$1");}
+            String pkg(){return com.veloster.vehicle.BtUpdate.hub()?"carplayhub":"dashboard";}
+            int code(String m){return Integer.parseInt(m.replaceFirst("(?s).*app=com.veloster."+pkg()+",([0-9]+),.*","$1"));}
+            String name(String m){return m.replaceFirst("(?s).*app=com.veloster."+pkg()+",[^\n]*,([^,\n]+)\n.*","$1");}
+            public String full(java.io.File d)throws Exception{return name(man(d));}
             public long free(java.io.File d){return d.getUsableSpace();}});
         server=new Thread("sim-car"){public void run(){
             while(true){
@@ -150,7 +156,7 @@ final class SimCar {
             {String st=com.veloster.vehicle.BtUpdate.state();   // the car's screen: asks at 0 km/h, the tap comes 6 s later
                 if(st.equals("park")&&kmh<1){com.veloster.vehicle.BtUpdate.to("ask");askAt=now;send(out,com.veloster.vehicle.BtUpdate.status());}
                 else if(st.equals("ask")&&kmh>=1){com.veloster.vehicle.BtUpdate.to("park");send(out,com.veloster.vehicle.BtUpdate.status());}
-                else if(st.equals("ask")&&now-askAt>30000){com.veloster.vehicle.BtUpdate.appName=app=com.veloster.vehicle.BtUpdate.name();built=com.veloster.vehicle.BtUpdate.appBuilt=0;com.veloster.vehicle.BtUpdate.result(true,app);for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);}}   // the owner taps 설치 on the car: 30 s here; the car then says the new build is its own, as the real one after its restart
+                else if(st.equals("ask")&&now-askAt>30000){if(com.veloster.vehicle.BtUpdate.hub()){String hn=com.veloster.vehicle.BtUpdate.name();hub(hn,com.veloster.vehicle.BtUpdate.hubCode+1);com.veloster.vehicle.BtUpdate.result(true,hn);}else{com.veloster.vehicle.BtUpdate.appName=app=com.veloster.vehicle.BtUpdate.name();built=com.veloster.vehicle.BtUpdate.appBuilt=0;com.veloster.vehicle.BtUpdate.result(true,app);}for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);}}   // the owner taps 설치 on the car: 30 s here; the car then says the new build is its own, as the real one after its restart
             {for(Object[] a;(a=CarOutlet.artIn.poll())!=null;){simArt.add((String)a[0]);android.util.Log.i("SimCar","art in "+((byte[])a[1]).length+" B");}   // the phone's art: kept, the line says so
                 for(Object[] a;(a=CarOutlet.lyrIn.poll())!=null;){simMedia.lyrics((String)a[0],(com.veloster.vehicle.Lrc)a[1]);android.util.Log.i("SimCar","lyrics in "+((com.veloster.vehicle.Lrc)a[1]).at.length+" lines");}
                 for(Object[] a;(a=CarOutlet.infIn.poll())!=null;){simMedia.info((String)a[0],(com.veloster.vehicle.MediaState.Info)a[1]);android.util.Log.i("SimCar","info in");}

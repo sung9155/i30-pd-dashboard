@@ -95,7 +95,7 @@ public final class UsbUpdateActivity extends Activity {
             } else if (installer.current != null) {
                 head = t("이미 최신"); note = t("USB에 든 버전") + ": " + installer.current;
             } else {
-                head = t("USB에 i30-update 폴더 없음"); note = t("USB 맨 위에 i30-update 폴더 · 다시 꽂기");
+                head = t("USB에 i30-update 폴더 없음"); note = t("USB 맨 위에 i30-update 폴더 · 다시 꽂기") + "\n" + t("폰 앱 블루투스로도 업데이트 가능");
             }
         }
         render();

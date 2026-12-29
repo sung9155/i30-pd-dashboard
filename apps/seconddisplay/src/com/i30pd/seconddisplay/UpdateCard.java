@@ -20,6 +20,7 @@ final class UpdateCard extends SettingsScreen.Card {
     private static final int GREEN=0xff8fe3a6;
     private final MainActivity a;
     boolean small;String name,sub,chip;int chipKind=BLUE;
+    String asset;   // the icon out of assets/ (null: this app's own on a small card, the car's picked one on the large)
     int seg=-1;Runnable[] segTap;   // 0 정식, 1 테스트; null tap: the switch held (a send under way)
     String big,bigSub;float bar=-1;   // bar: 0..1 done, 2 = under way of unknown size, <0 none
     int step=-1;   // 0..2 the step now, 3 all done, <0 no steps
@@ -76,7 +77,8 @@ final class UpdateCard extends SettingsScreen.Card {
      *  its face is 88 % of the picture against the phone icon's 97 %, so drawn 1.1× to match it. */
     private View icon(Sheet look){
         ImageView v=new ImageView(a);v.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        if(small)v.setImageResource(a.getApplicationInfo().icon);
+        if(asset!=null)try{java.io.InputStream in=a.getAssets().open(asset);try{v.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));}finally{in.close();}}catch(java.io.IOException e){/* not built in: blank */}
+        else if(small)v.setImageResource(a.getApplicationInfo().icon);
         else try{java.io.InputStream in=a.getAssets().open("car_icon_"+com.veloster.vehicle.CarModel.icon(com.veloster.vehicle.CarModel.iconPick,"")+".png");try{v.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));v.setScaleX(1.1f);v.setScaleY(1.1f);}finally{in.close();}}catch(java.io.IOException e){/* not built in: blank */}
         return v;}
     private TextView chip(Sheet look){

@@ -549,6 +549,7 @@ public final class UiText {
         EN.put("계기판 따라","Match screen");
         EN.put("계기판 따라 = 지금 계기판 화면의 스킨 (스킨이 없는 화면은 기본)","Follow the screen = the skin of the dashboard screen (Default where it has none)");
         EN.put("계기판 따라: 지금 계기판 화면과 같은 스킨","Follow the screen: the same skin as the dashboard screen");
+        EN.put("계기판 설치 후 가능","After the dashboard is installed");
         EN.put("계기판 신호 이상","Instrument cluster signal fault");
         EN.put("계기판 없음","No dashboard");
         EN.put("계기판 열기","Open the dashboard");
@@ -828,6 +829,11 @@ public final class UiText {
         EN.put("내 앱 버튼 숨기기","Hide the My Apps button");
         EN.put("내 앱 버튼 숨김","Hide My apps button");
         EN.put("내 앱 버튼 숨김 / Cell","Hide button");
+        EN.put("내 앱 설치 안 됨","My Apps not installed");
+        EN.put("내 앱 업데이트 실패","My Apps update failed");
+        EN.put("내 앱 업데이트 완료","My Apps update complete");
+        EN.put("내 앱 업데이트 후 가능","After the My Apps update");
+        EN.put("내 앱 없음","No My Apps");
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
@@ -1706,6 +1712,7 @@ public final class UiText {
         EN.put("새 기록","New best");
         EN.put("새 버전","New version");
         EN.put("새 버전 받기","Download update");
+        EN.put("새 버전 있음","New version available");
         EN.put("새 버전 자동 확인","Auto-check for updates");
         EN.put("새 버전 확인","Check for updates");
         EN.put("새 업데이트","New update");
@@ -1777,6 +1784,7 @@ public final class UiText {
         EN.put("설치 중","Installing");
         EN.put("설치 중 계기판 잠시 닫힘","The dashboard closes briefly while it installs");
         EN.put("설치 중 계기판·내 앱 잠시 닫힘","Dashboard and My Apps close briefly while installing");
+        EN.put("설치 중 내 앱 잠시 닫힘","My Apps closes briefly while it installs");
         EN.put("설치 중…","Installing…");
         EN.put("설치 허용 필요","Install permission needed");
         EN.put("설치 화면 열기 실패","Can't open the installer");
@@ -2122,6 +2130,7 @@ public final class UiText {
         EN.put("업데이트 파일 손상 · 다시 받기","Update file damaged · download again");
         EN.put("업데이트 파일에","Update file lacks");
         EN.put("업데이트 파일에 계기판 없음","No dashboard in the update file");
+        EN.put("업데이트 파일에 내 앱 없음","No My Apps in the update file");
         EN.put("업데이트 파일에 없음","Missing in the update file");
         EN.put("업데이트: 폰 앱이나 USB","Updates: phone app or USB");
         EN.put("업데이트를 설치할까요?","Install the update?");
@@ -3152,6 +3161,8 @@ public final class UiText {
         EN.put("처리 중 · 끝나면 닫힘","Working · closes when done");
         EN.put("처음 설치했다면 실행 바로가기를 설정하세요. 순정 홈에는 앱이 자동으로 추가되지 않습니다.","After first installation, set up Quick entry. The factory home screen does not add this app automatically.");
         EN.put("처음 쓰는 법","First steps");
+        EN.put("처음에는 설치기로 설치","First install: use the installer");
+        EN.put("처음은 설치기로","First install: use the installer");
         EN.put("첫 조회 · 비교할 값 없음","First read · nothing to compare");
         EN.put("첫 페어링은 카플레이 연결 해제 후","First pairing: CarPlay disconnected");
         EN.put("체감","Feels");
@@ -3578,6 +3589,7 @@ public final class UiText {
         EN.put("폰 소리 켜고 다시","Turn phone sound on first");
         EN.put("폰 앱 · 업데이트","Phone app · Updates");
         EN.put("폰 앱 기록","Phone app log");
+        EN.put("폰 앱 블루투스로도 업데이트 가능","The phone app can update by Bluetooth too");
         EN.put("폰 앱 채널","Phone app channel");
         EN.put("폰 없음","No phone");
         EN.put("폰 엔진음","Phone engine sound");

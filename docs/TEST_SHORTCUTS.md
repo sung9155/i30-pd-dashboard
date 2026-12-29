@@ -66,7 +66,7 @@ for s in 0 1 2 3 8 11 18 25 32 34; do adb shell am broadcast -a com.veloster.das
 이미 있던 `am start` 시험 엑스트라(`--ei page`, `--es open settings:N`, `--es sim`, `--es simnav`, `--es simtrack`, `--ez bar_hide` …, 목록은 `MainActivity.onCreate`·`open()` 주석)를 방송으로도 받는다. 방송은 화면이 떠 있을 때만(먼저 `am start`).
 
 ```sh
-adb shell am start -n com.i30pd.seconddisplay/.MainActivity --es sim normal --es local i30pd_sim   # 시험 빌드(build.py --test): 가짜 차
+adb shell am start -n com.i30pd.seconddisplay/.MainActivity --es sim normal --es local i30pd_sim   # 시험 빌드(build.py --test): 가짜 차 (--es simhub 1.81@80: 차의 내 앱 버전, none = 내 앱을 못 받는 옛 계기판)
 adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TEST --ei page 3
 adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TEST --es open settings:2
 adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TEST --es c "'get phone_screen_fx bar_hide'"

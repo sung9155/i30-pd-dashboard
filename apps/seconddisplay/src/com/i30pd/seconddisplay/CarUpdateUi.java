@@ -20,7 +20,8 @@ import java.util.Map;
  *  its APK, kept beside the zip) folded under the button. Nothing is picked by hand: the phone fetches the release's bundle
  *  by itself on an unmetered network (Wi-Fi) at most every 6 h, checks its size and sha256 and keeps it. The phone in the
  *  car often has no internet: then the kept build is all there is, and sending needs none. The car away: against the car
- *  last seen. 속도 측정 and the line gaps sit at the top with 새 버전 확인, never folded (probeRows, owner 12-10). */
+ *  last seen. Under it 내 앱's small card (hubCard, owner 12-30): the same bundle, channel, send and steps; a car whose dashboard does
+ *  not take it (no "hub" in its line) has no such card. 속도 측정 and the line gaps sit at the top with 새 버전 확인, never folded (probeRows, owner 12-10). */
 final class CarUpdateUi {
     private final MainActivity a;
     final CarUpdate up=new CarUpdate(new CarUpdate.Log(){public void i(String s){Log.i(MainActivity.TAG,s);}});
@@ -58,9 +59,22 @@ final class CarUpdateUi {
     /** The car as it is now, else as it was when last seen (prefs car_last: app, code, built, apk). */
     private Map<String,String> seen(){Map<String,String> c=car;if(c!=null)return c;
         String[] f=a.prefs.getString("car_last","").split("\n");if(f.length<4)return null;
-        c=new HashMap<String,String>();c.put("app",f[0]);c.put("code",f[1]);c.put("built",f[2]);c.put("apk",f[3].trim());if(f.length>4&&!f[4].trim().isEmpty())c.put("news",f[4].trim());return c;}
-    /** The release's build is the one on the car: nothing to fetch. */
-    private boolean onCar(CarUpdate.Rel r){Map<String,String> c=seen();return r!=null&&c!=null&&r.apkSha.equals(c.get("apk"));}
+        c=new HashMap<String,String>();c.put("app",f[0]);c.put("code",f[1]);c.put("built",f[2]);c.put("apk",f[3].trim());if(f.length>4&&!f[4].trim().isEmpty())c.put("news",f[4].trim());
+        if(f.length>7){c.put("hub",f[5].trim());c.put("hubcode",f[6].trim());c.put("hubapk",f[7].trim());}return c;}
+    /** The release's dashboard is the one on the car. */
+    private boolean dashOnCar(CarUpdate.Rel r){Map<String,String> c=seen();return r!=null&&c!=null&&r.apkSha.equals(c.get("apk"));}
+    /** Both of the release's builds are on the car (My Apps: where the car takes it): nothing to fetch. */
+    private boolean onCar(CarUpdate.Rel r){Map<String,String> c=seen();if(!dashOnCar(r))return false;
+        String h=c.get("hub");return h==null||h.isEmpty()||r.hubSha==null||r.hubSha.equals(c.get("hubapk"));}
+    /** The release's bundle is not the kept one, by either of its two builds. */
+    private boolean needs(CarUpdate.Rel r){CarUpdate.Kept k=keptFor(r);return CarUpdate.need(k,r,hubOf(k));}
+    /** My Apps in a kept bundle (its manifest read once), null: none. */
+    private String hubFor;private CarUpdate.Kept hubIs;
+    private synchronized CarUpdate.Kept hubOf(CarUpdate.Kept k){
+        if(k==null)return null;if(!k.zipSha.equals(hubFor)){try{hubIs=CarUpdate.hubOf(dir(),k,key());}catch(IOException e){hubIs=null;}hubFor=k.zipSha;}
+        return hubIs;}
+    /** The chosen channel's My Apps: in its kept bundle. */
+    private CarUpdate.Kept hubKept(){return hubOf(CarUpdate.newest(shelf,test()?"test":"stable"));}
     private boolean test(){Map<String,String> c=car;String ch=a.prefs.getString("car_ch",null),app=c!=null?c.get("app"):a.prefs.getString("car_app",null);
         return ch!=null?ch.equals("test"):app!=null&&app.startsWith("test-");}   // 자동: the channel the car's build came from
     private boolean wifi(){try{android.net.ConnectivityManager m=(android.net.ConnectivityManager)a.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
@@ -77,14 +91,14 @@ final class CarUpdateUi {
         Map<String,String> was=car,c=CarUpdate.merge(f.fields,was,up.lastSha);boolean first=was==null;
         car=c;up.line(c);
         String u=c.get("up");   // the car's install result, once each (it repeats it at every connection): a short note
-        if("done".equals(u)||"fail".equals(u)){String told=u+":"+("done".equals(u)?c.get("name"):c.get("why"));
+        if("done".equals(u)||"fail".equals(u)){final String what=CarUpdate.aboutHub(c)?"내 앱":"차";String told=(CarUpdate.aboutHub(c)?"hub ":"")+u+":"+("done".equals(u)?c.get("name"):c.get("why"));
             if(!told.equals(a.prefs.getString("car_up_told",null))){a.prefs.edit().putString("car_up_told",told).apply();
-                a.toast("done".equals(u)?"차 업데이트 완료 · "+c.get("name"):"차 업데이트 실패 · "+c.get("why"));}}
+                a.toast("done".equals(u)?what+" 업데이트 완료 · "+c.get("name"):what+" 업데이트 실패 · "+c.get("why"));}}
         String app=c.get("app");
-        if(app!=null&&(first||!app.equals(was.get("app"))))a.prefs.edit().putString("car_app",app).putString("car_last",app+"\n"+CarUpdate.num(c,"code")+"\n"+CarUpdate.num(c,"built")+"\n"+c.get("apk")+"\n"+(c.get("news")==null?"":c.get("news"))).apply();   // news: the car's newest 업데이트 내역 (newer)
+        if(app!=null&&(first||!app.equals(was.get("app"))||c.get("hub")!=null&&!(c.get("hub")+c.get("hubapk")).equals(was.get("hub")+was.get("hubapk"))))a.prefs.edit().putString("car_app",app).putString("car_last",app+"\n"+CarUpdate.num(c,"code")+"\n"+CarUpdate.num(c,"built")+"\n"+c.get("apk")+"\n"+(c.get("news")==null?"":c.get("news"))+(c.get("hub")==null?"":"\n"+c.get("hub")+"\n"+CarUpdate.num(c,"hubcode")+"\n"+c.get("hubapk"))).apply();   // news: the car's newest 업데이트 내역 (newer)
         if(first)auto();
         if("recv".equals(c.get("up"))&&!busy()&&(resume||c.get("sha")!=null&&c.get("sha").equals(sending()))){   // the car is back and says how far: on from there (owner 12-10: also after this app was closed mid-send, not only by a tap)
-            CarUpdate.Kept k=next(c);if(CarUpdate.resumes(c,k))ask(k,up.bg);else sent();}   // that build gone from the phone, or the other channel chosen: nothing to go on with (presend, or a tap, sends the newest)
+            CarUpdate.Kept k=next(c),h=hubKept();if(CarUpdate.resumes(c,k))ask(k,up.bg);else if(CarUpdate.resumes(c,h))askHub(up.bg);else sent();}   // that build gone from the phone, or the other channel chosen: nothing to go on with (presend, or a tap, sends the newest)
         if("done".equals(c.get("up"))&&!busy()){new File(dir(),"dashboard.apk").delete();sent();}   // installed: what was sent goes, the newest bundle stays listed (차에 설치됨)
         presend();
         refresh();
@@ -94,8 +108,11 @@ final class CarUpdateUi {
      *  the car checks it and asks at its next stop (BtInstall.tick), as after 차로 보내기. */
     void presend(){
         Map<String,String> c=car;if(c==null||a.link==null||busy()||!a.prefs.getBoolean("car_presend",true))return;
-        CarUpdate.Kept k=CarUpdate.presend(c,shelf,test()?"test":"stable",a.prefs.getString("car_presend_no",null),a.prefs.getString("car_presend_sha",null));
-        if(k==null)return;
+        String no=a.prefs.getString("car_presend_no",null),last=a.prefs.getString("car_presend_sha",null);
+        CarUpdate.Kept k=CarUpdate.settled(c)?CarUpdate.presend(CarUpdate.dashCar(c),shelf,test()?"test":"stable",no,last):null;
+        if(k==null){   // then My Apps (the dashboard first, as the USB update does)
+            CarUpdate.Kept h=CarUpdate.presendHub(c,hubKept(),no,a.prefs.getString("car_presend_hub",null));if(h==null)return;
+            a.prefs.edit().putString("car_presend_hub",h.apkSha).apply();Log.i(MainActivity.TAG,"BTUP presend hub "+h.name);askHub(true);return;}
         a.prefs.edit().putString("car_presend_sha",k.apkSha).apply();
         Log.i(MainActivity.TAG,"BTUP presend "+k.name);ask(k,true);
     }
@@ -115,7 +132,7 @@ final class CarUpdateUi {
      *  never offline. */
     void auto(){
         if(relFile!=null||!wifi())return;
-        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<every()&&(!CarUpdate.need(keptFor(rel),rel)||onCar(rel)||rests(rel)))return;
+        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<every()&&(!needs(rel)||onCar(rel)||rests(rel)))return;
         check(false);
     }
 
@@ -125,13 +142,14 @@ final class CarUpdateUi {
     private boolean rests(CarUpdate.Rel r){return CarUpdate.rests(a.prefs.getString("car_rest",null),r.zipSha,System.currentTimeMillis(),every());}
     private void refresh(){a.runOnUiThread(new Runnable(){public void run(){if(a.screen!=null&&a.screen.open()&&a.screen.group==SettingsScreen.UPDATE)a.screen.refresh();}});}
     private final Runnable tick=new Runnable(){public void run(){refresh();if(busy())a.board.postDelayed(this,500);}};
-    private void go(String what,Thread t){job=what;work=t;t.start();if(a.board!=null)a.board.post(tick);}
+    private void go(String what,Thread t){if(what.equals("fetch")||what.equals("probe"))hubJob=false;job=what;work=t;t.start();if(a.board!=null)a.board.post(tick);}
 
     /** The car's card (UpdateCard, owner 12-10 B안): the chosen channel's build (the one being sent, else the channel's kept
      *  one, else the release not fetched yet) against the car's, the step it is at and the one button for it: 받기 · 차로
      *  보내기 · 취소 · 다시 보내기; the car has it: 최신, the button dim; no car: 차 연결 없음, the button dim. */
     void rows(List<String> it,List<Runnable> ac){
-        final Map<String,String> live=car,c=seen();final boolean busy=busy();final String j=job;final boolean t=test();
+        final Map<String,String> said=car,live=CarUpdate.dashCar(said),c=seen();final boolean busy=busy();final String j=job;final boolean t=test();
+        final boolean hubBusy=busy&&hubJob||said!=null&&CarUpdate.aboutHub(said)&&!CarUpdate.settled(said);   // My Apps on its way: the dashboard waits
         final CarUpdate.Rel r=rel!=null&&rel.ch().equals(t?"test":"stable")?rel:null;
         CarUpdate.Kept k0=null;if(busy&&j!=null)for(CarUpdate.Kept x:shelf)if(x.apkSha.equals(j))k0=x;
         if(k0==null)k0=CarUpdate.next(live,shelf,t?"test":"stable");final CarUpdate.Kept k=k0;
@@ -153,7 +171,7 @@ final class CarUpdateUi {
             final boolean over=CarUpdate.over(live,k),same=k.name.equals(live.get("name"));   // a later one kept meanwhile: named, so what replaces what is seen
             d.btn=over&&!same?"차로 보내기":"다시 보내기";if(over&&!same)d.bigSub="받은 버전 "+k.name;d.btnKind=over?UpdateCard.GHOST:UpdateCard.DIM;
             if(d.btnKind==UpdateCard.GHOST)d.btnTap=new Runnable(){public void run(){ask(k);}};}
-        else if(r!=null&&CarUpdate.need(k,r)&&!onCar(r)&&(k==null||CarUpdate.state(c,k)!=CarUpdate.NEW)){   // 1 받기: a later build than the one kept
+        else if(r!=null&&CarUpdate.need(k,r)&&!dashOnCar(r)&&(k==null||CarUpdate.state(c,k)!=CarUpdate.NEW)){   // 1 받기: a later build than the one kept
             d.chip="새 버전";d.big=r.title;d.bigSub=mb(r.zipSize);d.step=0;d.btn="받기";
             if(relFile!=null||a.online())d.btnTap=new Runnable(){public void run(){prefetch(r);}};
             else{d.btnKind=UpdateCard.DIM;d.note=offlineText();}}
@@ -166,21 +184,51 @@ final class CarUpdateUi {
             else{d.chip=st==CarUpdate.OTHER?"다른 버전":null;d.btn="차로 보내기";d.btnKind=UpdateCard.DIM;
                 if(st==CarUpdate.UNKNOWN)d.note="차에서 받을 수 없음";}}   // a dashboard without 폰으로 차 앱 업데이트 says nothing of itself
         else{   // nothing kept, the release the car's or not known
-            if(r!=null&&onCar(r)){d.chip="최신";d.chipKind=UpdateCard.OK;d.big=c.get("app");d.bigSub="차에 설치됨";d.step=3;d.btn="최신 버전";d.btnKind=UpdateCard.DIM;}
+            if(r!=null&&dashOnCar(r)){d.chip="최신";d.chipKind=UpdateCard.OK;d.big=c.get("app");d.bigSub="차에 설치됨";d.step=3;d.btn="최신 버전";d.btnKind=UpdateCard.DIM;}
             else{d.big="—";d.bigSub="저장된 버전 없음";d.btn=relChecking?"확인 중":"새 버전 확인";d.btnKind=UpdateCard.GHOST;
                 if(!relChecking)d.btnTap=new Runnable(){public void run(){check(true);}};
                 d.note=relState!=null?relState:relFile!=null||a.online()?"Wi-Fi에서 자동 받기":offlineText();d.noteWarn=false;}}
         if(live==null&&d.chip==null){d.chip="차 연결 없음";d.chipKind=UpdateCard.WARN;}
         // what went wrong last, or the car's 실패 (the car's line says it already when its why is in msg)
         String why=live!=null&&"fail".equals(u)?carState(live):null;
-        if(!busy&&(msg!=null||why!=null)){d.note=why!=null?why:msg;d.noteWarn=true;}
+        if(!busy&&(msg!=null&&!msgHub||why!=null)){d.note=why!=null?why:msg;d.noteWarn=true;}
+        if(hubBusy&&d.btnTap!=null){d.btnTap=null;d.btnKind=UpdateCard.DIM;if(d.note==null)d.note="내 앱 업데이트 후 가능";}
         if(k!=null&&d.big!=null&&d.big.equals(k.name)){   // owner 12-10: the kept build's 업데이트 내역 above the car's own (newer), the phone app's list shape
             final List<com.veloster.vehicle.Changes.Entry> news=CarUpdate.newer(news(k),c==null?null:c.get("news"));
             if(!news.isEmpty()){List<String> l=news.get(0).lines("ko".equals(com.veloster.i18n.UiText.language()));
                 d.log=l.subList(0,Math.min(2,l.size())).toArray(new String[0]);
                 final String nm=k.name;d.more=new Runnable(){public void run(){a.newsDialog("차 업데이트 내역 · "+nm,news);}};}}
         d.put(it,ac);
+        hubCard(it,ac,r);
     }
+    /** 내 앱's small card (owner 12-30): its build on the car → the one in the channel's kept bundle, one button, the send's bar and the
+     *  step it is at. The car away: as last seen, the button dim. Not there at all for a car that does not take it. */
+    private void hubCard(List<String> it,List<Runnable> ac,final CarUpdate.Rel r){
+        final Map<String,String> said=car,c=CarUpdate.hubCar(seen());if(c==null)return;
+        final boolean busy=busy(),mine=CarUpdate.aboutHub(said);final CarUpdate.Kept z=CarUpdate.newest(shelf,test()?"test":"stable"),h=hubKept();
+        final String now=c.get("app"),u=said==null?null:said.get("up");
+        UpdateCard d=new UpdateCard(a);d.small=true;d.asset="hub_icon.png";d.name="내 앱";d.sub=now;
+        if(now.isEmpty()){d.sub="설치 안 됨";d.note="처음에는 설치기로 설치";d.put(it,ac);return;}
+        if(busy&&hubJob){
+            d.sub=now+(h==null?"":" → "+h.name);d.bar=up.running&&up.size>0?(float)up.have/up.size:2;d.bigSub=up.running&&up.size>0?mb(up.have)+" / "+mb(up.size)+left():up.phase;
+            d.btn="취소";d.btnKind=UpdateCard.QUIET;final String sha=job;d.btnTap=new Runnable(){public void run(){no(sha);up.stop=true;resume=false;}};}
+        else if(mine&&!CarUpdate.settled(said)){
+            d.sub=now+" → "+said.get("name");d.note="check".equals(u)?"차에서 확인 중":"install".equals(u)?"설치 중":"정차 후 차 화면의 설치 누르기";
+            if("check".equals(u))d.sub=now;}   // the car names it once it is checked
+        else if(h!=null&&CarUpdate.state(c,h)==CarUpdate.NEW){
+            d.sub=now+" → "+h.name;d.btn=CarUpdate.resumes(said,h)?"다시 보내기":"차로 보내기";
+            if(said!=null&&!busy&&CarUpdate.settled(said))d.btnTap=new Runnable(){public void run(){askHub(false);}};
+            else{d.btnKind=UpdateCard.DIM;if(said!=null&&!CarUpdate.settled(said))d.note="계기판 설치 후 가능";else if(said==null)d.note="차 연결 필요";}}
+        else if(r!=null&&CarUpdate.need(z,r,h)&&!onCar(r)&&(!CarUpdate.need(z,r)||dashOnCar(r))){   // only My Apps is new in the release (else the card above has 받기)
+            d.sub=now+" · 새 버전 있음";d.btn="받기";
+            if(!busy&&(relFile!=null||a.online()))d.btnTap=new Runnable(){public void run(){prefetch(r);}};else d.btnKind=UpdateCard.DIM;}
+        else if(h!=null||r!=null&&r.hubSha!=null&&r.hubSha.equals(c.get("apk")))d.sub=now+" · 최신";
+        String why=mine&&"fail".equals(u)&&(h==null||CarUpdate.state(c,h)==CarUpdate.NEW)?carState(said):null;   // refused, then put on another way (12-30, K88): over
+        if(!busy&&(msg!=null&&msgHub||why!=null)){d.note=why!=null?why:msg;d.noteWarn=true;}
+        d.put(it,ac);
+    }
+    /** The work thread sends My Apps, not the dashboard; msg is about My Apps. */
+    private volatile boolean hubJob,msgHub;
     /** 업데이트's top rows of the car (owner 12-10, never folded): 속도 측정 (취소 while it runs, how far under it), and the line
      *  gaps of a send or test under way. */
     static final boolean SPEED_PROBE=true;   // 속도 측정's button: hidden in 정식 (false there, owner 12-21)
@@ -245,12 +293,12 @@ final class CarUpdateUi {
                 rel=got=r;a.prefs.edit().putString("car_rel",r.save()).putLong("car_rel_at",System.currentTimeMillis()).apply();}
             catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"car release: "+e);relState=manual?"확인 실패":null;}
             finally{relChecking=false;refresh();}
-            if(got!=null&&CarUpdate.need(keptFor(got),got)&&!onCar(got)&&(manual||wifi()&&!rests(got)))prefetch(got);}}.start();
+            if(got!=null&&needs(got)&&!onCar(got)&&(manual||wifi()&&!rests(got)))prefetch(got);}}.start();
     }
     /** The bundle onto the phone, kept for sending without internet. */
     private void prefetch(final CarUpdate.Rel r){
         a.runOnUiThread(new Runnable(){public void run(){
-            if(busy())return;up.stop=false;fetchCh=r.ch();
+            if(busy())return;up.stop=false;fetchCh=r.ch();msgHub=false;
             go("fetch",new Thread("car-prefetch"){public void run(){
                 try{fetch(r);msg=null;a.prefs.edit().remove("car_rest").apply();}
                 catch(IOException|RuntimeException e){
@@ -263,13 +311,17 @@ final class CarUpdateUi {
     /** 차에 설치: the kept bundle read and checked again, then the question. */
     private void ask(final CarUpdate.Kept k){ask(k,false);}
     /** bg: 미리 보내기 (presend), in the link's gaps; a tap sends at full speed. */
-    private void ask(final CarUpdate.Kept k,boolean bg){
-        Log.i(MainActivity.TAG,"BTUP send "+(bg?"in the gaps":"tapped")+": "+k.name+(busy()?" · busy "+job:"")+(a.link==null?" · no link":""));
+    private void ask(final CarUpdate.Kept k,boolean bg){ask(k,null,bg);}
+    /** 내 앱 out of the channel's kept bundle, the same way. */
+    private void askHub(boolean bg){CarUpdate.Kept z=CarUpdate.newest(shelf,test()?"test":"stable"),h=hubOf(z);if(h!=null)ask(z,h,bg);}
+    /** hub: My Apps' line in k's bundle (null: the dashboard goes). */
+    private void ask(final CarUpdate.Kept k,final CarUpdate.Kept hub,boolean bg){
+        Log.i(MainActivity.TAG,"BTUP send "+(bg?"in the gaps":"tapped")+": "+(hub==null?k.name:"hub "+hub.name)+(busy()?" · busy "+job:"")+(a.link==null?" · no link":""));
         if(busy())return;if(a.link==null){if(!bg)a.toast("차 연결 없음");return;}
-        msg=null;up.stop=false;up.bg=bg;up.phase="확인 중";up.size=0;up.kbs=0;
-        go(k.apkSha,new Thread("car-ask"){public void run(){
+        msg=null;up.stop=false;up.bg=bg;up.phase="확인 중";up.size=0;up.kbs=0;hubJob=msgHub=hub!=null;
+        go(hub==null?k.apkSha:hub.apkSha,new Thread("car-ask"){public void run(){
             CarUpdate.Bundle b=null;
-            try{b=CarUpdate.extract(new File(dir(),k.file()),dir(),key());CarUpdate.saveNews(dir(),k,b.changes);newsFor=null;}
+            try{b=CarUpdate.extract(new File(dir(),k.file()),dir(),key(),hub==null?com.veloster.carplayhub.usb.UsbBundle.DASHBOARD:com.veloster.carplayhub.usb.UsbBundle.HUB);if(hub==null){CarUpdate.saveNews(dir(),k,b.changes);newsFor=null;}}
             catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"BTUP bundle: "+e);msg="실패 · "+e.getMessage();drop(k);}   // a kept bundle that does not read: gone, fetched again next time
             if(up.stop)sent();   // 취소 before the first part: not on by itself when the car is back either
             else if(b!=null)push(b);   // owner 12-10 B안: no question, the card shows the car's build and this one; the car asks on its screen
@@ -278,7 +330,7 @@ final class CarUpdateUi {
     /** The checked bundle in parts, on ask's thread, from where the car has it. Never past the car's rule, the resume by itself
      *  neither. */
     private void push(final CarUpdate.Bundle picked){
-            String no=CarUpdate.refuse(car,picked);if(no!=null){sent();msg="보낼 수 없음 · "+no;refresh();return;}
+            String no=CarUpdate.refuse(hubJob?CarUpdate.hubCar(car):car,picked);if(no!=null){sent();msg="보낼 수 없음 · "+no;refresh();return;}
             msg=null;
             for(int tries=0;;tries++){final Transport.Link l=a.link;   // 12-20 실측: cut and back within the send's wait: on over the new link at once
             try{CarUpdate.Bundle b=picked;

@@ -184,6 +184,7 @@ def main():
             shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
         for name in ("i30", "ad", "js", "lf", "ig", "os", "tl", "qx", "tm"):   # 업데이트's car card (UpdateCard): CarModel.ICONS
             shutil.copyfile(ROOT / "apps/dashboard/res/drawable-nodpi" / ("ic_launcher.png" if name == "i30" else f"ic_launcher_{name}.png"), out / "assets" / f"car_icon_{name}.png")
+        shutil.copyfile(ROOT / "apps/hub/res/drawable-nodpi/ic_launcher.png", out / "assets" / "hub_icon.png")   # 내 앱's card there
         (out / "assets" / "eco").mkdir()
         for name in ("eco_car_rear.png", "eco_car_paint.png"):   # 에코's car in the coin view (Board.ecoLoad)
             shutil.copyfile(ROOT / "apps/dashboard/res/raw" / name, out / "assets" / "eco" / name)

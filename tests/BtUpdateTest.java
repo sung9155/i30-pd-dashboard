@@ -23,24 +23,26 @@ import java.util.Map;
 public final class BtUpdateTest {
     static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static KeyPair kp,other;static File carDir;
-    static int installed=6;static String installedName="v1.29.5",signer;static long free=Long.MAX_VALUE;
+    static int installed=6,hubCode=80;static String installedName="v1.29.5",hubName="1.81",signer;static long free=Long.MAX_VALUE;
     static final List<String> logs=new ArrayList<String>();
 
     /** The car's checks, as BtInstall makes them (no PackageManager on the host: installed is a field). */
     static final BtUpdate.Check CAR=new BtUpdate.Check(){
         UsbBundle.App app(File dir)throws Exception{
             UsbBundle b=UsbBundle.verify(Files.readAllBytes(new File(dir,"manifest.txt").toPath()),Files.readAllBytes(new File(dir,"manifest.sig").toPath()),kp.getPublic());
-            b.checkDevice("pd_kr",17);UsbBundle.App d=b.apps.get(0);
-            String no=BuildOrder.refuse(installedName,installed,BtUpdate.appBuilt,d.name,d.version,BuildOrder.built(new File(dir,"dashboard.apk")));   // no file yet: 0, the names
-            if(no==null&&!UsbBundle.newer(d,installed,installedName))no="이미 같은 버전 "+d.name;
+            b.checkDevice("pd_kr",17);boolean h=BtUpdate.hub();UsbBundle.App d=null;for(UsbBundle.App x:b.apps)if(x.packageName.equals(h?UsbBundle.HUB:UsbBundle.DASHBOARD))d=x;
+            if(d==null)throw new IOException(h?"내 앱 없음":"계기판 없음");if(h&&hubCode==0)throw new IOException("내 앱 설치 안 됨 · 처음은 설치기로");
+            String is=h?hubName:installedName;int code=h?hubCode:installed;
+            String no=BuildOrder.refuse(is,code,h?0:BtUpdate.appBuilt,d.name,d.version,BuildOrder.built(new File(dir,d.file)));   // no file yet: 0, the names
+            if(no==null&&!UsbBundle.newer(d,code,is))no="이미 같은 버전 "+d.name;
             if(no!=null)throw new IOException(no);
             UsbBundle.require(b.signer.equals(signer),"the installed app is signed differently");
             return d;}
         public void first(File dir,String sha,long size)throws Exception{UsbBundle.App d=app(dir);if(!d.sha256.equals(sha)||d.bytes!=size)throw new IOException("서명 정보와 다른 파일");}
         public String full(File dir)throws Exception{
-            UsbBundle.App d=app(dir);
+            UsbBundle.App d=app(dir);if(!d.file.equals("dashboard.apk"))check(new File(dir,"dashboard.apk").renameTo(new File(dir,d.file)),"named");d=app(dir);   // as BtInstall.full
             UsbBundle b=UsbBundle.verify(Files.readAllBytes(new File(dir,"manifest.txt").toPath()),Files.readAllBytes(new File(dir,"manifest.sig").toPath()),kp.getPublic());
-            b.checkApk(new File(dir,"dashboard.apk"),d);return d.name;}
+            b.checkApk(new File(dir,d.file),d);return d.name;}
         public long free(File dir){return free;}
     };
 
@@ -84,6 +86,79 @@ public final class BtUpdateTest {
         b.man=("I30USB1\nrelease="+name+"\nproduct=pd_kr\nsdk=17\nsigner="+signerSha+"\napp=com.veloster.dashboard,"+code+","+b.size+","+b.sha+",dashboard.apk,"+name+"\n").getBytes("US-ASCII");
         b.sig=sign(key,b.man);return b;
     }
+    /** 내 앱 (owner 12-30): out of the same signed bundle, by the same send, checked as the dashboard is; only these two packages. */
+    static void hub(File tmp,CarUpdate phone,File dash,File theirs)throws Exception{
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");BtUpdate.appFile=null;BtUpdate.appName=installedName="v1.29.5";BtUpdate.appCode=installed=6;BtUpdate.appBuilt=0;BtUpdate.appSha="11".repeat(32);
+        File mine=signedApk(tmp,"ours","pass123","hub",0);
+        BtUpdate.hubName=null;Frame f=new Frame();f.feed(BtUpdate.status());
+        check(CarUpdate.hubCar(f.fields)==null&&CarUpdate.dashCar(f.fields)==f.fields,"an older car app names no My Apps: no card");
+        BtUpdate.hubName=hubName;BtUpdate.hubCode=hubCode;BtUpdate.hubSha="22".repeat(32);
+        f.feed(BtUpdate.status());Map<String,String> hc=CarUpdate.hubCar(f.fields);
+        check("1.81".equals(hc.get("app"))&&"80".equals(hc.get("code"))&&"v1.29.5".equals(f.fields.get("app")),"the car names both: "+BtUpdate.status());
+
+        File zip=hubZip(tmp,"both.zip",kp.getPrivate(),line(UsbBundle.DASHBOARD,6,dash,"dashboard.apk","v1.29.6"),line(UsbBundle.HUB,81,mine,"hub.apk","1.82"),dash,mine);
+        File out=new File(tmp,"hubx");out.mkdirs();java.security.PublicKey pub=kp.getPublic();
+        CarUpdate.Bundle h=CarUpdate.extract(zip,out,pub,UsbBundle.HUB);
+        check(h.name.equals("1.82")&&h.code==81&&h.sha.equals(BtUpdate.sha256(mine)),"the bundle's My Apps: "+h.name);
+        check(CarUpdate.extract(zip,out,pub).name.equals("v1.29.6"),"and its dashboard");
+        h=CarUpdate.extract(zip,out,pub,UsbBundle.HUB);
+        // cut mid-way, the car's app started again, on from there; the installed one is not touched by any of it
+        boolean cut=false;try{phone.send(new Wire(phone,7),h,10000);}catch(IOException e){cut=true;}
+        long part=new File(carDir,BtUpdate.PART).length();check(cut&&part>0&&part<h.size,"cut: "+part);
+        BtUpdate.init(carDir,CAR);f.feed(BtUpdate.status());
+        check(BtUpdate.hub()&&CarUpdate.aboutHub(f.fields)&&CarUpdate.num(f.fields,"have")==part&&hubName.equals(f.fields.get("hub")),"after a restart: My Apps' part, the old one installed: "+f.fields);
+        check(CarUpdate.presend(CarUpdate.dashCar(f.fields),java.util.Collections.<CarUpdate.Kept>emptyList(),"stable",null,null)==null,"nothing of the dashboard's in it");
+        check(phone.send(new Wire(phone,-1),h,10000).equals("park")&&BtUpdate.name().equals("1.82")&&BtUpdate.sha256(new File(carDir,"hub.apk")).equals(h.sha),"on to the end, checked: "+BtUpdate.state());
+        synchronized(logs){check(logs.contains("BTUP resume at "+part+" of "+h.size),"from where the car had it");}
+        f.feed(BtUpdate.status());check(CarUpdate.dashCar(f.fields).get("up").equals("idle")&&CarUpdate.hubCar(f.fields).get("up").equals("park")&&!CarUpdate.settled(f.fields),"parked: My Apps', the dashboard's own state idle");
+        BtUpdate.init(carDir,CAR);check(BtUpdate.state().equals("idle")&&!new File(carDir,"hub.apk").exists(),"a parked one, the process gone: cleared, sent again");
+        BtUpdate.result(true,"1.82",true);BtUpdate.init(carDir,CAR);f.feed(BtUpdate.status());check(CarUpdate.aboutHub(f.fields)&&"done".equals(f.fields.get("up")),"the result still says whose it is: "+f.fields);
+        // the changed bytes only: against the installed My Apps, not the dashboard
+        byte[] old=Files.readAllBytes(mine.toPath());old[60000]^=1;File was=new File(tmp,"hub-was.apk");Files.write(was.toPath(),old);
+        BtUpdate.hubFile=was;BtUpdate.hubSha=BtUpdate.sha256(was);phone.send(new Wire(phone,-1),h,10000,true);
+        check(BtUpdate.state().equals("park")&&phone.delta&&phone.copied>h.size/2,"바뀐 부분만: "+phone.copied+" of "+h.size);
+
+        // refused
+        String man=new String(h.man,"US-ASCII");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        hubCode=82;hubName="1.83";check(refused(phone,h).equals("낮은 버전"),"lower than the installed one");
+        f.feed(BtUpdate.status());check(CarUpdate.aboutHub(f.fields)&&"fail".equals(CarUpdate.hubCar(f.fields).get("up")),"the refusal is My Apps'");
+        hubCode=81;hubName="1.82";check(refused(phone,h).startsWith("이미 같은 버전"),"the same one");
+        hubCode=0;hubName="";check(refused(phone,h).startsWith("내 앱 설치 안 됨"),"none installed");
+        hubCode=80;hubName="1.81";
+        String keep=signer;signer=certSha(theirs);check(refused(phone,h).contains("signed differently"),"the installed one has another signer");signer=keep;
+        File tz=hubZip(tmp,"theirs.zip",kp.getPrivate(),"",line(UsbBundle.HUB,81,theirs,"hub.apk","1.82"),dash,theirs);
+        String w=refused(phone,CarUpdate.extract(tz,out,pub,UsbBundle.HUB));check(w.contains("sign"),"an APK of another signer: "+w);
+        h=CarUpdate.extract(zip,out,pub,UsbBundle.HUB);byte[] g=h.sig;h.sig=sign(other.getPrivate(),h.man);refused(phone,h);h.sig=g;
+        h.man=man.replace(",hub.apk,1.82",",hub.apk,1.99").getBytes("US-ASCII");refused(phone,h);h.man=man.getBytes("US-ASCII");
+        byte[] bad=Files.readAllBytes(h.apk.toPath());bad[50000]^=1;Files.write(h.apk.toPath(),bad);w=refused(phone,h);check(w.contains("sha256"),"a broken file: "+w);
+        String other3=line("com.example.other",81,mine,"other.apk","1.82");
+        h=CarUpdate.extract(zip,out,pub,UsbBundle.HUB);h.man=(head()+other3).getBytes("US-ASCII");h.sig=sign(kp.getPrivate(),h.man);refused(phone,h);   // signed with our key even
+        check(broken(hubZip(tmp,"other.zip",kp.getPrivate(),"",other3,dash,mine),pub).length()>5,"the phone does not take it either");
+
+        // what goes, and when
+        CarUpdate.Kept z=kept("v1.29.6",6,0,"aa");Files.copy(zip.toPath(),new File(out,z.file()).toPath());CarUpdate.Kept k=CarUpdate.hubOf(out,z,pub);
+        check(k!=null&&k.name.equals("1.82")&&k.code==81&&k.apkSha.equals(h.sha)&&CarUpdate.hubOf(out,z,other.getPublic())==null,"My Apps of a kept bundle, by its signed manifest");
+        Map<String,String> c=new java.util.HashMap<String,String>();c.put("up","idle");c.put("app","v1.29.6");c.put("code","6");
+        check(CarUpdate.presendHub(c,k,null,null)==null&&CarUpdate.presendHub(null,k,null,null)==null,"an older car app, no car: not sent");
+        c.put("hub","");c.put("hubcode","0");c.put("hub","1.81");c.put("hubcode","80");c.put("hubapk","22".repeat(32));
+        check(CarUpdate.presendHub(c,k,null,null)==k&&CarUpdate.presendHub(c,k,k.apkSha,null)==null,"later: by itself, not after 취소");
+        for(String u:new String[]{"recv","check","park","ask","install"}){c.put("up",u);check(CarUpdate.presendHub(c,k,null,null)==null,"the car busy with the other ("+u+"): waits");}
+        c.put("up","fail");c.put("pkg","hub");check(CarUpdate.presendHub(c,k,null,k.apkSha)==null&&CarUpdate.presendHub(c,k,null,"x")==k,"refused by the car: once");
+        c.put("up","idle");c.put("hub","1.82");c.put("hubcode","81");c.put("hubapk",k.apkSha);check(CarUpdate.presendHub(c,k,null,null)==null,"on the car already");
+        CarUpdate.Rel r=rel("v1.29.6","aa");check(!CarUpdate.need(z,r,k),"release without My Apps' sum: as before");
+        r.hubSha=k.apkSha;check(!CarUpdate.need(z,r,k),"both kept");r.hubSha="33".repeat(32);check(CarUpdate.need(z,r,k)&&!CarUpdate.need(z,r),"only My Apps new: another bundle to fetch");
+        check(r.hubSha.equals(CarUpdate.Rel.load(r.save()).hubSha),"kept with the release info");r.hubSha=null;check(CarUpdate.Rel.load(r.save()).hubSha==null,"an older phone's info: none");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");BtUpdate.hubName=null;BtUpdate.hubSha=null;BtUpdate.hubFile=null;
+    }
+    static String head(){return "I30USB1\nrelease=v1.29.6\nproduct=pd_kr\nsdk=17\nsigner="+signer+"\n";}
+    static String line(String pkg,int code,File apk,String file,String name)throws Exception{return "app="+pkg+","+code+","+apk.length()+","+BtUpdate.sha256(apk)+","+file+","+name+"\n";}
+    static File hubZip(File tmp,String name,java.security.PrivateKey key,String l1,String l2,File dash,File hub)throws Exception{
+        byte[] m=(head()+l1+l2).getBytes("US-ASCII");File zip=new File(tmp,name);
+        try(java.util.zip.ZipOutputStream z=new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(zip))){
+            Object[] e={"manifest.txt",m,"manifest.sig",sign(key,m),"dashboard.apk",Files.readAllBytes(dash.toPath()),"hub.apk",Files.readAllBytes(hub.toPath())};
+            for(int i=0;i<e.length;i+=2){z.putNextEntry(new java.util.zip.ZipEntry("i30-update/"+e[i]));z.write((byte[])e[i+1]);}}
+        return zip;}
     static String waitState(String want)throws Exception{for(int i=0;i<400;i++){String s=BtUpdate.state();if(s.equals(want))return s;Thread.sleep(10);}return BtUpdate.state();}
 
     /** What a tap (next, over) and 미리 보내기 (presend) send: the car's state × what the phone has kept (12-23). The phone app
@@ -596,6 +671,7 @@ public final class BtUpdateTest {
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"prev\"}");check(BtUpdate.asks(true),"sent again after a failed install: asks at the same stop");
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");BtUpdate.prevName=null;
         kept(tmp);
+        hub(tmp,phone,apk,theirs);
         System.out.println("PASS: BtUpdateTest");
     }
     static String all(File d,String n)throws IOException{File f=new File(d,n);return f.isFile()?new String(Files.readAllBytes(f.toPath()),"UTF-8"):null;}

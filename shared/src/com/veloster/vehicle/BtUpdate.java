@@ -41,13 +41,17 @@ import java.util.regex.Pattern;
  *  Not upstream 627f2410's way (unchanged zip entries by name/CRC/size, 12-21 measured on released APKs): it sends only 0.2~1 %
  *  less (v1.34.5 → 1.35.0: 2,478,468 B against these blocks' 2,492,024 B; both together 2,476,966), the rest is classes.dex
  *  (deflated, neither way finds it) and pictures that changed. ponytail: kept the blocks, no second protocol for ~15 KB.
+ *  내 앱 (owner 12-30): the bundle's manifest names My Apps' APK too, and it comes the same way: begin's sha says which of the two
+ *  (begin; Check.first verifies that manifest), the base of a delta is then the installed My Apps. A car that takes it says "hub" (its versionName, "" when it
+ *  is not installed), "hubcode", "hubapk", "hubbuilt" in its state, and "pkg":"hub" when what the state is about is My Apps. A car
+ *  without it refuses such a begin (서명 정보와 다른 파일); a phone without it reads past these fields.
  *  States: idle, recv (have), check (sha256 and signatures), park (checked, waits for 정차), ask (the car's screen asks),
  *  install, done (name), fail (why). The state (with this app's name, versionCode, APK sha256 and commit time: app, code,
  *  apk, built; its newest 업데이트 내역: news) goes to every client when it
  *  connects (CarOutlet.stream), so a result made before a restart (the install ends this process) reaches the phone. */
 public final class BtUpdate {
     private BtUpdate(){}
-    /** The car's checks (BtInstall). first: the signed manifest names this sha and size as a dashboard newer than the one
+    /** The car's checks (BtInstall). first: the signed manifest names this sha and size as a dashboard (hub: My Apps) newer than the one
      *  installed (BuildOrder, by the names) and signed as it is (before any part comes); full: the received APK as well (its
      *  sha256, signer, package, version, and newer by its commit time). Each throws with the reason the phone shows. free: bytes free where the parts go. */
     public interface Check{void first(File dir,String sha,long size)throws Exception;String full(File dir)throws Exception;long free(File dir);}
@@ -59,6 +63,11 @@ public final class BtUpdate {
     public static final int BS=4096,SUMS_LINE=512;public static final String BASE_BAD="기준 파일 다름";
     /** This app's own APK (BtInstall: sourceDir; null: not known, no delta). */
     public static volatile File appFile;
+    /** My Apps as installed (BtInstall): versionName ("": not installed, null: not read yet), versionCode, APK sha256, commit time, its APK. */
+    public static volatile String hubName,hubSha;public static volatile int hubCode;public static volatile long hubBuilt;public static volatile File hubFile;
+    /** What the state is about: My Apps, not the dashboard. */
+    static boolean hub;public static synchronized boolean hub(){return hub;}
+    private static File base(){return hub?hubFile:appFile;}private static String baseSha(){return hub?hubSha:appSha;}
     private static byte[] sums;private static String sumsOf;private static long gotData,gotCopy,gotFrom;   // this connection's: a resume starts them again (12-18: the log said the whole job's)
     static File dir;static Check check;
     static String state="idle",why="",name="";static long size,have;static String sha;
@@ -76,10 +85,10 @@ public final class BtUpdate {
     public static synchronized void init(File d,Check c){
         dir=d;check=c;d.mkdirs();
         String[] r=read(new File(d,RESULT));
-        if(r!=null&&r.length>=2){state=r[0];if(state.equals("done"))name=r[1];else why=r[1];return;}
+        if(r!=null&&r.length>=2){state=r[0];if(state.equals("done"))name=r[1];else why=r[1];hub=r.length>2&&r[2].equals("hub");return;}
         String[] m=read(new File(d,META));File p=new File(d,PART);
-        if(m!=null&&m.length==2&&p.isFile()){sha=m[0];try{size=Long.parseLong(m[1]);}catch(NumberFormatException e){size=0;}have=p.length();state="recv";}
-        else if(new File(d,"dashboard.apk").isFile())clear();   // a check or an install cut short: the phone sends it again
+        if(m!=null&&m.length>=2&&p.isFile()){sha=m[0];hub=m.length>2&&m[2].equals("hub");try{size=Long.parseLong(m[1]);}catch(NumberFormatException e){size=0;}have=p.length();state="recv";}
+        else if(new File(d,MAN).isFile())clear();   // a check or an install cut short: the phone sends it again
     }
     /** The line every client gets when it connects, and the answer to ask. */
     public static synchronized String status(){
@@ -93,6 +102,10 @@ public final class BtUpdate {
         if(appNews!=null)b.append(",\"news\":").append(q(appNews));
         if(prevName!=null)b.append(",\"prev\":").append(q(prevName));
         if(back)b.append(",\"back\":1");
+        if(hub&&!state.equals("idle"))b.append(",\"pkg\":\"hub\"");
+        if(hubName!=null){b.append(",\"hub\":").append(q(hubName)).append(",\"hubcode\":").append(hubCode);
+            if(hubSha!=null)b.append(",\"hubapk\":\"").append(hubSha).append('"');
+            if(hubBuilt>0)b.append(",\"hubbuilt\":").append(hubBuilt);}
         return b.append(",\"delta\":1,\"bin\":1}").toString();   // 바뀐 부분만: this car takes sums / copy; 바이너리 조각: bin
     }
     private static String q(String s){StringBuilder b=new StringBuilder("\"");for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\');if(c>=0x20)b.append(c);}return b.append('"').toString();}
@@ -145,9 +158,10 @@ public final class BtUpdate {
         if(man.length>2048||sig.length>512)throw new IOException("잘못된 요청");
         write(new File(dir,MAN),man);write(new File(dir,SIG),sig);
         if(check.free(dir)<2*n+(8L<<20))throw new IOException("저장 공간 부족");   // the parts, then the installer's own copy
+        hub=Pattern.compile("\napp=com\\.veloster\\.carplayhub,[0-9]+,[0-9]+,"+s+",").matcher(new String(man,"US-ASCII")).find();   // which of the two; the manifest's signature is first's
         check.first(dir,s,n);
-        write(new File(dir,META),(s+"\n"+n+"\n").getBytes("US-ASCII"));new File(dir,PART).delete();
-        sha=s;size=n;have=0;state="recv";partT0=System.currentTimeMillis();gotData=gotCopy=gotFrom=0;log("begin "+n+" B");
+        write(new File(dir,META),(s+"\n"+n+"\n"+(hub?"hub\n":"")).getBytes("US-ASCII"));new File(dir,PART).delete();
+        sha=s;size=n;have=0;state="recv";partT0=System.currentTimeMillis();gotData=gotCopy=gotFrom=0;log("begin "+n+" B"+(hub?" (hub)":""));
         return recv();
     }
     private static String recv(){return "{\"up\":\"recv\",\"have\":"+have+",\"size\":"+size+"}";}
@@ -184,8 +198,8 @@ public final class BtUpdate {
         if(!state.equals("recv"))return status();
         long o=num(l,"o"),n=num(l,"n"),s=num(l,"s");
         if(o!=have)return recv();
-        File base=appFile;String b=str(l,"b");
-        if(base==null||appSha==null||!appSha.equals(b))throw new IOException(BASE_BAD);
+        File base=base();String b=str(l,"b"),is=baseSha();
+        if(base==null||is==null||!is.equals(b))throw new IOException(BASE_BAD);
         if(n<=0||s<0||s+n>base.length()||have+n>size)throw new IOException("데이터 손상 "+o);
         java.io.RandomAccessFile in=new java.io.RandomAccessFile(base,"r");FileOutputStream f=new FileOutputStream(new File(dir,PART),true);
         try{in.seek(s);byte[] d=new byte[65536];for(long left=n;left>0;){int k=in.read(d,0,(int)Math.min(d.length,left));if(k<0)throw new IOException(BASE_BAD);f.write(d,0,k);left-=k;}}
@@ -194,12 +208,12 @@ public final class BtUpdate {
     }
     /** 바뀐 부분만: the installed APK's block sums, SUMS_LINE a line (once a process: the APK does not change under it). */
     private static String sums(String l){
-        long i=num(l,"i");File base=appFile;
-        try{if(base==null||appSha==null)throw new IOException("기준 파일 없음");
-            if(sums==null||!appSha.equals(sumsOf)){long t0=System.currentTimeMillis();sums=sums(base,BS);sumsOf=appSha;log("sums "+sums.length/12+" blocks in "+(System.currentTimeMillis()-t0)+" ms");}}
+        long i=num(l,"i");File base=base();String is=baseSha();
+        try{if(base==null||is==null)throw new IOException("기준 파일 없음");
+            if(sums==null||!is.equals(sumsOf)){long t0=System.currentTimeMillis();sums=sums(base,BS);sumsOf=is;log("sums "+sums.length/12+" blocks in "+(System.currentTimeMillis()-t0)+" ms");}}
         catch(IOException e){log("sums: "+e.getMessage());return "{\"up\":\"sums\",\"err\":"+q(e.getMessage())+"}";}
         int t=sums.length/12,from=(int)Math.max(0,Math.min(i,t)),n=Math.min(SUMS_LINE,t-from);
-        return "{\"up\":\"sums\",\"bs\":"+BS+",\"base\":\""+appSha+"\",\"t\":"+t+",\"i\":"+from+",\"d\":\""+b64(sums,from*12,n*12)+"\"}";
+        return "{\"up\":\"sums\",\"bs\":"+BS+",\"base\":\""+is+"\",\"t\":"+t+",\"i\":"+from+",\"d\":\""+b64(sums,from*12,n*12)+"\"}";
     }
     private static String end(String l)throws Exception{
         if(!state.equals("recv"))return status();
@@ -261,13 +275,15 @@ public final class BtUpdate {
     public static synchronized String name(){return name;}
     public static synchronized boolean back(){return back;}
     /** The install ended (the process lived through it) or failed: kept for the next connection, the files gone. */
-    public static synchronized void result(boolean ok,String text){
-        clear();state=ok?"done":"fail";if(ok)name=text;else why=text;
-        try{write(new File(dir,RESULT),(state+"\n"+text.replace('\n',' ')+"\n").getBytes("UTF-8"));}catch(IOException e){/* the state in memory still goes */}
+    public static void result(boolean ok,String text){result(ok,text,hub());}
+    /** ofHub: the install was My Apps' (a pending one read back after a restart: the state no longer says). */
+    public static synchronized void result(boolean ok,String text,boolean ofHub){
+        clear();hub=ofHub;state=ok?"done":"fail";if(ok)name=text;else why=text;
+        try{write(new File(dir,RESULT),(state+"\n"+text.replace('\n',' ')+"\n"+(hub?"hub\n":"")).getBytes("UTF-8"));}catch(IOException e){/* the state in memory still goes */}
         log((ok?"done ":"fail ")+text);CarOutlet.reply(status());
     }
-    static synchronized void fail(String w){clear();state="fail";why=w;log("refused: "+w);
-        try{write(new File(dir,RESULT),("fail\n"+w.replace('\n',' ')+"\n").getBytes("UTF-8"));}catch(IOException e){/* in memory */}}
+    static synchronized void fail(String w){boolean h=hub;clear();hub=h;state="fail";why=w;log("refused: "+w);
+        try{write(new File(dir,RESULT),("fail\n"+w.replace('\n',' ')+"\n"+(hub?"hub\n":"")).getBytes("UTF-8"));}catch(IOException e){/* in memory */}}
     /** The pending install ("name" or "name\nsha256" since 12-16) against what runs now: null when it is that build,
      *  else why not. The sha256 is checked when both are known (from upstream 61c961de's verifyRestart, the idea only). */
     public static String installed(String want,String name,String sha){
@@ -277,7 +293,7 @@ public final class BtUpdate {
         return null;
     }
     /** Everything received goes (the result too: a new transfer starts clean). */
-    static void clear(){File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)f.delete();state="idle";sha=null;size=have=0;why="";name="";back=false;}
+    static void clear(){File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)f.delete();state="idle";sha=null;size=have=0;why="";name="";back=false;hub=false;}
 
     private static String probe(String l)throws IOException{
         long o=num(l,"o"),n=num(l,"n"),t=num(l,"t");

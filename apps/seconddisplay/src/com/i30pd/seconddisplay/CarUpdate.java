@@ -27,10 +27,12 @@ import java.util.concurrent.TimeUnit;
  *  (refuse: BuildOrder): a wrong file costs a tap, not the minutes of sending it.
  *  While it sends, the car's state lines go on: at most `win` parts in flight, halved when a state line is late (GAP_BAD),
  *  grown again after 16 good answers. Speed, the time left and the line gaps are kept for the screen and the logs.
+ *  내 앱 (owner 12-30): the same bundle carries My Apps' APK, named in the same signed manifest: the same send, checks and rule
+ *  with that APK (hubOf: its line in a kept bundle; hubCar: what the car said of its My Apps, as state and refuse read a car).
  *  Plain Java: host-tested (BtUpdateTest, the round trip against the car's BtUpdate). */
 final class CarUpdate {
     static final String API="https://api.github.com/repos/sung9155/i30-pd-dashboard/releases/",
-        DL="https://github.com/sung9155/i30-pd-dashboard/releases/download/",DASH="dashboard-i30pd-platform.apk",ZIP="i30-usb-update.zip";
+        DL="https://github.com/sung9155/i30-pd-dashboard/releases/download/",DASH="dashboard-i30pd-platform.apk",HUB="myapps-i30pd-platform.apk",ZIP="i30-usb-update.zip";
     static final int PART=6144,WIN=4;static final long GAP_BAD=400,PROBE=1<<20;
     /** 바이너리 조각 (owner 12-20, a car that says "bin":1): a part's raw bytes (BtUpdate.BIN_HEAD), BIN_GROUP parts back to back
      *  with one answer (the last's); WIN_MAX: answered ones in the air at most. Chosen by K88 runs (2026-12-20); adb on a test
@@ -38,11 +40,11 @@ final class CarUpdate {
     static volatile int BIN_PART=16384,BIN_GROUP=2,WIN_MAX=16;static volatile boolean binOff;
 
     /** A release (정식: latest, 테스트: tag test): its name, the dashboard APK's sha256, the bundle's address, size and sha256. */
-    static final class Rel{String title,apkSha,zipUrl,zipSha;long zipSize;
+    static final class Rel{String title,apkSha,zipUrl,zipSha,hubSha;long zipSize;   // hubSha: its My Apps', null: not said
         /** One line per field, for prefs (a phone app before 0.22 kept two more: the build name and commit time, now Kept's). */
-        String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize;}
+        String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize+(hubSha==null?"":"\n"+hubSha);}
         static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length<5)return null;
-            Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];
+            Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];if(f.length>5&&f[5].matches("[0-9a-f]{64}"))r.hubSha=f[5];
             try{r.zipSize=Long.parseLong(f[4].trim());}catch(NumberFormatException e){return null;}
             return r.apkSha.matches("[0-9a-f]{64}")&&r.zipSha.matches("[0-9a-f]{64}")&&r.zipUrl.startsWith(DL)?r:null;}
         /** Its channel: 정식's title is its tag (v1.30.0), 테스트's "테스트 · date". */
@@ -50,6 +52,7 @@ final class CarUpdate {
     static Rel parse(String json,boolean test){
         if(json==null)return null;Rel r=new Rel();
         int d=json.indexOf("\""+DASH+"\""),z=json.indexOf("\""+ZIP+"\"");if(d<0||z<0)return null;
+        int h=json.indexOf("\""+HUB+"\"");if(h>=0)r.hubSha=digest(json,h);
         r.apkSha=digest(json,d);r.zipSha=digest(json,z);r.zipUrl=after(json,z,"browser_download_url");
         try{r.zipSize=Long.parseLong(json.substring(z).replaceFirst("(?s)^.*?\"size\"\\s*:\\s*(\\d+).*$","$1"));}catch(NumberFormatException e){return null;}
         String tag=after(json,0,"tag_name"),up=after(json,d,"updated_at");
@@ -86,8 +89,10 @@ final class CarUpdate {
     /** Whether r's bundle is to be fetched, k the channel's kept one (null: none): only when it is not that build and, by the
      *  names where both are 정식, an older version (owner 12-10: the same version is not fetched again; a 테스트 release is
      *  the channel's newest by its place, so another build there is the later one). */
-    static boolean need(Kept k,Rel r){
-        if(r==null)return false;if(k==null)return true;if(k.apkSha.equals(r.apkSha))return false;
+    static boolean need(Kept k,Rel r){return need(k,r,null);}
+    /** hub: My Apps in k's bundle (hubOf, null: not known). The same dashboard with another My Apps is another bundle. */
+    static boolean need(Kept k,Rel r,Kept hub){
+        if(r==null)return false;if(k==null)return true;if(k.apkSha.equals(r.apkSha))return hub!=null&&r.hubSha!=null&&!r.hubSha.equals(hub.apkSha);
         long have=BuildOrder.release(k.name),is=BuildOrder.release(r.title);return have<0||is<0||is>have;}
     /** 받기 by itself rests for a bundle (its zip's sha256) that was stopped or failed: "sha until fails", kept in prefs. 취소: as
      *  long as between two checks (every); a failure: 10 min, then twice as long each time, every at most. A tap does not ask. */
@@ -156,6 +161,37 @@ final class CarUpdate {
     static boolean unnamed(Map<String,String> f,boolean waiting){String app=f.get("app");return app==null?waiting:app.isEmpty();}
     static final int ASKS=30;static final long ASK_MS=2000;
 
+    /** My Apps in k's bundle, by its signed manifest: a Kept of the same zip whose apkSha, name and code are My Apps' (built 0: its
+     *  versionCode goes up with each build). null: none in it, or not readable (extract says why when it is sent). */
+    static Kept hubOf(File dir,Kept k,java.security.PublicKey key){
+        if(k==null)return null;
+        try{java.util.zip.ZipFile z=new java.util.zip.ZipFile(new File(dir,k.file()));
+            try{for(UsbBundle.App a:UsbBundle.verify(read(z,"i30-update/manifest.txt",2048),read(z,"i30-update/manifest.sig",512),key).apps)if(a.packageName.equals(UsbBundle.HUB)){
+                Kept h=new Kept();h.zipSha=k.zipSha;h.zipSize=a.bytes;h.apkSha=a.sha256;h.name=a.name;h.code=a.version;return h;}}
+            finally{z.close();}}
+        catch(Exception e){/* below */}
+        return null;}
+    /** What the car says is about My Apps (its checks, question, install or result), not the dashboard. */
+    static boolean aboutHub(Map<String,String> car){return car!=null&&"hub".equals(car.get("pkg"));}
+    /** The car as its My Apps: app, code, built, apk are My Apps', the state only when it is about My Apps (or a part of a file, by its sha). null: a dashboard that
+     *  does not take My Apps from the phone, or no car. app "": My Apps is not installed. */
+    static Map<String,String> hubCar(Map<String,String> car){
+        if(car==null||car.get("hub")==null)return null;
+        Map<String,String> c=new HashMap<String,String>();c.put("app",car.get("hub"));c.put("code",car.get("hubcode"));c.put("built",car.get("hubbuilt"));c.put("apk",car.get("hubapk"));
+        if(aboutHub(car)||"recv".equals(car.get("up")))for(String k:new String[]{"up","sha","name","why","have","size"})if(car.get(k)!=null)c.put(k,car.get(k));
+        return c;}
+    /** Nothing waits or runs on the car: a send may start. */
+    static boolean settled(Map<String,String> car){String u=car.get("up");return u==null||u.equals("idle")||u.equals("done")||u.equals("fail")||u.equals("recv");}
+    /** The car as its dashboard: a state about My Apps is not the dashboard's. */
+    static Map<String,String> dashCar(Map<String,String> car){
+        if(!aboutHub(car)||"recv".equals(car.get("up")))return car;Map<String,String> c=new HashMap<String,String>(car);c.put("up","idle");c.remove("name");c.remove("why");return c;}
+    /** 미리 보내기's My Apps, null: nothing by itself: a later one, not said no to, once after the car refused it, and nothing
+     *  waiting on the car or half sent (the dashboard goes first: a begin would drop its part). */
+    static Kept presendHub(Map<String,String> car,Kept h,String no,String last){
+        Map<String,String> c=hubCar(car);
+        if(c==null||h==null||!settled(car)||"recv".equals(car.get("up"))||state(c,h)!=NEW||no!=null&&no.contains(h.apkSha))return null;
+        return "fail".equals(c.get("up"))&&h.apkSha.equals(last)?null:h;}
+
     /** The car holds part of k (recv, its sha): a send of k goes on from there. */
     static boolean resumes(Map<String,String> car,Kept k){return car!=null&&k!=null&&"recv".equals(car.get("up"))&&k.apkSha.equals(car.get("sha"));}
     /** The build a send to this car takes, null: none kept in the channel. The one the car has part of, when it is still on the
@@ -196,15 +232,18 @@ final class CarUpdate {
     }
     /** The bundle's dashboard out of the zip, checked: manifest.txt signed with the update key (key: UsbUpdateKey's, the car's
      *  check), the dashboard named in it, the APK of that size and sha256. Throws with the reason the screen shows. */
-    static Bundle extract(File zip,File dir,java.security.PublicKey key)throws IOException{
+    static Bundle extract(File zip,File dir,java.security.PublicKey key)throws IOException{return extract(zip,dir,key,UsbBundle.DASHBOARD);}
+    /** pkg: UsbBundle.DASHBOARD or HUB. */
+    static Bundle extract(File zip,File dir,java.security.PublicKey key,String pkg)throws IOException{
+        final String none="업데이트 파일에 "+(pkg.equals(UsbBundle.HUB)?"내 앱":"계기판")+" 없음";
         Bundle b=new Bundle();dir.mkdirs();b.apk=new File(dir,"dashboard.apk");String file=null;
         java.util.zip.ZipFile z=new java.util.zip.ZipFile(zip);
         try{if(z.getEntry("i30-update/manifest.txt")==null||z.getEntry("i30-update/manifest.sig")==null)throw new IOException("서명 정보 없음");
             b.man=read(z,"i30-update/manifest.txt",2048);b.sig=read(z,"i30-update/manifest.sig",512);
             UsbBundle u;try{u=UsbBundle.verify(b.man,b.sig,key);}catch(Exception e){throw new IOException("서명 확인 실패");}
-            for(UsbBundle.App d:u.apps)if(d.packageName.equals(UsbBundle.DASHBOARD)){b.size=d.bytes;b.sha=d.sha256;file=d.file;b.name=d.name;b.code=d.version;}
-            if(file==null)throw new IOException("업데이트 파일에 계기판 없음");
-            java.util.zip.ZipEntry e=z.getEntry("i30-update/"+file);if(e==null)throw new IOException("업데이트 파일에 계기판 없음");
+            for(UsbBundle.App d:u.apps)if(d.packageName.equals(pkg)){b.size=d.bytes;b.sha=d.sha256;file=d.file;b.name=d.name;b.code=d.version;}
+            if(file==null)throw new IOException(none);
+            java.util.zip.ZipEntry e=z.getEntry("i30-update/"+file);if(e==null)throw new IOException(none);
             InputStream in=z.getInputStream(e);FileOutputStream o=new FileOutputStream(b.apk);
             try{byte[] buf=new byte[65536];int n;long got=0;while((n=in.read(buf))>0){got+=n;if(got>b.size)throw new IOException("업데이트 파일 손상");o.write(buf,0,n);}}finally{in.close();o.close();}}
         finally{z.close();}
@@ -240,7 +279,7 @@ final class CarUpdate {
      *  (sent). 12-19: 취소, then 다시 보내기 found no sha and said 저장된 버전 없음 (a cut link resumed: the status line has it). */
     static Map<String,String> merge(Map<String,String> f,Map<String,String> was,String sent){
         Map<String,String> c=new HashMap<String,String>(f);
-        if(was!=null)for(String k:new String[]{"app","code","apk","built","news"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));
+        if(was!=null)for(String k:new String[]{"app","code","apk","built","news","hub","hubcode","hubapk","hubbuilt"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));
         if(was!=null&&!f.containsKey("app"))for(String k:new String[]{"delta","prev","bin"})if(was.containsKey(k))c.put(k,was.get(k));   // 바뀐 부분만, 이전 버전으로 (I1), 바이너리 조각: as the car's last state line said (none: an older car app); f's, not c's "app" (12-20: c had it from was just above, so a reply dropped them and the next send went whole)
         if("recv".equals(c.get("up"))&&c.get("sha")==null&&sent!=null)c.put("sha",sent);
         return c;}

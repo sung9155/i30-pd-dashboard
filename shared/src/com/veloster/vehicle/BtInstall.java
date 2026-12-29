@@ -7,11 +7,13 @@ import java.io.File;
 import java.io.IOException;
 
 /** 폰으로 차 앱 업데이트, the head unit's checks and install (BtUpdate has the transfer). The trust boundary is the USB
- *  update's (docs/USB_UPDATE.md): manifest.txt signed with the update key, for this head unit, the dashboard newer than the one
- *  installed and signed with the same certificate, the APK's size, sha256, signer, package and version as the manifest says
+ *  update's (docs/USB_UPDATE.md): manifest.txt signed with the update key, for this head unit, the dashboard (or My Apps, owner
+ *  12-30: BtUpdate.hub, the same checks and install) newer than the one installed and signed with the same certificate, the APK's size, sha256, signer, package and version as the manifest says
  *  (UsbInstaller.check / UsbBundle.checkApk; My Apps' code, compiled in here). The phone is only the carrier.
  *  Installs at 정차 only, after one tap on the car's screen; replacing this app ends the process, MY_PACKAGE_REPLACED brings
- *  the floating window back (BootReceiver), and the result is told to the phone on its next connection (BtUpdate.init). */
+ *  the floating window back (BootReceiver), and the result is told to the phone on its next connection (BtUpdate.init). Replacing My Apps leaves this process and the
+ *  floating window as they are: the result is told at once, and My Apps brings its own edge button back (QuickEntryReceiver).
+ *  Only over an installed My Apps: the first one comes with an installer. */
 public final class BtInstall {
     private BtInstall(){}
     private static Context app;private static android.app.AlertDialog asking;
@@ -44,7 +46,7 @@ public final class BtInstall {
 
     /** Once a process, at the engine's first start (VehicleDash.engine). */
     public static synchronized void start(Context c){
-        if(app!=null)return;app=c.getApplicationContext();
+        if(app!=null)return;app=c.getApplicationContext();watchHub();
         BtUpdate.out=new BtUpdate.Log(){public void i(String s){android.util.Log.i("VehicleDash",s);}};
         final File dir=new File(app.getFilesDir(),"bt-update");
         final android.content.SharedPreferences p=app.getSharedPreferences(PREFS,0);
@@ -52,6 +54,7 @@ public final class BtInstall {
         if(want!=null){p.edit().remove("pending").commit();UsbInstaller.clean(app);}   // the last process started an install and ended (replaced, or killed)
         BtUpdate.init(dir,CHECK);BtUpdate.selfBusy=true;
         new Thread("bt-update-self"){public void run(){   // this app's APK sha256: the phone compares it with the release's
+            hubSelf();   // before this app's own name: a phone asks again until that is there (CarUpdate.unnamed), so it gets both
             try{android.content.pm.PackageInfo pi=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
                 BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appBuilt=BuildOrder.built(new File(pi.applicationInfo.sourceDir));
                 File f=new File(pi.applicationInfo.sourceDir);   // its sum is kept by path, size and time: an installed APK does not change in place (an install just done: taken anew)
@@ -62,30 +65,51 @@ public final class BtInstall {
                 String[] k=prev();if(k!=null&&k[0].equals(pi.versionName))forget();else if(k!=null)BtUpdate.prevName=k[0];}   // appFile: the base a delta copies from; the kept one is this one: gone
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}
             finally{BtUpdate.selfBusy=false;}   // a sums asked meanwhile waited for this
-            if(want!=null){String why=BtUpdate.installed(want,myName(),BtUpdate.appSha);   // what is installed now says how it went: its version and the APK's sha256
-                told(why==null,why==null?want.split("\n")[0]:why);}
+            if(want!=null){boolean h=want.endsWith("\nhub");String why=BtUpdate.installed(want,h?BtUpdate.hubName:myName(),h?BtUpdate.hubSha:BtUpdate.appSha);   // what is installed now says how it went: its version and the APK's sha256
+                told(why==null,why==null?want.split("\n")[0]:why,h);}
             try{BtUpdate.appNews=Changes.top(Changes.parse(Changes.read(app.getAssets().open(Changes.ASSET)),Changes.CAR));}
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP news: "+e);}}}.start();
     }
     /** The result to the phone (now or at its next connection) and a short note on the car's screen. */
-    private static void told(final boolean ok,final String text){
-        BtUpdate.result(ok,text);
-        VehicleDash.say(ok?com.veloster.i18n.UiText.t("업데이트 완료")+" · "+text:PitRenderer.naviDetail(text));
+    private static void told(boolean ok,String text){told(ok,text,BtUpdate.hub());}
+    private static void told(boolean ok,String text,boolean hub){
+        BtUpdate.result(ok,text,hub);
+        VehicleDash.say((hub?com.veloster.i18n.UiText.t("내 앱")+" ":"")+(ok?com.veloster.i18n.UiText.t("업데이트 완료")+" · "+text:PitRenderer.naviDetail(text)));
     }
+    /** My Apps as it is installed now, for the phone (BtUpdate.hubName ..; not installed: ""). A 270 KB file: hashed each time. */
+    private static synchronized void hubSelf(){
+        try{android.content.pm.PackageInfo p=app.getPackageManager().getPackageInfo(UsbBundle.HUB,0);File f=new File(p.applicationInfo.sourceDir);
+            BtUpdate.hubFile=f;BtUpdate.hubSha=BtUpdate.sha256(f);BtUpdate.hubCode=p.versionCode;BtUpdate.hubBuilt=BuildOrder.built(f);BtUpdate.hubName=p.versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException e){BtUpdate.hubFile=null;BtUpdate.hubSha=null;BtUpdate.hubCode=0;BtUpdate.hubBuilt=0;BtUpdate.hubName="";}
+        catch(Exception e){android.util.Log.w("VehicleDash","BTUP hub: "+e);}
+    }
+    /** My Apps came or went (this install, the stock installer screen after a refused one, USB, a cable): read again and said to the phone. */
+    private static void watchHub(){
+        android.content.IntentFilter f=new android.content.IntentFilter(android.content.Intent.ACTION_PACKAGE_ADDED);f.addAction(android.content.Intent.ACTION_PACKAGE_REMOVED);f.addDataScheme("package");
+        app.registerReceiver(new android.content.BroadcastReceiver(){public void onReceive(Context c,android.content.Intent i){
+            if(i.getData()==null||!UsbBundle.HUB.equals(i.getData().getSchemeSpecificPart())||i.getBooleanExtra(android.content.Intent.EXTRA_REPLACING,false)&&android.content.Intent.ACTION_PACKAGE_REMOVED.equals(i.getAction()))return;
+            new Thread("bt-update-hub"){public void run(){hubSelf();
+                if(BtUpdate.state().equals("install"))return;   // install()'s own thread tells
+                if(BtUpdate.hub()&&BtUpdate.sha!=null&&BtUpdate.sha.equals(BtUpdate.hubSha)){dismissLater();app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();UsbInstaller.clean(app);told(true,BtUpdate.hubName);}   // the waiting one went in another way
+                else CarOutlet.reply(BtUpdate.status());}}.start();}},f);
+    }
+    private static void dismissLater(){new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){dismiss();}});}
     private static String myName(){try{return app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;}catch(Exception e){return "?";}}
 
-    /** The signed manifest checked against this head unit and what is installed; the dashboard's line in it. Not the build
+    /** The signed manifest checked against this head unit and what is installed; the line in it of what comes (BtUpdate.hub: My Apps', else the dashboard's). Not the build
      *  installed and not an older one (BuildOrder, the phone's rule too): by the names before the parts come (received: false),
      *  then by the received APK's commit time as well. */
     static UsbBundle.App offer(File dir,UsbInstaller.Offer[] out,boolean received)throws Exception{
         UsbInstaller u=new UsbInstaller(app);u.bench=bench();UsbInstaller.Offer o=u.check(dir);
-        UsbBundle.App d=null;for(UsbBundle.App a:o.bundle.apps)if(a.packageName.equals(UsbBundle.DASHBOARD))d=a;
-        if(d==null)throw new IOException("계기판 없음");
-        android.content.pm.PackageInfo have=app.getPackageManager().getPackageInfo(UsbBundle.DASHBOARD,0);
-        String no=BuildOrder.refuse(have.versionName,have.versionCode,BtUpdate.appBuilt,d.name,d.version,received?BuildOrder.built(new File(dir,d.file)):0);
+        boolean hub=BtUpdate.hub();String pkg=hub?UsbBundle.HUB:UsbBundle.DASHBOARD;
+        UsbBundle.App d=null;for(UsbBundle.App a:o.bundle.apps)if(a.packageName.equals(pkg))d=a;
+        if(d==null)throw new IOException(hub?"내 앱 없음":"계기판 없음");
+        android.content.pm.PackageInfo have;
+        try{have=app.getPackageManager().getPackageInfo(pkg,0);}catch(android.content.pm.PackageManager.NameNotFoundException e){throw new IOException("내 앱 설치 안 됨 · 처음은 설치기로");}
+        String no=BuildOrder.refuse(have.versionName,have.versionCode,hub?BtUpdate.hubBuilt:BtUpdate.appBuilt,d.name,d.version,received?BuildOrder.built(new File(dir,d.file)):0);
         if(no==null&&!o.apps.contains(d))no="이미 같은 버전 "+d.name;   // the USB update's own rule (UsbBundle.newer) said no
         if(no!=null)throw new IOException(no);
-        o.apps.retainAll(java.util.Collections.singletonList(d));   // only the dashboard: My Apps comes another way
+        o.apps.retainAll(java.util.Collections.singletonList(d));   // one at a time: the other one is a transfer of its own
         if(out!=null)out[0]=o;
         return d;
     }
@@ -101,7 +125,7 @@ public final class BtInstall {
             f=new File(dir,d.file);d=offer(dir,o,true);
             o[0].bundle.checkApk(f,d);   // size, sha256, one signer = the manifest's = the installed app's (check), every entry
             android.content.pm.PackageInfo a=app.getPackageManager().getPackageArchiveInfo(f.getPath(),0);
-            if(a==null||!UsbBundle.DASHBOARD.equals(a.packageName)||a.versionCode!=d.version||!d.name.equals(a.versionName))throw new IOException("패키지 · 버전 다름");
+            if(a==null||!d.packageName.equals(a.packageName)||a.versionCode!=d.version||!d.name.equals(a.versionName))throw new IOException("패키지 · 버전 다름");
             return d.name;}
         public long free(File dir){android.os.StatFs s=new android.os.StatFs(dir.getPath());return (long)s.getAvailableBlocks()*s.getBlockSize();}
     };
@@ -132,10 +156,10 @@ public final class BtInstall {
     }
     private static void dismiss(){if(asking!=null){try{asking.dismiss();}catch(RuntimeException e){/* gone */}asking=null;}}
     private static void ask(){
-        final String n=BtUpdate.name();
+        final String n=BtUpdate.name();final boolean hub=BtUpdate.hub();
         try{android.app.AlertDialog d=new Win(app)
                 .setTitle(com.veloster.i18n.UiText.t(BtUpdate.back()?"이전 버전으로":"폰에서 받은 새 버전"))
-                .setMessage(myName()+" → "+n+"\n"+com.veloster.i18n.UiText.t("설치 중 계기판 잠시 닫힘"))
+                .setMessage((hub?com.veloster.i18n.UiText.t("내 앱")+" "+BtUpdate.hubName:myName())+" → "+n+"\n"+com.veloster.i18n.UiText.t(hub?"설치 중 내 앱 잠시 닫힘":"설치 중 계기판 잠시 닫힘"))
                 .setPositiveButton(com.veloster.i18n.UiText.t("설치"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;install();}})
                 .setNegativeButton(com.veloster.i18n.UiText.t("나중에"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());}})
                 .setCancelable(false).create();
@@ -152,18 +176,19 @@ public final class BtInstall {
             UsbInstaller inst=new UsbInstaller(app);UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];
             try{UsbBundle.App d=offer(BtUpdate.dir,o,true);
                 if(o[0].otherSigner){told(false,"시험 창구 · 설치 건너뜀 (서명 다름)");return;}   // bench only: checked and sent, not installed
-                app.getSharedPreferences(PREFS,0).edit().putString("pending",d.name+"\n"+d.sha256).commit();
-                android.util.Log.i("VehicleDash","BTUP install "+d.name);
-                keepPrev();
+                boolean hub=BtUpdate.hub();
+                app.getSharedPreferences(PREFS,0).edit().putString("pending",d.name+"\n"+d.sha256+(hub?"\nhub":"")).commit();
+                android.util.Log.i("VehicleDash","BTUP install "+(hub?"hub ":"")+d.name);
+                if(!hub)keepPrev();
                 inst.install(o[0],new UsbInstaller.Progress(){public void step(int a,int p){}public void percent(int p){}});
-                app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();BtUpdate.settle(prevDir(),d.sha256);told(true,d.name);}   // only when the process lived through it
+                app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();if(hub)hubSelf();else BtUpdate.settle(prevDir(),d.sha256);told(true,d.name);}   // only when the process lived through it
             catch(Exception e){app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();
                 if(UsbInstaller.refused(e)&&o[0]!=null)try{   // no INSTALL_PACKAGES: the stock installer screen, one tap
                     android.content.Intent i=inst.installerIntent(o[0],o[0].apps.get(0));
-                    app.getSharedPreferences(PREFS,0).edit().putString("pending",o[0].apps.get(0).name+"\n"+o[0].apps.get(0).sha256).commit();
+                    app.getSharedPreferences(PREFS,0).edit().putString("pending",o[0].apps.get(0).name+"\n"+o[0].apps.get(0).sha256+(BtUpdate.hub()?"\nhub":"")).commit();
                     app.startActivity(i);BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());android.util.Log.i("VehicleDash","BTUP silent install refused, installer screen: "+e);return;}   // not installed there: the next stop asks again
                     catch(Exception x){e=x;}
-                BtUpdate.dropNext(prevDir());   // nothing was replaced: the kept one stays
+                if(!BtUpdate.hub())BtUpdate.dropNext(prevDir());   // nothing was replaced: the kept one stays
                 told(false,"설치 실패 · "+(e.getMessage()==null?e.toString():e.getMessage()));}}}.start();
     }
     /** 이전 버전으로: the kept APK, same checks a received one gets that fit (sha256 as kept, package, our certificate by the

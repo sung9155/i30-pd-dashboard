@@ -1110,7 +1110,7 @@ public final class PitRenderer {
                 if(cut<0)sub=h>=62?sub:null;else{s2=sub.substring(sub.startsWith(" · ",cut)?cut+3:cut+1);sub=sub.substring(0,cut);}}}
         float ny=over||sub!=null?s2!=null?cy-12:cy-4:cy+6;
         text(c,name,l+14,ny,roomFor(name,over?CELL_SMALL:CELL_NAME,false,over?w-28:room),over?MUTED:ink,false);
-        if(fresh){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(CELL_NAME);NewMarks.draw(c,paint,Math.min(x,l+14+NumText.width(name,paint)+8+NewMarks.W),ny-6,1);}
+        if(fresh){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(CELL_NAME);float e=l+14+NumText.width(name,paint)+8+NewMarks.W;if(e<=x)NewMarks.draw(c,paint,e,ny-6,1);else NewMarks.draw(c,paint,r-8,t+2,1);}   // no room behind the name: on the cell's corner, never over the name
         if(sub!=null&&!over)text(c,sub,l+14,s2!=null?cy+7:cy+15,roomFor(sub,CELL_SUB,false,room),MUTED,false);
         if(s2!=null)text(c,s2,l+14,cy+24,roomFor(s2,CELL_SUB,false,room),MUTED,false);
     }

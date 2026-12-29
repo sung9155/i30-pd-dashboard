@@ -28,8 +28,6 @@ final class RearStock {
         if(turn++%10==0)now.call=ask(call,mode);
         return now;
     }
-    /** The call asked this time too. */
-    synchronized RearGate.Stock all(){turn=0;return read();}
     private static int ask(Method m,Object o){
         if(m==null||o==null)return RearGate.UNKNOWN;
         try{Object v=m.invoke(o);return v instanceof Boolean?(Boolean)v?1:0:v instanceof Integer?(Integer)v:RearGate.UNKNOWN;}

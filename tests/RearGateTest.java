@@ -28,11 +28,16 @@ public final class RearGateTest {
         // standing still only: speed 0 known, and P or N
         for(char l:new char[]{'P','N','D','R',0})for(float k:new float[]{0,0.5f,1,60,Float.NaN})
             check((at(false,k,l)==null)==(k==0&&(l=='P'||l=='N')),"stopped only: "+k+" km/h, lever "+(int)l);
-        // moving too: any known speed in any known gear but R; a manual between gears only above SLOW_KMH; a lost signal closes
+        // moving too: any known speed in any known gear but R; a manual's clutch down too; a lost signal closes
         for(char l:new char[]{'P','N','D','R','?',0})for(float k:new float[]{0,1,9.9f,10,60,200,Float.NaN})
-            check((at(true,k,l)==null)==(k>=0&&(l=='P'||l=='N'||l=='D'||l=='?'&&k>=10)),"moving too: "+k+" km/h, lever "+(int)l);
-        check(at(true,Float.NaN,'D')==RearGate.SILENT&&at(true,30,(char)0)==RearGate.SILENT&&at(true,3,'?')==RearGate.CLUTCH,"their reasons");
+            check((at(true,k,l)==null)==(k>=0&&(l=='P'||l=='N'||l=='D'||l=='?')),"moving too: "+k+" km/h, lever "+(int)l);
+        check(at(true,Float.NaN,'D')==RearGate.SILENT&&at(true,30,(char)0)==RearGate.SILENT,"their reasons");
         check(at(false,0,'?')==RearGate.STILL,"standing still only: a manual's clutch down closes");
+        // a manual, slow, the clutch down: open and stays open; R by any of its signals closes as in D
+        for(float k:new float[]{0,3,9.9f}){
+            check(at(true,k,'?')==null&&RearGate.blocked(true,0,U,-1,k,'?')==null,"the clutch closes nothing, "+k);
+            check(RearGate.blocked(true,stock(0,1,0,0,0),0,U,-1,k,'?')==RearGate.REVERSE&&RearGate.blocked(true,stock(0,0,0,0,0),0,7,-1,k,'?')==RearGate.REVERSE
+                &&RearGate.blocked(true,stock(0,0,0,0,0),1,U,-1,k,'?')==RearGate.STOCK&&RearGate.blocked(true,stock(0,0,0,0,1),0,U,-1,k,'?')==RearGate.CALL,"clutch down, then R, "+k);}
         // open in D, straight to R: whichever of the signals is first, the others still at D and moving
         for(float k:new float[]{0,3,60}){
             check(at(true,k,'D')==null&&at(true,k,'R')==RearGate.REVERSE,"D, then R on the lever, "+k);
@@ -43,7 +48,7 @@ public final class RearGateTest {
         check(RearGate.fresh(3099,100,0)&&!RearGate.fresh(3100,100,0),"no first frame in 3 s");
         check(RearGate.fresh(9049,100,8200)&&!RearGate.fresh(9050,100,8200)&&!RearGate.fresh(8000,100,8200),"the picture stood still");
         for(int[] s:new int[][]{{800,480},{1024,600},{480,320}})sizes(s[0],s[1]);
-        gestures();
+        gestures();kept();
         System.out.println("PASS: "+checks+" rear view checks");
     }
     static void sizes(int w,int h){
@@ -54,6 +59,15 @@ public final class RearGateTest {
         b.down(100,100);check(b.move(-10000,-10000,8)&&!b.finishTap(),"a drag");
         for(int i=0;i<3;i++){check(b.x==b.left&&b.y==b.top,"stays in its corner at every size");b.nextSize();}
         b.down(0,0);b.move(57,46,8);b.finishTap();int x=b.x,y=b.y;for(int i=0;i<30;i++)b.nextSize();check(b.x==x&&b.y==y,"the sizes do not move a dragged window");
+    }
+    /** The next window opens at the last size and place; anything unreadable: the first size in the corner. */
+    static void kept(){
+        RearBox b=new RearBox(800,480);b.nextSize();b.down(0,0);b.move(-120,-60,8);b.finishTap();
+        RearBox n=new RearBox(800,480);n.restore(b.save());
+        check(n.sizeLabel().equals("2 / 3")&&n.x==b.x&&n.y==b.y&&n.width==b.width&&n.height==b.height&&n.x<n.right,"size and place kept: "+b.save());
+        n.nextSize();check(n.sizeLabel().equals("3 / 3"),"and steps on from there");
+        for(String s:new String[]{null,"","1","1,0.5","3,0,0","-1,0,0","1,NaN,0","1,0,1.1","1,-0.1,0","a,b,c"}){
+            RearBox d=new RearBox(800,480);d.restore(s);check(d.save().equals("0,1.0,1.0")&&d.x==d.right&&d.y==d.bottom,"not taken: "+s);}
     }
     static void gestures(){
         RearBox b=new RearBox(800,480);

@@ -2656,7 +2656,6 @@ public final class UiText {
         EN.put("잰 값을 지우고 처음부터 · 다시 재려면 정속 주행 필요","Clears the measured value · measuring again needs a steady drive");
         EN.put("저속 · 정체 평균","Slow · traffic avg");
         EN.put("저속 시간","Slow time");
-        EN.put("저속에서 클러치 밟음","Clutch down at low speed");
         EN.put("저음","Bass");
         EN.put("저장","Save");
         EN.put("저장 / Save","Save");

@@ -40,7 +40,7 @@ public final class RearKeyTest {
         k=new RearKey();k.press(T,T,false,false);k.resumed(T);k.next(T+500,true,null);k.paused(T+600);k.resumed(T+2000);
         check(k.press(T+3000,T+3000,true,false)==RearKey.OPEN&&k.next(T+3000,true,null)==null&&k.press(T+3500,T+3500,true,true)==RearKey.CLOSE,"opened by hand later: stays");
         // refused: said at once, except what may still be coming; then over for good
-        for(String no:new String[]{RearGate.REVERSE,RearGate.STOCK,RearGate.CALL,RearGate.SOON,RearGate.CLUTCH,RearGate.UNREAD}){
+        for(String no:new String[]{RearGate.REVERSE,RearGate.STOCK,RearGate.CALL,RearGate.SOON,RearGate.UNREAD}){
             k=new RearKey();k.resumed(T);k.press(T,T,true,false);
             check(no.equals(k.next(T+10,true,no))&&!k.waiting(T+20),"refused at once: "+no);}
         k=new RearKey();k.press(T,T,false,false);k.resumed(T);

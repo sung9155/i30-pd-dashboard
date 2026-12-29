@@ -87,7 +87,7 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     public RearPip(Activity a,Host h,long pressed){
         activity=a;host=h;key=pressed;parent=(FrameLayout)a.findViewById(android.R.id.content);
         if(!parent.isHardwareAccelerated()||parent.getWidth()==0||parent.getHeight()==0)throw new IllegalStateException("no texture");
-        slop=ViewConfiguration.get(a).getScaledTouchSlop();box=new RearBox(parent.getWidth(),parent.getHeight());
+        slop=ViewConfiguration.get(a).getScaledTouchSlop();box=new RearBox(parent.getWidth(),parent.getHeight());box.restore(prefs().getString(BOX,null));
         panel=new FrameLayout(a);GradientDrawable bg=new GradientDrawable();bg.setColor(Look.S1);bg.setCornerRadius(box.bar*.3f);bg.setStroke(box.border,Look.LINE);panel.setBackgroundDrawable(bg);
         video=new TextureView(a);video.setSurfaceTextureListener(this);panel.addView(video,contents());
         status=label(UiText.t("여는 중…"),.36f,Look.TEXT2);status.setBackgroundColor(Look.S1);panel.addView(status,contents());
@@ -103,11 +103,15 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         thread.start();worker=new Handler(thread.getLooper());up=this;
         parent.addView(panel,position());ui.post(watch);
     }
+    /** The window's last size and place (RearBox.save), for the next one. */
+    private static final String BOX="rear_box";
+    private android.content.SharedPreferences prefs(){return activity.getSharedPreferences("pit_vehicle_ui",0);}
+    private void keep(){prefs().edit().putString(BOX,box.save()).apply();}
     private TextView label(String text,float k,int color){TextView v=new TextView(activity);v.setTextSize(TypedValue.COMPLEX_UNIT_PX,box.bar*k);v.setGravity(Gravity.CENTER);v.setTextColor(color);v.setText(text);return v;}
     private FrameLayout.LayoutParams contents(){FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-1,-1);p.setMargins(box.border,box.bar,box.border,box.border);return p;}
     private FrameLayout.LayoutParams position(){FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(box.width,box.height,Gravity.TOP|Gravity.LEFT);p.leftMargin=box.x;p.topMargin=box.y;return p;}
     /** The header button again: small, middle, large, small. The camera stays open. */
-    public void nextSize(){if(stopping)return;box.nextSize();size.setText(box.sizeLabel());panel.setLayoutParams(position());}
+    public void nextSize(){if(stopping)return;box.nextSize();size.setText(box.sizeLabel());panel.setLayoutParams(position());keep();}
     private final View.OnTouchListener gesture=new View.OnTouchListener(){public boolean onTouch(View v,MotionEvent e){
         int a=e.getActionMasked();
         if(stopping||a==MotionEvent.ACTION_CANCEL||e.getPointerCount()!=1)box.cancel();
@@ -115,6 +119,7 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         else if(a==MotionEvent.ACTION_MOVE||a==MotionEvent.ACTION_UP){
             if(box.move(e.getRawX(),e.getRawY(),slop))panel.setLayoutParams(position());
             if(a==MotionEvent.ACTION_UP&&box.finishTap())v.performClick();}
+        if(a!=MotionEvent.ACTION_DOWN&&a!=MotionEvent.ACTION_MOVE)keep();
         return true;}};
 
     /** UI thread, every 80 ms: what covers it, the picture, and the guard (a stock service that does not answer would hold it up). */
@@ -185,6 +190,8 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
             c.setPreviewTexture(texture);if(stopping)return;
             c.startPreview();
             note("REAR opened, camera +"+(now()-t)+" ms");
+            if(!stopping)try{Camera.Size p=c.getParameters().getPreviewSize();note("REAR size: picture "+p.width+"x"+p.height+", shown "+video.getWidth()+"x"+video.getHeight()+" of "+parent.getWidth()+"x"+parent.getHeight());}
+            catch(RuntimeException e){Log.w("VehicleDash","REAR size not read",e);}
         }catch(Throwable e){opening=0;Log.w("VehicleDash","REAR not opened",e);stop(FAILED,true);}
     }
     private final Runnable guard=new Runnable(){public void run(){

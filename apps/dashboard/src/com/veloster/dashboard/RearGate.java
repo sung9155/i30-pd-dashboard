@@ -14,8 +14,6 @@ public final class RearGate {
     static final long HANDOVER_MS=4000;
     /** No picture this long after the start, and since the last frame. */
     static final int START_MS=3000,STALE_MS=850;
-    /** A manual slower than this with the clutch down may be on its way to R: closed before it, as standing still always was. */
-    static final int SLOW_KMH=10;
     /** The camera may be kept this long after a close was asked for, and an open may take this long; past it the process ends itself
      *  (RearPip.guard): the camera service takes the camera back from a process that is gone. */
     static final long RELEASE_MS=1000,OPEN_MS=3000;
@@ -40,11 +38,10 @@ public final class RearGate {
         if(stockAgo>=0&&stockAgo<HANDOVER_MS)return SOON;
         if(!moving)return kmh==0&&(lever=='P'||lever=='N')?null:STILL;
         if(!(kmh>=0)||lever==0)return SILENT;   // !(>=): NaN, speed not known
-        if(lever=='?'&&kmh<SLOW_KMH)return CLUTCH;
-        return null;
+        return null;   // a manual's clutch ('?') closes nothing (owner 12-29): R itself does
     }
     static final String REVERSE="후진 중 · 순정 화면",STOCK="순정 카메라 사용 중",CALL="통화 중",UNREAD="순정 카메라 신호 없음",OTHER="지원 안 하는 카메라 구성",
-        SOON="순정 카메라 정리 중",STILL="정차 후 P · N에서",SILENT="차 신호 없음",CLUTCH="저속에서 클러치 밟음";
+        SOON="순정 카메라 정리 중",STILL="정차 후 P · N에서",SILENT="차 신호 없음";
     static boolean fresh(long now,long started,long frame){
         long age=now-(frame==0?started:frame);
         return age>=0&&age<(frame==0?START_MS:STALE_MS);

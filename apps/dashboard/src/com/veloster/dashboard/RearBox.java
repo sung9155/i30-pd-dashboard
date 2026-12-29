@@ -32,6 +32,16 @@ final class RearBox {
         x=left+Math.round(anchorX*(right-left));
         y=top+Math.round(anchorY*(bottom-top));
     }
+    /** Size and place for the next window, "size,x,y"; what cannot be read or is out of range leaves it as it is. */
+    String save(){return size+","+anchorX+","+anchorY;}
+    void restore(String s){
+        if(s==null)return;
+        try{
+            String[] v=s.split(",");int n=Integer.parseInt(v[0]);float ax=Float.parseFloat(v[1]),ay=Float.parseFloat(v[2]);
+            if(n<0||n>=VIDEO_WIDTHS.length||!(ax>=0&&ax<=1&&ay>=0&&ay<=1))return;
+            size=n;anchorX=ax;anchorY=ay;layout();
+        }catch(RuntimeException e){/* not ours */}
+    }
     String sizeLabel(){return (size+1)+" / "+VIDEO_WIDTHS.length;}
     void nextSize(){
         cancel();

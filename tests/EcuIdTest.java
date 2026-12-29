@@ -21,6 +21,12 @@ public final class EcuIdTest {
         for(EcuId.Item i:EcuId.ITEMS){int s=i.req[0]&255;check(s==0x22&&i.req.length==3&&(i.req[1]&255)==0xf1||s==0x09&&i.req.length==2,i.key+": a read");
             check(!i.key.equals("F190")&&!i.key.equals("F18C")&&!i.key.equals("0902"),"no VIN, no serial number");check(keys.add(i.key),i.key+" twice");}
 
+        // asked only when the car is seen standing; a 시험 car without a speed is not
+        for(String car:new String[]{"pd_kr","ig_kr"}){CarModel.use(car);boolean pd=car.equals("pd_kr");
+            check(EcuId.refuse(true,0)==null&&EcuId.refuse(true,.9f)==null&&EcuId.refuse(true,1)!=null&&EcuId.refuse(true,60)!=null,car+": the speed");
+            check((EcuId.refuse(false,0)==null)==pd&&(EcuId.refuse(true,Float.NaN)==null)==pd&&EcuId.title().equals(com.veloster.i18n.UiText.t("ECU 번호"))==pd,car+": no speed, the title");}
+        CarModel.use("pd_kr");
+
         // 09 00: only what the ECU says it has
         byte[] has=b(0x49,0,0x55,0x40,0,0);   // 02 04 06 08 0A
         check(EcuId.supports(has,4)&&EcuId.supports(has,6)&&EcuId.supports(has,10)&&!EcuId.supports(has,1)&&!EcuId.supports(has,11),"the support bits");

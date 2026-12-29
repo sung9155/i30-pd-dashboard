@@ -21,6 +21,13 @@ public final class EcuId {
     /** The store's key; "maint_" so that it stays with 정비's records (SettingsBackup leaves those out of its file). */
     static final String KEY="maint_ecu_id";
     static final int EMS=0x27,TCU=0x26;
+    /** "ECU 번호", and 시험 on a car it was never tried in. */
+    static String title(){return UiText.t("ECU 번호")+(CarModel.current().asks()?"":" · "+UiText.t("시험"));}
+    /** Why nothing may be asked now, null = standing. A speed that is not coming: the PD's says standing (as 고장코드), any other car's may
+     *  just not be read right yet, so it is no. */
+    static String refuse(boolean known,float kmh){
+        if(known&&!Float.isNaN(kmh))return kmh<1?null:"주행 중 불가 · 정차 후";
+        return CarModel.current().asks()?null:"속도 신호 없음 · 조회 불가";}
     static String name(int ecu){return ecu==EMS?"엔진 (EMS)":"변속기 (TCU)";}
 
     public static final class Item {

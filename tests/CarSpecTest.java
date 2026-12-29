@@ -46,6 +46,13 @@ public final class CarSpecTest {
                 java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check((s.trans == Trans.IVT) == s.id.equals("16g_ivt") && s.gears == (s.trans == Trans.DCT ? 7 : s.id.equals("20t_at") || s.trans == Trans.IVT || s.id.matches("25g_at|30g_at|33g_at|22d_at|20d_at") ? 8 : 6), s.id + " gears"); } }
             check(CarSpec.rows("adpe_kr2").length == 0 && CarSpec.rows("adpehev_kr").length == 0 && CarSpec.rows("ighev_kr").length == 0 && CarSpec.rows("lfflhev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0 && CarSpec.rows("osev_kr").length == 0 && CarSpec.rows("ighev19_kr").length == 0, "not opened: no rows");
 
+            // ECU 번호: a transmission is asked only when there surely is one, whatever else is not told yet
+            fresh("ad_kr"); check(CarSense.tcu() == -1, "AD, nothing seen: it may be a manual"); drive("ad_kr", petrol(16, true, 10, 3, false, false), "16g_at,16l_at"); check(CarSense.tcu() == 1, "AD automatic");
+            drive("ad_kr", petrol(16, false, 0, 0, false, false), "16g_mt,16t_mt"); check(CarSense.tcu() == 0, "AD manual, engine not told"); CarSense.pick(CarSpec.rows("ad_kr")[0]); check(CarSense.tcu() == 1, "picked: the automatic");
+            for (String h : new String[] {"js_kr", "lffl_kr", "adpe_kr", "qx_kr"}) { fresh(h); check(CarSense.tcu() == -1, h + ": sold with a manual too"); }
+            for (String h : new String[] {"ig_kr", "ig19_kr", "os_kr", "os19_kr", "tlfl_kr", "tm_kr"}) { fresh(h); check(CarSense.tcu() == 1, h + ": never a manual"); }
+            CarModel.use("jsn_kr"); check(CarSense.tcu() == -1, "no rows: not known");
+
             // 벨로스터 JS
             Car c = drive("js_kr", petrol(16, true, 11, 3, true, false), "16t_dct");
             check(c.t.profile() == VehicleProfile.PETROL_DCT && CarSpec.current().box == GearRpm.D7GF1, "JS 1.6T DCT: profile");

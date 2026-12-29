@@ -51,9 +51,9 @@ public final class OverlapTest {
         // the last ones: kept by an earlier build, which did not say what it could not read
         for(String[] q:new String[][]{{"0","0","코드 없음"},{"2","0","개"},{"0","2","읽은 제어기에는 없음 · 2곳 읽지 못함"},{"2","2","개 · 2곳 읽지 못함"},{"","","조회 기록 없음"},{"0","","조회 기록 없음"},{"3","","조회 기록 없음"}}){n[0]=q[0];n[1]=q[1];MaintenanceCluster.stale=true;draw(m,ClusterPicker.MAINT,2,false);
             check(at.keySet().stream().anyMatch(k->k.endsWith(q[2])),"정비 상태: "+q[0]+" / "+q[1]+" in "+at.keySet());}
-        // ECU 번호 (12-28): the i30 PD only; elsewhere no card, and the cards left stay on their places
-        for(String car:new String[]{"pd_kr","ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr","ig19_kr","os_kr","tlfl_kr","qx_kr","tm_kr"}){CarModel.use(car);MaintenanceCluster.stale=true;draw(m,ClusterPicker.MAINT,2,false);
-            check(at.keySet().stream().anyMatch(k->k.endsWith("ECU 번호"))==car.equals("pd_kr")&&at.keySet().stream().anyMatch(k->k.endsWith("주유 · 연료 품질")),"정비 상태 on "+car+": "+at.keySet());}
+        // ECU 번호: on the 시험 cars too, marked 시험 (12-29); not on a 기록만 car, and the cards left stay on their places
+        for(String car:new String[]{"pd_kr","ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr","ig19_kr","os_kr","tlfl_kr","qx_kr","tm_kr","jsn_kr"}){CarModel.use(car);MaintenanceCluster.stale=true;draw(m,ClusterPicker.MAINT,2,false);
+            check(at.keySet().stream().anyMatch(k->k.endsWith(car.equals("pd_kr")?"ECU 번호":"ECU 번호 · 시험"))!=car.equals("jsn_kr")&&at.keySet().stream().anyMatch(k->k.endsWith("주유 · 연료 품질")),"정비 상태 on "+car+": "+at.keySet());}
         CarModel.use("pd_kr");
         MaintenanceCluster.store=kept;MaintenanceCluster.stale=true;PitRenderer.look(ClusterPicker.MAINT,tab);
         for(float[] r:Tiles.RECTS[Tiles.RETRO])check(r[0]>=12&&r[2]<=788,"레트로's cells inside its panels' edges");

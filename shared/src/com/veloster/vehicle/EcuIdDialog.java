@@ -15,30 +15,30 @@ import android.widget.TextView;
 final class EcuIdDialog {
     private EcuIdDialog(){}
 
-    static void show(final Activity a,final MaintItems.Store store,final boolean tcu,final Runnable after){
+    static void show(final Activity a,final MaintItems.Store store,final Runnable after){
         final LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);
         int pad=dp(a,16);list.setPadding(pad,pad/2,pad,pad);
         ScrollView scroll=new ScrollView(a);scroll.addView(list);
-        final AlertDialog dialog=new Win(a).setTitle(UiText.t("ECU 번호")).setView(scroll)
+        final AlertDialog dialog=new Win(a).setTitle(EcuId.title()).setView(scroll)
             .setPositiveButton(UiText.t("지금 조회"),null).setNegativeButton(UiText.t("닫기"),null).create();
         dialog.setOnShowListener(new DialogInterface.OnShowListener(){public void onShow(DialogInterface d){
             Win.style(dialog);
             render(a,list,EcuId.Log.parse(store.get(EcuId.KEY)),false);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener(){public void onClick(View v){
-                if(VehicleDash.moving()){VehicleDash.say(UiText.t("주행 중 불가 · 정차 후"));return;}
-                read(a,dialog,list,store,tcu,after);}});
+                String no=VehicleDash.idsRefuse();if(no!=null){VehicleDash.say(UiText.t(no));return;}
+                read(a,dialog,list,store,after);}});
         }});
         dialog.show();
     }
-    private static void read(final Activity a,final AlertDialog dialog,final LinearLayout list,final MaintItems.Store store,final boolean tcu,final Runnable after){
-        list.removeAllViews();
+    private static void read(final Activity a,final AlertDialog dialog,final LinearLayout list,final MaintItems.Store store,final Runnable after){
+        final int tcu=VehicleDash.idsTcu();list.removeAllViews();
         final TextView progress=line(a,list,new Dtc.Row(UiText.t("조회 중…"),16,Dtc.BODY,false,0));
         final View button=dialog.getButton(AlertDialog.BUTTON_POSITIVE);button.setEnabled(false);
         new Thread(new Runnable(){public void run(){
             EcuId.Read got=null;String error=null;
-            try{got=DtcReader.readIds(tcu,new DtcReader.Progress(){public void step(final String ecu){
+            try{got=DtcReader.readIds(tcu>0,new DtcReader.Progress(){public void step(final String ecu){
                 if(!dialog.isShowing())throw new IllegalStateException("closed");   // no more requests once it is closed or the car moves
-                if(VehicleDash.moving())throw new IllegalStateException(UiText.t("주행 중 불가 · 정차 후"));
+                String no=VehicleDash.idsRefuse();if(no!=null)throw new IllegalStateException(UiText.t(no));
                 a.runOnUiThread(new Runnable(){public void run(){progress.setText(UiText.t("조회 중…")+" "+UiText.t(ecu));}});
             }});}
             catch(Exception e){android.util.Log.w("VehicleDash","ECU id read ended: "+e);error=String.valueOf(e.getMessage());}
@@ -46,7 +46,8 @@ final class EcuIdDialog {
             a.runOnUiThread(new Runnable(){public void run(){
                 if(done!=null){EcuId.Log l=EcuId.Log.parse(store.get(EcuId.KEY));
                     if(!done.got.isEmpty()){l=l.add(done,MaintItems.today());store.put(EcuId.KEY,l.toString());after.run();}
-                    if(dialog.isShowing()){list.removeAllViews();render(a,list,l,done.got.isEmpty());}}
+                    if(dialog.isShowing()){list.removeAllViews();render(a,list,l,done.got.isEmpty());
+                        if(tcu<0)line(a,list,new Dtc.Row(UiText.t("변속기 확인 중 · 엔진만 읽음"),14,Dtc.AMBER,false,10));}}
                 else if(dialog.isShowing()){list.removeAllViews();line(a,list,new Dtc.Row(UiText.t("조회 중단")+"\n"+failed,15,Dtc.RED,false,0));}
                 button.setEnabled(true);
             }});

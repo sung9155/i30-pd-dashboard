@@ -3698,6 +3698,8 @@
   "%d곳 읽지 못함": "%d not read",
   "ECU 번호": "ECU numbers",
   "조회 전": "Not read yet",
+  "속도 신호 없음 · 조회 불가": "No speed signal · cannot read",
+  "변속기 확인 중 · 엔진만 읽음": "Gearbox not known yet · engine only",
   "바뀐 항목": "Changed:",
   "첫 조회 · 비교할 값 없음": "First read · nothing to compare",
   "지난 조회와 같음": "Same as last read",

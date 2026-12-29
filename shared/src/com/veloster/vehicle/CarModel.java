@@ -158,9 +158,13 @@ public final class CarModel {
     /** BAT11 (slot 0x00) is read as on the PD: checked there; the other 시험 cars list the same message there (the IG's stock
      *  parser reads its charge and fault bits; Telemetry.battery takes no frame that does not make sense whole). */
     public boolean battery() { return mode == FULL || mode == TRIAL && this != AD; }
-    /** What was proven on the PD only goes out: requests to the car's units (trouble codes, ECU 번호: owner 12-28) and a new navigation patch. Not on the
+    /** What was proven on the PD only goes out: requests to the car's units (trouble codes; not ECU 번호: ids) and a new navigation patch. Not on the
      *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
     public boolean asks() { return this == PD; }
+    /** ECU 번호 alone (owner 12-29, after it was read in a PD): the 시험 cars too, two standard reads (09, 22) and only when pressed. Their
+     *  engine and transmission have the PD's numbers: the stock diagnosis (V141 hyundaiA ~ G, the same bytes) takes MicomProtocolDefault,
+     *  EMS 0x27 = 7E0 and TCU 0x26 = 7E1, whatever the car (docs/OTHER_CARS_ko.md). Not a 기록만 car: a hybrid's or an EV's units are others. */
+    public boolean ids() { return mode != RECORD; }
     /** Boost is shown. The PD: always. Another car: once CarSense leaves petrol turbos only (a car without rows in CarSpec: the table's). */
     public boolean turbo() { return this == PD || this != now || CarSpec.rows(product).length == 0 ? turbo : CarSense.turbo(); }
     /** The i30 PD's own gear tables hold as they are (GearRpm, 225/40 R18): the PD, and a manual 1.6 T-GDi JS or AD Sport, early or facelift (the same

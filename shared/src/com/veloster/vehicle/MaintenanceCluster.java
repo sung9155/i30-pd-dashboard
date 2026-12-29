@@ -290,7 +290,7 @@ final class MaintenanceCluster extends ClusterKit {
                 fq.aside=String.format(java.util.Locale.US,"%02d-%02d",cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.DAY_OF_MONTH))+" · "+litres(fu);
                 if(fu.verdict.equals("점화 리타드 늘어남"))fq.state=SOON;}
             items.add(fq);}
-        if(s!=null&&CarModel.current().asks()){Row id=new Row();id.name=t("ECU 번호");id.icon=I_LAMP;id.action=ACT_ECU;String kept=s.get(EcuId.KEY);   // after its first read: the date, or what changed
+        if(s!=null&&CarModel.current().ids()){Row id=new Row();id.name=EcuId.title();id.icon=I_LAMP;id.action=ACT_ECU;String kept=s.get(EcuId.KEY);   // after its first read: the date, or what changed
             if(!kept.equals(ecuLog)){ecuLog=kept;ecu=EcuId.Log.parse(kept);}
             id.value=(ecu.date==0?t("조회 전"):ecu.changed>0?t("바뀐 항목")+" "+ecu.changed:EcuId.date(ecu.date))+"  ›";if(ecu.changed>0)id.state=SOON;items.add(id);}
         split(p,items);p.cardsHead=t("기록 · 측정");

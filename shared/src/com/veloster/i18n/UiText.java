@@ -1494,6 +1494,7 @@ public final class UiText {
         EN.put("변속기 출력축 속도 센서 범위·성능 이상","Transmission output shaft speed sensor range/performance");
         EN.put("변속기 출력축 속도 센서 신호 없음","Transmission output shaft speed sensor no signal");
         EN.put("변속기 출력축 속도 센서 회로 이상","Transmission output shaft speed sensor circuit malfunction");
+        EN.put("변속기 확인 중 · 엔진만 읽음","Gearbox not known yet · engine only");
         EN.put("변속기·단별 RPM","Gearbox, gear rpm");
         EN.put("변속등","Shift lights");
         EN.put("변속등 머리","Shift-light header");
@@ -1824,6 +1825,7 @@ public final class UiText {
         EN.put("속도 km/h","Speed km/h");
         EN.put("속도 따라 키우기","Louder with speed");
         EN.put("속도 보정 값 지우기","Clear the speed correction");
+        EN.put("속도 신호 없음 · 조회 불가","No speed signal · cannot read");
         EN.put("속도 차임","Speed chime");
         EN.put("속도 측정","Speed test");
         EN.put("속도 측정 · 받기","Speed test · receiving");

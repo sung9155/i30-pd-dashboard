@@ -43,6 +43,12 @@ public final class CarSense {
         for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0) { if (first == null) first = r[i].trans; has |= r[i].trans == usual; }
         return first == null || has ? usual : first;   // several left: the car's usual one while it is possible
     }
+    /** A transmission ECU to ask (ECU 번호): 1 every row left has one, 0 none has (a manual), -1 not told yet. */
+    static int tcu() {
+        CarSpec[] r = CarSpec.rows(CarModel.current().product); int m = mask(); boolean auto = false, manual = false;
+        for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0) { if (r[i].trans == Trans.MT) manual = true; else auto = true; }
+        return auto && !manual ? 1 : manual && !auto ? 0 : -1;
+    }
     static Fuel fuel(Fuel seen) {
         CarSpec[] r = CarSpec.rows(CarModel.current().product); int m = mask(); Fuel f = null;
         for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0) { if (f != null && f != r[i].fuel) return seen; f = r[i].fuel; }

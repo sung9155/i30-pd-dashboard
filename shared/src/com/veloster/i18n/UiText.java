@@ -1991,6 +1991,7 @@ public final class UiText {
         EN.put("실시간 값","Live values");
         EN.put("실제","Actual");
         EN.put("실제 속도로 표시","Show the true speed");
+        EN.put("실제 크기로 보기","View at real size");
         EN.put("실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로","Traces, CSVs and error logs left by car tests · settings, records and navi backups stay");
         EN.put("실패","Failed");
         EN.put("실행 가능한 기본 앱 없음","No more launchable apps");
@@ -3129,6 +3130,9 @@ public final class UiText {
         EN.put("차체 자세 제어(VSM) 신호 이상","Stability control (VSM) signal fault");
         EN.put("차체 자세 제어기(ESC)에서 잘못된 데이터 수신","Invalid data received from stability control module (ESC)");
         EN.put("차체 자세 제어기(ESC)와 통신 끊김","Lost communication with stability control module (ESC)");
+        EN.put("창 색은 계기판을 따름","Window colours follow the dashboard");
+        EN.put("창 색은 낮 색감으로 고정됨","Window colours are fixed to the day look");
+        EN.put("창 색은 밤 색감으로 고정됨","Window colours are fixed to the night look");
         EN.put("창이 떠 있는 동안 '내 앱'의 가장자리 버튼을 숨김 · 길게 누르면 '내 앱'","While the window is up, My Apps' edge button hides · long-press the window for My Apps");
         EN.put("찾기","Find");
         EN.put("처리 실패: ","Operation failed: ");
@@ -3286,7 +3290,7 @@ public final class UiText {
         EN.put("칸 편집","Edit tiles");
         EN.put("칸 편집 안내","Edit tiles");
         EN.put("칸 표시","Tile display");
-        EN.put("칸을 누르면 값 바꾸기","Tap a cell to change its value");
+        EN.put("칸을 누르면 값 바꾸기","Tap a cell to change");
         EN.put("칸을 눌러 값 선택","Tap a cell to pick its value");
         EN.put("캠 위치 센서 A(흡기) 간헐 불량","Cam position sensor A (intake) intermittent");
         EN.put("캠 위치 센서 A(흡기) 범위·성능 이상","Camshaft position sensor A (intake) range/performance");
@@ -3602,6 +3606,7 @@ public final class UiText {
         EN.put("플로팅 모양","Floating shape");
         EN.put("플로팅 버튼 숨기기","Hide the floating button");
         EN.put("플로팅 창","Floating window");
+        EN.put("플로팅 창이 꺼져 있음","The floating window is off");
         EN.put("플로팅 켜기","Turn on");
         EN.put("피크 대비","vs peak");
         EN.put("피하기","dodge");

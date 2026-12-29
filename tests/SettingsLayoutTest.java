@@ -50,7 +50,7 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.downScreen(0,ClusterPicker.MANUAL)&&SettingsLayout.downScreen(0,ClusterPicker.TACHO)&&!SettingsLayout.downScreen(0,ClusterPicker.F1)&&SettingsLayout.downScreen(1,ClusterPicker.F1+2)&&!SettingsLayout.downScreen(1,ClusterPicker.CLASSIC)&&SettingsLayout.downScreen(2,ClusterPicker.CLASSIC),"downshift-sound screens: 람다 and RPM, then +F1/퍼포먼스/레이스, then all");
         // 플로팅 pane: its cells are GridPaneTest's; the preview
         {float w=2*124,h=2*64,k=SettingsLayout.floatPreviewScale(w,h),x=SettingsLayout.floatPreviewX(w,h),y=SettingsLayout.floatPreviewY(w,h);
-            check(k>.8f&&x>=SettingsLayout.FW_L&&x+w*k<=SettingsLayout.FW_R&&y+h*k<=SettingsLayout.FW_B-SettingsLayout.FW_CAPTION,"a 2 x 2 card at 보통 near its real size, inside the well");
+            check(k>.7f&&x>=SettingsLayout.FW_L&&x+w*k<=SettingsLayout.FW_R&&y+h*k<=SettingsLayout.FW_B-SettingsLayout.FW_CAPTION,"a 2 x 2 card at 보통 near its real size, inside the well");
             check(SettingsLayout.floatPreviewScale(20,10)==2,"a tiny window at most twice its size");
             check(SettingsLayout.floatHit(x+(124+30)*k,y+(64+30)*k,2,2,124,64)==SettingsLayout.F_CELL+3,"the bottom right preview cell is cell 4");
             float ws=4*124*1.5f,ks=SettingsLayout.floatPreviewScale(ws,64*1.5f);check(ks<1&&SettingsLayout.floatPreviewX(ws,96)>=SettingsLayout.FW_L,"a wide strip is scaled down to fit");}

@@ -913,7 +913,7 @@
   "음악 띠": "Music strip",
   "%d번 칸": "Cell %d",
   "칸 값 바꾸기": "Change value",
-  "칸을 누르면 값 바꾸기": "Tap a cell to change its value",
+  "칸을 누르면 값 바꾸기": "Tap a cell to change",
   "손을 떼면 적용 · 끌면 취소": "Applies on release · drag off to cancel",
   "디자인": "Design",
   "직각": "Square",
@@ -3741,5 +3741,10 @@
   "☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음": "If a long ☆ press (stock settings) unlinks it, turn it on again here\nAfter My Apps is force-stopped it may not work until opened again",
   "순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음": "The stock MODE list has to be empty\nWhile on, holding MODE does not open the stock setting (use the stock Settings menu)\nAfter My Apps is force-stopped it may not work until opened again",
   "영상 신호 없음": "No video signal",
-  "막대 높이": "Bar height"
+  "막대 높이": "Bar height",
+  "실제 크기로 보기": "View at real size",
+  "플로팅 창이 꺼져 있음": "The floating window is off",
+  "창 색은 계기판을 따름": "Window colours follow the dashboard",
+  "창 색은 밤 색감으로 고정됨": "Window colours are fixed to the night look",
+  "창 색은 낮 색감으로 고정됨": "Window colours are fixed to the day look"
 }

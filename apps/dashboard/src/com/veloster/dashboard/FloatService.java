@@ -15,6 +15,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import com.veloster.vehicle.FloatPanel;
+import com.veloster.vehicle.FloatPlace;
 import com.veloster.vehicle.VehicleDash;
 
 /**
@@ -184,12 +185,12 @@ public final class FloatService extends Service implements Runnable {
     /** What a window is taken down and put up again for: its shape, cells, size, strips and 배율, both ways. */
     private static long look(int shape,int n,int size){return shape*100+n*10+size+(FloatPanel.round()?1000:0)+(FloatPanel.musicStrip?10000:0)+(FloatPanel.powerStrip?20000:0)+FloatPanel.shownX()*100000L+FloatPanel.shownY()*100000000L;}
     private void add(final int shape,final int n,final int size){
-        final int w=FloatPanel.outW(shape,n,size),h=FloatPanel.outH(shape,n,size);final boolean rnd=FloatPanel.round();final String at=shape+"_"+n+"_"+size+(rnd?"_r":"");panelW=w;panelH=h;
+        final int w=FloatPanel.outW(shape,n,size),h=FloatPanel.outH(shape,n,size);panelW=w;panelH=h;
         layout=new WindowManager.LayoutParams(w,h,WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             |WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|(hw?WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED:0),PixelFormat.TRANSLUCENT);   // x / y on the whole screen, not below the status bar (it sat 56 px low)
         layout.gravity=Gravity.TOP|Gravity.LEFT;
-        layout.x=prefs().getInt("float_x_"+at,FloatPanel.defaultX(shape,n,size));layout.y=prefs().getInt("float_y_"+at,FloatPanel.defaultY(shape,n,size));layout.x=Math.max(0,Math.min(800-w,layout.x));layout.y=Math.max(0,Math.min(480-h,layout.y));   // a saved place from a smaller window stays on screen
+        {int[] at=FloatPlace.load(VehicleDash.places(prefs()),shape,n,size);layout.x=at[0];layout.y=at[1];}   // as 설정's 실제 크기로 보기 shows it
         final View v=new View(this){protected void onDraw(Canvas c){long t=System.nanoTime();
             long now=android.os.SystemClock.elapsedRealtime();lookChanged(now);
             boolean pulled=getWidth()!=w||getHeight()!=h;if(pulled){c.save();c.scale(getWidth()/(float)w,getHeight()/(float)h);}   // only while a grip is dragged; let go, it is drawn at its real pixels
@@ -210,7 +211,7 @@ public final class FloatService extends Service implements Runnable {
                     case MotionEvent.ACTION_MOVE:{if(dead)return true;float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
                         if(!moved&&Math.abs(dx)+Math.abs(dy)<(drag!=null?4:12))return true;
                         moved=true;stopHold();
-                        if(drag==null)place(Math.max(0,Math.min(800-w,startX+(int)dx)),Math.max(0,Math.min(480-h,startY+(int)dy)),w,h);
+                        if(drag==null)place(FloatPlace.inside(startX+(int)dx,w,800),FloatPlace.inside(startY+(int)dy,h,480),w,h);
                         else if(!canEdit())endEdit(true);
                         else{int wx=drag.sx,wy=drag.sy;drag.to(dx,dy);if(drag.sx!=wx||drag.sy!=wy)place(drag.x,drag.y,drag.w(),drag.h());}
                         return true;}
@@ -218,7 +219,7 @@ public final class FloatService extends Service implements Runnable {
                         if(dead){if(edit)offer();return true;}
                         if(moved){FloatResize d=drag;drag=null;boolean sized=d!=null&&(d.sx!=FloatPanel.shownX()||d.sy!=FloatPanel.shownY());
                             if(sized){FloatPanel.axes(d.sx,d.sy);layout.x=d.left(FloatPanel.outW(shape,n,size));layout.y=d.top(FloatPanel.outH(shape,n,size));}   // laid out it may differ by a pixel or two: the fixed side is the one kept
-                            prefs().edit().putInt("float_x_"+at,layout.x).putInt("float_y_"+at,layout.y).apply();
+                            FloatPlace.save(VehicleDash.places(prefs()),shape,n,size,layout.x,layout.y);
                             if(sized)rescaled();else if(edit)offer();else scaler();}   // 놓은 자리에 배율 − / + 5초 (from upstream e39d2eaa)
                         else if(edit){drag=null;offer();}
                         else switch(FloatResize.release(e.getEventTime()-downAt,hold)){

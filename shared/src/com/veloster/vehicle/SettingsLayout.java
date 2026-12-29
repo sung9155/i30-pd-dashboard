@@ -444,10 +444,12 @@ public final class SettingsLayout {
     public static final float F_ROW_H=46,F_STEP_H=52.2f;
     private static final float F_COL=(PANE_R-PANE_L-GAP)/2,F_R=PANE_L+F_COL+GAP,F_T3=(PANE_R-PANE_L-2*GAP)/3;
     private static float fy(int row){return TOP+row*F_STEP_H;}
-    /** The preview well (the window drawn as large as fits, up to twice its real size), its caption below it: three rows. */
-    public static final float FW_L=PANE_L,FW_T=TOP,FW_R=PANE_L+F_COL,FW_B=TOP+2*F_STEP_H+F_ROW_H,FW_CAPTION=16;
+    /** The preview well (the window drawn as large as fits, up to twice its real size), its caption and 실제 크기로 보기 below it: three rows. */
+    public static final float FW_L=PANE_L,FW_T=TOP,FW_R=PANE_L+F_COL,FW_B=TOP+2*F_STEP_H+F_ROW_H,FW_CAPTION=48;
+    /** 실제 크기로 보기, under the preview beside its caption. */
+    private static final float[] F_REAL_BOX={FW_L+126,FW_B-44,FW_R,FW_B};
     /** Tap targets: a preview cell (F_CELL + k), then one cell of the page each. */
-    public static final int F_ON=1,F_HIDE=2,F_SKIN=4,F_FORM=5,F_AUTO=6,F_MUSIC=7,F_SKIN_DAY=8,F_POWER=9,F_CELL=10,F_CAM=19,F_COUNT=30,F_DN=90,SKIN_SHEET=100,FORM_SHEET=101,SKIN_SHEET_DAY=102,BAR_SHEET=103,F_SIZE=120,F_SCALE=121,F_ALPHA=122;   // BAR_SHEET: 가사 막대 고르기 (FloatPanel.CHOICES on the 모양 sheet's 5 x 4 grid)
+    public static final int F_ON=1,F_HIDE=2,F_SKIN=4,F_FORM=5,F_AUTO=6,F_MUSIC=7,F_SKIN_DAY=8,F_POWER=9,F_CELL=10,F_CAM=19,F_COUNT=30,F_DN=90,SKIN_SHEET=100,FORM_SHEET=101,SKIN_SHEET_DAY=102,BAR_SHEET=103,REAL_SHEET=104,F_REAL=123,F_SIZE=120,F_SCALE=121,F_ALPHA=122;   // BAR_SHEET: 가사 막대 고르기 (FloatPanel.CHOICES on the 모양 sheet's 5 x 4 grid)
     public static final int[] F_TARGETS={F_COUNT,F_SIZE,F_SCALE,F_ALPHA, F_ON,F_FORM,F_AUTO,F_DN,F_SKIN_DAY,F_SKIN,F_CAM, F_MUSIC,F_POWER,F_HIDE};
     private static final float[][] F_BOX=new float[F_TARGETS.length][];
     static{for(int i=0;i<F_BOX.length;i++){float l=i<4?PANE_L:i<11?F_R:PANE_L+(i-11)*(F_T3+GAP),t=fy(i<4?3+i:i<11?i-4:7);F_BOX[i]=new float[]{l,t,l+(i<11?F_COL:F_T3),t+F_ROW_H};}}
@@ -456,7 +458,7 @@ public final class SettingsLayout {
     /** 칸 수 and 낮 · 밤: three choices F_SEG_W wide in their cell (68 until 12-25). */
     public static final float F_SEG_W=70;
     /** The cell of target t ({l, t, r, b}), or null (preview cells are placed by floatPreview*). */
-    public static float[] floatBox(int t){for(int i=0;i<F_TARGETS.length;i++)if(F_TARGETS[i]==t)return F_BOX[i];return null;}
+    public static float[] floatBox(int t){if(t==F_REAL)return F_REAL_BOX;for(int i=0;i<F_TARGETS.length;i++)if(F_TARGETS[i]==t)return F_BOX[i];return null;}
     /** As ends(): 크기 · 배율 · 투명도 −  +, 모양 and the two looks ‹ ›. */
     public static int floatEnds(int t){return t>=F_SIZE&&t<=F_ALPHA?STEPPED:t==F_FORM||t==F_SKIN||t==F_SKIN_DAY?PICKED:0;}
     /** The shape before or after cur, in the 모양 sheet's order (FORM_SLOTS), round and round: indexes into FloatPanel.FORMS. */
@@ -476,6 +478,7 @@ public final class SettingsLayout {
     }
     /** The same for any window w x h whose cells are these rectangles (FloatPanel.cellRects). */
     public static int floatHit(float x,float y,float w,float h,float[][] cells){
+        if(in(F_REAL_BOX,x,y))return F_REAL;
         for(int i=0;i<F_TARGETS.length;i++)if(in(F_BOX[i],x,y))return F_TARGETS[i]==F_POWER&&!POWER_ON?-1:F_TARGETS[i];
         float k=floatPreviewScale(w,h),px=floatPreviewX(w,h),py=floatPreviewY(w,h),lx=(x-px)/k,ly=(y-py)/k;
         for(int i=0;i<cells.length;i++){float[] b=cells[i];if(lx>=b[0]&&lx<b[2]&&ly>=b[1]&&ly<b[3])return F_CELL+i;}

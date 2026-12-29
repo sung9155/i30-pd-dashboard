@@ -45,7 +45,7 @@ python tests/test_install_page.py               # 링크, 옛 주소, 글자, �
 | `dash.js` `synth.js` | 앱의 `PitRenderer`와 정식 엔진음을 브라우저용으로 옮긴 것 | `make/teavm.sh screens`, `make/teavm.sh engine` |
 | `en.json` | 앱의 영어 문구 | `make/en.py` |
 | `calm.bin` | 차분한 순정+의 소리 조각 | `make/engine/calm.py` |
-| `engine.wasm` | test 버전의 새 엔진음 17가지 | 아래 |
+| `engine.wasm` | 로드 · 트랙 엔진음 17가지 (v1.40.0부터 정식) | 아래 |
 | `still/` `big/` `art/` | 화면 그림. 멈춘 그림, 큰 그림, 음악 화면의 앨범 그림 | `tools/stills.mjs` |
 | `set/` `first/` | 설정 그림, 처음 쓰는 법 그림 | `make/pictures.py` |
 | `way/` `pic/home` `pic/myapps` | 순정 화면 그림 | `tools/units.mjs` |

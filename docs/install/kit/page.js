@@ -55,7 +55,7 @@ onpart(id => { for (const a of $$(".dock .key[href]")) a.getAttribute("href") ==
 // ---- the sound: fetched when the panel is first touched, heard only after 시동
 const kv = $("#kv"), ke = $("#ke"), ign = $("#ign"), stop = $(".stop"), gas = $("#gas"), en = $("#en"), er = $("#er"), pipes = $("#pipes"); let E, eng, set = 0;
 const sounding = () => !!eng?.playing;
-const NOTE = [$("#sn").textContent, t("test 버전에만 들어 있는 새 소리입니다.", "New sounds, only in the test version so far.")];
+const NOTE = [$("#sn").textContent, t("v1.40.0에 새로 들어간 소리입니다. 대부분 실차에서는 확인 전입니다. 앱에는 레이스카 6기통이 하나 더 있습니다.", "New in v1.40.0, mostly not checked in a car yet. The app has one more, the Race I6.")];
 const PEDAL = v => { gas.value = v; gas.style.setProperty("--p", v / 100); $("#gp").textContent = Math.round(v) + " %"; if (sounding()) tour.foot(v / 100); };
 let ready; const names = () => ready ||= (async () => { E = await import("./engine.js"); eng = new E.Engine(); eng.onrpm = r => { if (sounding()) er.textContent = `${Math.round(r / 50) * 50} rpm`; };
   eng.onchange = () => { const on = sounding(); stop.hidden = !on; ign.textContent = on ? t("끄기", "Stop") : t("시동", "Start"); if (!on) { er.textContent = t("멈춤", "Stopped"); tour.neutral(false); tour.foot(null); } }; })().catch(e => { ready = null; throw e; });

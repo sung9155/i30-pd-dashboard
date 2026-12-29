@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1229g] 2026-12-29
+엔진 사운드 2.0 직렬 4기통: 변속음 처음부터 켬 · 고른 값은 그대로 | Engine sound 2.0 I4: shift sound on by default; your choice stays
+
 [car test-1229f] 2026-12-29
 내 앱 1.81: 곡 바뀜 알림을 계기판에서만 끄기 | My Apps 1.81: song pop-up off on the dashboard only
 블루투스: 계기판의 다음 곡 버튼에도 순정 알림 띠 안 뜸 | Bluetooth: no pop-up for the dashboard's own next key

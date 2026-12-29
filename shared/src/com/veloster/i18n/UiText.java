@@ -1961,6 +1961,7 @@ public final class UiText {
         EN.put("시험 송신기 기다림","Waiting for test sender");
         EN.put("시험 접속정보 보기","Show test credentials");
         EN.put("시험 진행 중","Test running");
+        EN.put("시험 차종","Trial car");
         EN.put("시험 차종 · 지원 안 함","Trial car · not available");
         EN.put("시험 핫스팟","Trial hotspot");
         EN.put("시험 핫스팟 켜기","Test hotspot");

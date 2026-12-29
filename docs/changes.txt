@@ -13,9 +13,6 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
-[car test-1228n] 2026-12-28
-ECU 번호 읽기는 i30 PD만 · 다른 차종에서는 칸을 숨김 | ECU numbers on the i30 PD only; hidden on other cars
-
 [car test-1228m] 2026-12-28
 ☆ · MODE 버튼으로 후방 카메라 (내 앱 1.78, 실차 미확인) | Rear camera on ☆ or MODE (My Apps 1.78, not car-tested)
 누르면 계기판과 함께 열고 다시 누르면 보던 화면으로 | Press: opens with the dashboard; again: back where you were
@@ -26,7 +23,7 @@ ECU 번호 읽기는 i30 PD만 · 다른 차종에서는 칸을 숨김 | ECU num
 엔진 · 변속기의 부품 번호 · 소프트웨어 · 보정 ID · CVN | Part number, software, calibration ID, CVN of both ECUs
 다음에 읽은 값이 다르면 바뀐 항목과 전 값 표시 | Next read differs: what changed, with the old value
 차대번호 · 일련번호는 읽지 않음 | VIN and serial number are never read
-i30 PD만 · 다른 차종은 test-1228n에서 닫음 | i30 PD only; closed on other cars in test-1228n
+다른 차종은 시험 | Other cars: trial
 
 [phone 2.78] 2026-12-28
 플로팅 배율 50~150 % · 모양별 최소 · 최대 | Float scale 50 to 150 %, limits per shape

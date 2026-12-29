@@ -110,10 +110,11 @@ public final class CarModelTest {
             for (String h : new String[] {"ad_kr", "js_kr", "lffl_kr", "adpe_kr", "adpe_kr2", "jsn_kr", "ig_kr", "ighev_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr", "osev_kr", "", null}) check(!CarModel.of(h).asks() && CarModel.of(h).roots() == "ad_kr".equals(h), h + ": no requests, no root");
             // the poller's gate is Build.PRODUCT itself unless a bench unit stands in for a car, which no head unit and no release can (UsbBundleTest, benchCar)
             check(CarModel.bench == null, "no bench unless asked"); for (String h : new String[] {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "ighev_kr", "os_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr", "", null}) check(CarModel.product(h) == h, h + ": the head unit's own product");
-            String[][] gate = {{"shared/src/com/veloster/vehicle/DtcReader.java", "if(!CarModel.current().asks())throw"}, {"shared/src/com/veloster/vehicle/ObdLive.java", "!\"pd_kr\".equals(CarModel.product(android.os.Build.PRODUCT)))return;"},
+            String[][] gate = {{"shared/src/com/veloster/vehicle/DtcReader.java", "if(!CarModel.current().asks())throw"}, {"shared/src/com/veloster/vehicle/DtcReader.java", "if(!CarModel.current().ids())throw"}, {"shared/src/com/veloster/vehicle/ObdLive.java", "!\"pd_kr\".equals(CarModel.product(android.os.Build.PRODUCT)))return;"},
                 {"shared/src/com/veloster/vehicle/FontManager.java", "if(!CarModel.of(android.os.Build.PRODUCT).roots())throw"}, {"apps/dashboard/src/com/veloster/navipatch/NaviPatchService.java", "CarModel.of(android.os.Build.PRODUCT).asks()"},
                 {"apps/hub/src/com/veloster/carplayhub/StatsRepair.java", "if(!\"pd_kr\".equals(car)&&!\"ad_kr\".equals(car))return;"}};
             for (String[] g : gate) check(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(g[0])), "UTF-8").contains(g[1]), "the gate in " + g[0]);
+            for (String h : new String[] {"pd_kr", "ad_kr", "tm_kr"}) check(CarModel.of(h).ids(), h + ": ECU 번호 may be read"); for (String h : new String[] {"jsn_kr", "osev_kr", ""}) check(!CarModel.of(h).ids(), h + ": not on 기록만");
             CarModel.use("pd_kr");
             check(Telemetry.mtGear(3000, 60) > 0, "PD: the 6MT ratios as before");
 

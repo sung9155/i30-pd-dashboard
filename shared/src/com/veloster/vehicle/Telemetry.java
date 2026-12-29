@@ -765,10 +765,11 @@ public final class Telemetry {
     /** The stock rear view's last event as it came (0: none). */
     public synchronized int rearView(){return rearView;}
     /** 후방 보기: the lever as 'P' 'R' 'N' 'D' (S too), 0 not known. A manual has no lever (its LVR12 slot stands at P): its gear as
-     *  shown, with the clutch up; '?' with the clutch pressed or no gear made out. P counts only from a lever seen alive. */
+     *  shown, with the clutch up; '?' with the clutch pressed or no gear made out. R only while a signal says so: the shown gear
+     *  keeps its R as long as the clutch stays down after it. P counts only from a lever seen alive. */
     public synchronized char lever(long now){
         if(mtReverse||rearView==1||rearView==3)return 'R';
-        if(profile().trans==VehicleProfile.Trans.MT){Sample g=sample(8,now);return g.valid&&g.value==14?'R':!g.valid||clutchLast==1?'?':g.value==0?'N':'D';}
+        if(profile().trans==VehicleProfile.Trans.MT){Sample g=sample(8,now);return !g.valid||g.value==14||clutchLast==1?'?':g.value==0?'N':'D';}
         Sample s=sample(GEAR_SELECTOR,now);
         return !s.valid||!leverAlive?0:s.value==0?'P':s.value==1?'R':s.value==2?'N':'D';
     }

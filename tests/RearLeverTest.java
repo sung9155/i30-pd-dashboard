@@ -32,6 +32,11 @@ public final class RearLeverTest {
             m.hscanPd(0xc7,0x09,b(0,0xaf,0,0x8c,0,0,0,0x10),t+=10);
             check(m.lever(t)=='?',"the clutch pressed: not neutral any more");
             m.hscanPd(0xc7,0x10,b(0,0x26,0,0,0,0,14<<2,0),t+=10);check(m.lever(t)=='R',"a manual's R from the engine ECU, at once");
+            // out of R with the clutch still down, rolling: the gear on the screen stays R, the lever does not
+            m.hscanPd(0xc7,0x02,b(0,10,0,0),t+=10);m.hscanPd(0xc7,0x08,b(0,0,0x80,0x0c,0,0,0,0),t+=10);check(m.sample(8,t).value==14&&m.lever(t)=='R',"in R");
+            m.hscanPd(0xc7,0x10,b(0,0x26,0,0,0,0,1<<2,0),t+=10);for(int i=0;i<9;i++)m.hscanPd(0xc7,0x08,b(0,0,0x80,0x0c,0,0,0,0),t+=100);m.hscanPd(0xc7,0x02,b(0,10,0,0),t);
+            check(m.sample(8,t).value==14&&m.lever(t)=='?',"R is over, the clutch down");
+            m.rearView(1);check(m.lever(t)=='R',"the stock rear view");m.rearView(0);check(m.lever(t)=='?',"and off");
         }finally{CarModel.use(was);}
         System.out.println("PASS: "+checks+" rear view lever checks");
     }

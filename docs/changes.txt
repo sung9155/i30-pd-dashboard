@@ -15,6 +15,7 @@
 
 [car test-1229e] 2026-12-29
 후방 보기: 클러치를 밟아도 닫히지 않음 (수동) | Rear view: stays open with the clutch down (manual)
+후방 보기: 후진 뒤 클러치를 밟고 있어도 열림 (수동) | Rear view: opens after reverse, clutch still down (manual)
 후방 보기: 마지막 창 크기와 위치 그대로 열림 | Rear view: opens at its last size and place
 
 [car test-1229d] 2026-12-29

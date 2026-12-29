@@ -13,13 +13,6 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
-[car test-1228l] 2026-12-28
-정비 → 상태 → ECU 번호: 눌렀을 때만 읽기 (실차 미확인) | Maintenance, Status: ECU numbers on tap (untested in car)
-엔진 · 변속기의 부품 번호 · 소프트웨어 · 보정 ID · CVN | Part number, software, calibration ID, CVN of both ECUs
-다음에 읽은 값이 다르면 바뀐 항목과 전 값 표시 | Next read differs: what changed, with the old value
-차대번호 · 일련번호는 읽지 않음 | VIN and serial number are never read
-다른 차종은 시험 | Other cars: trial
-
 [phone 2.78] 2026-12-28
 플로팅 배율 50~150 % · 모양별 최소 · 최대 | Float scale 50 to 150 %, limits per shape
 [car test-1228k] 2026-12-28
@@ -27,7 +20,6 @@
 플로팅 가로 · 세로 따로 늘리기 (변 손잡이) | Float: drag a side for width or height alone
 플로팅 내 앱: 0.7초 이상 누르고 떼면 열림 | Float: hold 0.7 s and let go for My Apps
 플로팅 배율 50~150 % · 1 % 단위 | Float scale 50 to 150 %, by 1 %
-
 [car test-1228j] 2026-12-28
 고장코드: 경고등 · 지운 뒤 거리와 시간 (되살림) | Trouble codes: engine lamp, km / time since cleared (back)
 고장코드: 영구 코드 · 상태별 색 (되살림) | Trouble codes: permanent codes, color by state (back)

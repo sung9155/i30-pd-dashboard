@@ -161,8 +161,6 @@ public final class CarModel {
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes) and a new navigation patch. Not on the
      *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
     public boolean asks() { return this == PD; }
-    /** ECU 번호 (owner 12-28): reads every car's standard answers (OBD 09, UDS 22), when pressed only; so also on the 시험 cars, marked as such. */
-    public boolean ids() { return mode == FULL || mode == TRIAL; }
     /** Boost is shown. The PD: always. Another car: once CarSense leaves petrol turbos only (a car without rows in CarSpec: the table's). */
     public boolean turbo() { return this == PD || this != now || CarSpec.rows(product).length == 0 ? turbo : CarSense.turbo(); }
     /** The i30 PD's own gear tables hold as they are (GearRpm, 225/40 R18): the PD, and a manual 1.6 T-GDi JS or AD Sport, early or facelift (the same

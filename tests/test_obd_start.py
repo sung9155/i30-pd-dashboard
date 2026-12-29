@@ -80,7 +80,6 @@ public final class Micom extends Binder {
  public static final int EMS=0x27,TCU=0x26,BCM=0x30;public static final long GUARD=7000;
  public boolean diesel,power,locked;public long onAt=Long.MIN_VALUE/2,refuseUntil;
  public int outside;   // another tester on the engine: 0 none, 1 a HUD (we are answered nine times in ten), 2 one that keeps the engine to itself
- public final Map<String,byte[]> says=new HashMap<String,byte[]>();public int pending;   // ECU 번호: the replies by "ecu request"; how many times 7F xx 78 goes ahead of a CVN
  public final List<long[]> asked=new ArrayList<long[]>();   // {up, ecu, service, identifier}
  private final Set<IBinder> listeners=new LinkedHashSet<IBinder>();private final Random dice=new Random(7);
  @Override protected boolean onTransact(int code,Parcel d,Parcel r,int f){
@@ -92,8 +91,6 @@ public final class Micom extends Binder {
   long now=Clock.up();int id=q.length>2?(q[1]&255)<<8|q[2]&255:q.length>1?q[1]&255:0;asked.add(new long[]{now,ecu,q[0],id});
   if(power&&now-onAt<GUARD&&!locked){locked=true;reply(30,0x2f,new byte[]{0,1,(byte)0x96});}   // taken for an outside tester
   if(!power||locked)return;
-  StringBuilder k=new StringBuilder(String.format("%X",ecu));for(byte x:q)k.append(String.format(" %02X",x&255));byte[] said=says.get(k.toString());
-  if(said!=null){long t=45;if(q[0]==9&&q[1]==6)for(int i=0;i<pending;i++,t+=4000)reply(t,ecu,new byte[]{0x7f,9,0x78});reply(t,ecu,said);return;}
   if(ecu==EMS&&(outside==2||outside==1&&dice.nextInt(10)==0))return;
   int n=now<refuseUntil&&q[0]!=1?0:bytes(ecu,q[0],id);if(n<0)return;
   byte[] a=new byte[n==0?3:n];if(n==0){a[0]=0x7f;a[1]=q[0];a[2]=0x31;}else{a[0]=(byte)(q[0]+0x40);System.arraycopy(q,1,a,1,q.length-1);}
@@ -196,30 +193,6 @@ public final class Start {
   check(!r.get(0).get(0).lamp||r.get(0).get(0).obd==null,"ACC off: nothing known");
   java.lang.reflect.Method p=ObdLive.class.getDeclaredMethod("passive",int.class,byte[].class);p.setAccessible(true);   // our own read's replies are no other tester
   for(boolean busy:new boolean[]{true,false}){ObdLive.diagBusy=busy;for(int i=0;i<3;i++)p.invoke(live,Micom.EMS,new byte[]{0x59,0x02,(byte)0xff});check(ObdLive.listening(Clock.up())!=busy,"listen only, our read "+busy);}ObdLive.diagBusy=false;}
-
- /** ECU 번호: through the same gate, each item once, reads only; the poller stands still meanwhile and goes on after it. */
- static void ecu_numbers() throws Exception {boot(1);acc(19*S,true,200);watch(75*S);final long on=320*S;acc(300*S,false,300);acc(on,true,1200);
-  m.says.put("27 09 00",new byte[]{0x49,0,0x55,0x40,0,0});m.says.put("27 09 04",cal());m.says.put("27 09 06",new byte[]{0x49,6,1,0,0,0,7});m.pending=2;   // 09 0A: listed, and refused
-  m.says.put("27 22 F1 87",new byte[]{0x62,(byte)0xf1,(byte)0x87,'T','E','S','T'});m.says.put("27 22 F1 97",new byte[]{0x62,(byte)0xe0,1,'N','O'});m.says.put("26 22 F1 82",new byte[]{0x62,(byte)0xf1,(byte)0x82,'G','B','O','X'});
-  Clock.end=900*S;try{Clock.sleep(305*S);EcuId.Read r=DtcReader.readIds(true,null);check(m.asked.isEmpty()&&r.got.isEmpty(),"ACC off: nothing sent");
-   Clock.sleep(on+3*S-Clock.up());r=DtcReader.readIds(true,null);
-   long first=m.first(0);check(!m.locked&&first>=on+12*S&&first<on+14*S,"first request "+(first-on)+" ms after ACC on");
-   check(r.got.toString().equals("{26.F182=47424F58, 27.0904=54455354303100000000000000000000, 27.0906=00000007, 27.F187=54455354}"),"read: "+r.got);
-   Set<String> seen=new HashSet<String>();StringBuilder car=new StringBuilder();for(long[] q:m.asked){check(seen.add(q[1]+"/"+q[2]+"/"+q[3]),"asked twice: "+Arrays.toString(q));
-    check((q[2]==9||q[2]==0x22)&&q[3]!=0xF190&&q[3]!=0xF18C&&!(q[2]==9&&q[3]==2),"a read, no VIN, no serial number: "+Arrays.toString(q));if(q[2]==9)car.append(String.format("%X:%02X ",q[1],q[3]));}
-   check(car.toString().equals("27:00 27:0A 27:04 27:06 26:00 "),"service 09: what the ECU has: "+car);check(!ObdLive.diagBusy,"the poller is let go");
-   m.asked.clear();m.pending=8;long t=Clock.up();r=DtcReader.readIds(false,null);check(Clock.up()-t<30*S&&!r.got.containsKey("27.0906")&&r.got.containsKey("27.F187"),"a CVN that never comes is left after 15 s: "+(Clock.up()-t));
-   check(m.count(0,Long.MAX_VALUE,Micom.TCU)==0,"a manual: no transmission asked");
-   Clock.sleep(30*S);m.asked.clear();m.power=false;t=Clock.up();DtcReader.readIds(true,null);check(m.asked.size()==6&&Clock.up()-t<12*S,"silent: three asks an ECU, "+m.asked.size());m.power=true;
-   m.asked.clear();final int[] n={0};try{DtcReader.readIds(true,new DtcReader.Progress(){public void step(String e){if(++n[0]==3)throw new IllegalStateException("moving");}});check(false,"went on");}catch(IllegalStateException e){/* stopped */}
-   check(m.asked.size()==2&&!ObdLive.diagBusy,"stopped on the way: no more requests, the poller let go");
-  }catch(Clock.Stop e){check(false,"never came back");}}
- private static byte[] cal(){byte[] b=new byte[19];b[0]=0x49;b[1]=4;b[2]=1;b[3]='T';b[4]='E';b[5]='S';b[6]='T';b[7]='0';b[8]='1';return b;}
- /** ... and the live values stand still for the read alone: their pace is the same before and after it. */
- static void ecu_numbers_live(){boot(1);acc(19*S,true,200);watch(75*S);final long[] t=new long[2];
-  at(300*S,new Runnable(){public void run(){ObdLive.diagBusy=true;}});at(320*S,new Runnable(){public void run(){ObdLive.diagBusy=false;}});run(BOOT,700*S);
-  for(int k:new int[]{LOAD,OIL,CLUTCH,CAT})check(after(k,320*S)<25*S,String.format("%X back %d ms after the read",k,after(k,320*S)));
-  int b=m.count(200*S,300*S,-1),c=m.count(400*S,500*S,-1);check(m.count(302*S,320*S,-1)==0&&Math.abs(b-c)<=b/10,"requests in 100 s: "+b+", then "+c);}
 
  /** The head unit's clock is put back on the way (by hand, by GPS), a reply under way too: the requests go on as they were, none waits
   *  for the clock to catch up. Forward again: no burst. */

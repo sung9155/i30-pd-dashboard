@@ -10,7 +10,7 @@ import java.util.List;
  * Reads stored trouble codes from each ECU through the head unit's diagnostic service, the way the stock telematics
  * (com.hkmc.telematics.hscan DiagManager) does it. READ ONLY: it sends UDS 19 02 (or KWP 18 00 FF 00 when an ECU
  * refuses UDS) and, once per read, the engine's OBD 01 (lamp and
- * counters) and 0A (permanent codes); for ECU 번호 the reads in {@link EcuId}'s table (09, 22). Nothing else: no clear (14), no session change (10), no security access (27).
+ * counters) and 0A (permanent codes), and nothing else; no clear (14), no session change (10), no security access (27).
  * The status mask is FF (every code the ECU keeps, as a scan tool asks), not the stock 0D/0C: 0C (pending or
  * confirmed) hid a C1620-78 a scan tool read on a PD (2026-11-05). FF also brings codes whose test has not run yet:
  * {@link Dtc#untested} keeps those out of the count. An ECU that refuses FF (7F 19 31) is asked again
@@ -27,7 +27,7 @@ public final class DtcReader {
     private static final String SERVICE="com.hkmc.micom.hscanmicomservice";
     private static final String SERVICE_IFACE="com.hkmc.hscan.IHscanMicomService";
     private static final String LISTENER_IFACE="com.hkmc.hscan.IHscanMicomListener";
-    private static final long REPLY_MS=1750,PENDING_MS=6000,FOREVER=Long.MAX_VALUE/2;
+    private static final long REPLY_MS=1750,PENDING_MS=6000;
 
     /** ECUs an i30 PD can carry: name, MICOM code, UDS status mask (stock: 0D powertrain, 0C chassis/body). */
     private static final Object[][] ECUS={
@@ -42,67 +42,35 @@ public final class DtcReader {
     private int expectEcu=-1;
 
     /** Reads every ECU in turn on the calling (background) thread. Throws only when the service itself is missing. */
-    public static synchronized List<Dtc.Ecu> readAll(final Progress progress) throws Exception {   // one read at a time: the first to end would let the poller back in under the second
+    public static synchronized List<Dtc.Ecu> readAll(Progress progress) throws Exception {   // one read at a time: the first to end would let the poller back in under the second
         if(!CarModel.current().asks())throw new IllegalStateException("no requests on "+CarModel.current().tag());   // before anything is sent
-        final List<Dtc.Ecu> out=new ArrayList<Dtc.Ecu>();
-        session(new Job(){public void run(DtcReader r,IBinder svc) throws Exception {
-            for(Object[] e:ECUS){
-                String name=(String)e[0];int ecu=(Integer)e[1];
-                if(progress!=null)progress.step(name);
-                Dtc.Ecu got=r.read(svc,name,ecu,(Integer)e[2]);
-                out.add(ecu==EMS?r.engine(svc,got):got);
-            }}});
-        return out;
-    }
-
-    /** ECU 번호: each of EcuId's items once, the engine and (tcu) the transmission; what is refused or silent is not asked again. An ECU
-     *  silent SILENT times in a row is left. progress is called before every request; what it throws ends the read. */
-    static synchronized EcuId.Read readIds(final boolean tcu,final Progress progress) throws Exception {
-        if(!CarModel.current().ids())throw new IllegalStateException("no requests on "+CarModel.current().tag());   // before anything is sent
-        final EcuId.Read out=new EcuId.Read();
-        session(new Job(){public void run(DtcReader r,IBinder svc) throws Exception {
-            for(int ecu:tcu?new int[]{EcuId.EMS,EcuId.TCU}:new int[]{EcuId.EMS}){
-                out.ecus.add(ecu);int silent=0;byte[] has=null;String name=EcuId.name(ecu);
-                for(int i=-1;i<EcuId.ITEMS.length&&silent<SILENT;i++){
-                    byte[] q=i<0?EcuId.SUPPORT:EcuId.ITEMS[i].req;
-                    if(i>=0&&q[0]==0x09&&!EcuId.supports(has,q[1]))continue;   // the ECU says it has none
-                    if(progress!=null)progress.step(name);
-                    byte[] a=r.ask(svc,ecu,q,ID_PENDING_MS);
-                    StringBuilder s=new StringBuilder();for(byte x:q)s.append(String.format("%02X ",x&255));
-                    log(name,s.toString().trim(),a);
-                    silent=a==null?silent+1:0;
-                    if(i<0)has=a;else{String v=EcuId.value(q,a);if(v!=null)out.got.put(EcuId.Read.at(ecu,EcuId.ITEMS[i]),v);}
-                }
-            }}});
-        return out;
-    }
-    private static final int SILENT=3;
-    /** All the "pending" (7F xx 78) one ECU 번호 request is waited for: some ECUs work a CVN out for seconds, none may hold the channel. */
-    private static final long ID_PENDING_MS=15000;
-
-    private interface Job { void run(DtcReader r,IBinder svc) throws Exception; }
-    /** The channel for one read: our listener on, the live poller off, and both back whatever happens. */
-    private static void session(Job job) throws Exception {
         IBinder svc=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);
         if(svc==null)throw new IllegalStateException(SERVICE+" not found");
         DtcReader r=new DtcReader();
         Binder listener=r.new Listener(),token=new Binder();
         call(svc,1,listener,token);   // registerHscanMicomListener
-        ObdLive.diagBusy=true;        // pause the live OBD poller while a read owns the channel
+        List<Dtc.Ecu> out=new ArrayList<Dtc.Ecu>();
+        ObdLive.diagBusy=true;        // pause the live OBD poller while a trouble-code read owns the channel
         try{
             for(int i=0;i<30&&ObdLive.asking;i++)Thread.sleep(50);   // the poller sees the flag at its loop's top: let the request it has in flight end first
-            job.run(r,svc);
+            for(Object[] e:ECUS){
+                String name=(String)e[0];int ecu=(Integer)e[1];
+                if(progress!=null)progress.step(name);
+                Dtc.Ecu got=r.read(svc,name,ecu,(Integer)e[2]);
+                out.add(ecu==EMS?r.engine(svc,got):got);
+            }
         }finally{try{call(svc,2,listener,token);}finally{ObdLive.diagBusy=false;}}   // unregisterHscanMicomListener; a failed unregister must not leave the OBD poller paused
+        return out;
     }
 
     /** The engine's lamp, counters and permanent codes, each asked once with the list (no polling): one multi-PID request (the
      *  engine answers the PIDs it has; 01 01 alone when that brings nothing), then mode 0A. What does not come stays "—". */
     private Dtc.Ecu engine(IBinder svc,Dtc.Ecu r) throws Exception {
-        byte[] m1=ask(svc,EMS,new byte[]{0x01,0x01,0x21,0x31,0x4d,0x4e},FOREVER);
+        byte[] m1=ask(svc,EMS,new byte[]{0x01,0x01,0x21,0x31,0x4d,0x4e});
         log(r.name,"01 01 21 31 4D 4E",m1);
         Dtc.Obd obd=Dtc.parseMode1(m1);
-        if(obd==null){m1=ask(svc,EMS,new byte[]{0x01,0x01},FOREVER);log(r.name,"01 01",m1);obd=Dtc.parseMode1(m1);}
-        byte[] m0a=ask(svc,EMS,new byte[]{0x0a},FOREVER);
+        if(obd==null){m1=ask(svc,EMS,new byte[]{0x01,0x01});log(r.name,"01 01",m1);obd=Dtc.parseMode1(m1);}
+        byte[] m0a=ask(svc,EMS,new byte[]{0x0a});
         log(r.name,"0A",m0a);
         List<Dtc> perm=Dtc.parseObd(m0a);
         Dtc.Ecu out=new Dtc.Ecu(r.name,Dtc.markPermanent(r.codes,perm),r.error,r.detail);
@@ -111,15 +79,15 @@ public final class DtcReader {
     }
 
     private Dtc.Ecu read(IBinder svc,String name,int ecu,int mask) throws Exception {
-        byte[] uds=ask(svc,ecu,new byte[]{0x19,0x02,(byte)0xff},FOREVER);
+        byte[] uds=ask(svc,ecu,new byte[]{0x19,0x02,(byte)0xff});
         log(name,"19 02 FF",uds);
         if(uds!=null&&uds.length>=3&&(uds[0]&255)==0x7f&&(uds[2]&255)==0x31){   // FF out of range: the stock mask
-            uds=ask(svc,ecu,new byte[]{0x19,0x02,(byte)mask},FOREVER);
+            uds=ask(svc,ecu,new byte[]{0x19,0x02,(byte)mask});
             log(name,String.format("19 02 %02X",mask),uds);
         }
         List<Dtc> codes=Dtc.parseUds(uds);
         if(codes==null){
-            byte[] kwp=ask(svc,ecu,new byte[]{0x18,0x00,(byte)0xff,0x00},FOREVER);
+            byte[] kwp=ask(svc,ecu,new byte[]{0x18,0x00,(byte)0xff,0x00});
             log(name,"18 00 FF 00",kwp);
             codes=Dtc.parseKwp(kwp);
             // Both refused: show the UDS refusal (the one that matters on a UDS car), the KWP one only without it.
@@ -137,8 +105,8 @@ public final class DtcReader {
     }
 
     /** One request; the positive reply (SID+0x40) or the final negative one (7F SID NRC), null on timeout. Behind ObdLive's 12 s
-     *  gate too: waits the rest of them out, and with ACC off sends nothing (no reply would come). pendingMs: how long "pending" may go on in all. */
-    private byte[] ask(IBinder svc,int ecu,byte[] request,long pendingMs) throws Exception {
+     *  gate too: waits the rest of them out, and with ACC off sends nothing (no reply would come). */
+    private byte[] ask(IBinder svc,int ecu,byte[] request) throws Exception {
         while(ObdLive.held()){if(ObdLive.ACC.acc()>0)return null;Thread.sleep(200);}
         int sid=request[0]&255;
         synchronized(lock){replies.clear();expectEcu=ecu;}
@@ -151,15 +119,15 @@ public final class DtcReader {
             svc.transact(3,in,out,0);   // sendPacket
             out.readException();
         }finally{in.recycle();out.recycle();}
-        long end=android.os.SystemClock.elapsedRealtime()+REPLY_MS,last=end-REPLY_MS+pendingMs;
+        long end=android.os.SystemClock.elapsedRealtime()+REPLY_MS;
         synchronized(lock){
             try{
                 while(true){
                     while(!replies.isEmpty()){
                         byte[] a=replies.remove(0);
-                        if(a.length>=1&&(a[0]&255)==sid+0x40&&(sid!=0x22&&sid!=0x09||echo(a,request)))return a;
+                        if(a.length>=1&&(a[0]&255)==sid+0x40)return a;
                         if(a.length>=3&&(a[0]&255)==0x7f&&(a[1]&255)==sid){
-                            if((a[2]&255)==0x78){end=Math.min(last,android.os.SystemClock.elapsedRealtime()+PENDING_MS);continue;}
+                            if((a[2]&255)==0x78){end=android.os.SystemClock.elapsedRealtime()+PENDING_MS;continue;}
                             return a;
                         }
                     }
@@ -170,9 +138,6 @@ public final class DtcReader {
             }finally{expectEcu=-1;}
         }
     }
-
-    /** A value's reply names what was asked: another tester's 22, or our poller's late one, is not it. */
-    private static boolean echo(byte[] a,byte[] q){for(int i=1;i<q.length;i++)if(a.length<=i||a[i]!=q[i])return false;return true;}
 
     /** IHscanMicomListener stub: 1 onSystemReadyChanged(Z), 2 onMicomReadyChanged(Z), 3 onEventFromMicom(BBB[B). */
     private final class Listener extends Binder {

@@ -266,8 +266,6 @@ public final class UiText {
         EN.put("ECO 초록 · SPORT 주황","ECO green · SPORT orange");
         EN.put("ECO 테마","ECO theme");
         EN.put("ECU 계산","ECU calc");
-        EN.put("ECU 번호","ECU numbers");
-        EN.put("ECU 이름 (OBD)","ECU name (OBD)");
         EN.put("EGR 센서 회로 낮음","EGR sensor circuit low");
         EN.put("EGR 센서 회로 높음","EGR sensor circuit high");
         EN.put("EGR 유량 과다","EGR flow too high");
@@ -590,11 +588,6 @@ public final class UiText {
         EN.put("곧 챙길 것","Due soon");
         EN.put("곧 출발","Get ready");
         EN.put("공간","Space");
-        EN.put("공급사","Supplier");
-        EN.put("공급사 소프트웨어 버전","Supplier software version");
-        EN.put("공급사 소프트웨어 번호","Supplier software number");
-        EN.put("공급사 하드웨어 버전","Supplier hardware version");
-        EN.put("공급사 하드웨어 번호","Supplier hardware number");
         EN.put("공기 저항 모름","Drag unknown");
         EN.put("공기압 (psi)","Pressure (psi)");
         EN.put("공기압 보충","Air top-up");
@@ -1006,7 +999,6 @@ public final class UiText {
         EN.put("닫힌 채 고착","Stuck closed");
         EN.put("달리면서 가속","Accelerate");
         EN.put("달성","Progress");
-        EN.put("답 없음","No answer");
         EN.put("답변","Answer");
         EN.put("답변 대기","No answer yet");
         EN.put("답변 도착","Answered");
@@ -1318,10 +1310,8 @@ public final class UiText {
         EN.put("바꾼 뒤","Changed");
         EN.put("바꾼 순정 설정","Changed factory settings");
         EN.put("바꿀 수 있는 순정 설정 · 지금 실제 값 · [되돌리기] = 순정 값","Stock settings this app can change · live values · [Restore] = stock value");
-        EN.put("바뀌기 전","Before");
         EN.put("바뀌는 것","Changes");
         EN.put("바뀐 부분","Changed");
-        EN.put("바뀐 항목","Changed:");
         EN.put("바늘 3개·최고값","3 needles · peaks");
         EN.put("바디 (BCM)","Body (BCM)");
         EN.put("바디 (에어백 · 공조 · 편의장치)","Body (airbags · climate control · convenience features)");
@@ -1508,9 +1498,6 @@ public final class UiText {
         EN.put("보냄","Sent");
         EN.put("보안 앱 → 자동 시작 허용","Security app → allow Autostart");
         EN.put("보정","Correction");
-        EN.put("보정 ID (OBD)","Calibration ID (OBD)");
-        EN.put("보정 검증값 CVN","Calibration check CVN");
-        EN.put("보정 데이터","Calibration data");
         EN.put("보정 토크","Corrected torque");
         EN.put("보정값 메모리 오류","Calibration memory error");
         EN.put("보정값 없음","Missing calibration");
@@ -1540,12 +1527,10 @@ public final class UiText {
         EN.put("부스트·RPM","Boost·RPM");
         EN.put("부정 출발","Red light");
         EN.put("부족","Missing");
-        EN.put("부트 소프트웨어","Boot software");
         EN.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","After a reboot only the shortcut returns · drag to move\nNo overlay permission → notification only\nAfter a force-stop, open My Apps to restore");
         EN.put("부팅 멈춤 위험 글꼴 · 적용 안 함","Font could stop the boot · not applied");
         EN.put("부품 고장","Component failure");
         EN.put("부품 내부 고장","Component internal failure");
-        EN.put("부품 번호","Part number");
         EN.put("부하","Load");
         EN.put("부하율","LOAD");
         EN.put("분","min");
@@ -1810,8 +1795,6 @@ public final class UiText {
         EN.put("소리 지연","Sound delay");
         EN.put("소리 크기","Volume");
         EN.put("소모품 교환 주기","Service intervals");
-        EN.put("소프트웨어 버전","Software version");
-        EN.put("소프트웨어 번호","Software number");
         EN.put("속도","Speed");
         EN.put("속도 GPS 보정 값 초기화","Reset the GPS speed correction");
         EN.put("속도 km/h","Speed km/h");
@@ -1943,7 +1926,6 @@ public final class UiText {
         EN.put("시동마다 켬 · USB 카플레이 동글 안 됨","On at every start · no USB CarPlay dongle");
         EN.put("시스템","System");
         EN.put("시스템 남은 공간","System space free");
-        EN.put("시스템 이름","System name");
         EN.put("시연 주행","Demo lap");
         EN.put("시작","Start");
         EN.put("시작 · 끝에 한 번씩","Once at start · once at end");
@@ -1956,7 +1938,6 @@ public final class UiText {
         EN.put("시험 송신기 기다림","Waiting for test sender");
         EN.put("시험 접속정보 보기","Show test credentials");
         EN.put("시험 진행 중","Test running");
-        EN.put("시험 차종","Trial car");
         EN.put("시험 차종 · 지원 안 함","Trial car · not available");
         EN.put("시험 핫스팟","Trial hotspot");
         EN.put("시험 핫스팟 켜기","Test hotspot");
@@ -2482,7 +2463,6 @@ public final class UiText {
         EN.put("응답 없음 (미장착일 수 있음)","no reply (may not be fitted)");
         EN.put("응답이 없습니다.","No answer.");
         EN.put("응답한 제어기 없음 · 시동 켜고 다시","No controller answered · retry with the engine on");
-        EN.put("응용 소프트웨어","Application software");
         EN.put("이 내비는 글꼴 변경 안 함","No font change on this navi");
         EN.put("이 내비에는 쓸 수 없음","Not usable on this navigation");
         EN.put("이 내비에는 쓸 수 없음 · 길안내 연동은 그대로","Not for this navigation · guidance link stays");
@@ -2535,7 +2515,6 @@ public final class UiText {
         EN.put("이번 기록","This run");
         EN.put("이번 기록 상세","This run's details");
         EN.put("이번 달","This month");
-        EN.put("이번 답 없음","no answer this time");
         EN.put("이번 랩","This lap");
         EN.put("이번 주","This week");
         EN.put("이번 주기 저압 경고","Low-pressure warnings this period");
@@ -2573,7 +2552,6 @@ public final class UiText {
         EN.put("읽기 거부","refused");
         EN.put("읽기 실패","Read failed");
         EN.put("읽기 전용 · 삭제는 정비소 진단기로","Read only · clear with a workshop scanner");
-        EN.put("읽기만 함 · 차대번호와 일련번호는 읽지 않음","Read only · VIN and serial number are not read");
         EN.put("읽은 제어기에는 없음","None in the units read");
         EN.put("입체","3D");
         EN.put("잎 1개 = 20점","1 leaf = 20 points");
@@ -2817,9 +2795,7 @@ public final class UiText {
         EN.put("조향각 센서에서 잘못된 데이터 수신","Invalid data received from steering angle sensor");
         EN.put("조향각 센서와 통신 끊김","Lost communication with steering angle sensor");
         EN.put("조회 기록 없음","Not read yet");
-        EN.put("조회 전","Not read yet");
         EN.put("조회 중…","Reading…");
-        EN.put("조회 중단","Read stopped");
         EN.put("좁은 번호판 (도트 차)","Narrow plate (pixel)");
         EN.put("종","lon");
         EN.put("종가속","Longitudinal G");
@@ -2956,7 +2932,6 @@ public final class UiText {
         EN.put("지난 랩","Last");
         EN.put("지난 번호","Last number");
         EN.put("지난 실행 중 오류 발생","The last run ended with an error");
-        EN.put("지난 조회와 같음","Same as last read");
         EN.put("지남","Past");
         EN.put("지도","Map");
         EN.put("지도 자주 그리기","Frequent map redraw");
@@ -3129,7 +3104,6 @@ public final class UiText {
         EN.put("처리 중 · 끝나면 닫힘","Working · closes when done");
         EN.put("처음 설치했다면 실행 바로가기를 설정하세요. 순정 홈에는 앱이 자동으로 추가되지 않습니다.","After first installation, set up Quick entry. The factory home screen does not add this app automatically.");
         EN.put("처음 쓰는 법","First steps");
-        EN.put("첫 조회 · 비교할 값 없음","First read · nothing to compare");
         EN.put("첫 페어링은 카플레이 연결 해제 후","First pairing: CarPlay disconnected");
         EN.put("체감","Feels");
         EN.put("체크섬 오류","Checksum error");
@@ -3602,7 +3576,6 @@ public final class UiText {
         EN.put("하강 2음","Falling 2 tones");
         EN.put("하강 3음","Falling 3 tones");
         EN.put("하는 일 · 순정 내비의 전체 지도를 더 자주 그림 · 화질 그대로\n주의 · CPU를 더 씀 · 플로팅·카플레이와 함께면 화면이 끊길 수 있음\n적용 · 켠 뒤 [패치 설치]나 [다시 설치] · 1~2분\n이것만 끄기 · 끈 뒤 [다시 설치] · 길안내 연동은 그대로\n[원래대로] · 길안내 연동까지 모두 풀림","What it does · redraws the factory full map more often · same quality\nCaution · more CPU · may stutter with the floating window or CarPlay\nTo apply · switch on, then [Install patch] or [Reinstall] · 1-2 min\nThis only off · switch off, then [Reinstall] · guidance link stays\n[Restore factory] · takes out the guidance link too");
-        EN.put("하드웨어 번호","Hardware number");
         EN.put("하루 한 번 · 0.5 % 바뀔 때 저장","Saved once a day · on a 0.5 % change");
         EN.put("하이브리드 구동","Hybrid propulsion");
         EN.put("학습","learned");
@@ -3638,7 +3611,6 @@ public final class UiText {
         EN.put("핸들","Steering");
         EN.put("허용","Allow");
         EN.put("헤더 길이 편차","Header skew");
-        EN.put("현대 식별 문자","Hyundai ID text");
         EN.put("현대 전용 코드","Hyundai-specific code");
         EN.put("현재 ","Now ");
         EN.put("현재 고장","Current fault");

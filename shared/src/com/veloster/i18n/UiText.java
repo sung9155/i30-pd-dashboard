@@ -1454,7 +1454,6 @@ public final class UiText {
         EN.put("변속기·단별 RPM","Gearbox, gear rpm");
         EN.put("변속등","Shift lights");
         EN.put("변속등 머리","Shift-light header");
-        EN.put("변속음","Shift sound");
         EN.put("변속점","Shift at");
         EN.put("보관본 손상","Saved version damaged");
         EN.put("보관본 없음","No saved version");

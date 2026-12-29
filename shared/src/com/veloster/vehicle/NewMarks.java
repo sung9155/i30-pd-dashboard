@@ -35,7 +35,7 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
-        {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_USER,       "1227h",null},   // 엔진 사운드 → 사용자 기여 (1227g: the first three)
+        {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_KIND,       "1227g",null},   // 엔진 사운드 → 사용자 기여
         {PART,ClusterPicker.MUSIC,1,                                "1227f","2.69"}, // 라디오 방송 버튼, 랜덤 · 반복
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_REAR,         "1227e",null},   // 후방 보기
         {ROW ,SettingsLayout.NAVI,SettingsLayout.NAVI_MAP,          "1227c",null},   // 지도 자주 그리기

@@ -93,7 +93,7 @@ public final class SoundPane {
                 Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,-1,x,y,x+w(3),y+h,SettingsLayout.engineName(id)));q.kind=SynthSet.OLD;q.k=id;}}
         else for(int i=0;i<4;i++){int f=i<3?KINDS[i]:USER;Cell c=add(o,new Cell(CHIP,SettingsLayout.SOUND_KIND,ENGINE,-1,col(4,i),CHIP_T,col(4,i)+w(4),CHIP_T+CHIP_H,f==USER?"사용자 기여":SynthSet.KINDS[f]));c.kind=f;c.k=i;
             if(f==USER){c.count=SettingsLayout.USER_NAMES.length;
-                for(int e=0;e<c.count;e++){float x=col(3,e%3),y=BODY+(e/3)*(74+G);Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,USER,x,y,x+w(3),y+74,SettingsLayout.USER_NAMES[e]));
+                for(int e=0;e<c.count;e++){Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,USER,col(3,e),BODY,col(3,e)+w(3),BODY+74,SettingsLayout.USER_NAMES[e]));
                     q.kind=SynthSet.OLD;q.k=SettingsLayout.USER_FIRST+e;q.note=SettingsLayout.USER_NOTES[e];}
                 continue;}
             int n=c.count=f==SynthSet.OLD?SettingsLayout.engines():SynthSet.engine(f).names.length,cols=f==SynthSet.OLD?4:3;float h=f==SynthSet.OLD?44:n>9?57:74;

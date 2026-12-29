@@ -65,7 +65,7 @@ final class SoundSheet implements ApplyBar.Src {
     /** How many of kind's engines can be picked here: the phone's own all, the car's what it said it has (an older car refuses the
      *  newer number but would take 소리 종류 sent with it, and play another engine). */
     int engines(int kind){
-        if(kind==SynthSet.OLD)return SoundSettings.row("engine_sound_engine").names.length-(a.cfg.car.isEmpty()||!SettingsLayout.TRIAL_SOUNDS?0:SettingsLayout.USER_NAMES.length-SoundSettings.users(a.cfg.car));   // the 사용자 기여 ones last: not for an older car
+        if(kind==SynthSet.OLD)return SoundSettings.row("engine_sound_engine").names.length-(a.cfg.car.containsKey(SoundSettings.LAUNCH)||a.cfg.car.isEmpty()||!SettingsLayout.TRIAL_SOUNDS?0:SettingsLayout.USER_NAMES.length);   // the 사용자 기여 ones last: not for an older car
         int n=SynthSet.engine(kind).names.length;if(phone||kind==SynthSet.A)return n;
         Object c=a.cfg.car.get(SynthSet.COUNT);return Math.min(n,c instanceof Number?((Number)c).intValue():9);}
     /** The car (a test build) plays a sound this phone app does not have: said, never changed from here. */

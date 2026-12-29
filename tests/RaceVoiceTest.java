@@ -29,14 +29,14 @@ public final class RaceVoiceTest {
     private static float[] launch(EngineSynth s,boolean on){float[] x=new float[160*512];for(int b=0;b<160;b++){s.launch=on&&b>=40&&b<100;s.set(760,0,-.6,-1,true);s.render(x,b*512,512,.7);}return x;}
     public static void main(String[] a){
         SettingsLayout.TRIAL_SOUNDS=true;
-        check(SettingsLayout.USER_NAMES.length==RaceVoice.ENGINES.length&&SettingsLayout.USER_NOTES.length==RaceVoice.ENGINES.length&&RaceVoice.EXHAUSTS.length==RaceVoice.ENGINES.length&&SettingsLayout.USER_FIRST==20&&RaceVoice.ENGINES.length==5,"20..24");
+        check(SettingsLayout.USER_NAMES.length==RaceVoice.ENGINES.length&&SettingsLayout.USER_NOTES.length==RaceVoice.ENGINES.length&&RaceVoice.EXHAUSTS.length==RaceVoice.ENGINES.length&&SettingsLayout.USER_FIRST==20,"20, 21, 22");
         for(int e=0;e<20;e++)check(EngineSynth.voice(e,0).race<0&&!SettingsLayout.user(e),"engine "+e+" has none of it");
         for(int e=0;e<11;e++){EngineSynth p=new EngineSynth(R,EngineSynth.voice(e,1)),q=new EngineSynth(R,EngineSynth.voice(e,1));check(java.util.Arrays.equals(launch(p,false),launch(q,true)),"engine "+e+" has no launch sound");}
         double ref=rms(drive(new EngineSynth(R,EngineSynth.voice(0,0))),(int)(5.2*R),(int)(6.7*R));
-        for(int k=0;k<5;k++){String n=SettingsLayout.engineName(20+k);EngineSynth s=new EngineSynth(R,EngineSynth.voice(20+k,k));s.limiterVol=1;float[] x=drive(s);
+        for(int k=0;k<3;k++){String n=SettingsLayout.engineName(20+k);EngineSynth s=new EngineSynth(R,EngineSynth.voice(20+k,k));s.limiterVol=1;float[] x=drive(s);
             double top=0,step=0;for(int i=1;i<x.length;i++){top=Math.max(top,Math.abs(x[i]));check(x[i]==x[i],"a number");}
             check(top<.8,n+" peak "+top);double t=tick(x,R/2,x.length);check(t<20,n+" ticks: "+t);
-            double pull=rms(x,(int)(5.2*R),(int)(6.7*R)),idle=rms(x,R,3*R);check(SettingsLayout.hasTurbo(20+k)==(k!=3),n+" turbo");check(Math.abs(pull-ref)<4,n+" pull "+pull+" against "+ref);check(idle<pull-6,n+" idle "+idle);
+            double pull=rms(x,(int)(5.2*R),(int)(6.7*R)),idle=rms(x,R,3*R);check(Math.abs(pull-ref)<4,n+" pull "+pull+" against "+ref);check(idle<pull-6,n+" idle "+idle);
             RaceVoice v=s.raceForTest();check(v.cuts==3,n+" one cut an upshift: "+v.cuts);check(v.thumps>(k==0?6:12),n+" pops: "+v.thumps);
             EngineSynth z=new EngineSynth(R,EngineSynth.voice(20+k,0));z.popRate=0;z.limiterVol=0;drive(z);check(z.raceForTest().thumps==0&&z.flames==0,n+" 팝 빈도 0: none");
             // the number alone cuts nothing; the fall within 0.6 s does, once; a fall much later does not
@@ -50,21 +50,8 @@ public final class RaceVoiceTest {
             EngineSynth l=new EngineSynth(R,EngineSynth.voice(20+k,0));float[] y=launch(l,true);double before=rms(y,20*512,40*512),in=rms(y,60*512,100*512),after=rms(y,135*512,160*512);
             check(in>before+6&&Math.abs(after-before)<3,n+" launch "+before+" "+in+" "+after);t=tick(y,R/2,y.length);check(t<20,n+" launch ticks "+t);check(l.rpmForTest()<800,"the car's rpm is not touched");
             l.set(Double.NaN,0,0,-1,true);l.launch=true;float[] off=new float[R*2];for(int i=0;i+512<=off.length;i+=512)l.render(off,i,512,.7);check(rms(off,R+R/2,off.length-512)<-70,"engine off: silent, launch or not");}
-        bodies();watch();
+        watch();
         System.out.println("RaceVoiceTest: "+checks+" checks");
-    }
-    /** A held rpm's energy over 1 kHz (two poles), dB of the whole, and the whole. */
-    private static double[] held(int e,double rpm,double from,double pedal){EngineSynth s=new EngineSynth(R,EngineSynth.voice(e,0));float[] x=new float[60*512];
-        for(int b=0;b<60;b++){s.set(b<20?from+(b&1)*.01:rpm+(b&1)*.01,pedal,-.5,3,true);s.render(x,b*512,512,.7);}
-        double k=Math.exp(-2*Math.PI*1000/R),h=0,p=0,g=0,q=0,hi=0;for(int i=30*512;i<x.length;i++){h=k*(h+x[i]-p);p=x[i];g=k*(g+h-q);q=h;hi+=g*g;}
-        double all=rms(x,30*512,x.length);return new double[]{10*Math.log10(hi/(30*512)+1e-12)-all,all};}
-    /** The two with their own cycle: the early cam (in at 3100, out under 2850, by the car's rpm) and the V6. */
-    private static void bodies(){
-        double[] under=held(23,3090,2700,1),over=held(23,3110,2700,1),kept=held(23,2900,3300,1),back=held(23,2840,3300,1),low=held(23,2900,2500,1);
-        check(over[0]>under[0]+4&&over[1]>under[1]+4,"the cam at 3100: brighter and louder, "+under[0]+" "+over[0]+", "+under[1]+" "+over[1]);
-        check(kept[0]>low[0]+4&&Math.abs(back[0]-low[0])<1.5,"kept down to 2850, then off: "+kept[0]+" "+low[0]+" "+back[0]);
-        check(held(23,3300,3300,0)[1]>held(23,3300,3300,1)[1]-1,"and as loud off the pedal");
-        double[] a=held(24,4500,4500,1),b=held(24,4500,4500,0);check(a[1]>b[1]+2&&a[1]<b[1]+6&&Math.abs(a[0]-b[0])<1.5,"the V6: the pedal is its loudness, not its colour, "+a[1]+" "+b[1]+", "+a[0]+" "+b[0]);
     }
     private static long now;
     private static boolean hold(LaunchWatch w,boolean ready,boolean brake,long ms){boolean on=false;for(long e=now+ms;now<e;now+=46)on=w.step(now,ready,brake);return on;}

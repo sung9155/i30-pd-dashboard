@@ -34,11 +34,8 @@ public final class SoundSettings {
     public static final String[] SOUND_KEYS={"engine_sound_volume","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov","engine_sound_lead_ms",
         "engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"};
     static final String[] SOUND_NAMES={"소리 크기","엔진 비중","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이","리미터","변속 크랙","다운시프트 버블"};
-    /** 런치 소리. The car always sends it (CarOutlet.config): how a phone knows that the car has the 사용자 기여 engines; how many
-     *  is USERS (test-1227g sends none: its three). */
-    public static final String LAUNCH="engine_sound_launch",USERS="engine_sound_user_engines";
-    /** How many 사용자 기여 engines the car behind these values has. */
-    public static int users(java.util.Map<String,?> car){Object n=car.get(USERS);return Math.min(SettingsLayout.USER_NAMES.length,n instanceof Number?((Number)n).intValue():car.containsKey(LAUNCH)?3:0);}
+    /** 런치 소리. The car always sends it (CarOutlet.config): how a phone knows that the car has the 사용자 기여 engines. */
+    public static final String LAUNCH="engine_sound_launch";
     public static final Row[] ENGINE,FX;
     /** 엔진: SOUND_ENGINES and 차분한 순정+ (19; 18 = 내 차 녹음 is only the car's to pick), then the 사용자 기여 ones. */
     private static Row engines(){

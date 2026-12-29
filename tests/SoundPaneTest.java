@@ -33,13 +33,13 @@ public final class SoundPaneTest {
     private static SoundPane.Cell tile(SoundPane.Cell[] all,int kind,int k){for(SoundPane.Cell c:all)if(c.type==SoundPane.TILE&&c.kind==kind&&c.k==k)return c;throw new AssertionError("no engine "+kind+"/"+k);}
     public static void main(String[] a){com.veloster.vehicle.SettingsLayout.TRIAL_SOUNDS=true;   // the sounds on trial too, on either branch
         for(int car=0;car<2;car++){SettingsLayout.soundMyCar=car==1;
-            for(int kind=0;kind<3;kind++)for(int e=0;e<(kind==0?25:SynthSet.engine(kind).names.length);e++)for(int mode=0;mode<(kind==2?3:1);mode++){
+            for(int kind=0;kind<3;kind++)for(int e=0;e<(kind==0?23:SynthSet.engine(kind).names.length);e++)for(int mode=0;mode<(kind==2?3:1);mode++){
                 if(kind==0&&e==SettingsLayout.SOUND_MYCAR&&car==0)continue;
                 int[] v=vals("engine_sound_kind",kind,"engine_sound_a",e,"engine_sound_b",e,"engine_sound_b_mode",mode);SoundPane.Cell[] all=SoundPane.cells(v,kind==0?e:0);
                 for(int t=0;t<SoundPane.TABS.length;t++)for(int c=0;c<4;c++){SoundPane.go(t);check(SoundPane.at()==t,"tab "+t);SoundPane.fam=c;place(all,"kind "+kind+" engine "+e+" tab "+t+"/"+c);}
                 check(tile(all,kind,e)!=null&&SoundPane.cells(v,kind==0?e:0)==all,"its tile; nothing made again for the next frame");
                 boolean reset=false;for(SoundPane.Cell c:all)reset|=c.type==SoundPane.RESET;check(reset!=(kind==0&&(e>=11&&e<17||e==19)),"기본값으로 but for a finished sound");}
-            int n=0;for(SoundPane.Cell c:SoundPane.cells(vals(),0))if(c.type==SoundPane.TILE)n++;check(n==8+10+19+5+car,"every engine: "+n);}
+            int n=0;for(SoundPane.Cell c:SoundPane.cells(vals(),0))if(c.type==SoundPane.TILE)n++;check(n==8+10+19+3+car,"every engine: "+n);}
         SettingsLayout.soundMyCar=false;
         // the presses, from the pane as it opens on 로드 · 미드십 V8
         SynthSet.vals=vals("engine_sound_kind",1);SoundPane.Cell[] all=SoundPane.cells(SynthSet.vals,0);
@@ -48,7 +48,7 @@ public final class SoundPaneTest {
         check(presses(all,tile(all,SynthSet.A,0))==1,"같은 쪽 엔진: 1");
         SoundPane.open();check(presses(all,tile(all,SynthSet.B,5))==2,"다른 쪽 엔진: 2");
         SoundPane.open();check(presses(all,tile(all,SynthSet.OLD,21))==2,"사용자 기여: 2");SynthSet.vals=vals();SoundPane.open(21);check(SoundPane.fam==SoundPane.USER,"opens on it");SoundPane.open(3);check(SoundPane.fam==SynthSet.OLD,"기존 소리");
-        {int on=0;for(int e=0;e<25;e++)for(SoundPane.Cell c:SoundPane.cells(vals(),e))if(c.row==SettingsLayout.SOUND_LAUNCH){on++;check(e>=20&&c.sub==1&&c.in==SoundPane.TUNE,"런치 소리 in 세부");}check(on==5,"only the 사용자 기여 engines have it: "+on);}
+        {int on=0;for(int e=0;e<23;e++)for(SoundPane.Cell c:SoundPane.cells(vals(),e))if(c.row==SettingsLayout.SOUND_LAUNCH){on++;check(e>=20&&c.sub==1&&c.in==SoundPane.TUNE,"런치 소리 in 세부");}check(on==3,"only the 사용자 기여 engines have it: "+on);}
         SynthSet.vals=vals("engine_sound_kind",1);all=SoundPane.cells(SynthSet.vals,0);
         SoundPane.open();check(presses(all,cell(all,SoundPane.STEP,SettingsLayout.SOUND_VOLUME))==1,"크기: 1");
         SoundPane.open();check(presses(all,cell(all,SoundPane.LISTEN,SettingsLayout.SOUND_REV))+presses(all,cell(all,SoundPane.SLIDE,SettingsLayout.SOUND_SYN+SynthSet.SL_A[4][6].at))==3,"들으며 조절: 3");

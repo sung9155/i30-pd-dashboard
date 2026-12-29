@@ -28,7 +28,7 @@ public final class MyCarPackTest {
         check(SoundSettings.row("engine_sound_engine").names.length==n+1+SettingsLayout.USER_NAMES.length&&!SoundSettings.row("engine_sound_engine").ok(18)&&SoundSettings.row("engine_sound_engine").clamp(18)==18&&SoundSettings.row("engine_sound_engine").index(18)<0&&SoundSettings.row("engine_sound_engine").ok(19),"the phone's list: 0..17 and 19; the car's 18 reads as itself, never sent");
         // the pack there: last in the sheet, its own name, a turbo engine
         SettingsLayout.soundMyCar=true;
-        check(SettingsLayout.engines()==n+2&&SettingsLayout.engine(18)==18&&SettingsLayout.engine(17)==17&&SettingsLayout.engine(20)==20&&SettingsLayout.engine(24)==24&&SettingsLayout.engine(25)==before(25)&&SettingsLayout.engineAt(18)==18&&SettingsLayout.engineAt(19)==19,"pack: 20 engines, 18 kept");
+        check(SettingsLayout.engines()==n+2&&SettingsLayout.engine(18)==18&&SettingsLayout.engine(17)==17&&SettingsLayout.engine(20)==20&&SettingsLayout.engine(23)==before(23)&&SettingsLayout.engineAt(18)==18&&SettingsLayout.engineAt(19)==19,"pack: 20 engines, 18 kept");
         check(SettingsLayout.engineName(18).equals("내 차 녹음")&&SettingsLayout.hasTurbo(18),"pack: name, turbo rows");
         SettingsLayout.soundMyCar=false;   // its tile: SoundPaneTest
         // the pack format: a copy of the built-in loops in a folder plays; a changed PCM is refused

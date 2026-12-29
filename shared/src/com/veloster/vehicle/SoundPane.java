@@ -95,7 +95,6 @@ public final class SoundPane {
             if(f==USER){c.count=SettingsLayout.USER_NAMES.length;
                 for(int e=0;e<c.count;e++){float x=col(3,e%3),y=BODY+(e/3)*(74+G);Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,USER,x,y,x+w(3),y+74,SettingsLayout.USER_NAMES[e]));
                     q.kind=SynthSet.OLD;q.k=SettingsLayout.USER_FIRST+e;q.note=SettingsLayout.USER_NOTES[e];}
-                float y=BODY+(c.count+2)/3*(74+G);add(o,new Cell(NOTE,-1,ENGINE,USER,L,y,R,y+54,"사용자 기여 · 인치범")).note="이 소리들을 보내 준 분";   // who sent them; on the chip it would shrink to 10 px
                 continue;}
             int n=c.count=f==SynthSet.OLD?SettingsLayout.engines():SynthSet.engine(f).names.length,cols=f==SynthSet.OLD?4:3;float h=f==SynthSet.OLD?44:n>9?57:74;
             for(int e=0;e<n;e++){float x=col(cols,e%cols),y=BODY+(e/cols)*(h+G);int id=f==SynthSet.OLD?SettingsLayout.engineAt(e):e;

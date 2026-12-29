@@ -61,7 +61,7 @@ final class EnginePage {
             final SoundSettings.Row er=fam==SynthSet.OLD?old:SynthSet.engine(fam);
             if(kinds.length>1){String[] n=new String[kinds.length];final int[] cnt=new int[n.length];for(int i=0;i<n.length;i++){n[i]=SynthSet.KINDS[kinds[i]];cnt[i]=s.engines(kinds[i]);}
                 add(it,ac,new Fams("소리 종류",n,cnt,at,new MainActivity.Pick(){public void picked(int i){fam=kinds[i];a.screen.top();}}));}
-            String[] sub=new String[er.names.length];for(int i=0;i<sub.length;i++)sub[i]=fam!=SynthSet.OLD?SynthSet.about(fam,i):SettingsLayout.user(er.value(i))?"기여: 인치범":null;
+            String[] sub=new String[er.names.length];if(fam!=SynthSet.OLD)for(int i=0;i<sub.length;i++)sub[i]=SynthSet.about(fam,i);
             add(it,ac,new Tiles(Arrays.copyOf(er.names,s.engines(fam)),sub,fam==kind&&!s.unknown()?er.index(SoundSettings.get(d,er)):-1,new MainActivity.Pick(){public void picked(int i){
                 s.put(er,er.value(i));if(fam!=kind)s.put(SynthSet.KIND,fam);a.screen.refresh();}}));   // the family and its engine at once; 끔 stays 끔
         }else if(tab==1)tune(it,ac,d,v,en);
@@ -187,7 +187,7 @@ final class EnginePage {
         @Override View view(Sheet look){Activity a=look.activity();android.util.DisplayMetrics m=a.getResources().getDisplayMetrics();int cols=m.widthPixels>m.heightPixels?3:2;
             LinearLayout v=new LinearLayout(a);v.setOrientation(LinearLayout.VERTICAL);
             for(int r=0;r*cols<names.length;r++){LinearLayout l=line(look);((LinearLayout.LayoutParams)l.getLayoutParams()).bottomMargin=look.px(6);
-                for(int j=0;j<cols;j++){final int k=r*cols+j;LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,look.px(sub[Math.min(r*cols+cols,names.length)-1]==null?46:54),1);if(j>0)p.leftMargin=look.px(6);
+                for(int j=0;j<cols;j++){final int k=r*cols+j;LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,look.px(sub[0]==null?46:54),1);if(j>0)p.leftMargin=look.px(6);
                     if(k>=names.length){l.addView(new View(a),p);continue;}boolean on=k==sel;
                     LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(12),0,look.px(8),0);c.addView(one(look,names[k],15,on?Sheet.BLUE:Sheet.WHITE,on));
                     if(sub[k]!=null){TextView s=one(look,sub[k],12,on?Sheet.WHITE:Sheet.MUTED,false);s.setPadding(0,look.px(2),0,0);c.addView(s);}face(look,c,on);

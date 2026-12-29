@@ -182,7 +182,7 @@
 ## 5. 정식 · test
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
-**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND`·`TRIAL_SOUNDS`·`VOLUME_KNOB`·`TAPE_SOUND`·`MAP_PACE`·`REAR_VIEW`, 폰 `CarUpdateUi.SPEED_PROBE` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1). `TRIAL_SOUNDS`(합성기·녹음·물리 모델·내 차 녹음·폰 엔진음, owner 12-24)는 build.py도 읽어 꺼져 있으면 음원과 .so를 APK에서 뺀다. 저장 값은 그대로 두고 정식에 있는 소리로 낸다(`TrialSoundsTest`).
+**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND`·`TRIAL_SOUNDS`·`SYNTHS`·`TRACK`·`VOLUME_KNOB`·`TAPE_SOUND`·`MAP_PACE`·`REAR_VIEW`, 폰 `CarUpdateUi.SPEED_PROBE` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1). `SYNTHS`(로드·트랙 합성기, 정식은 v1.40.0부터 켬. 트랙만 끄기는 `TRACK`)와 `TRIAL_SOUNDS`(녹음·물리 모델·내 차 녹음·폰 엔진음, owner 12-24, 정식은 끔)는 build.py도 읽어 꺼져 있으면 음원과 .so를 APK에서 뺀다. 저장 값은 그대로 두고 정식에 있는 소리로 낸다(`TrialSoundsTest`).
 **5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·novsync·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작. 부팅·시동 직후에 읽는 것은 그때 `/sdcard`가 아직 안 붙어 있을 수 있어 앱 설정의 숨은 값으로(`obd_acc_wait`·`boot_hscan`, `TEST set …`).
 **5-4. 버전을 올릴 때 [`docs/changes.txt`](changes.txt)에 그 버전의 업데이트 내역을 같이 쓴다**(owner 12-09). 차 test·정식은 `[car …]`, 폰 앱은 `[phone …]` 묶음을 맨 위에, 1~5줄 `한국어 | English` 짧은 명사구, 사용자가 보는 것만. 형식은 그 파일 머리말.
 - 왜: 앱이 업데이트 뒤 한 번(차는 정차 때 계기판을 열 때, 폰은 첫 실행), 설정에서 최근 5개 버전을 이 파일로 보여 준다(APK 안 `assets/changes.txt`, 인터넷 없음).

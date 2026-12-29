@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-28.2'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-29'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -610,7 +610,8 @@ head_ '2) 차 화면에서 먼저 (사람이 직접)'
 note '  (1) 설정 → 시스템 정보 → 저장 공간 화면'
 note '  (2) 내용 영역 좌하단 모서리 5회 탭 → 우하단 모서리 1회 탭 (엔지니어 모드)'
 note '  (3) 암호 입력(차 날짜의 연도로): 2026년 0567, 2027년 1278(실차 확인 전). 안 맞으면 다른 해 암호도'
-note '      → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  전송'
+note '      → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  한 줄씩 SEND'
+note '        SEND 뒤에는 칸에 남은 글자를 직접 지우고 다음 줄 입력. 자판의 [확인]은 누르지 않음'
 if [ "$OS" = Darwin ]; then note '  (4) USB A-A 데이터 케이블 연결 (C-C 케이블은 인식 안 됨, USB-C 맥이면 USB-A 어댑터 필요)'
 else note '  (4) USB A-A 데이터 케이블 연결 (C-C 케이블은 인식 안 됨. 라즈베리파이는 USB-A 포트에)'; fi
 [ -z "$YES$GUI" ] && read -r -p '위 단계가 끝나고 USB를 연결했으면 Enter ' _
@@ -661,7 +662,7 @@ while [ -z "$SERIAL" ]; do
     elif printf '%s\n' "$dl" | awk '$2=="device"' | grep -q .; then warn '마지막 상태: pd_kr이 아닌 기기만 보임'
     elif printf '%s' "$dl" | grep -q 'no permissions'; then warn '마지막 상태: USB 권한 없음 — 위 udev 규칙을 넣고 케이블을 다시 꽂거나, sudo 로 실행'
     else warn '마지막 상태: 이 PC에 차가 adb 기기로 나타나지 않음 — Factory Test(0A 01/65 01/0A 02)·케이블·데이터 포트 확인'
-         warn '가장 흔한 원인은 Factory Test 입력 실수입니다: 케이블을 빼고 0A 01 / 65 01 / 0A 02 를 띄어쓰기까지 정확히, 한 줄씩 SEND 한 뒤 다시 꽂으세요.'
+         warn '가장 흔한 원인은 Factory Test 입력 실수입니다: 케이블을 빼고 0A 01 / 65 01 / 0A 02 를 띄어쓰기까지 정확히, 한 줄씩 SEND 한 뒤 다시 꽂으세요. SEND 뒤에는 칸을 직접 지우고, 자판의 [확인]은 누르지 않습니다.'
          warn '같은 케이블로 다른 차는 된다면 이 차의 USB 포트·배선 쪽입니다(블루링크 없는 내비도 설치된 사례가 있습니다).'; fi
     die "시간 초과($((limit * 5))초). 차를 찾지 못했습니다. 위 상태를 고친 뒤 설치기를 다시 실행하세요." 1
   fi
@@ -683,14 +684,14 @@ esac
 note "내비: $board / 빌드 $build / USB $usbst"
 carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr|lffl_kr|adpe_kr|ig_kr|os_kr|os19_kr|tlfl_kr|qx_kr|tm_kr|ig19_kr) echo '(시험 · 실차에서 확인 전)' ;; *) echo '(기록만)' ;; esac)"
 # v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터. 코나(os_kr·os19_kr)·투싼 TL 후기형(tlfl_kr)·베뉴(qx_kr)·싼타페 TM(tm_kr)은 test-1228f부터, 그랜저 IG 후기형(ig19_kr)은 test-1228h부터.
+# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터. 코나(os_kr·os19_kr)·투싼 TL 후기형(tlfl_kr)·베뉴(qx_kr)·싼타페 TM(tm_kr)·그랜저 IG 후기형(ig19_kr)은 v1.40.0부터(테스트는 test-1228f, 그랜저는 test-1228h).
 if [ "$carp" != pd_kr ] && [ "$carp" != ad_kr ] && [ -z "$NO_APPS" ]; then
   p="$(local_apk dashboard-i30pd-platform.apk)"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/dashboard-i30pd-platform.apk"
   has=1; LC_ALL=C grep -aqF "assets/cars/$carp" "$p" || has=
-  [ -z "$has" ] && [ "$carp" = lffl_kr ] && die '이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1
-  [ -z "$has" ] && [ "$carp" = ig_kr ] && die '이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1
-  [ -z "$has" ] && [ "$carp" = adpe_kr ] && die '이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1
-  [ -z "$has" ] && [ "$carp" != js_kr ] && die "이 앱 파일에는 이 차($carp)용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요." 1
+  [ -z "$has" ] && [ "$carp" = lffl_kr ] && die '이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1
+  [ -z "$has" ] && [ "$carp" = ig_kr ] && die '이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1
+  [ -z "$has" ] && [ "$carp" = adpe_kr ] && die '이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1
+  [ -z "$has" ] && [ "$carp" != js_kr ] && die "이 앱 파일에는 이 차($carp)용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요." 1
   [ -n "$has" ] || die '이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1
 fi
 # 차에 깔린 두 앱의 버전 한 줄. 1.5-i18n = 릴리스 이름을 넣기 전(v1.16.0까지)의 대시보드.

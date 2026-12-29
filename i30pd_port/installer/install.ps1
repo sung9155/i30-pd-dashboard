@@ -127,7 +127,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-28.2'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-29'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -704,7 +704,8 @@ Head '2) 차 화면에서 먼저 (사람이 직접)'
 Note '  (1) 설정 → 시스템 정보 → 저장 공간 화면' Gray
 Note '  (2) 내용 영역 좌하단 모서리 5회 탭 → 우하단 모서리 1회 탭 (엔지니어 모드)' Gray
 Note '  (3) 암호 입력(차 날짜의 연도로): 2026년 0567, 2027년 1278(실차 확인 전). 안 맞으면 다른 해 암호도' Gray
-Note '      → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  전송' Gray
+Note '      → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  한 줄씩 SEND' Gray
+Note '        SEND 뒤에는 칸에 남은 글자를 직접 지우고 다음 줄 입력. 자판의 [확인]은 누르지 않음' Gray
 Note '  (4) USB A-A 데이터 케이블 연결 (C-C 케이블은 인식 안 됨)' Gray
 if(-not $Yes -and -not $Gui){ Read-Host '위 단계가 끝나고 USB를 연결했으면 Enter' | Out-Null }
 
@@ -836,13 +837,13 @@ $board = if($device -match 'daudiopluslow'){ 'D-Audio Plus LOW (블루링크 없
 Note "내비: $board / 빌드 $build / USB $($pv['sys.usb.state'])" DarkGray
 if($pv['ro.product.name'] -ne 'pd_kr'){ Note "다른 차종: $($pv['ro.product.name']) $(if($pv['ro.product.name'] -in 'ad_kr','js_kr','lffl_kr','adpe_kr','ig_kr','os_kr','os19_kr','tlfl_kr','qx_kr','tm_kr','ig19_kr'){ '(시험 · 실차에서 확인 전)' } else { '(기록만)' })" Yellow }
 # v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터. 코나(os_kr·os19_kr)·투싼 TL 후기형(tlfl_kr)·베뉴(qx_kr)·싼타페 TM(tm_kr)은 test-1228f부터, 그랜저 IG 후기형(ig19_kr)은 test-1228h부터.
+# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터. 코나(os_kr·os19_kr)·투싼 TL 후기형(tlfl_kr)·베뉴(qx_kr)·싼타페 TM(tm_kr)·그랜저 IG 후기형(ig19_kr)은 v1.40.0부터(테스트는 test-1228f, 그랜저는 test-1228h).
 if($pv['ro.product.name'] -in 'js_kr','lffl_kr','adpe_kr','ig_kr','os_kr','os19_kr','tlfl_kr','qx_kr','tm_kr','ig19_kr' -and -not $NoApps -and
    -not [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes(($Apps | Where-Object { $_.pkg -eq 'com.veloster.dashboard' }).path)).Contains("assets/cars/$($pv['ro.product.name'])")){
-  if($pv['ro.product.name'] -eq 'lffl_kr'){ Die '이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1 }
-  if($pv['ro.product.name'] -eq 'ig_kr'){ Die '이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1 }
-  if($pv['ro.product.name'] -eq 'adpe_kr'){ Die '이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.' 1 }
-  if($pv['ro.product.name'] -ne 'js_kr'){ Die "이 앱 파일에는 이 차($($pv['ro.product.name']))용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요." 1 }
+  if($pv['ro.product.name'] -eq 'lffl_kr'){ Die '이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1 }
+  if($pv['ro.product.name'] -eq 'ig_kr'){ Die '이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1 }
+  if($pv['ro.product.name'] -eq 'adpe_kr'){ Die '이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1 }
+  if($pv['ro.product.name'] -ne 'js_kr'){ Die "이 앱 파일에는 이 차($($pv['ro.product.name']))용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요." 1 }
   Die '이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 설치기 옆에 둔 APK가 있으면 지우고 새 버전을 다시 받으세요.' 1 }
 $cur = Versions
 Note "차에 설치된 버전: $cur" DarkGray

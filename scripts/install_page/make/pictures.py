@@ -1,6 +1,6 @@
 """docs/install/kit/set (every settings pane) and kit/first (the first-use lessons), drawn by the app's own code in both languages at 12:00.
 python pictures.py [out]   needs JDK 17 and Git Bash on the PATH and the car's Roboto: PREVIEW_FONTS=<folder> (i30pd_port/app/TABS.md).
-Works on a copy of HEAD. With [out] the pictures go there instead of into the page."""
+Works on a copy of HEAD; VERSION=v1.40.0 when its tag is not there yet. With [out] the pictures go there instead of into the page."""
 import datetime
 import io
 import os
@@ -57,7 +57,7 @@ def webp(image, name, quality=80):
 if __name__ == "__main__":
     fonts = os.environ.get("PREVIEW_FONTS", "")
     assert Path(fonts, "Roboto-Regular.ttf").exists(), "PREVIEW_FONTS=<folder with the car's Roboto> (i30pd_port/app/TABS.md)"
-    version = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    version = os.environ.get("VERSION") or subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         tar = subprocess.run(["git", "archive", "HEAD", "shared", "apps/dashboard", "fontpack", "i30pd_port/app/preview", "i30pd_port/logs"], cwd=ROOT, capture_output=True, check=True).stdout

@@ -30,6 +30,8 @@ final class RearStock {
     }
     /** The call asked this time too. */
     synchronized RearGate.Stock all(){turn=0;return read();}
+    /** For the log: which of them did not answer (-1). */
+    String last(){return "variant "+now.variant+" reverse "+now.reverse+" front "+now.front+" rear "+now.rear+" call "+now.call;}
     private static int ask(Method m,Object o){
         if(m==null||o==null)return RearGate.UNKNOWN;
         try{Object v=m.invoke(o);return v instanceof Boolean?(Boolean)v?1:0:v instanceof Integer?(Integer)v:RearGate.UNKNOWN;}

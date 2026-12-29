@@ -1,6 +1,10 @@
 package com.veloster.dashboard;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.GradientDrawable;
@@ -28,8 +32,8 @@ import com.veloster.vehicle.Look;
  * The camera is the stock reverse view's: RearGate says when ours may have it, and every way out ends in free(). Three threads, so
  * that none waiting stops the way out: "vn-rear" alone opens and frees the camera; "vn-rear-guard" asks the gate every 40 ms, also
  * while an open is still running, and ends the process when the camera is not back in time; the UI thread watches the picture, what
- * covers it, and the guard; it also looks now and then whether the frames hold a picture at all (RearSignal: a small label, nothing
- * else; its numbers go to the log and FILE, written on a thread of its own). The stock events (VehicleDataClient) come in through give().
+ * covers it, and the guard; it also looks now and then whether the frames hold a picture at all (RearSignal: a small label, or out of
+ * sight while driving; the camera stays open; its numbers go to the log and FILE, written on a thread of its own). Closed by R, "vn-rear" stays and waits to open it again (RearBack). The stock events (VehicleDataClient) come in through give().
  */
 public final class RearPip implements TextureView.SurfaceTextureListener {
     public interface Host{
@@ -37,11 +41,25 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         String blocked(RearGate.Stock stock);
         /** Another page, the settings or the list is over the window's place. UI thread. */
         boolean covered();
+        /** The speed as the dashboard shows it, NaN not known. */
+        float kmh();
         /** Speed and lever for the log. */
         String driving();
         void say(String text);
         void released();
+        /** Telemetry.lever now. Any thread. */
+        char lever();
+        /** Out of R, the stock camera gone: open again. The wait ended without that. UI thread. */
+        void again();
+        void over();
     }
+    /** pressed for a window opened by Host.again. */
+    public static final long AGAIN=-1;
+    /** The closed window whose thread waits for R to end; null: none. */
+    private static volatile RearPip waiting;
+    public static boolean waits(){return waiting!=null;}
+    /** The stock rear app sends it right after it let the camera go. */
+    private static final String FREED="com.hkmc.intent.action.REVERSE_OFF";
     /** ☆ · MODE → 후방 카메라: the press being served (main thread). */
     public static final RearKey KEY=new RearKey();
     /** The window holding, or about to hold, the camera; null: none. */
@@ -55,8 +73,8 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     private static void give(String why){RearPip p=up;if(p!=null)p.stop(why,false);}
     /** The dashboard goes (onPause, before anything else): back only when the camera is. */
     static void leave(){RearPip p=up;if(p!=null)p.closeNow("pause");}
-    /** The dashboard lost the focus, or the back key: true when there was a window to close. */
-    static boolean shut(String why){RearPip p=up;if(p==null||p.stopping)return false;p.close(why);return true;}
+    /** The dashboard lost the focus, or the back key: true when there was a window to be seen closing. */
+    static boolean shut(String why){RearPip p=up;if(p==null||p.stopping)return false;p.close(why);return !p.signal.hidden;}
     static boolean isOpen(){RearPip p=up;return p!=null&&!p.stopping;}
     /** RearGate with the events above; stock null: only what is here already. */
     public static String blocked(RearGate.Stock stock,int view,float kmh,char lever){
@@ -69,38 +87,43 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     private static final String FAILED="후방 영상 없음";
     /** In the navi storage's i30dashboard folder: what REAR lines said, with the time. FILE, then OLD, MAX_B each. */
     static final String FILE="rear_view.log",OLD="rear_view.1.log";private static final int MAX_B=256*1024;
-    /** TEST rear (a bench unit): the picture taken for one colour, -1 the camera's own. */
-    public static volatile int fake=-1;
+    /** Nothing to be seen, but Android draws it. */
+    private static final float FAINT=.01f;
+    /** TEST rear (a bench unit): the picture taken for one colour, RearSignal.NIGHT, -1 the camera's own. */
+    public static volatile int fake=-1;private static final java.util.Random RANDOM=new java.util.Random();
 
     private final Activity activity;private final Host host;private final FrameLayout parent,panel;private final TextureView video;
-    private final TextView status,size,none;private final Handler ui=new Handler(),worker;private final HandlerThread thread=new HandlerThread("vn-rear",android.os.Process.THREAD_PRIORITY_DISPLAY);
-    private final int slop;private final RearBox box;private final long started=now(),key;
+    private final TextView status,title,size,none,x,small,speed;private final Handler ui=new Handler(),worker;private final HandlerThread thread=new HandlerThread("vn-rear",android.os.Process.THREAD_PRIORITY_DISPLAY);
+    private final int slop;private final RearBox box;private final long started=now(),key;private final boolean again;
     private long frame;private SurfaceTexture texture;                       // UI thread
-    private final RearSignal signal=new RearSignal();private Bitmap small;private int[] px;private long lookAt,saidAt;private double slowest;private View cover;   // UI thread
+    private final RearSignal signal=new RearSignal();private Bitmap copy;private int[] px;private long lookAt,saidAt;private double slowest;private View cover;   // UI thread
     private RearStock stock;private volatile Camera camera;                 // vn-rear
     /** From just before Camera.open until the release came back. */
     private volatile boolean held;
     private volatile long opening,stopAt,beat;private volatile boolean stopping;private volatile String why;
 
     private static long now(){return SystemClock.elapsedRealtime();}
-    /** pressed: the ☆ or MODE press it opens for, 0 none (the log only). */
+    /** pressed: the ☆ or MODE press it opens for (the log only), AGAIN after R, 0 none. */
     public RearPip(Activity a,Host h,long pressed){
-        activity=a;host=h;key=pressed;parent=(FrameLayout)a.findViewById(android.R.id.content);
+        activity=a;host=h;again=pressed==AGAIN;key=again?0:pressed;parent=(FrameLayout)a.findViewById(android.R.id.content);
         if(!parent.isHardwareAccelerated()||parent.getWidth()==0||parent.getHeight()==0)throw new IllegalStateException("no texture");
         slop=ViewConfiguration.get(a).getScaledTouchSlop();box=new RearBox(parent.getWidth(),parent.getHeight());box.restore(prefs().getString(BOX,null));
-        panel=new FrameLayout(a);GradientDrawable bg=new GradientDrawable();bg.setColor(Look.S1);bg.setCornerRadius(box.bar*.3f);bg.setStroke(box.border,Look.LINE);panel.setBackgroundDrawable(bg);
+        panel=new FrameLayout(a){@Override public boolean dispatchTouchEvent(MotionEvent e){return !signal.hidden&&super.dispatchTouchEvent(e);}};GradientDrawable bg=new GradientDrawable();bg.setColor(Look.S1);bg.setCornerRadius(box.bar*.3f);bg.setStroke(box.border,Look.LINE);panel.setBackgroundDrawable(bg);
         video=new TextureView(a);video.setSurfaceTextureListener(this);panel.addView(video,contents());
         status=label(UiText.t("여는 중…"),.36f,Look.TEXT2);status.setBackgroundColor(Look.S1);panel.addView(status,contents());
-        none=label(UiText.t("영상 신호 없음"),.36f,Look.TEXT);none.setBackgroundColor(Look.S1);none.setPadding(box.bar/4,box.bar/12,box.bar/4,box.bar/12);none.setVisibility(View.GONE);
+        none=label(UiText.t("영상 신호 없음"),.36f,Look.TEXT);chip(none,true);none.setPadding(box.bar/4,box.bar/12,box.bar/4,box.bar/12);none.setVisibility(View.GONE);
+        speed=label("",.5f,Look.TEXT);chip(speed,true);speed.setPadding(box.bar/4,box.bar/12,box.bar/4,box.bar/12);speed.setVisibility(View.GONE);
+        FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);corner.leftMargin=corner.topMargin=box.left;panel.addView(speed,corner);
         FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);at.bottomMargin=box.bar/6;panel.addView(none,at);
-        TextView title=label(UiText.t("후방 보기"),.42f,Look.TEXT);title.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);title.setPadding(box.bar/3,0,0,0);
+        title=label(UiText.t("후방 보기"),.42f,Look.TEXT);title.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);title.setPadding(box.bar/3,0,0,0);
         panel.addView(title,new FrameLayout.LayoutParams(-1,box.bar));
         size=label(box.sizeLabel(),.36f,Look.TEXT2);panel.addView(size,new FrameLayout.LayoutParams(-1,box.bar));
-        TextView x=label("×",.72f,Look.TEXT);x.setContentDescription(UiText.t("닫기"));
+        x=label("×",.72f,Look.TEXT);x.setContentDescription(UiText.t("닫기"));
         View.OnClickListener close=new View.OnClickListener(){public void onClick(View v){close("tap");}};
-        x.setOnClickListener(close);panel.setOnClickListener(close);panel.addView(x,new FrameLayout.LayoutParams(box.bar+8,box.bar,Gravity.RIGHT));
-        panel.setOnTouchListener(gesture);panel.setAlpha(.01f);   // seen once the gate let it through (a TextureView not drawn gets no texture)
-        thread.start();worker=new Handler(thread.getLooper());up=this;
+        x.setOnClickListener(close);panel.setOnClickListener(close);panel.addView(x);
+        small=label(UiText.t("작게"),.45f,Look.TEXT);small.setOnClickListener(new View.OnClickListener(){public void onClick(View v){nextSize();}});panel.addView(small);place();
+        panel.setOnTouchListener(gesture);panel.setAlpha(FAINT);   // seen once the gate let it through (a TextureView not drawn gets no texture)
+        thread.start();worker=new Handler(thread.getLooper());up=this;waiting=null;
         parent.addView(panel,position());ui.post(watch);
     }
     /** The window's last size and place (RearBox.save), for the next one. */
@@ -108,10 +131,30 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     private android.content.SharedPreferences prefs(){return activity.getSharedPreferences("pit_vehicle_ui",0);}
     private void keep(){prefs().edit().putString(BOX,box.save()).apply();}
     private TextView label(String text,float k,int color){TextView v=new TextView(activity);v.setTextSize(TypedValue.COMPLEX_UNIT_PX,box.bar*k);v.setGravity(Gravity.CENTER);v.setTextColor(color);v.setText(text);return v;}
-    private FrameLayout.LayoutParams contents(){FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-1,-1);p.setMargins(box.border,box.bar,box.border,box.border);return p;}
+    private FrameLayout.LayoutParams contents(){FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-1,-1);if(!box.full())p.setMargins(box.border,box.bar,box.border,box.border);return p;}
     private FrameLayout.LayoutParams position(){FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(box.width,box.height,Gravity.TOP|Gravity.LEFT);p.leftMargin=box.x;p.topMargin=box.y;return p;}
-    /** The header button again: small, middle, large, small. The camera stays open. */
-    public void nextSize(){if(stopping)return;box.nextSize();size.setText(box.sizeLabel());panel.setLayoutParams(position());keep();}
+    /** Open, but without a picture and out of sight (RearSignal): the button then closes it. */
+    public boolean hidden(){return signal.hidden;}
+    /** The header button again, or 작게: small, middle, large, the whole screen, small. The camera stays open. */
+    public void nextSize(){if(stopping)return;box.nextSize();size.setText(box.sizeLabel());panel.setLayoutParams(position());place();keep();}
+    /** What stands where: a bar over the picture, or, whole screen, only 작게 and × in its right corner and the speed in the left. */
+    private void place(){
+        boolean f=box.full();int b=box.bar;
+        video.setLayoutParams(contents());status.setLayoutParams(contents());if(cover!=null)cover.setLayoutParams(contents());
+        title.setVisibility(f?View.GONE:View.VISIBLE);size.setVisibility(f?View.GONE:View.VISIBLE);small.setVisibility(f?View.VISIBLE:View.GONE);
+        chip(x,f);chip(small,true);
+        x.setLayoutParams(button(f?b*8/5:b+8,f?b*7/5:b,f?box.left:0));small.setLayoutParams(button(b*2,b*7/5,box.left*2+b*8/5));
+        drive();
+    }
+    private void chip(View v,boolean on){GradientDrawable d=new GradientDrawable();d.setColor(on?Look.S1:0);d.setCornerRadius(box.bar*.3f);v.setBackgroundDrawable(d);}
+    private FrameLayout.LayoutParams button(int w,int h,int right){FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(w,h,Gravity.TOP|Gravity.RIGHT);p.rightMargin=right;p.topMargin=box.full()?box.left:0;return p;}
+    /** The dashboard is behind the whole picture: the speed at least, while the car moves. */
+    private void drive(){
+        float v=box.full()?host.kmh():0;String s=v>=.5f?Math.round(v)+" km/h":null;
+        if(s!=null&&!s.contentEquals(speed.getText()))speed.setText(s);
+        int see=s==null?View.GONE:View.VISIBLE;if(speed.getVisibility()!=see)speed.setVisibility(see);
+    }
+
     private final View.OnTouchListener gesture=new View.OnTouchListener(){public boolean onTouch(View v,MotionEvent e){
         int a=e.getActionMasked();
         if(stopping||a==MotionEvent.ACTION_CANCEL||e.getPointerCount()!=1)box.cancel();
@@ -129,24 +172,27 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         if(!activity.hasWindowFocus()||activity.isFinishing()||host.covered())close("covered");
         else if(!RearGate.fresh(t,started,frame))stop(FAILED,true);
         else if(beat!=0&&t-beat>RearGate.STALE_MS)stop(RearGate.UNREAD,true);
-        else{look(t);ui.postDelayed(this,80);}
+        else{look(t);drive();ui.postDelayed(this,80);}
     }};
     /** UI thread, RearSignal.EVERY_MS or more apart: a W x H copy of what the window shows. The camera and the way out are not touched. */
     private void look(long t){
         if(frame==0||t<lookAt)return;
-        double ms;boolean changed;
+        double ms;boolean changed,hid;
         try{
-            if(small==null){small=Bitmap.createBitmap(RearSignal.W,RearSignal.H,Bitmap.Config.ARGB_8888);px=new int[RearSignal.W*RearSignal.H];}
-            small.eraseColor(0x80402010);raw();int blank=px[0];long n=System.nanoTime();video.getBitmap(small);raw();
-            int f=fake;cover(f);if(f!=-1)java.util.Arrays.fill(px,f<<16|f&0xff00|f>>16);
-            changed=signal.look(px,blank,t);ms=(System.nanoTime()-n)/1e6;
+            if(copy==null){copy=Bitmap.createBitmap(RearSignal.W,RearSignal.H,Bitmap.Config.ARGB_8888);px=new int[RearSignal.W*RearSignal.H];}
+            copy.eraseColor(0x80402010);raw();int blank=px[0];long n=System.nanoTime();video.getBitmap(copy);raw();
+            int f=fake;cover(f==RearSignal.NIGHT?0:f);if(f==RearSignal.NIGHT)RearSignal.night(px,RANDOM);else if(f!=-1)java.util.Arrays.fill(px,f<<16|f&0xff00|f>>16);
+            hid=signal.hidden;changed=signal.look(px,blank,t,host.kmh());ms=(System.nanoTime()-n)/1e6;
         }catch(RuntimeException e){lookAt=Long.MAX_VALUE;Log.w("VehicleDash","REAR picture not read",e);return;}
-        lookAt=RearSignal.next(now(),ms);slowest=Math.max(slowest,ms);
-        if(changed)none.setVisibility(signal.lost?View.VISIBLE:View.GONE);
+        lookAt=signal.next(now(),ms);slowest=Math.max(slowest,ms);
+        if(changed)none.setVisibility(signal.lost&&!signal.hidden?View.VISIBLE:View.GONE);
+        if(signal.hidden!=hid){
+            box.cancel();panel.setAlpha(signal.hidden?FAINT:1);   // still drawn: a view that is not gets no more frames, and the picture's return would not be seen
+            note("REAR "+(signal.hidden?"hidden":"shown again")+", "+host.driving()+", began "+signal.began);}
         if(!changed&&saidAt!=0&&t-saidAt<RearSignal.LOG_MS)return;
-        saidAt=t;note("REAR picture "+signal+", "+host.driving()+String.format(java.util.Locale.US,", look %.1f ms",slowest));slowest=0;
+        saidAt=t;note("REAR picture "+signal+", "+host.driving()+(changed?", began "+signal.began:"")+String.format(java.util.Locale.US,", look %.1f ms",slowest));slowest=0;
     }
-    private void raw(){small.copyPixelsToBuffer(java.nio.IntBuffer.wrap(px));}
+    private void raw(){copy.copyPixelsToBuffer(java.nio.IntBuffer.wrap(px));}
     private void cover(int f){
         if(f==-1){if(cover!=null){panel.removeView(cover);cover=null;}return;}
         if(cover==null){cover=new View(activity);panel.addView(cover,1,contents());}cover.setBackgroundColor(0xff000000|f);}
@@ -176,7 +222,7 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         if(stopping)return;
         try{
             stock=new RearStock(activity);String no=host.blocked(stock.read());
-            if(no!=null){stop(no,true);return;}
+            if(no!=null){stop(no,!again);return;}
             Camera.CameraInfo i=new Camera.CameraInfo();
             if(Camera.getNumberOfCameras()<1){stop(FAILED,true);return;}
             Camera.getCameraInfo(0,i);if(i.facing!=Camera.CameraInfo.CAMERA_FACING_BACK){stop(FAILED,true);return;}
@@ -226,11 +272,35 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         Camera c=camera;camera=null;boolean had=held;
         if(c!=null){try{c.setErrorCallback(null);c.stopPreview();}catch(RuntimeException e){/* the release does it */}try{c.release();}catch(RuntimeException e){Log.w("VehicleDash","REAR release",e);}}
         held=false;if(ErrorLog.onCrash==crash)ErrorLog.onCrash=null;if(up==this)up=null;
-        if(had)note("REAR released +"+(now()-stopAt)+" ms: "+why+(why==RearGate.REVERSE?" (stock "+stock.detected()+", now "+now()+")":""));
+        if(had)note("REAR released +"+(now()-stopAt)+" ms: "+why+(why==RearGate.REVERSE?" (stock "+stock.detected()+", now "+now()+")":why==RearGate.UNREAD?" ("+stock.last()+", asked "+(stopAt-beat)+" ms ago)":""));
         else note("REAR not opened: "+why);
-        thread.quit();
+        if(RearBack.arms(why,had,again))waitForP();else thread.quit();
         ui.post(new Runnable(){public void run(){video.setSurfaceTextureListener(null);if(texture!=null&&!video.isAvailable())texture.release();parent.removeView(panel);texture=null;host.released();}});
     }
+    private RearBack back;private long backAt;private boolean heard;   // vn-rear, after free()
+    private final BroadcastReceiver freed=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
+        if(back==null)return;
+        back.freed();if(!stockOn&&gear!=7)stockAt=0;}};   // nothing left to wait HANDOVER_MS for
+    private void waitForP(){
+        back=new RearBack(why,again,backAt=now());waiting=this;
+        try{activity.registerReceiver(freed,new IntentFilter(FREED),null,worker);heard=true;}catch(RuntimeException e){Log.w("VehicleDash","REAR again: "+e);}   // then by time
+        worker.post(outOfR);
+    }
+    /** Every RearBack.STEP_MS, only while it waits. */
+    private final Runnable outOfR=new Runnable(){public void run(){
+        int next=RearBack.DROP;String no=null;char lever=0;boolean mine=waiting==RearPip.this;
+        if(mine)try{
+            if(stock==null)stock=new RearStock(activity);
+            RearGate.Stock s=stock.all();no=host.blocked(s);lever=host.lever();
+            next=back.next(now(),no,s.reverse==1,lever,activity.hasWindowFocus()&&!host.covered());
+        }catch(RuntimeException e){Log.w("VehicleDash","REAR again",e);}
+        if(next==RearBack.WAIT){worker.postDelayed(this,RearBack.STEP_MS);return;}
+        back=null;if(heard)try{activity.unregisterReceiver(freed);}catch(RuntimeException e){/* gone with the activity */}
+        thread.quit();
+        if(!mine)return;   // the driver opened one
+        final boolean open=next==RearBack.OPEN;note("REAR again: "+(open?"opens":"no, "+(no==null?"-":no))+", "+host.driving()+", +"+(now()-backAt)+" ms");
+        ui.post(new Runnable(){public void run(){if(waiting!=RearPip.this)return;waiting=null;if(open)host.again();else host.over();}});
+    }};
     /** An uncaught exception anywhere in the app: 4.2 keeps the process, and so the camera, until the driver answers its window. */
     private final Runnable crash=new Runnable(){public void run(){stop("crash",false);if(Thread.currentThread()==thread)free();else await(500);}};
 }

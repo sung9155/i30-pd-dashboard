@@ -179,7 +179,7 @@
 
 **4-4. 차 값을 브로드캐스트로 돌리지 않는다.** system_server 힙에 남는다(system_server 힙 비대 사례). 외부 출구는 `CarOutlet`(로컬 소켓, 기본 꺼짐).
 
-**4-5. 카메라는 순정 후방 화면이 먼저다(후방 보기).** 카메라를 여는 조건은 `RearGate` 한 곳에서만 정하고(`MOVING` = 주행 중에도, 12-28 owner 켬), 모르는 신호는 막는다(속도 · 레버가 끊기면 닫힘). 수동의 클러치로는 닫지 않는다(12-29 owner). 닫힐 때까지의 모든 길은 `RearPip.free`로 끝난다. 닫혀 있을 때는 스레드·타이머·서비스 물음이 없다. ☆·MODE 버튼도 같은 문으로만 연다: `RearKey`는 누름의 뜻(열기·닫기·보던 화면으로)과 짧은 기다림만 정하고 여는 조건은 갖지 않는다. 그림이 고르게 한 색이면(`RearSignal`, 기준값은 거기 한 곳) 작은 글만 띄우고 창·카메라는 그대로 둔다. 48×32 사본을 초당 2.5번까지, 읽는 데 걸린 시간의 50배를 쉬고 읽는다. 확인: `RearGateTest`·`RearLeverTest`·`RearKeyTest`·`RearSignalTest`, K88에서 `pgs.isReverseStatus`·`onGearStatus`·`onRVMViewStatusChanged`.
+**4-5. 카메라는 순정 후방 화면이 먼저다(후방 보기).** 카메라를 여는 조건은 `RearGate` 한 곳에서만 정하고(`MOVING` = 주행 중에도, 12-28 owner 켬), 모르는 신호는 막는다(속도 · 레버가 끊기면 닫힘). 수동의 클러치로는 닫지 않는다(12-29 owner). R로 닫힌 창만 P·N에서 다시 연다(`RearBack`: 순정의 `REVERSE_OFF` 뒤, P·N 0.5초, D면 끝). 이때도 여는 조건은 `RearGate`다. 전체 화면(`RearBox.full`)은 순정처럼 화면을 다 채우고, 버튼 `작게`·`×`만 눌린다. 닫힐 때까지의 모든 길은 `RearPip.free`로 끝난다. 닫혀 있을 때는 스레드·타이머·서비스 물음이 없다. ☆·MODE 버튼도 같은 문으로만 연다: `RearKey`는 누름의 뜻(열기·닫기·보던 화면으로)과 짧은 기다림만 정하고 여는 조건은 갖지 않는다. 영상이 끊긴 그림이면(`RearSignal`, 기준값은 거기 한 곳) 정차 중에는 작은 글, 주행 중에는 창을 숨긴다(alpha .01: 그려야 그림이 계속 들어옴, 터치는 뒤로). 카메라는 그대로 열려 있고 그림이 돌아오면 다시 보인다. 48×32 사본을 초당 2.5번까지(그림이 멀쩡하고 20 km/h 미만이면 1번), 읽는 데 걸린 시간의 50배를 쉬고 읽는다. 확인: `RearGateTest`·`RearBackTest`·`RearLeverTest`·`RearKeyTest`·`RearSignalTest`, K88에서 `pgs.isReverseStatus`·`onGearStatus`·`onRVMViewStatusChanged`.
 
 ## 5. 정식 · test
 
@@ -238,6 +238,8 @@
 | `FLOAT long press: My Apps` | FloatService | 플로팅을 0.7초 이상 누르고 뗌 → 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길). 정차 중 2초를 채우면 크기 편집이 되고 이 줄은 없음(12-28) | 누를 때만 |
 | `FLOAT edit on` / `FLOAT edit off` | FloatService | 정차 중 2초 눌러 크기 편집 시작 / 끝(5초 조작 없음 · 출발 · 차속 모름 · 후방 카메라 · 두 손가락 · 터치 취소). 손잡이 8개: 모서리 = 비율 그대로, 변 = 가로나 세로만(`FloatResize`). 가로·세로가 다르면 이 창만 늘려 그림(`FloatPanel.outX/outY`, layer는 실제 픽셀 크기) | 편집할 때만, `on`마다 `off` 1번(창이 내려가면 `off` 없음) |
 | `REAR opened, camera +N ms` / `REAR first frame +N ms` → `REAR released +N ms: <이유>[ (stock T, now T)]` · `REAR not opened: <이유>` · `REAR size: picture WxH, shown WxH of WxH` | RearPip | 후방 보기(기본 꺼짐). N = 닫으라는 신호부터 카메라가 풀릴 때까지, 놓은 뒤에 적음. `stock` = 순정 서비스가 적은 후진 시각 | `opened`마다 `released` 1번, N < 1000 |
+| `REAR hidden, …, began A-B km/h` / `REAR shown again, …` | RearPip.look | 주행 중 영상이 끊겨 창을 숨김 / 다시 보임, 그때 속도와 단. A-B = 그림이 바뀐 것을 처음 본 때와 그 바로 앞 확인의 속도 | 바뀔 때만 |
+| `REAR again: opens, … +N ms` / `REAR again: no, <이유>, …` | RearPip | R로 닫힌 뒤의 기다림이 끝남. N = 닫은 때부터 | R로 닫힐 때마다 1줄(앱이 끝나거나 직접 열면 없음), `opens` 뒤 `REAR opened` |
 | `REAR key: open·dashboard first·close·close and back·ignored` → `REAR first frame +N ms, key +M ms` 또는 `REAR key refused +M ms: <이유>` | DashboardActivity.rearKey · RearPip · VehicleDash | ☆·MODE → 후방 카메라. M = '내 앱'이 누름을 받은 때부터 | 누름마다 `REAR key` 1줄, `open`·`dashboard first` 뒤 10초 안에 결과 한 줄 |
 | `REAR picture ok\|none\|not read, luma L sd S spread P even E% rgb RRGGBB, N km/h D, look M ms` | RearPip.look | 후방 보기가 열려 있는 동안 5초마다, `ok`↔`none`이 바뀔 때 바로. L·S = 밝기 평균·편차, P = 색 채널의 가장 큰 차이(`SPREAD` 이하면 한 색), E = 가운데 밝기에 가까운 점의 비율, 색 = 평균, M = 그사이 가장 오래 걸린 확인. `not read` = 사본을 못 읽음(판정 안 함). `REAR opened·size·first frame·released·not opened·picture`는 시각과 함께 내비 저장공간 `i30dashboard/rear_view.log`(256 KB, 넘으면 `rear_view.1.log`)에도 남는다(시험 기록 지우기로 지움) | 열려 있을 때만, M < 8 |
 | `REAR camera not back, ending the app: <이유> N ms` | RearPip.guard | 카메라가 1초 안에 안 풀리거나 여는 데 3초를 넘어 앱을 스스로 끝냄(카메라 서비스가 거두어 감) | 0이어야 함 |

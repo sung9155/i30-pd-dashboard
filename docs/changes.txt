@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1229h] 2026-12-29
+후방 보기: 후진 뒤 P · N이면 보던 창을 다시 엶 | Rear view: opens again in P or N after reverse
+후방 보기: 전체 화면 크기 추가 · 주행 중 속도 표시 | Rear view: full screen size, with speed while driving
+후방 보기: 주행 중 영상이 끊기면 숨고 돌아오면 다시 보임 | Rear view: hides without a picture, back with it
+
 [car test-1229g] 2026-12-29
 엔진 사운드 2.0 직렬 4기통: 변속음 처음부터 켬 · 고른 값은 그대로 | 2.0 I4: shift sound on by default; your choice stays
 

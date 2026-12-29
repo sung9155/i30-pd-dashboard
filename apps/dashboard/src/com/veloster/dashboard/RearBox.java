@@ -1,8 +1,10 @@
 package com.veloster.dashboard;
 
-/** 후방 보기: the window's place, its three sizes and its gestures (upstream RearPipPolicy, 97329c37). No Android: host-tested. */
+/** 후방 보기: the window's place, its three sizes and the whole screen, and its gestures (upstream RearPipPolicy, 97329c37). No Android: host-tested. */
 final class RearBox {
-    private static final int[] VIDEO_WIDTHS={280,360,480};
+    /** FULL: the picture over the whole screen, as the stock reverse view draws it (800x480, stretched, nothing cut off). */
+    private static final int FULL=0;
+    private static final int[] VIDEO_WIDTHS={280,360,480,FULL};
     private final int screenWidth,screenHeight;
     private final float scale;
     final int left,top,bar,border;
@@ -23,7 +25,9 @@ final class RearBox {
         top=Math.round(52*h/480f)+left;
         layout();
     }
+    boolean full(){return VIDEO_WIDTHS[size]==FULL;}
     private void layout(){
+        if(full()){width=screenWidth;height=screenHeight;x=y=0;return;}   // the anchors wait for the next size
         int video=Math.round(VIDEO_WIDTHS[size]*scale);
         width=video+border*2;
         height=bar+Math.round(video*.6f)+border;
@@ -49,7 +53,7 @@ final class RearBox {
         layout();
     }
     void down(float rawX,float rawY){
-        tracking=true;dragging=false;
+        tracking=!full();dragging=false;   // whole screen: only its buttons do anything
         downX=rawX;downY=rawY;fromX=x;fromY=y;
     }
     void cancel(){tracking=false;}

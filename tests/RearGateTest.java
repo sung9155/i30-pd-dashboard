@@ -53,20 +53,26 @@ public final class RearGateTest {
     }
     static void sizes(int w,int h){
         RearBox b=new RearBox(w,h);float k=Math.min(w/800f,h/480f);
-        for(int i=0;i<7;i++){int video=Math.round(new int[]{280,360,480}[i%3]*k);
-            check(b.width-2*b.border==video&&b.height-b.bar-b.border==Math.round(video*.6f)&&b.sizeLabel().equals(i%3+1+" / 3"),"size "+i);
+        for(int i=0;i<9;i++){
+            if(i%4==3){check(b.full()&&b.x==0&&b.y==0&&b.width==w&&b.height==h,"the whole screen");b.nextSize();continue;}
+            int video=Math.round(new int[]{280,360,480}[i%4]*k);check(!b.full(),"a window");
+            check(b.width-2*b.border==video&&b.height-b.bar-b.border==Math.round(video*.6f)&&b.sizeLabel().equals(i%4+1+" / 4"),"size "+i);
             check(b.x==b.right&&b.y==b.bottom&&b.x+b.width<w&&b.y+b.height<h&&b.y>52*h/480,"in the corner, under the header");b.nextSize();}
+        while(b.full()||!b.sizeLabel().startsWith("1"))b.nextSize();
         b.down(100,100);check(b.move(-10000,-10000,8)&&!b.finishTap(),"a drag");
         for(int i=0;i<3;i++){check(b.x==b.left&&b.y==b.top,"stays in its corner at every size");b.nextSize();}
-        b.down(0,0);b.move(57,46,8);b.finishTap();int x=b.x,y=b.y;for(int i=0;i<30;i++)b.nextSize();check(b.x==x&&b.y==y,"the sizes do not move a dragged window");
+        b.down(0,0);b.move(57,46,8);b.finishTap();int x=b.x,y=b.y;for(int i=0;i<40;i++)b.nextSize();check(b.x==x&&b.y==y,"the sizes do not move a dragged window");
     }
     /** The next window opens at the last size and place; anything unreadable: the first size in the corner. */
     static void kept(){
         RearBox b=new RearBox(800,480);b.nextSize();b.down(0,0);b.move(-120,-60,8);b.finishTap();
         RearBox n=new RearBox(800,480);n.restore(b.save());
-        check(n.sizeLabel().equals("2 / 3")&&n.x==b.x&&n.y==b.y&&n.width==b.width&&n.height==b.height&&n.x<n.right,"size and place kept: "+b.save());
-        n.nextSize();check(n.sizeLabel().equals("3 / 3"),"and steps on from there");
-        for(String s:new String[]{null,"","1","1,0.5","3,0,0","-1,0,0","1,NaN,0","1,0,1.1","1,-0.1,0","a,b,c"}){
+        check(n.sizeLabel().equals("2 / 4")&&n.x==b.x&&n.y==b.y&&n.width==b.width&&n.height==b.height&&n.x<n.right,"size and place kept: "+b.save());
+        n.nextSize();check(n.sizeLabel().equals("3 / 4"),"and steps on from there");
+        n.nextSize();n.down(400,200);check(n.full()&&!n.move(100,100,8)&&!n.finishTap(),"whole screen: no drag, and a touch closes nothing");
+        RearBox m=new RearBox(800,480);m.restore(n.save());check(m.full()&&m.width==800&&m.height==480,"the whole screen kept");
+        m.nextSize();check(!m.full()&&m.width<n.width&&m.x<m.right,"smaller again, where it was");
+        for(String s:new String[]{null,"","1","1,0.5","4,0,0","-1,0,0","1,NaN,0","1,0,1.1","1,-0.1,0","a,b,c"}){
             RearBox d=new RearBox(800,480);d.restore(s);check(d.save().equals("0,1.0,1.0")&&d.x==d.right&&d.y==d.bottom,"not taken: "+s);}
     }
     static void gestures(){

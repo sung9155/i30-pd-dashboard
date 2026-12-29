@@ -9,10 +9,10 @@ final class AmpSpectrum {
     }
     final int session;
     final boolean asPlayed;   // the capture asks for the playing level (카세트's music needles), else the default
-    /** A full bar goes down in 96 ms, its cap is held 100 ms and goes down in 180 (from upstream e3adaba9 · 11dfd9ee; N앰프 too since
-     *  310a875b, there times fall, its slider). deck: 카세트 · 카오디오, always at 1. */
+    /** 카세트 · 카오디오 (from upstream e3adaba9 · 11dfd9ee): read more often (AmpCapture.DECK_MS), a full bar down in 96 ms, its cap held
+     *  100 ms and down in 180. N앰프 keeps its own times. */
     final boolean deck;
-    private static final float FALL=1/96f,CAP_FALL=1/180f;
+    private static final float DECK_FALL=1/96f,DECK_CAP_FALL=1/180f;
     volatile float fall=1;
     private final float[] bars=new float[BANDS],peaks=new float[BANDS];
     private final long[] hold=new long[BANDS];
@@ -76,7 +76,7 @@ final class AmpSpectrum {
             instantDb=db(peak/128f);
             if(reset||now>=peakUntil||instantDb>=peakDb){peakDb=instantDb;peakUntil=now+HOLD_MS;}
         }else peakUntil=0;
-        float speed=deck?1:fall,drop=dt*FALL*speed;
+        float drop=deck?dt*DECK_FALL:dt*.0028f*fall;
         for(int i=0;i<BANDS;i++){
             int power=0;
             for(int k=edge[i];k<edge[i+1];k++){
@@ -85,8 +85,8 @@ final class AmpSpectrum {
             }
             float level=power==0?0:Math.min(1,(float)(Math.log1p(power)/9.7));
             bars[i]=reset?level:Math.max(level,bars[i]-drop);
-            if(reset||bars[i]>=peaks[i]){peaks[i]=bars[i];hold[i]=now+HOLD_MS;}
-            else if(now>=hold[i])peaks[i]=Math.max(bars[i],peaks[i]-Math.min(dt,now-hold[i])*CAP_FALL*speed);
+            if(reset||bars[i]>=peaks[i]){peaks[i]=bars[i];hold[i]=now+(deck?100:230);}
+            else if(now>=hold[i])peaks[i]=Math.max(bars[i],peaks[i]-(deck?Math.min(dt,now-hold[i])*DECK_CAP_FALL:dt*.0018f*fall));
         }
     }
     synchronized int copy(float[] levels,float[] caps,float[] samples,long now){

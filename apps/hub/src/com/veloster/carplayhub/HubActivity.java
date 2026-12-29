@@ -622,7 +622,7 @@ public final class HubActivity extends Activity {
             String note=change.state(this);
             if(change==StockChanges.USB)note+=usbAtBootNote();
             text(note);
-            if(change==StockChanges.NOTICE&&StockChanges.NOTICE.canOff(this))add(content,UiText.t("알림 끄기"),new Runnable(){public void run(){if(!StockChanges.NOTICE.off(HubActivity.this))fail(UiText.t("바꾸기 실패"));render();}});
+            if(change==StockChanges.NOTICE&&StockChanges.NOTICE.canOff(this))add(content,UiText.t("계기판에서 끄기"),new Runnable(){public void run(){if(!StockChanges.NOTICE.off(HubActivity.this))fail(UiText.t("바꾸기 실패"));render();}});
             if(!Boolean.TRUE.equals(on))continue;
             if(!change.automatic()){add(content,UiText.t("복구 화면 열기"),new Runnable(){public void run(){page="radio";render();}});continue;}
             add(content,UiText.t("되돌리기"),new Runnable(){public void run(){restoreStock(change);}});

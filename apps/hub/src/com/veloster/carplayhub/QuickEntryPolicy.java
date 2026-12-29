@@ -130,8 +130,9 @@ public final class QuickEntryPolicy {
     /** 대시보드 앱 삭제 puts back ☆, the brightness and 곡 바뀜 알림. USB debugging stays as it is (owner 12-06: a PC or Pi may be on it); the hotspot needs its own screen.
      *  바꾼 순정 설정's [되돌리기] still restores each one. */
     public static boolean restoredOnRemove(String key){return "star".equals(key)||"brightness".equals(key)||"notice".equals(key);}
-    /** 곡 바뀜 알림: changed by us, off now and we switched it off (value: the stock setting, 1 on, 0 off, -1 not there). */
-    public static Boolean noticeChanged(int value,boolean ours){return value<0?null:Boolean.valueOf(value==0&&ours);}
+    /** 곡 바뀜 알림, off on the dashboard only: what to write now, -1 nothing (on: our switch; now: the stock setting, 1 on, 0 off,
+     *  -1 not there; lent: the 0 is ours). One the driver has off in the stock settings is never taken nor switched on. */
+    public static int noticeWrite(boolean on,boolean shown,int now,boolean lent){return on&&shown?now==1?0:-1:lent&&now==0?1:-1;}
     /** 바로 열기 on My Apps' first screen: which phone projection is connected (DiPO status 4, GPM status 3 and up). */
     public static final int NONE=0,CARPLAY=1,AUTO=2;
     public static int projection(int dipo,int gpm){return dipo==4?CARPLAY:gpm>=3?AUTO:NONE;}

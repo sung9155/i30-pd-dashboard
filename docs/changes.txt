@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1229f] 2026-12-29
+내 앱 1.81: 곡 바뀜 알림을 계기판에서만 끄기 | My Apps 1.81: song pop-up off on the dashboard only
+블루투스: 계기판의 다음 곡 버튼에도 순정 알림 띠 안 뜸 | Bluetooth: no pop-up for the dashboard's own next key
+내 앱: 알림이 이미 꺼져 있으면 그렇게 표시 | My Apps: says when the pop-up is already off
+
 [car test-1229e] 2026-12-29
 후방 보기: 클러치를 밟아도 닫히지 않음 (수동) | Rear view: stays open with the clutch down (manual)
 후방 보기: 후진 뒤 클러치를 밟고 있어도 열림 (수동) | Rear view: opens after reverse, clutch still down (manual)

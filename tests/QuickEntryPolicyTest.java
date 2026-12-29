@@ -90,8 +90,11 @@ public final class QuickEntryPolicyTest {
         check(Boolean.TRUE.equals(QuickEntryPolicy.usbChanged("iap2","debug",false)),"PD: a saved debug boot is a change");
         check(Boolean.FALSE.equals(QuickEntryPolicy.usbChanged("iap2","debug",true)),"ium: setSystem switched at once, no pending boot");
         check(QuickEntryPolicy.restoredOnRemove("star")&&QuickEntryPolicy.restoredOnRemove("brightness")&&QuickEntryPolicy.restoredOnRemove("notice")&&!QuickEntryPolicy.restoredOnRemove("usb")&&!QuickEntryPolicy.restoredOnRemove("hotspot"),"removal puts back ☆ and the brightness, never USB debugging");
-        // 곡 바뀜 알림: only our own switching off counts; 바로 열기: the two sides' numbers never mixed
-        check(Boolean.TRUE.equals(QuickEntryPolicy.noticeChanged(0,true))&&Boolean.FALSE.equals(QuickEntryPolicy.noticeChanged(0,false))&&Boolean.FALSE.equals(QuickEntryPolicy.noticeChanged(1,true))&&QuickEntryPolicy.noticeChanged(-1,true)==null,"song pop-up");
+        // 곡 바뀜 알림: off while the dashboard shows, back when it leaves; only a 1 is taken and only ours given back
+        for(boolean on:new boolean[]{false,true})for(boolean shown:new boolean[]{false,true})for(boolean lent:new boolean[]{false,true})for(int now=-1;now<=1;now++){
+            int want=on&&shown&&now==1?0:!(on&&shown)&&lent&&now==0?1:-1;
+            check(QuickEntryPolicy.noticeWrite(on,shown,now,lent)==want,"song pop-up: on "+on+", shown "+shown+", lent "+lent+", now "+now);}
+        // 바로 열기: the two sides' numbers never mixed
         check(QuickEntryPolicy.projection(4,-1)==QuickEntryPolicy.CARPLAY&&QuickEntryPolicy.projection(0,3)==QuickEntryPolicy.AUTO&&QuickEntryPolicy.projection(1,2)==QuickEntryPolicy.NONE&&QuickEntryPolicy.projection(-1,-1)==QuickEntryPolicy.NONE,"connected ones only");
         check(QuickEntryPolicy.openAction(QuickEntryPolicy.CARPLAY).endsWith(".DIPO_CUSTOM_SHORTCUT")&&java.util.Arrays.equals(QuickEntryPolicy.openModes(QuickEntryPolicy.CARPLAY),new int[]{1,5,2})
             &&QuickEntryPolicy.openAction(QuickEntryPolicy.AUTO).endsWith(".GPM_CUSTOM_SHORTCUT")&&java.util.Arrays.equals(QuickEntryPolicy.openModes(QuickEntryPolicy.AUTO),new int[]{1,2}),"map, now playing, phone");

@@ -26,6 +26,8 @@ public final class StarKey extends BroadcastReceiver {
         if(QuickEntryPolicy.STAR_ACTION.equals(action)){
             if(rear(context))RearCall.press(context);
             else RearCall.dashboard(context);
+        }else if(StockChanges.Notice.BACK.equals(action)){
+            StockChanges.NOTICE.dashboard(context,false);
         }else if(QuickEntryPolicy.WAY_BACK.equals(action)&&intent.hasExtra("float_on")){
             wayBack(context,intent.getBooleanExtra("float_on",true));
         }else if(QuickEntryService.HIDE_ACTION.equals(action)&&"dashboard".equals(intent.getStringExtra("from"))){
@@ -60,6 +62,7 @@ public final class StarKey extends BroadcastReceiver {
     /** The dashboard came on screen (shown) or left it. Also called with false when My Apps itself is in front and after
      *  boot: the dashboard is not on screen then, so a ☆ left lent (the dashboard was killed while showing) comes back. */
     static void dashboard(Context context,boolean shown){
+        StockChanges.NOTICE.dashboard(context,shown);   // 곡 바뀜 알림 off on the dashboard goes by the same word
         try{
             SharedPreferences prefs=prefs(context);
             boolean on=QuickEntryPolicy.starLends(prefs.getBoolean("toggle",false),prefs.getBoolean("rear",false)),lent=prefs.getBoolean("lent",false);

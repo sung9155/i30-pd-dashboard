@@ -558,8 +558,10 @@ public final class UiText {
         EN.put("계기판(%2$,d km)보다 큼: %1$,d km","More than the dashboard (%2$,d km): %1$,d km");
         EN.put("계기판과 통신 끊김","Lost communication with instrument cluster");
         EN.put("계기판에서 MODE로 열 앱","App that MODE opens from the dashboard");
+        EN.put("계기판에서 끄기","Off on the dashboard");
         EN.put("계기판에서 숨김","Hide on the dashboard");
         EN.put("계기판에서는 ☆ 원래 기능","☆ own function on the dashboard");
+        EN.put("계기판에서는 끔 · 핸들 버튼으로 넘기면 뜸","Off on the dashboard · wheel buttons still show it");
         EN.put("계기판의 후방 보기도 켬","Rear view turned on in the dashboard too");
         EN.put("계기판이 보이는 동안 바로가기 버튼을 숨깁니다.","Hides the shortcut button while the dashboard is on screen.");
         EN.put("계기판이 아닌 화면 위에 값을 작게 띄움 · 끌어서 옮김 · 누르면 계기판","Readings in a small window over every other screen · drag to move · tap for the dashboard");
@@ -2045,7 +2047,6 @@ public final class UiText {
         EN.put("알림 · 안내 카드","Alerts · guidance card");
         EN.put("알림 권한","Notifications");
         EN.put("알림 그대로 동작 · 업데이트로 새 기능","Alerts still work · update for new parts");
-        EN.put("알림 끄기","Turn off");
         EN.put("알림 바로가기 실패 · 서비스 중지","Notification shortcut failed · service stopped");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
         EN.put("알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작","Stock navi app change for Alerts (OSD) · the guidance card needs no patch");
@@ -2533,6 +2534,8 @@ public final class UiText {
         EN.put("이미 같은 버전","Already this version");
         EN.put("이미 같은 판","Same build already");
         EN.put("이미 검색 중","Already scanning");
+        EN.put("이미 꺼짐 (순정 값 없음)","Already off (no factory value)");
+        EN.put("이미 꺼짐 (순정 설정)","Already off (factory setting)");
         EN.put("이미 설정된 글꼴","Already the font in use");
         EN.put("이미 순정 내비","Already the stock navi");
         EN.put("이미 있음","Already added");

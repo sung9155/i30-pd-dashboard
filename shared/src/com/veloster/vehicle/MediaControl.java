@@ -128,6 +128,12 @@ public final class MediaControl {
         android.util.Log.i("VehicleDash","Media key "+keyCode+" requested for mode="+mode);
         return true;
     }
+    private static boolean quiet(Context context){return android.provider.Settings.System.getInt(context.getContentResolver(),"media_notification",1)!=1;}
+    private static boolean muted(Context context){
+        try{Class<?> type=Class.forName("com.hkmc.media.MicomAudioManager");
+            return Boolean.TRUE.equals(type.getMethod("getUserMuteState").invoke(type.getConstructor(Context.class).newInstance(context)));}
+        catch(Exception e){return true;}   // unknown: the key, as before
+    }
     public static boolean step(Context context,boolean next,int displayedMode)throws Exception{
         Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
         Object manager=type.getConstructor(Context.class).newInstance(context);
@@ -135,6 +141,11 @@ public final class MediaControl {
         if(mode!=displayedMode)return false;
         if(mode==MY_MUSIC)return av(context,mode,"PLAY",next?2:3);
         if(mode!=0x31 && mode!=0x34 && mode!=0x36 && mode!=0x73 && mode!=0x74)return false;
+        // 곡 바뀜 알림 off (내 앱, on the dashboard): the stock BT app shows its band for a key whatever the setting is, so the order goes
+        // to the BT service as that app's own ▶▶ does (7 next, 8 previous). Muted by the driver: the key, which also unmutes.
+        if(mode==0x36&&quiet(context)&&!calling(context)&&!muted(context)&&bound(context,mode,"com.android.bluetooth",
+            "com.broadcom.bt.service.avrcp.AvrcpControllerService",BT_API,27,new int[]{next?7:8,0},true)){
+            android.util.Log.i("VehicleDash","Track "+(next?"next":"previous")+" sent to the BT service");return true;}
         Method send=type.getMethod("handleKeyForService",Integer.TYPE,Integer.TYPE,Integer.TYPE,
             Integer.TYPE,Integer.TYPE,Boolean.TYPE);
         int key=next?0xde:0xdf;

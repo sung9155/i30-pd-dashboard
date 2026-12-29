@@ -29,6 +29,7 @@ STUBS = {
     'android/net/Uri.java': 'package android.net; public class Uri {public static Uri parse(String s){return null;}}',
     'android/database/Cursor.java': 'package android.database; public interface Cursor {int getCount();boolean moveToNext();int getInt(int i);String getString(int i);void close();}',
     'android/content/ContentResolver.java': 'package android.content; public class ContentResolver {public android.database.Cursor query(android.net.Uri u,String[] p,String w,String[] a,String o){return null;}}',
+    'android/provider/Settings.java': 'package android.provider; public class Settings {public static class System {public static int getInt(android.content.ContentResolver r,String k,int d){return d;}}}',
     'android/content/IntentFilter.java': 'package android.content; public class IntentFilter {public IntentFilter(){}public IntentFilter(String a){}public void addAction(String a){}}',
     'android/content/BroadcastReceiver.java': 'package android.content; public abstract class BroadcastReceiver {public abstract void onReceive(Context c,Intent i);}',
     'android/content/ComponentName.java': 'package android.content; public class ComponentName {}',

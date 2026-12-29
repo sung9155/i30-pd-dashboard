@@ -22,6 +22,8 @@ final class RearSignal {
     static final int LOG_MS=5000;
 
     boolean lost;
+    /** The last copy was not filled in: it says nothing. */
+    boolean unread;
     /** Of the last look; rgb: the mean colour; even: % of the pixels within SPREAD of the middle brightness. */
     float luma,sd;int spread,even,rgb;
     private long since=-1;
@@ -29,13 +31,14 @@ final class RearSignal {
 
     static long next(long now,double ms){return now+Math.max(EVERY_MS,(long)(ms*BUSY));}
 
-    /** W x H pixels, ARGB. True when `lost` changed. A copy that was not filled in (alpha 0) says nothing. */
-    boolean look(int[] px,long now){
-        if(px[W*H/2]>>>24==0){since=-1;return false;}
+    /** W x H pixels as they lie in the bitmap's memory (0xAABBGGRR; not getPixels: a camera's frames may have alpha 0, which it
+     *  turns into 0). blank: a pixel of the copy before it was filled in. True when `lost` changed. */
+    boolean look(int[] px,int blank,long now){
+        unread=px[W*H/2]==blank;if(unread){boolean was=lost;since=-1;lost=false;return was;}
         int n=0,r0=255,g0=255,b0=255,r1=0,g1=0,b1=0;long rs=0,gs=0,bs=0,ys=0,yy=0;
         java.util.Arrays.fill(hist,0);
         for(int y=H/EDGE;y<H-H/EDGE;y++)for(int x=W/EDGE;x<W-W/EDGE;x++){
-            int p=px[y*W+x],r=p>>16&255,g=p>>8&255,b=p&255,l=(r*77+g*150+b*29)>>8;
+            int p=px[y*W+x],r=p&255,g=p>>8&255,b=p>>16&255,l=(r*77+g*150+b*29)>>8;
             r0=Math.min(r0,r);r1=Math.max(r1,r);g0=Math.min(g0,g);g1=Math.max(g1,g);b0=Math.min(b0,b);b1=Math.max(b1,b);
             rs+=r;gs+=g;bs+=b;ys+=l;yy+=l*l;hist[l]++;n++;}
         luma=(float)ys/n;sd=(float)Math.sqrt(Math.max(0,(double)yy/n-(double)luma*luma));
@@ -48,5 +51,5 @@ final class RearSignal {
         else{if(since<0)since=now;lost=now-since>=LOST_MS;}
         return lost!=was;
     }
-    public String toString(){return String.format(java.util.Locale.US,"%s, luma %.1f sd %.2f spread %d even %d%% rgb %06x",lost?"none":"ok",luma,sd,spread,even,rgb);}
+    public String toString(){return String.format(java.util.Locale.US,"%s, luma %.1f sd %.2f spread %d even %d%% rgb %06x",unread?"not read":lost?"none":"ok",luma,sd,spread,even,rgb);}
 }

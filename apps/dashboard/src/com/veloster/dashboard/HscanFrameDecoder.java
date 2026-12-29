@@ -50,9 +50,11 @@ final class HscanFrameDecoder {
             case 0x12: return 7; // EPB11: electronic parking brake
             case 0x13: return 8; // ESP12: brake pressure, lateral/longitudinal acceleration
             case 0x14: return 8; // outside air temperature (byte3 x 0.5 - 40), both our cars
+            case 0x15: return 8; // LKAS11: lane recognition, steering assist (since 2026-12-29, read(): i30 PD only)
             case 0x17: return 8; // MDPS11: driver steering torque
             case 0x19: return 5; // SAS11: steering angle and speed
-            case 0x1b: return 8; // TCS13: driver braking
+            case 0x1a: return 8; // SCC12: smart cruise working (since 2026-12-29, read(): i30 PD only)
+            case 0x1b: return 8; // TCS13: driver braking, cruise
             case 0x1c: return 4; // TCS / ESC switched off, ABS lamp (Telemetry decodes since 2026-11-08; until 2026-11-11 this table dropped it)
             case 0x1d: return 8; // LVR12: gear selector P/R/N/D/M
             case 0x1f: return 8; // current gear while driving
@@ -63,6 +65,11 @@ final class HscanFrameDecoder {
             case com.veloster.vehicle.CarModel.GW_RANGE: return 6; // CGW_CP5, range
             default: return -1;
         }
+    }
+
+    /** expectedSize for this car: SCC12 and LKAS11 are checked on the i30 PD only, so no other car's are handed on. */
+    static int read(com.veloster.vehicle.CarModel car, int function) {
+        return (function == 0x15 || function == 0x1a) && !car.cruiseLane() ? -1 : expectedSize(function);
     }
 
     private boolean prefix() {
@@ -90,7 +97,7 @@ final class HscanFrameDecoder {
         for (int i = 0; i < count; i++) {
             int raw = frame[offset++] & 255, function = car.slot(raw), size = frame[offset++] & 255;
             seen[raw] = (byte) size;
-            int full = expectedSize(function);
+            int full = read(car, function);
             if (full > 0 && (size == full || size == car.size(function, full))) {   // another car's frame of another length: the PD's length, the rest 0 or cut
                 byte[] value = new byte[full]; System.arraycopy(frame, offset, value, 0, Math.min(size, full));
                 sink.record(function, value, receivedAt);
@@ -106,7 +113,7 @@ final class HscanFrameDecoder {
         com.veloster.vehicle.CarModel car = com.veloster.vehicle.CarModel.current();
         StringBuilder bad = new StringBuilder(), silent = new StringBuilder(), more = new StringBuilder(); int want = 0, ok = 0;
         for (int raw = 0; raw < 256; raw++) {
-            int function = car.slot(raw), full = expectedSize(function), size = seen[raw]; String slot = " " + (raw < 16 ? "0" : "") + Integer.toHexString(raw);
+            int function = car.slot(raw), full = read(car, function), size = seen[raw]; String slot = " " + (raw < 16 ? "0" : "") + Integer.toHexString(raw);
             if (full < 0) { if (size > 0) more.append(slot).append(':').append(size); continue; }
             want++; int sent = car.sent(function, full);
             if (size == 0) silent.append(slot); else if (size == full || size == sent) ok++; else bad.append(slot).append(':').append(size).append('/').append(sent);

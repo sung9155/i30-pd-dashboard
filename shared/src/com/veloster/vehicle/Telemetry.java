@@ -832,8 +832,15 @@ public final class Telemetry {
      * transmission temperature and wheel speeds have no matching slot and stay unknown rather than showing a guess. */
     /** 앞유리 성에 (FRONT) on, from DATC13 (hscanPd 0x06), and when it last came (the hscan clock); TunnelAlert reads it. */
     public volatile boolean frontDefrost;public volatile long frontDefrostAt=Long.MIN_VALUE/2;
+    private final CruiseLane cruiseLane=new CruiseLane();
+    /** Its line when a value ran out (the engine's tick), then CruiseLane.cruise / lane: NONE on every car but the PD. */
+    synchronized void cruiseTick(long now){if(CarModel.current().cruiseLane())cruiseLane.tick(now);}
+    synchronized int cruise(long now){return CarModel.current().cruiseLane()?cruiseLane.cruise(now):CruiseLane.NONE;}
+    synchronized int lane(long now){return CarModel.current().cruiseLane()?cruiseLane.lane(now):CruiseLane.NONE;}
+    synchronized java.util.List<String> cruiseLines(long now,long wall){return cruiseLane.take(now,wall);}
     public synchronized void hscanPd(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||b==null)return;
+        if(CarModel.current().cruiseLane())cruiseLane.feed(funcLow,b,now);
         if(funcLow==0x00&&b.length==8){if(batSensor())battery(b,now);return;}
         if(funcLow==0x0f&&b.length>5)pairFuelHscan=b[5]&255;
         if(funcLow==0x02&&b.length==4){

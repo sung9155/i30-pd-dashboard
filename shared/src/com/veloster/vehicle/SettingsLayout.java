@@ -213,6 +213,8 @@ public final class SettingsLayout {
     public static final boolean MAP_PACE=true;
     /** 화면 옵션 → 후방 보기 (MODE_REAR, RearPip): i30 실차 확인 전이라 정식(main)은 false — 줄과 버튼이 빠지고 저장된 켬도 무시되어 카메라를 열 길이 없다. */
     public static final boolean REAR_VIEW=true;
+    /** 스마트 크루즈 작동 · 차로 인식 (CruiseLane, owner 12-29): false on main, nothing is read and no file is written (ENGINE_UI_RULES 5-2). */
+    public static final boolean CRUISE_LANE=true;
     /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). Grids.mode places them. */

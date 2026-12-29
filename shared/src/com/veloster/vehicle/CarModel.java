@@ -158,6 +158,8 @@ public final class CarModel {
     /** BAT11 (slot 0x00) is read as on the PD: checked there; the other 시험 cars list the same message there (the IG's stock
      *  parser reads its charge and fault bits; Telemetry.battery takes no frame that does not make sense whole). */
     public boolean battery() { return mode == FULL || mode == TRIAL && this != AD; }
+    /** 스마트 크루즈 작동 · 차로 인식 (CruiseLane, owner 12-29) are read: the PD only, no other car's frames were ever looked at. */
+    public boolean cruiseLane() { return SettingsLayout.CRUISE_LANE && this == PD; }
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes; not ECU 번호: ids) and a new navigation patch. Not on the
      *  시험 cars (owner 12-25: wrong values are allowed, unproven commands are not); the live OBD poller asks for pd_kr itself. */
     public boolean asks() { return this == PD; }

@@ -1803,6 +1803,7 @@ public final class VehicleDash extends View implements Runnable {
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);dragOut();naviOut(now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림
+        cruiseLog();   // 크루즈 · 차로 기록
         {int was=WhyLog.SHARED.now();long len=WhyLog.SHARED.note(st.why,System.currentTimeMillis());   // '—' 이유 기록 (설정 → 진단 → 연결 상태)
          if(was!=st.why)android.util.Log.i("VehicleDash","WHY "+WHY_LOG[st.why]+(was!=0?" (was "+WHY_LOG[was]+", "+len/1000+" s)":""));}
         if((CarOutlet.open||CarOutlet.btOpen)&&CarOutlet.clients.get()>0&&(now<sumsAt||now-sumsAt>=1000)){sumsAt=now;CarOutlet.sums(CarSums.line());}   // the phone's TRIP · 에코 · 기록 numbers: the car's, once a second at most (all_dup 3A)
@@ -1821,6 +1822,16 @@ public final class VehicleDash extends View implements Runnable {
         if(CarOutlet.clients.get()==0){CarOutlet.peaks(null);peaksAt=Long.MIN_VALUE/2;}   // no phone: the next one gets the peaks as they are then, at once
         else if(now<peaksAt||now-peaksAt>=1000){peaksAt=now;CarOutlet.peaks(Peaks.line());}   // the phone's 최고값: looked at once a second, sent when one changed
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's line graphs go on while it is down (its own tick records them when up)
+    }
+    private static long cruiseAt;private static boolean cruiseSaid;
+    /** CruiseLane's lines to its file, every 2 s at most and only when a value changed; written off this thread. */
+    private static void cruiseLog(){
+        long now=SystemClock.elapsedRealtime();if(!SettingsLayout.CRUISE_LANE||now-cruiseAt<2000)return;cruiseAt=now;
+        final java.util.List<String> l=DATA.cruiseLines(now,System.currentTimeMillis());if(l==null)return;
+        try{android.os.AsyncTask.SERIAL_EXECUTOR.execute(new Runnable(){public void run(){
+            try{CruiseLane.write(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),l,CruiseLane.MAX_B);}
+            catch(java.io.IOException e){if(!cruiseSaid){cruiseSaid=true;android.util.Log.w("VehicleDash","CRUISE file: "+e);}}
+        }});}catch(java.util.concurrent.RejectedExecutionException e){/* the next change tells more */}
     }
     /** The WHY log line's words for CarEngine.WHY (ASCII, for the Pi's readers). */
     static final String[] WHY_LOG={"none","hscan","obd","link"};

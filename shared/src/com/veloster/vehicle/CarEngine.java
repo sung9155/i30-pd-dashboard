@@ -49,12 +49,15 @@ public final class CarEngine {
          *  seq goes up with every hscan block (~12 a second) whether a value moved or not. */
         public final long look;
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){this(at,seq,s,p,target,ColdRpm.temp(s));}
-        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){
+        /** 스마트 크루즈 작동 · 차로 인식 (CruiseLane.cruise, lane), NONE = '—'. No screen draws them yet. */
+        public final int cruise,lane;
+        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){this(at,seq,s,p,target,temp,CruiseLane.NONE,CruiseLane.NONE);}
+        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp,int cruise,int lane){this.cruise=cruise;this.lane=lane;
             this.at=at;this.seq=seq;samples=s;profile=p;shiftTarget=ShiftGuide.target(target,p);
             cue=ShiftGuide.evaluate(s,shiftTarget,p,at);downs=RevMatch.downs(s,p);
             clutchIn=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
             cold=ColdRpm.limit(temp,p);why=why(s);
-            long h=shiftTarget*31L+downs*7L+cold+(clutchIn?1:0)+why*3L+(cue==null?0:cue.leds*2L+(cue.shift?1:0))*11L+System.identityHashCode(p);
+            long h=(cruise+1)*131L+(lane+1)*521L+shiftTarget*31L+downs*7L+cold+(clutchIn?1:0)+why*3L+(cue==null?0:cue.leds*2L+(cue.shift?1:0))*11L+System.identityHashCode(p);
             for(Telemetry.Sample x:s)h=h*1000003L+(x==null?7:Float.floatToIntBits(x.value)*16L+(x.valid?1:0)+(x.changed?2:0)+(x.seen?4:0)+(x.stale?8:0));
             look=h;
         }
@@ -79,7 +82,7 @@ public final class CarEngine {
     /** The engine thread's half. target: 설정 → RPM's shift point (0 = the profile's). Returns the published state, or on an
      *  error the last one (kept). */
     public static CarState tick(Telemetry data,long now,int target){
-        try{data.dpfRegenJudged(dpf.state());data.grade();CarSense.tick(data.hints(),stats.ratios,now);VehicleProfile.follow();Telemetry.Sample[] q=data.snapshot(now);CarState s=new CarState(now,seq+1,q,data.profile(),target,COLD.temp(ColdRpm.temp(q)));seq=s.seq;state=s;CarOutlet.kick();return s;}
+        try{data.dpfRegenJudged(dpf.state());data.grade();data.cruiseTick(now);CarSense.tick(data.hints(),stats.ratios,now);VehicleProfile.follow();Telemetry.Sample[] q=data.snapshot(now);CarState s=new CarState(now,seq+1,q,data.profile(),target,COLD.temp(ColdRpm.temp(q)),data.cruise(now),data.lane(now));seq=s.seq;state=s;CarOutlet.kick();return s;}
         catch(Throwable e){errors++;lastError=e;return state;}
     }
     /** How old the last tick may be and still be drawn. Until 2026-12-04 it was 200 ms: when the head unit stalls (system_server

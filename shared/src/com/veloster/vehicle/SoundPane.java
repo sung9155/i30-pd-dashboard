@@ -14,7 +14,7 @@ public final class SoundPane {
     public static final int ENGINE=0,TUNE=1,PLAY=2;
     public static final String[] FINE={"자주 쓰는 것","세부"},TABS={"엔진",FINE[0],FINE[1],"재생 설정"};
     /** The families' chips, left to right (SynthSet kinds). */
-    public static final int[] KINDS={SynthSet.A,SynthSet.B,SynthSet.OLD};
+    public static int[] kinds(){return SettingsLayout.TRACK?new int[]{SynthSet.A,SynthSet.B,SynthSet.OLD}:new int[]{SynthSet.A,SynthSet.OLD};}
     /** What is open: the tab, the family whose engines are listed (a look only: a tile picks), 자주 쓰는 것 / 세부. */
     public static volatile int tab,fam=SynthSet.A,fine;
     /** The open one of TABS, and opening the k-th: 자주 쓰는 것 and 세부 are TUNE's two (fine). */
@@ -85,10 +85,10 @@ public final class SoundPane {
         add(o,new Cell(LISTEN,SettingsLayout.SOUND_REV,-1,-1,630,BAR_T+8,R-8,BAR_B-8,"미리듣기"));
         for(int i=0;i<TABS.length;i++)add(o,new Cell(TAB,-1,-1,-1,col(TABS.length,i),TAB_T,col(TABS.length,i)+w(TABS.length),TAB_T+TAB_H,TABS[i])).k=i;
         // 엔진: a chip lists a family, a tile picks the family and the engine at once
-        if(!SettingsLayout.TRIAL_SOUNDS){float h=54;   // 정식: one family, no chips
+        if(!SettingsLayout.SYNTHS){float h=54;   // 정식: one family, no chips
             for(int e=0;e<SettingsLayout.engines();e++){float x=col(3,e%3),y=CHIP_T+(e/3)*(h+G);int id=SettingsLayout.engineAt(e);
                 Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,-1,x,y,x+w(3),y+h,SettingsLayout.engineName(id)));q.kind=SynthSet.OLD;q.k=id;}}
-        else for(int i=0;i<3;i++){int f=KINDS[i];Cell c=add(o,new Cell(CHIP,SettingsLayout.SOUND_KIND,ENGINE,-1,col(3,i),CHIP_T,col(3,i)+w(3),CHIP_T+CHIP_H,SynthSet.KINDS[f]));c.kind=f;c.k=i;
+        else for(int i=0,fs=kinds().length;i<fs;i++){int f=kinds()[i];Cell c=add(o,new Cell(CHIP,SettingsLayout.SOUND_KIND,ENGINE,-1,col(fs,i),CHIP_T,col(fs,i)+w(fs),CHIP_T+CHIP_H,SynthSet.KINDS[f]));c.kind=f;c.k=i;
             int n=c.count=f==SynthSet.OLD?SettingsLayout.engines():SynthSet.engine(f).names.length,cols=f==SynthSet.OLD?4:3;float h=f==SynthSet.OLD?44:n>9?57:74;
             for(int e=0;e<n;e++){float x=col(cols,e%cols),y=BODY+(e/cols)*(h+G);int id=f==SynthSet.OLD?SettingsLayout.engineAt(e):e;
                 Cell q=add(o,new Cell(TILE,SettingsLayout.SOUND_ENGINE,ENGINE,f,x,y,x+w(cols),y+h,f==SynthSet.OLD?SettingsLayout.engineName(id):SynthSet.engine(f).names[e]));
@@ -114,7 +114,7 @@ public final class SoundPane {
                 y+=i/2*(ROW+G);
             }
             float x=kind==SynthSet.OLD?L:col(2,1);   // a synthesizer's: beside its last slider
-            Cell c=add(o,new Cell(RESET,SettingsLayout.SOUND_RESET,TUNE,1,x,y,R,y+ROW,"기본값으로"));c.note=kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":SettingsLayout.TRIAL_SOUNDS?"기존 엔진 모두":"모든 엔진";
+            Cell c=add(o,new Cell(RESET,SettingsLayout.SOUND_RESET,TUNE,1,x,y,R,y+ROW,"기본값으로"));c.note=kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":SettingsLayout.SYNTHS?"기존 엔진 모두":"모든 엔진";
         }
         // 재생 설정
         y=CHIP_T;

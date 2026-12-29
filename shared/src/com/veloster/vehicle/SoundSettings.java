@@ -62,14 +62,15 @@ public final class SoundSettings {
             r("shift_beep_vol","변속 알림음 음량",0,ShiftGuide.Beep.MAX_VOL,10,70,"%")};
     }
     /** A setting the phone may send: 소리 or 플로팅 (FloatSettings). */
-    public static Row remote(String key){Row r=row(key);if(r!=null&&r.at>=0&&!SettingsLayout.TRIAL_SOUNDS)return null;return r!=null?r:FloatSettings.row(key);}
+    public static Row remote(String key){Row r=row(key);if(r!=null&&r.at>=0&&!SettingsLayout.SYNTHS)return null;return r!=null?r:FloatSettings.row(key);}
     public static Row row(String key){
         if(key==null)return null;for(Row x:ENGINE)if(x.key.equals(key))return x;for(Row x:FX)if(x.key.equals(key))return x;for(Row x:SynthSet.ROWS)if(x.key.equals(key))return x;return null;
     }
-    /** The car's values name a sound only a build with SettingsLayout.TRIAL_SOUNDS has (a synthesizer, a recording, 물리 모델). */
+    /** The car's values name a sound this build does not have: a synthesizer without SettingsLayout.SYNTHS, a recording or 물리 모델 without TRIAL_SOUNDS. */
     public static boolean beyond(java.util.Map<String,Object> car){
         Object k=car.get(SynthSet.KIND.key),e=car.get("engine_sound_engine");
-        return k instanceof Number&&((Number)k).intValue()!=SynthSet.OLD||e instanceof Number&&row("engine_sound_engine").index(((Number)e).intValue())<0;}
+        if(k instanceof Number&&((Number)k).intValue()!=SynthSet.OLD)return !SynthSet.has(((Number)k).intValue());
+        return e instanceof Number&&row("engine_sound_engine").index(((Number)e).intValue())<0;}
     /** A stored value as an int (Boolean: 1 / 0; missing or wrong type: the row's default). */
     public static int get(java.util.Map<String,Object> m,Row r){
         Object v=m==null?null:m.get(r.key);

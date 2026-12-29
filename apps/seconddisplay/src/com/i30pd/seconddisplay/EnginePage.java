@@ -56,7 +56,7 @@ final class EnginePage {
         if(!phone&&a.cfg.car.isEmpty()){it.add("ⓘ "+tr("차 값 받기 전 · 기본값 표시"));ac.add(null);}
         if(s.unknown()){it.add("ⓘ "+tr("차에서 테스트 버전 소리 사용 중 · 차에서 바꾸기"));ac.add(null);}
         if(tab==0){
-            final int[] kinds=phone?new int[]{SynthSet.A,SynthSet.B}:s.synths()?SoundPane.KINDS:new int[]{SynthSet.OLD};
+            final int[] kinds=phone?new int[]{SynthSet.A,SynthSet.B}:s.synths()?SoundPane.kinds():new int[]{SynthSet.OLD};
             int at=0;for(int i=0;i<kinds.length;i++)if(kinds[i]==fam)at=i;fam=kinds[at];
             final SoundSettings.Row er=fam==SynthSet.OLD?old:SynthSet.engine(fam);
             if(kinds.length>1){String[] n=new String[kinds.length];final int[] cnt=new int[n.length];for(int i=0;i<n.length;i++){n[i]=SynthSet.KINDS[kinds[i]];cnt[i]=s.engines(kinds[i]);}
@@ -93,10 +93,10 @@ final class EnginePage {
         add(it,ac,new Fams("범위",SoundPane.FINE,null,fine,new MainActivity.Pick(){public void picked(int i){fine=i;a.screen.top();}}));
         for(SoundSettings.Row r:fine==0?main:more)row(it,ac,r,d);
         if(fine==0)return;
-        it.add("기본값으로 — "+tr(kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":SettingsLayout.TRIAL_SOUNDS?"기존 엔진 모두":"모든 엔진")+Sheet.OPENS);
+        it.add("기본값으로 — "+tr(kind==SynthSet.A?"이 엔진만":kind==SynthSet.B?"트랙 엔진 모두":SettingsLayout.SYNTHS?"기존 엔진 모두":"모든 엔진")+Sheet.OPENS);
         ac.add(new Runnable(){public void run(){final SoundSheet s=sheet();
-            a.dlg(tr(kind==SynthSet.A?name(s.draftMap()):SettingsLayout.TRIAL_SOUNDS?SynthSet.KINDS[kind]:"엔진 사운드")+" · "+tr("기본값으로"))
-                .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진만의 조절 값":SettingsLayout.TRIAL_SOUNDS?"기존 엔진이 모두 같이 쓰는 조절 값":"모든 엔진이 같이 쓰는 조절 값")
+            a.dlg(tr(kind==SynthSet.A?name(s.draftMap()):SettingsLayout.SYNTHS?SynthSet.KINDS[kind]:"엔진 사운드")+" · "+tr("기본값으로"))
+                .setMessage(kind==SynthSet.A?phone?"이 엔진의 슬라이더 · 회전수":"이 엔진의 슬라이더 · 회전수 · 저음":kind==SynthSet.B?"트랙 엔진 공용 조절 값 · 이 엔진만의 조절 값":SettingsLayout.SYNTHS?"기존 엔진이 모두 같이 쓰는 조절 값":"모든 엔진이 같이 쓰는 조절 값")
                 .setPositiveButton("기본값으로",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
                     if(kind==SynthSet.OLD){for(SoundSettings.Row r:SoundSettings.ENGINE)if(SynthSet.oldOnly(r.key)&&!r.key.equals("engine_sound_engine"))s.put(r,r.def);}   // as the car's: also those this engine does not use
                     else for(SoundSettings.Row r:phone?PhoneVoice.resets(v):java.util.Arrays.asList(SynthSet.resets(v)))s.put(r,phone?PhoneVoice.def(r):r.def);

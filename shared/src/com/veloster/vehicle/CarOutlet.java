@@ -288,8 +288,8 @@ public final class CarOutlet {
         if(ui!=null)for(java.util.Map.Entry<String,?> e:ui.entrySet()){Object v=e.getValue();
             if(synced(e.getKey())&&(v instanceof String||v instanceof Boolean||v instanceof Number))m.put(e.getKey(),v);}
         if(language!=null)m.put("language",language);
-        if(!SettingsLayout.TRIAL_SOUNDS){Object e=m.get("engine_sound_engine");if(e instanceof Integer)m.put("engine_sound_engine",SettingsLayout.engine((Integer)e));}   // as it plays; no 소리 종류: the phone shows no synthesizers
-        else{m.put(SynthSet.COUNT,SynthSet.B_ENGINES.length);if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);SynthSet.carPops(m);}   // always there: how a phone knows this car has the synthesizers, and which (SoundSheet)
+        {Object e=m.get("engine_sound_engine");if(!SettingsLayout.TRIAL_SOUNDS&&e instanceof Integer)m.put("engine_sound_engine",SettingsLayout.engine((Integer)e));}   // as it plays
+        if(SettingsLayout.SYNTHS){m.put(SynthSet.COUNT,SynthSet.B_ENGINES.length);if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);SynthSet.carPops(m);}   // always there: how a phone knows this car has the synthesizers, and which (SoundSheet); without them no 소리 종류: the phone shows none
         {Object g=ui==null?null:ui.get(GearRatios.KEY);if(CarModel.current()!=CarModel.PD&&g instanceof String)m.put(GearRatios.KEY,g);}   // 배운 기어비: another car's phone shows the same gear rpm
         if(CarSpec.rows(CarModel.current().product).length>0)m.put(CarSense.SENT,CarSense.text());   // 구성: the car's result, the phone picks none of its own
         m.put("car_product",CarModel.current().product);   // the phone draws the same logo (owner 12-22); not a setting, never edited back

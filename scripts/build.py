@@ -78,7 +78,8 @@ def main():
     for name, file in (("LICENSE.txt", "LICENSE"), ("LICENSE-MIT.txt", "LICENSE-MIT.txt"), ("NOTICE.md", "NOTICE.md")):
         assets["assets/licenses/" + name] = (ROOT / file).read_bytes()
     # 정식 without the sounds on trial (SettingsLayout.TRIAL_SOUNDS false): their files stay out too
-    trial = "boolean TRIAL_SOUNDS=true;" in (shared / "com/veloster/vehicle/SettingsLayout.java").read_text(encoding="utf-8")
+    switches = (shared / "com/veloster/vehicle/SettingsLayout.java").read_text(encoding="utf-8")
+    trial, synths = "boolean TRIAL_SOUNDS=true;" in switches, "boolean SYNTHS=true;" in switches
     if args.app in ("dashboard", "seconddisplay", "hub"):   # hub: 화면 밝기 (VideoSetupManager)
         abi = out / "compile-only-abi"
         abi.mkdir()
@@ -220,7 +221,7 @@ def main():
         # checks that they belong to the sources); Android unpacks the one for its CPU at install
         # (폰 엔진음: the phone app carries the dashboard's)
         jni = (ROOT / "apps/dashboard" if args.app == "seconddisplay" else app) / "jniLibs"
-        for so in sorted(jni.glob("*/*.so")) if trial else []:
+        for so in sorted(jni.glob("*/*.so")) if trial or synths else []:
             archive.write(so, "lib/" + so.relative_to(jni).as_posix(), compress_type=zipfile.ZIP_DEFLATED)
     print("Created unsigned APK: " + str(target))
     print("Not installable as-is. See docs/BUILD.md for API17 signing and vehicle compatibility limits.")

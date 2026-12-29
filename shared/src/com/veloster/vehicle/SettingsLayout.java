@@ -72,10 +72,15 @@ public final class SettingsLayout {
      *  line and the sound never starts, whatever was saved. ponytail: a flag, not a removal. */
     public static final boolean ENGINE_SOUND=true;
     /** The sounds and sound menus still on trial (owner 12-24): beta true, main false until they are released. false hides, in
-     *  both apps, the synthesizers (로드 · 트랙), the recordings and their pack, 물리 모델 and 폰 엔진음; scripts/build.py then leaves their
+     *  both apps, the recordings and their pack, 물리 모델 and 폰 엔진음; scripts/build.py then leaves their
      *  files out. What is saved stays as it is (another key is never written), and plays as a sound that is there: soundKind(), engine().
      *  Not final: the tests set the way they check, on both branches (TrialSoundsTest: false). Set before any other class here loads. */
-    public static boolean TRIAL_SOUNDS=true;
+    public static boolean TRIAL_SOUNDS=false;
+    /** The two synthesizers (로드 · 트랙), apart from TRIAL_SOUNDS since v1.40.0. false: 정식 as v1.39.0 was, one family of engines, no
+     *  chips, a saved 로드 · 트랙 plays as the old engine, and build.py leaves their .so out. Not final, for the tests. */
+    public static boolean SYNTHS=true;
+    /** 트랙 alone: false leaves 로드 · 기존, and a saved 트랙 plays as the old engine (TrialSoundsTest). */
+    public static boolean TRACK=true;
     public static final int SOUND_ON=0,SOUND_ROUTE=1,SOUND_ENGINE=2,SOUND_EXHAUST=3,SOUND_VOLUME=4,SOUND_MIX=5,SOUND_POP=6,SOUND_TURBO=7,SOUND_BOV=8,SOUND_LEAD=9,
         SOUND_POP_LEN=10,SOUND_LIMITER=11,SOUND_CRACK=12,SOUND_BUBBLE=13,SOUND_FAST=14,SOUND_YIELD=15,SOUND_BOOST=16,SOUND_REV=17,SOUND_PLACE=18,SOUND_BASS=19,SOUND_LOUD=20;
     /** The last − / + row: SOUND_VOLUME..SOUND_STEP_LAST. The 시험 rows (2026-12-03, owner: "try them, off by default"):

@@ -129,6 +129,32 @@ public final class MediaControl {
         return true;
     }
     private static boolean quiet(Context context){return android.provider.Settings.System.getInt(context.getContentResolver(),"media_notification",1)!=1;}
+    /** The BT song's name on the car's own cluster while 곡 바뀜 알림 is off (owner 12-29). With the setting off the stock BTAudio skips,
+     *  with its band, the name it sends the cluster for a song that came by itself (BluetoothPlayerManager$7, V141); the other music
+     *  apps send theirs whatever the setting is. The same call goes out here, once a song (MediaReceiver): ClusterManager's
+     *  updateClusterInfo(mode, track 0, seconds 0, title, user input 1). The stock service makes the messages, cuts the title at
+     *  64 letters and drops another source's. A stock band up (first): the driver's wheel key, for which BTAudio sends the
+     *  name itself. SONG_WAIT: a call or guidance is on, nothing sent. */
+    static final int SONG_NONE=0,SONG_SENT=1,SONG_WAIT=2;
+    static int clusterSong(Context context,String title,boolean first)throws Exception{
+        boolean guided=Tbt.current(android.os.SystemClock.elapsedRealtime()).active;if(guided&&!first)return SONG_WAIT;   // a long drive: cheap
+        if(!quiet(context)||mode(context)!=0x36)return SONG_NONE;
+        if(first){
+            IBinder osd=system("com.mobis.auto.server.OsdService");Parcel q=Parcel.obtain(),r=Parcel.obtain();
+            try{q.writeInterfaceToken("com.mobis.auto.server.IOsdService");
+                if(osd!=null&&osd.transact(4,q,r,0)){r.readException();if(r.readInt()!=0)return SONG_NONE;}   // isOsdShowing
+            }finally{r.recycle();q.recycle();}
+        }
+        if(guided||calling(context))return SONG_WAIT;
+        IBinder cluster=system("com.hkmc.micom.cluster");if(cluster==null)return SONG_NONE;
+        Parcel q=Parcel.obtain(),r=Parcel.obtain();
+        try{q.writeInterfaceToken("com.hkmc.cluster.IClusterService");
+            q.writeInt(0x36);q.writeInt(0);q.writeInt(0);q.writeString(title.length()>64?title.substring(0,64):title);q.writeInt(1);
+            if(!cluster.transact(3,q,r,0))return SONG_NONE;   // updateClusterInfo
+            r.readException();return SONG_SENT;
+        }finally{r.recycle();q.recycle();}
+    }
+    private static IBinder system(String name)throws Exception{return (IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,name);}
     private static boolean muted(Context context){
         try{Class<?> type=Class.forName("com.hkmc.media.MicomAudioManager");
             return Boolean.TRUE.equals(type.getMethod("getUserMuteState").invoke(type.getConstructor(Context.class).newInstance(context)));}

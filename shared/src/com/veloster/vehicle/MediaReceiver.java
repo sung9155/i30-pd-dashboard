@@ -29,10 +29,39 @@ public final class MediaReceiver extends BroadcastReceiver {
         if(visible&&registered!=null){ask(registered);askAgainSoon();}
     }
     public MediaReceiver(MediaState state){this.state=state;}
+    // The BT song's name to the car's cluster while 곡 바뀜 알림 is off on the dashboard (MediaControl.clusterSong). song: the last title
+    // seen, null: none since we came up or the source changed. The first one then is not sent: the stock app sent that itself.
+    private volatile boolean front;private volatile String song;
+    private static final long SONG_MS=700,SONG_WAIT_MS=3000;   // the stock band, if any, is up by then · a call or guidance: looked at again
+    private Runnable songJob;
+    /** VehicleDash: the dashboard is (not) what the driver looks at. */
+    void front(boolean on){if(front==on)return;front=on;if(!on)songDrop();}
+    private void songDrop(){if(songJob!=null)handler.removeCallbacks(songJob);songJob=null;}
+    private void songSeen(Intent i){
+        if(i.getBooleanExtra("invisible",false)){if(song!=null)song="";songDrop();return;}   // no track: the stock app cleared the name
+        String title=i.getStringExtra("filename");if(title==null||title.trim().isEmpty()||title.equals(song))return;
+        boolean known=song!=null;song=title;songDrop();
+        if(known&&front)songLater(title,true);
+    }
+    private void songLater(final String title,final boolean first){
+        if(handler==null)handler=new android.os.Handler(android.os.Looper.getMainLooper());
+        songJob=new Runnable(){public void run(){final Runnable me=this;TAGS.execute(new Runnable(){public void run(){
+            final Context c=registered;if(!front||c==null||!title.equals(song))return;
+            try{
+                int r=MediaControl.clusterSong(c,title,first);
+                if(r==MediaControl.SONG_WAIT)handler.post(new Runnable(){public void run(){if(songJob==me)songLater(title,false);}});
+                else if(r==MediaControl.SONG_SENT)android.util.Log.i("VehicleDash","Cluster: BT song name sent");
+            }catch(Exception e){android.util.Log.w("VehicleDash","Cluster song name: "+e);}   // not tried again
+            catch(LinkageError e){android.util.Log.w("VehicleDash","Cluster song name: "+e);}
+        }});}};
+        handler.postDelayed(songJob,first?SONG_MS:SONG_WAIT_MS);
+    }
     // 카세트 itself in view: the album of each BT song, once, from the stock AVRCP service (its widget update has none).
     private boolean deck;
     public void deckVisible(boolean visible){if(deck==visible)return;deck=visible;if(visible)readTag();}
     private static final java.util.concurrent.ExecutorService TAGS=java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** Once what was asked of it is done (tests). */
+    static void idle()throws Exception{TAGS.submit(new Runnable(){public void run(){}}).get();}
     /** The read itself (a test's own). */
     interface TagSource{String[] read(Context c)throws Exception;}
     static TagSource tags=new TagSource(){public String[] read(Context c)throws Exception{return MediaControl.bluetoothAlbum(c);}};
@@ -70,6 +99,7 @@ public final class MediaReceiver extends BroadcastReceiver {
     }
     public void start(Context context){
         if(registered!=null)return;
+        song=null;
         IntentFilter filter=new IntentFilter();for(String action:MediaState.ACTIONS)filter.addAction(action);
         filter.addAction(MODE_CHANGED);
         try{
@@ -105,6 +135,7 @@ public final class MediaReceiver extends BroadcastReceiver {
     }
     public void stop(){
         if(handler!=null)handler.removeCallbacks(retry);
+        songDrop();
         if(registered==null)return;
         try{registered.unregisterReceiver(this);}
         catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver detach failed",e);}
@@ -113,7 +144,7 @@ public final class MediaReceiver extends BroadcastReceiver {
     public void onReceive(Context context,Intent intent){
         if(intent==null)return;
         if(MODE_CHANGED.equals(intent.getAction())){
-            if(intent.hasExtra("com.hkmc.mode.EXTRA_MODE_TYPE")){int m=intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1);state.mode(m);
+            if(intent.hasExtra("com.hkmc.mode.EXTRA_MODE_TYPE")){int m=intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1);state.mode(m);song=null;songDrop();
                 readPresets(true);android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null){ask(context);askAgainSoon();}}
             return;
         }
@@ -143,7 +174,7 @@ public final class MediaReceiver extends BroadcastReceiver {
                 // OEM partial widget broadcasts use -1 for an omitted field.
                 int status=intent.getIntExtra("playstate",-1);if(status==0||status==1)state.playback(source,status);
             }
-            if(source==1)readTag();
+            if(source==1){readTag();songSeen(intent);}
         }catch(RuntimeException e){android.util.Log.e("VehicleDash","Malformed media update",e);}
     }
 }

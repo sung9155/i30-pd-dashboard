@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """곡 바뀜 알림 off on the dashboard only: the stock setting (media_notification) is 0 while the dashboard shows and 1 again when it
-leaves, is killed or the car restarts; a 0 of the driver's own is left alone. And while it is off, ▶▶ to Bluetooth goes to the BT
-service (no band), else as the car's key. Doubles of the settings, the alarm and the stock service. Nothing sounds.
+leaves, is killed or the car restarts; a 0 of the driver's own is left alone. While it is off, ▶▶ to Bluetooth goes to the BT
+service (no band), else as the car's key, and a new BT song's name goes to the car's cluster as the stock app would send it, once. Doubles of the settings, the alarm and the stock service. Nothing sounds.
 """
 from pathlib import Path
 import os
@@ -99,6 +99,62 @@ public class KeyProbe {
  }}''',
 })
 
+# the BT song's name to the cluster: MediaReceiver's timing on a hand-run Handler, the call itself on doubles of the stock services
+SONG = dict(KEYS)
+SONG.pop('com/veloster/vehicle/KeyProbe.java')
+SONG.update({
+    'android/util/Log.java': 'package android.util; public class Log {public static int i(String t,String m){return 0;}public static int w(String t,String m){if(!m.contains("dead"))throw new AssertionError(m);return 0;}public static int e(String t,String m,Throwable e){throw new AssertionError(m,e);}}',
+    'android/os/Handler.java': '''package android.os; public class Handler {public static java.util.List<Runnable> jobs=new java.util.ArrayList<Runnable>();public static java.util.List<Long> after=new java.util.ArrayList<Long>();
+ public Handler(Looper l){}public synchronized void removeCallbacks(Runnable r){int i=jobs.indexOf(r);if(i>=0){jobs.remove(i);after.remove(i);}}public boolean post(Runnable r){return postDelayed(r,0);}
+ public synchronized boolean postDelayed(Runnable r,long ms){jobs.add(r);after.add(ms);return true;}}''',
+    'android/os/Parcel.java': '''package android.os; public class Parcel {public static boolean band;public String token;public java.util.List<Object> in=new java.util.ArrayList<Object>();public static Parcel obtain(){return new Parcel();}public void recycle(){}
+ public void writeInterfaceToken(String t){token=t;}public void writeInt(int v){in.add(v);}public void writeString(String s){in.add(s);}public void readException(){}public int readInt(){return band?1:0;}public String readString(){return "";}}''',
+    'android/os/IBinder.java': '''package android.os; public class IBinder {public static java.util.List<String> sent=java.util.Collections.synchronizedList(new java.util.ArrayList<String>());public static boolean dies;public static int tries;
+ public String getInterfaceDescriptor(){return "";}
+ public boolean transact(int code,Parcel q,Parcel r,int f){
+  if(q.token.equals("com.mobis.auto.server.IOsdService")){if(code!=4||!q.in.isEmpty())throw new AssertionError("only asked whether a band is up: "+code);return true;}
+  if(!q.token.equals("com.hkmc.cluster.IClusterService")||code!=3)throw new AssertionError("nothing but updateClusterInfo: "+q.token+" "+code);
+  tries++;if(dies)throw new RuntimeException("dead");sent.add(q.in.toString());return true;}}''',
+    'android/os/ServiceManager.java': 'package android.os; public class ServiceManager {public static IBinder getService(String n){if(!n.equals("com.hkmc.micom.cluster")&&!n.equals("com.mobis.auto.server.OsdService"))throw new AssertionError(n);return new IBinder();}}',
+    'com/veloster/vehicle/SongProbe.java': '''package com.veloster.vehicle;
+import android.content.*;import android.os.*;import android.provider.Settings;import com.hkmc.mode.ModeManager;
+public class SongProbe {
+ static MediaReceiver r=new MediaReceiver(new MediaState());static Context c=new Context();
+ static void song(String t){r.onReceive(c,new Intent(MediaState.ACTIONS[1]).putExtra("filename",t).putExtra("artist","Band"));}
+ static void mode(int m){ModeManager.mode=m;r.onReceive(c,new Intent("com.hkmc.intent.action.MODE_CHANGED").putExtra("com.hkmc.mode.EXTRA_MODE_TYPE",m));}
+ static long wait;
+ /** One round of the handler: every job now waiting, then what the worker thread posts back. */
+ static void turn()throws Exception{java.util.List<Runnable> now=new java.util.ArrayList<Runnable>(Handler.jobs);wait=Handler.after.isEmpty()?0:Handler.after.get(0);Handler.jobs.clear();Handler.after.clear();for(Runnable j:now)j.run();MediaReceiver.idle();
+  if(!Handler.after.isEmpty()&&Handler.after.get(0)==0){Runnable back=Handler.jobs.remove(0);Handler.after.remove(0);back.run();}}
+ static void sent(String want,String why){String s=IBinder.sent.toString();IBinder.sent.clear();if(!s.equals(want))throw new AssertionError(why+": "+s+", not "+want);}
+ static String name(String t){return "[[54, 0, 0, "+t+", 1]]";}
+ static void guide(boolean on){Tbt.set(new Tbt.State(on,on,"TURN","",90,300,5,10,"",""),SystemClock.elapsedRealtime());}
+ public static void main(String[] a){try{go();System.out.println("PASS");System.exit(0);}catch(Throwable e){e.printStackTrace();System.exit(1);}}
+ static void go()throws Exception{
+  Settings.System.value=0;r.start(c);r.front(true);turn();
+  song("One");turn();sent("[]","the song on when we came up: the stock app sent it");
+  song("Two");song("Two");if(!Handler.after.toString().equals("[700]"))throw new AssertionError(Handler.after+"");turn();sent(name("Two"),"once");song("Two");turn();sent("[]","the same song again");
+  song("Three");song("Four");turn();sent(name("Four"),"skipped through: the last one only");
+  StringBuilder l=new StringBuilder();while(l.length()<100)l.append('x');song(l.toString());turn();sent(name(l.substring(0,64)),"64 letters, as the stock service");
+  song("");song("  ");turn();sent("[]","no name");
+  Settings.System.value=1;song("On");turn();sent("[]","the setting on: the stock app sends");
+  Settings.System.value=null;song("None");turn();sent("[]","no such setting");Settings.System.value=0;
+  Parcel.band=true;song("Wheel");turn();turn();sent("[]","a stock band up (the wheel key): the stock app sent it");Parcel.band=false;
+  // a call, guidance: held, the last song sent once after it
+  ModeManager.call=true;song("Call 1");turn();song("Call 2");turn();sent("[]","in a call");turn();sent("[]","still");if(wait!=3000)throw new AssertionError("looked at again: "+wait);
+  ModeManager.call=false;turn();sent(name("Call 2"),"after the call");turn();sent("[]","once");
+  guide(true);song("Guided");turn();turn();sent("[]","while guided");guide(false);turn();sent(name("Guided"),"after it");
+  // another source, or it changes while held
+  mode(0x31);song("USB on");turn();sent("[]","another source");mode(0x36);song("Back");turn();sent("[]","just changed: the stock app sends");song("Next");turn();sent(name("Next"),"and on");
+  ModeManager.call=true;song("Held");turn();mode(0x74);ModeManager.call=false;turn();turn();sent("[]","held, then another source");mode(0x36);song("Again");
+  // the dashboard away: seen, not sent; and nothing left waiting
+  r.front(false);song("Away");turn();sent("[]","away");r.front(true);song("Away");turn();sent("[]","sent by the stock app meanwhile");song("Here");r.front(false);turn();sent("[]","left before it went");r.front(true);
+  // a dead service: one try
+  IBinder.dies=true;IBinder.tries=0;song("Dead");turn();turn();turn();if(IBinder.tries!=1||!Handler.jobs.isEmpty())throw new AssertionError("tried "+IBinder.tries);IBinder.dies=false;
+  song("Last");r.stop();turn();sent("[]","stopped");
+ }}''',
+})
+
 
 def run(test, stubs, main, sources, sourcepath=()):
     java, javac = java_tools()
@@ -109,7 +165,7 @@ def run(test, stubs, main, sources, sourcepath=()):
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text, encoding='utf-8')
         first = tmp / 'src' / (main.replace('.', '/') + '.java')
-        extra = [tmp / 'src' / n for n in stubs if n.startswith('com/hkmc/')]
+        extra = [tmp / 'src' / n for n in stubs if n.startswith('com/hkmc/') or n.endswith('/ServiceManager.java')]   # asked for by name only
         subprocess.run([str(javac), '-encoding', 'UTF-8', '-nowarn', '-proc:none', '-sourcepath',
                         os.pathsep.join(map(str, (tmp / 'src',) + tuple(sourcepath))), '-d', str(tmp / 'out'),
                         *map(str, [first] + extra + list(sources))], check=True)
@@ -124,6 +180,9 @@ class NoticeTest(unittest.TestCase):
 
     def test_next_song_without_the_band(self):
         run(self, KEYS, 'com.veloster.vehicle.KeyProbe', [], (ROOT / 'shared/src', ROOT / 'i30pd_port/app/preview'))
+
+    def test_the_song_name_still_reaches_the_cluster(self):
+        run(self, SONG, 'com.veloster.vehicle.SongProbe', [], (ROOT / 'shared/src', ROOT / 'i30pd_port/app/preview'))
 
 
 if __name__ == '__main__':

@@ -7,6 +7,7 @@
 - 앱은 값을 **읽기만** 한다. 차에 아무것도 보내지 않는다(OBD는 읽기 요청만 보낸다).
 - 이 문서와 코드가 다르면 코드가 맞다. CAN 프레임을 어떻게 찾았는지는 [`HSCAN_DECODE.md`](HSCAN_DECODE.md)에 있다.
 - 이 표(`Telemetry`) 밖에서 오는 것: 고장코드(`DtcReader`, 진단 서비스로 UDS `19 02` 읽기만), ECU 번호(`EcuId`, 누를 때만 OBD `09`·UDS `22 F1xx` 읽기, 출처는 그 파일 머리), 순정 내비 길안내(`TbtReader`, `com.hkmc.micom.cluster` 덤프), GPS(`Gps`, 택시 요금 지역·속도 보정).
+- 차로 나가는 곡 이름: 내 앱의 곡 바뀜 알림을 계기판에서 껐을 때만, 새 블루투스 곡 이름을 순정 `ClusterService`에 순정 앱과 같은 호출(`updateClusterInfo`)로 곡당 한 번 건넨다(`MediaControl.clusterSong`). CAN 메시지는 순정 서비스가 만든다. 통화·길안내 중에는 미룬다. 실차 미확인.
 
 ## 출처와 파싱 표기
 

@@ -20,6 +20,25 @@ final class AmpFaces extends ClusterKit {
     static final int[][] STAGE={null,{22,74,226,92,5},{14,64,772,206,8},{28,78,376,196,24},{0,52,800,328,0},{0,52,800,428,0}};
     private static final float[][] KEY={null,{100,230,18,60},{470,312,24,72},{216,422,26,92},{400,432,26,84},{400,430,26,88}};
     static final float[][] LIST={{500,118,776,22,11},{502,96,782,29,11},null,{446,104,774,31,8},null,null};
+    /** The car's volume ({l, t, r, b}; NAmpCluster.vol): slid left / right, − / + a tap. The keys of 와이드 데크 and 둥근 라디오 make
+     *  room for it, 세 칸 앰프's four buttons get narrower; without it the faces are as before. */
+    private static final float[][] VOL={null,{196,214,302,246},{496,296,612,328},{160,371,272,398},{150,449,268,477},{540,412,656,440}};
+    private static final float[] KEY2={392,312,22,64},KEY3={216,436,22,92};
+    private float[] keys(int s){return a.vol()?s==2?KEY2:s==3?KEY3:KEY[s]:KEY[s];}
+    private float switchL(){return a.vol()?308:205+wx;}
+    private float switchW(){return a.vol()?41:66;}
+    private final float[] vb=new float[4];
+    float[] volBox(int s){float[] b=VOL[s];vb[0]=b[0]-4;vb[1]=b[1]-6;vb[2]=b[2]+4;vb[3]=Math.min(480,b[3]+6);return vb;}
+    private void volStill(Canvas c){
+        if(!a.vol())return;float[] b=VOL[style];boolean over=style==5;
+        round(c,b[0],b[1],b[2],b[3],6,over?0x96000000:style==3?bg:trk);float y=(b[1]+b[3])/2+6;
+        bold(c,"−",b[0]+13,y,18,over?0xffffffff:txt,C);bold(c,"+",b[2]-13,y,18,over?0xffffffff:txt,C);
+    }
+    private void volLive(Canvas c){
+        if(!a.vol())return;float[] b=VOL[style];int v=a.level();
+        fitText(c,a.volText(),(b[0]+b[2])/2,(b[1]+b[3])/2+4,15,b[2]-b[0]-46,v<0?mut:style==5?0xffffffff:txt,C,Typeface.DEFAULT_BOLD);
+        if(v>0)fill(c,b[0]+8,b[3]-4,b[0]+8+(b[2]-b[0]-16)*v/VehicleVolume.MAX,b[3]-2,acc);
+    }
     private static final int[] DIAL={0,4,7},FEW={1,0,4};
     private static final String[] LABEL={"RPM","km/h","가속","브레이크","부스트","출력","토크","유온","수온","흡기"};
     private static final String[] LAMP={"ESC","TCS","ABS","BRK","TPMS"},SWITCH={"파형","막대","차량","목록"};
@@ -61,10 +80,10 @@ final class AmpFaces extends ClusterKit {
         txt=0xfff2f6f8;mut=0xff91a5ae;pan=n?0xff10161b:0xff101820;lin=n?0xff283238:0xff293943;trk=n?0xff1d262c:0xff1b2228;dim=n?0xff16262f:0xff12212a;bg=n?0xff07090b:0xff070a0c;
         int f=shown(style);
         wl=-PixelCluster.extL*4;wr=800+ex+PixelCluster.extR*4;inL=wl+PixelCluster.inL*4;inR=wr-PixelCluster.inR*4;dn=PixelCluster.extB*4+ey-(style==4?rs:0);
-        if(style==4&&(wr-wl>800||dn>0))stillPart(c);else if(style!=5)still(c,key(key(key(2,style),style==1?f:0),(a.eq?1:0)|(a.playlist?2:0)|(phone?4:0)));
+        if(style==4&&(wr-wl>800||dn>0))stillPart(c);else if(style!=5)still(c,key(key(key(2,style),style==1?f:0),(a.eq?1:0)|(a.playlist?2:0)|(phone?4:0)|(a.vol()?8:0)));
         picture(c,f);
         switch(style){case 1:amp(c);break;case 2:deck(c);break;case 3:radio(c);break;case 4:video(c);break;default:cinema(c);}
-        transport(c);
+        transport(c);if(style==5)volStill(c);volLive(c);
     }
 
     // ---- what stands still -------------------------------------------------------------------------------------------
@@ -73,7 +92,7 @@ final class AmpFaces extends ClusterKit {
         if(style==1){
             round(c,10,62,486+wx,262,8,pan);round(c,10,270,486+wx,470+eh,8,pan);round(c,pl,pt,pr,pb,8,pan);
             round(c,24,186,472+wx,192,3,trk);
-            for(int i=phoneShape()?2:0;i<4;i++){float x=208+wx+i*66;boolean on=switched(i);round(c,x,214,x+60,246,6,on?dim:trk);fitText(c,t(SWITCH[i]),x+30,236,15,54,on?acc:mut,C,Typeface.DEFAULT_BOLD);}
+            for(int i=phoneShape()?2:0;i<4;i++){float x=switchL()+3+i*switchW(),w=switchW()-6;boolean on=switched(i);round(c,x,214,x+w,246,6,on?dim:trk);fitText(c,t(SWITCH[i]),x+w/2,236,15,w-(a.vol()?2:6),on?acc:mut,C,Typeface.DEFAULT_BOLD);}
             if(a.eq)for(int i=0;i<10;i++){float x=slideX(i);round(c,x-4,306,x+4,440+eh,4,trk);fitText(c,t(LABEL[i]),x,460+eh,LABEL[i].length()>3?11:13,44,mut,C,Typeface.DEFAULT);}
             for(int i=0;i<5;i++){float x=lampX(i),r=lampX(i+1)-4.5f;round(c,x,pb-40,r,pb-12,5,pan);outline(c,x,pb-40,r,pb-12,5,1,lin);}
         }else if(style==2){
@@ -88,6 +107,7 @@ final class AmpFaces extends ClusterKit {
             fill(c,wl,380+dn,wr,385+dn,trk);
             for(int i=0;i<3;i++)if(up)text(c,t(LABEL[FEW[i]]),(wr-wl)*(2*i+1)/6,480+ey-16,17,mut,C,Typeface.DEFAULT);else text(c,t(LABEL[FEW[i]]),inR-18-(2-i)*92,456+dn,14,mut,R,Typeface.DEFAULT);
         }
+        volStill(c);
     }
     private float slideX(int i){return 40+wx/20+i*(46.4f+wx/10);}
     private float lampX(int i){return pl+10+i*(pr-pl-13.5f)/5;}
@@ -177,7 +197,7 @@ final class AmpFaces extends ClusterKit {
     }
     private int keyN(){return phone?0:MediaState.keys(music);}   // the phone cannot press the car's player here: no keys
     private void transport(Canvas c){
-        int n=keyN();float[] k=KEY[style];float s=k[2],cy=k[1];boolean white=style==5;
+        int n=keyN();float[] k=keys(style);float s=k[2],cy=k[1];boolean white=style==5;
         for(int i=-1;i<=1;i++){
             if(n==0||n==2&&i==0)continue;
             float x=k[0]+i*k[3];boolean lit=i==down&&now<downUntil;
@@ -222,8 +242,8 @@ final class AmpFaces extends ClusterKit {
                 else fitText(c,number(i),x+w/2,t+55,Math.min(32,24+ex/18),w-6,ink(i,txt),C,Typeface.DEFAULT_BOLD);
                 if(f>0)fill(c,x+8,t+h-13,x+8+(w-16)*f,t+h-9,acc);}
             return;}
-        line1(c,title(),16,306,340,26,txt,false,Typeface.DEFAULT_BOLD);
-        line1(c,byline(),16,330,340,16,mut,false,Typeface.DEFAULT);
+        float tw=a.vol()?266:340;line1(c,title(),16,306,tw,26,txt,false,Typeface.DEFAULT_BOLD);
+        line1(c,byline(),16,330,tw,16,mut,false,Typeface.DEFAULT);
         seg7(c,a.time,626,290,34,acc,trk,true);text(c,a.duration,784,322,17,mut,R,Typeface.DEFAULT);
         bar(c,16,350,784,6,true);
         for(int i=0;i<10;i++){float x=14+i*77.4f,f=frac(i);fitText(c,number(i),x+36.5f,428,24,69,ink(i,txt),C,Typeface.DEFAULT_BOLD);if(f>0)fill(c,x+8,455,x+8+57*f,459,acc);}
@@ -281,22 +301,23 @@ final class AmpFaces extends ClusterKit {
     }
 
     // ---- taps: the keys first, then 세 칸 앰프's four buttons, the picture, and what is left steps the look by its half ------
-    static final int KEYS=0,BUTTON=10,PICTURE=20,PREV=21,NEXT=22;
-    /** What is at x, y: KEYS + (-1, 0, 1), BUTTON + i, PICTURE, or a half (PREV, NEXT). On a wide picture only its middle is
+    static final int KEYS=0,BUTTON=10,PICTURE=20,PREV=21,NEXT=22,VOLUME=30;
+    /** What is at x, y: KEYS + (-1, 0, 1), BUTTON + i, VOLUME, PICTURE, or a half (PREV, NEXT). On a wide picture only its middle is
      *  the picture's, so the looks can be stepped at both sides of every face. */
     int hit(float x,float y){
-        int s=NAmpCluster.style;float[] k=KEY[s];int n=keyN();shaped(s);
+        int s=NAmpCluster.style;float[] k=keys(s);int n=keyN();shaped(s);
+        if(a.vol()){float[] b=volBox(s);if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])return VOLUME;}
         if(n>0&&Math.abs(y-k[1])<=30&&Math.abs(x-k[0])<1.5f*k[3]){int i=Math.round((x-k[0])/k[3]);if(n==3||i!=0)return KEYS+i;}
-        if(s==1&&y>=208&&y<=252&&x>=205+wx+(phoneShape()?132:0)&&x<=469+wx)return BUTTON+(int)clamp((x-205-wx)/66,0,3);
+        if(s==1&&y>=208&&y<=252&&x>=switchL()+(phoneShape()?132:0)&&x<=469+wx+(a.vol()?3:0))return BUTTON+(int)clamp((x-switchL())/switchW(),0,3);
         float[] g=stage;float w=g[2]==800?800+ex:g[2],side=w>440?130*w/800:0;if(!phoneShape()&&side>0)side=130;
         if(x>=g[0]+side&&x<=g[0]+w-side&&y>=g[1]&&y<=Math.min(g[1]+g[3],390)+(up?ey-rs*(s==4?1:0):0))return PICTURE;
         return x<400+ex/2?PREV:NEXT;
     }
     void press(int k){down=k;downUntil=now+180;}
     @Override void taps(Taps t){
-        int s=NAmpCluster.style;float[] k=KEY[s];int n=keyN();shaped(s);String[] id={"prev","play","next"};
+        int s=NAmpCluster.style;float[] k=keys(s);int n=keyN();shaped(s);String[] id={"prev","play","next"};
         for(int i=-1;i<=1;i++)if(n==3||n==2&&i!=0)t.add("namp."+id[i+1],id[i+1],"",k[0]+(i-.5f)*k[3],k[1]-30,k[0]+(i+.5f)*k[3],k[1]+30,Taps.TAP);
-        if(s==1)for(int i=phoneShape()?2:0;i<4;i++)t.add("namp.switch"+i,SWITCH[i],switched(i)?"on":"off",205+wx+i*66,208,271+wx+i*66,252,Taps.TAP);
+        if(s==1)for(int i=phoneShape()?2:0;i<4;i++)t.add("namp.switch"+i,SWITCH[i],switched(i)?"on":"off",switchL()+i*switchW(),208,switchL()+(i+1)*switchW(),252,Taps.TAP);
         float[] g=stage;int side=g[2]>500?130:0;t.add("namp.film",FILM[NAmpCluster.film[s]],"",g[0]+side,g[1],g[0]+g[2]-side,Math.min(g[1]+g[3],390),Taps.TAP);
         t.add("look.prev","previous look","",0,440,14,478,Taps.TAP);t.add("look.next","next look","",786,440,800,478,Taps.TAP);
     }

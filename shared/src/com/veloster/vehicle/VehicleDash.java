@@ -1980,7 +1980,7 @@ public final class VehicleDash extends View implements Runnable {
         boolean deckOn=resumed&&getVisibility()==VISIBLE&&!picker&&!blocked&&screen==ClusterPicker.CASSETTE;
         boolean audioOn=resumed&&getVisibility()==VISIBLE&&!picker&&!blocked&&renderer.audioShown();
         if(ampOn||deckOn||audioOn)ampTick(tick,ampOn,audioOn);else stopAmp();
-        audioVolume(audioOn);
+        audioVolume(ampOn||audioOn);
         if(!renderer.audioShown()&&renderer.audio.release())invalidate();   // off 카오디오: its panel goes at once
         if(!ampOn)renderer.amp.faces.film.release();   // off N앰프: its picture and the worker go at once
         {int ck=CassetteCluster.cue;if(ck!=0){CassetteCluster.cue=0;   // a key of the 카세트 screen: latched, released or tapped
@@ -2123,26 +2123,26 @@ public final class VehicleDash extends View implements Runnable {
         if(ampCapture==null)return;
         ampCapture.select(0);ampQueue.clear();renderer.amp.spectrum=renderer.deck().spectrum=renderer.audio.spectrum=null;renderer.amp.setQueue(null);
     }
-    // 카오디오's volume: read only while the screen shows; sent only from a finger on the knob or − / + (from upstream 4c1937d4)
+    // 카오디오's and N앰프's volume: read only while the screen shows; sent only from a finger on the knob, the bar or − / + (from upstream 4c1937d4 · 310a875b)
     private VehicleVolume volume;private final KnobDrag knob=new KnobDrag();private VehicleVolume.Reading knobFrom;
     static{CarAudioCluster.async=true;}   // the car: its panels are made off this thread
     private void audioVolume(boolean on){
         if(!SettingsLayout.VOLUME_KNOB)return;
         if(volume==null){if(!on)return;volume=new VehicleVolume(new MicomVolume());}
         volume.show(on);if(!on){knob.cancel();return;}
-        renderer.audio.knob=!volume.gone();renderer.audio.volume=volume.value();
+        renderer.audio.knob=!volume.gone();renderer.audio.volume=volume.value();renderer.amp.knob=!volume.gone();renderer.amp.volume=volume.value();
     }
     /** The whole gesture is the knob's once it begins there: no swipe, no tap. A second finger or leaving the screen ends it. */
     private boolean knobTouch(MotionEvent e,float x,float y){
-        int a=e.getActionMasked();boolean on=volume!=null&&!blocked&&!picker&&renderer.audioShown();
-        if(a==MotionEvent.ACTION_DOWN){knobbing=false;if(!on||!knob.begin(renderer.audio.dial(),x,y))return false;knobFrom=volume.reading();touching=false;knobbing=true;return true;}
+        int a=e.getActionMasked();boolean amp=renderer.ampShown(),on=volume!=null&&!blocked&&!picker&&(amp||renderer.audioShown());
+        if(a==MotionEvent.ACTION_DOWN){knobbing=false;knobAmp=amp;if(!on||!(amp?knob.slide(renderer.amp.volBox(),x,y):knob.begin(renderer.audio.dial(),x,y)))return false;knobFrom=volume.reading();touching=false;knobbing=true;return true;}
         if(!knobbing)return false;
-        if(!on||a==MotionEvent.ACTION_POINTER_DOWN||a==MotionEvent.ACTION_CANCEL)knob.cancel();
+        if(!on||amp!=knobAmp||a==MotionEvent.ACTION_POINTER_DOWN||a==MotionEvent.ACTION_CANCEL)knob.cancel();
         int s=knob.move(x,y,a==MotionEvent.ACTION_UP);if(s!=0)volume.step(knobFrom,s);
         if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_CANCEL)knobbing=false;
         return true;
     }
-    private boolean knobbing;
+    private boolean knobbing,knobAmp;
     private void requestMedia(int command){if(!blocked)mediaKey(activity,command,activity);}
     /** A media key (-1 previous, 1 next, 2 play, 3 pause, 4 stop, 5 mute, 7 랜덤, 8 반복, 531 and up a radio station in kHz, 0 play/pause toggle) to the source shown, off the
      *  main thread, one at a time: the dashboard's keys, and the phone's 음악 keys (mediaOut, issue #11, no toast on the car). */
@@ -3016,7 +3016,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!blocked&&!picker&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             if(!blocked&&!picker&&renderer.ecoShown()&&EcoCluster.onFare(x,y)){EcoCluster.holding=true;postDelayed(ecoHold,1000);}
             removeCallbacks(musicHold);musicHeld=false;musicDir=!blocked&&!picker&&symmetric?renderer.musicHoldDir(x,y):0;if(musicDir!=0)postDelayed(musicHold,450);
-            knobTouch(event,x,y);
+            renderer.amp.gaining=false;knobTouch(event,x,y);
             return true;
         }
         if(knobTouch(event,x,y))return true;
@@ -3034,6 +3034,7 @@ public final class VehicleDash extends View implements Runnable {
         if(event.getAction()==MotionEvent.ACTION_MOVE&&!blocked&&!picker&&renderer.ampShown()){   // N앰프's playlist follows the finger
             if(touching&&Math.abs(y-downY)<12)return true;
             if(renderer.amp.scroll(downX,downY,y,y-lastMoveY)){touching=false;lastMoveY=y;invalidate();return true;}
+            if(renderer.amp.gain(downX,downY,x,y)){touching=false;invalidate();return true;}   // its bars' height: up / down on them
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&header.move(x,y,event.getEventTime())){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;invalidate();return true;}
         if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;}return true;}
@@ -3042,6 +3043,7 @@ public final class VehicleDash extends View implements Runnable {
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
         removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;
         if(header.up(event.getEventTime())){touching=false;return true;}   // a strip scroll is never a tap
+        if(renderer.amp.gaining){renderer.amp.gaining=touching=false;return true;}   // however far aside it went: no swipe
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
         if(musicHeld){musicHeld=false;invalidate();return true;}   // 가사 싱크 held: its steps are done

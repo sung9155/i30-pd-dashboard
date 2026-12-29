@@ -13,9 +13,10 @@ final class AmpCapture implements Runnable {
         return target.session==AmpSpectrum.BLUETOOTH?250:4000;
     }
 
-    /** How often 카세트 · 카오디오 are read; N앰프 AMP_MS. */
-    static final int DECK_MS=25,AMP_MS=50;
-    /** The wait until the next read of a deck, lateMs after this one was due: the reads and a late wake do not add up, and after a
+    /** How often the sound is read (N앰프 too since 12-29, after upstream 310a875b; its 12 ms is not taken, never measured on the
+     *  head unit), and the wait after a read that gave nothing. */
+    static final int DECK_MS=25,MISS_MS=50;
+    /** The wait until the next read, lateMs after this one was due: the reads and a late wake do not add up, and after a
      *  stall it goes on from now instead of catching up (from upstream e3adaba9). */
     static int deckWait(long lateMs){return (int)Math.max(2,DECK_MS-lateMs);}
     AmpSpectrum select(int session){return select(session,false,false);}
@@ -84,9 +85,7 @@ final class AmpCapture implements Runnable {
                     misses=0;
                     retryMs=initialRetry(target);
                 }else if(++misses>=3)throw new IllegalStateException();
-                int wait=AMP_MS;
-                if(target.deck&&misses==0){long now=SystemClock.elapsedRealtime();wait=deckWait(now-due);due=now+wait;}
-                else due=SystemClock.elapsedRealtime()+wait;
+                long now=SystemClock.elapsedRealtime();int wait=misses==0?deckWait(now-due):MISS_MS;due=now+wait;
                 if(!waitFor(target,wait))return;
             }
         }finally{

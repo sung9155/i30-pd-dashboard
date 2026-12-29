@@ -1214,6 +1214,7 @@ public final class UiText {
         EN.put("마찰 토크","Friction torque");
         EN.put("마찰원","Friction circle");
         EN.put("막대","Bar");
+        EN.put("막대 높이","Bar height");
         EN.put("많음","More");
         EN.put("많이 줄임","Much less");
         EN.put("말티재","Maltijae");

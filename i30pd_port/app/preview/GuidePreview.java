@@ -26,7 +26,7 @@ public final class GuidePreview {
         q[Telemetry.CLUTCH]=s(0);
         if(parked){q[7]=s(0);q[0]=s(750);q[9]=s(0);q[11]=s(0);q[12]=s(0);q[10]=s(12);q[Telemetry.BOOST]=s(0);}
         android.graphics.Paint bg=new android.graphics.Paint(1);bg.setColor(Theme.current().map(0xff040506));c.drawRect(0,53,800,480,bg);
-        new RaceRenderer().draw(c,q,ShiftGuide.evaluate(q,ShiftGuide.target(0,prof),prof),now,r.stats(),prof,false,null,null);
+        new RaceRenderer().draw(c,q,ShiftGuide.evaluate(q,ShiftGuide.target(0,prof),prof,now),now,r.stats(),prof,false,null,null);
         ImageIO.write(img,"png",new File(out,name+"."+lang+".png"));
     }
     static Telemetry.Sample s(float v){return new Telemetry.Sample(v,true,false,true,false,0);}

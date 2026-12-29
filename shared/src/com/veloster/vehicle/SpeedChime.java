@@ -10,7 +10,7 @@ public final class SpeedChime {
     /** The speed, km/h: 0 = off, else MIN..MAX in STEP with − / + (2026-12-01: the owner wanted up to 250; it used to
      *  cycle 0, 100, 105, 110, 120, still valid). The row's label toggles off / DEFAULT, the old Japanese limit. */
     public static final int MIN=50,MAX=250,STEP=5,DEFAULT=105;
-    /** The sounds (ShiftBeep.CHIMES order) and how often each rings, ms. */
+    /** The sounds (Chimes.SOUNDS order) and how often each rings, ms. */
     public static final String[] NAMES={"AE86 킨콘","GR86 삐삐삐","기계식 종","딩","유리 톡톡","전자 부저"};
     public static final long[] PERIOD_MS={1150,2100,2000,2000,2000,2000};
     static final float HYSTERESIS=3;

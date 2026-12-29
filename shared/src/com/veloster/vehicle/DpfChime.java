@@ -15,7 +15,7 @@ package com.veloster.vehicle;
  */
 public final class DpfChime {
     public static final int START=1,END=2;
-    /** The sounds, places in ShiftBeep.CHIMES: change those two rows to change the sounds. */
+    /** The sounds, places in Chimes.SOUNDS: change those two rows to change the sounds. */
     static final int START_SOUND=6,END_SOUND=7;
     /** hscan brings the bit about 12 times a second, OBD 01 8B (when hscan has none) every 2 s. A regeneration runs for many
      *  minutes, so 5 s costs nothing: 60 hscan samples or 3 replies. */

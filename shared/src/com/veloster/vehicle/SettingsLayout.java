@@ -33,10 +33,12 @@ public final class SettingsLayout {
     public static final int LINK=SPICK+1;
     public static final int LINK_BACK=0,LINK_NOW=1,LINK_LOG=2;
     /** The list the sheet shows (-1 none): 알림음 종류, 1·2·3단 아래 맞춤 소리 (끔 first), 차임 소리, 엔진. Set by VehicleDash. */
-    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_SCOPE=5;
+    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_SCOPE=5,SPK_CRUISE=6,SPK_LANE=7;   // 크루즈 · 차로's three marks; 차로 보조 해제음: 끔, its sounds, then 음량 − and +
+    /** The 음량 − and + tiles of SPK_LANE. */
+    public static final int LANE_QUIETER=LaneOff.NAMES.length+1,LANE_LOUDER=LANE_QUIETER+1;
     public static volatile int spick=-1;
     /** Sounds in list t, without 완료. */
-    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_SCOPE?DOWN_SCOPES.length:0;}
+    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_SCOPE?DOWN_SCOPES.length:t==SPK_CRUISE?CRUISE_MARKS.length:t==SPK_LANE?LANE_LOUDER+1:0;}
     /** RPM pane rows (the numbers, 12-10): 변속 목표, 변속 알림음 RPM (ShiftGuide.beepRpm) and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;
@@ -219,7 +221,7 @@ public final class SettingsLayout {
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). Grids.mode places them. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYR_COLOR=MODE_FIRST+3,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,
-        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1,MODE_TAXI=MODE_FX+1,MODE_TAPE=MODE_TAXI+1,MODE_TRIPLE=MODE_TAPE+1,MODE_OPEN=MODE_TRIPLE+1,MODE_REAR=MODE_OPEN+1,MODE_CRUISE=MODE_REAR+1;   // MODE_OPEN: 시동 때 계기판 열기; MODE_FX: 화면 전환 효과 (owner 12-18); MODE_TAXI: 택시 미터 바로 시작 (upstream 89edaab9)
+        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1,MODE_TAXI=MODE_FX+1,MODE_TAPE=MODE_TAXI+1,MODE_TRIPLE=MODE_TAPE+1,MODE_OPEN=MODE_TRIPLE+1,MODE_REAR=MODE_OPEN+1,MODE_CRUISE=MODE_REAR+1,MODE_LANE_OFF=MODE_CRUISE+1;   // MODE_OPEN: 시동 때 계기판 열기; MODE_FX: 화면 전환 효과 (owner 12-18); MODE_TAXI: 택시 미터 바로 시작 (upstream 89edaab9)
     /** 화면 옵션 · 알림음 · 내비 on one page (owner 12-25): cells side by side, nothing scrolls. A row is {id, share of the width, id,
      *  share, ...}: a cell is as wide as its words and buttons need at their own size, in both languages (GridPaneTest). */
     public static final class Grid{
@@ -242,11 +244,11 @@ public final class SettingsLayout {
             int[][] r={{NAVI_STATE,6},{NAVI_INSTALL,3,NAVI_REMOVE,3},{NAVI_OSD,3,NAVI_HUD,3},{NAVI_SAFETY,3,NAVI_MINI,3},{NAVI_ALPHA,6},{NAVI_MAP,6}};
             return new Grid(BOTTOM-NAVI_NOTE_H,MAP_PACE?r:java.util.Arrays.copyOf(r,r.length-1));}
         /** 주행 모드 (모드 색 · 모드 화면, their three screens), 상단 바 (로고 · 날씨 · 시계 · 길안내), then the screens' own. cruise: a car whose 크루즈 · 차로
-         *  is read (CarModel.cruiseLane), its cell beside the logo's. */
+         *  is read (CarModel.cruiseLane), its cell and 차로 보조 해제음 beside the logo's; both open their list. */
         private static Grid mode(boolean cruise){
             int[][] r={{MODE_COLOR,3,MODE_SCREEN,3},{MODE_FIRST,2,MODE_FIRST+1,2,MODE_FIRST+2,2},{MODE_LOGO,4,MODE_WEATHER,2},NAVI_ON?new int[]{MODE_CLOCK,3,MODE_TBT,2,MODE_ICE,2}:new int[]{MODE_CLOCK,4,MODE_ICE,2},
                 {MODE_LYR_COLOR,3,MODE_TRIPLE,3},{MODE_FX,3,MODE_OPEN,3},REAR_VIEW?new int[]{MODE_TAPE,5,MODE_TAXI,5,MODE_REAR,4}:new int[]{MODE_TAPE,3,MODE_TAXI,3},{MODE_TUNNEL,6}};
-            if(cruise){r[2]=new int[]{MODE_LOGO,61,MODE_CRUISE,39};r[3]=NAVI_ON?new int[]{MODE_CLOCK,5,MODE_TBT,3,MODE_WEATHER,3}:new int[]{MODE_CLOCK,4,MODE_WEATHER,2};r[5]=new int[]{MODE_FX,211,MODE_OPEN,214,MODE_ICE,173};}
+            if(cruise){r[2]=new int[]{MODE_LOGO,325,MODE_CRUISE,130,MODE_LANE_OFF,143};r[3]=NAVI_ON?new int[]{MODE_CLOCK,5,MODE_TBT,3,MODE_WEATHER,3}:new int[]{MODE_CLOCK,4,MODE_WEATHER,2};r[5]=new int[]{MODE_FX,211,MODE_OPEN,214,MODE_ICE,173};}
             return new Grid(BOTTOM,TunnelAlert.ENABLED?r:java.util.Arrays.copyOf(r,r.length-1));}   // 터널 내기 알림: 보류 (owner 12-16)
         /** The shift beep, the matched sounds, the chime; the three volumes and speeds with the effects' switches beside them. */
         private static Grid fx(boolean diesel){
@@ -263,7 +265,7 @@ public final class SettingsLayout {
     public static final int STEPPED=1,PICKED=2;
     public static int ends(int cat,int i){
         if(cat==FX)return i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL?STEPPED:i==FX_BEEP_SOUND||i==FX_DOWN_SCOPE||i==FX_CHIME_SOUND||i>=FX_DOWN1&&i<FX_DOWN1+3?PICKED:0;
-        return cat==MODE&&(i==MODE_TRIPLE||i==MODE_CRUISE)?PICKED:0;}
+        return cat==MODE&&i==MODE_TRIPLE?PICKED:0;}
     /** The parts of such a cell under x: 1 the left button, 2 the right one, 0 [기본값], 3 the rest. A finger may land a little inside. A cell
      *  of 350 px or less has no room for [기본값]. */
     public static int part(float l,float r,boolean def,float x){return x<l+STEP_W+10?1:x>r-STEP_W-10?2:def&&r-l>350&&x>=r-STEP_W-14-DEF_W&&x<=r-STEP_W-10?0:3;}
@@ -286,8 +288,10 @@ public final class SettingsLayout {
     public static final int PAINT_SKY=CarPaint.IDS.length,PAINT_WIDE_PLATE=PAINT_SKY+1,PAINT_NARROW_PLATE=PAINT_SKY+2,PAINT_TRANS=PAINT_SKY+3,PAINT_ICON=PAINT_SKY+4;
     /** 앱 아이콘 (owner 12-25): 자동 and CarModel.iconOrder's pictures side by side, cells this wide. */
     public static final float ICON_SEG_W=44;
+    /** 로고's three where 크루즈 · 차로 and 차로 보조 해제음 are beside it. */
+    static final float LOGO_SEG_W=72;
     /** The width of row i's side by side choices. */
-    public static float segW(int cat,int i){return cat==PAINT&&i==PAINT_ICON?ICON_SEG_W:SEG_W;}
+    public static float segW(int cat,int i){return cat==PAINT&&i==PAINT_ICON?ICON_SEG_W:cat==MODE&&i==MODE_LOGO&&CarModel.current().cruiseLane()?LOGO_SEG_W:SEG_W;}
     public static final int[] PAINT_ORDER={1,10,4,3, 0,9,7,5, 2,8,11,6, 13,12};
     /** Display names for Theme.IDS, in that order. */
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","람보","그린","세이지","에메랄드","틸","네온","아이스","그라파이트","BMW","나이트","네이비","퍼플","마젠타","로즈","모노"};
@@ -335,7 +339,7 @@ public final class SettingsLayout {
             case RPM:return RPM_BEEP+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return DEV_CARPLAY+(carplayTest?1:0);case FLOAT:return 0;
             case PICK:return ClusterPicker.listed()+1;default:return 0;}
     }
-    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
+    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:spick==SPK_LANE?3:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
     private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H+THEME_PREV_H:TOP;}
     /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
     public static final float THEME_BAR_H=46;

@@ -61,6 +61,8 @@ public final class GridPaneTest {
             for(int s=0;s<ClusterPicker.LISTED;s++){for(int k=0;k<3;k++)modes[k]=ClusterPicker.nth((s+k)%ClusterPicker.LISTED);draw("mode_on"+x);}
             for(int k=0;k<4;k++){PitRenderer.look(ClusterPicker.TRIPLE,k);draw("mode_triple"+x);}PitRenderer.look(ClusterPicker.TRIPLE,0);
             for(int k=2;k>=0;k--){PitRenderer.cruiseMark=k;draw("mode_cruise"+k+x);}   // 크루즈 · 차로
+            for(int k=0;k<=LaneOff.NAMES.length;k++){LaneOff.sound=k;draw("mode_lane"+k+x);SettingsLayout.spick=SettingsLayout.SPK_LANE;int was=cat;cat=-1;draw("lane_sheet"+k+x);SettingsLayout.spick=-1;cat=was;}   // 차로 보조 해제음 and its sheet
+            LaneOff.sound=0;SettingsLayout.spick=SettingsLayout.SPK_CRUISE;{int was=cat;cat=-1;draw("cruise_sheet"+x);SettingsLayout.spick=-1;cat=was;}
             CarModel.use("js_kr");places();for(int k=0;k<3;k++)modes[k]=ClusterPicker.nth(k);pane(SettingsLayout.MODE);draw("mode_other"+x);CarModel.use("pd_kr");   // a car without it: the cells as before
             // 알림음: every sound, scope and speed
             for(int d=0;d<2;d++){SettingsLayout.diesel=d==1;String y=(d==1?"_diesel":"")+x;pane(SettingsLayout.FX);

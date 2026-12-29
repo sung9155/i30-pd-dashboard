@@ -418,6 +418,12 @@ public final class VehicleDash extends View implements Runnable {
     private void pickSound(int t,int i,SharedPreferences.Editor e){
         if(t==SettingsLayout.SPK_SCOPE){downScope=i;e.putInt("downshift_scope",downScope);}
         else if(t==SettingsLayout.SPK_BEEP){beepSound=i;e.putInt("shift_beep_sound",beepSound);beep.play(mixPath(this),beepSound,beepVol/100f);}
+        else if(t==SettingsLayout.SPK_CRUISE){PitRenderer.cruiseMark=i;e.putInt("cruise_mark",i);}
+        else if(t==SettingsLayout.SPK_LANE){   // 차로 보조 해제음: each touch is its sample, 음량 too
+            if(i==SettingsLayout.LANE_QUIETER||i==SettingsLayout.LANE_LOUDER){if(LaneOff.sound==0)return;
+                LaneOff.vol=LaneOff.cleanVol(LaneOff.vol+(i==SettingsLayout.LANE_LOUDER?LaneOff.VOL_STEP:-LaneOff.VOL_STEP));e.putInt("lane_off_vol",LaneOff.vol);}
+            else{LaneOff.sound=i;e.putInt("lane_off_sound",i);}
+            if(LaneOff.sound>0)beep.playChime(mixPath(this),LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f);}
         else if(t==SettingsLayout.SPK_CHIME){SpeedChime.sound=i;e.putInt("speed_chime_sound",i);beep.playChime(mixPath(this),i,SettingsLayout.fxVol/100f);}
         else{int dk=t-SettingsLayout.SPK_DOWN1;downSounds[dk]=i-1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);   // 0 is 끔
             if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);}
@@ -1466,6 +1472,7 @@ public final class VehicleDash extends View implements Runnable {
              for(int k=0;k<3;k++)downSounds[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));
              SettingsLayout.floatSound=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false)&&p.getBoolean("float_sound",false);   // 엔진 사운드 = 항상 (soundTick)
              soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));floatSoundDirty=true;speedCalLoad(p);
+             LaneOff.sound=LaneOff.cleanSound(p.getInt("lane_off_sound",0));LaneOff.vol=LaneOff.cleanVol(p.getInt("lane_off_vol",LaneOff.VOL_DEFAULT));   // 차로 보조 해제음
              SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.color=FloatPanel.COLOR_THEME;   // the 색 row is gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
@@ -1797,7 +1804,9 @@ public final class VehicleDash extends View implements Runnable {
         if(CarSense.dirty()&&engineCtx!=null)engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putString(CarSense.SEEN,CarSense.seen()).apply();   // 차 구성 인식: at once at the next start
         {int k=CarEngine.dpf.due();   // DPF 재생 알림: like the speed chime (another app in front too), but one ring, so before it; a shift sound of this state goes first
          if(k!=0&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0&&beeper(engineCtx,d).playChime(mixPath(d),k==DpfChime.START?DpfChime.START_SOUND:DpfChime.END_SOUND,SettingsLayout.fxVol/100f)){
-             CarEngine.dpf.rang(System.currentTimeMillis());dpfUntil=now+ShiftBeep.CHIME_MS[DpfChime.START_SOUND];soundLog("dpf "+(k==DpfChime.START?"start":"end"),st,d,shown);}}
+             CarEngine.dpf.rang(System.currentTimeMillis());dpfUntil=now+Chimes.MS[DpfChime.START_SOUND];soundLog("dpf "+(k==DpfChime.START?"start":"end"),st,d,shown);}}
+        if(LaneOff.due(st.laneOffs,now)&&now>=dpfUntil&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0&&beeper(engineCtx,d).playChime(mixPath(d),LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f)){   // 차로 보조 해제음: as the DPF chime
+            LaneOff.rang();dpfUntil=now+Chimes.MS[LaneOff.FIRST+LaneOff.sound-1];soundLog("lane assist off",st,d,shown);}
         if(CarEngine.chimeDue&&now>=dpfUntil&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
         {String n=taxiKeep==null?null:taxiKeep.note;if(n!=null){taxiKeep.note=null;android.util.Log.i("VehicleDash",n);}}
@@ -3219,11 +3228,12 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_TAXI){TaxiCluster.launchStart=!TaxiCluster.launchStart;e.putBoolean("taxi_launch",TaxiCluster.launchStart);}
                     else if(i==SettingsLayout.MODE_OPEN){PitRenderer.openAtStart=!PitRenderer.openAtStart;e.putBoolean(com.veloster.dashboard.OpenAtStart.KEY,PitRenderer.openAtStart);}   // owner 12-25
                     else if(i==SettingsLayout.MODE_REAR){HeaderTabs.rearOn=!HeaderTabs.rearOn;e.putBoolean("rear_view",HeaderTabs.rearOn);}   // 후방 보기
-                    else if(i==SettingsLayout.MODE_CRUISE){int n=SettingsLayout.CRUISE_MARKS.length;PitRenderer.cruiseMark=(PitRenderer.cruiseMark+(cz==1?n-1:1))%n;e.putInt("cruise_mark",PitRenderer.cruiseMark);}   // ‹ ›
+                    else if(i==SettingsLayout.MODE_CRUISE)SettingsLayout.spick=SettingsLayout.SPK_CRUISE;   // the sheet
+                    else if(i==SettingsLayout.MODE_LANE_OFF)SettingsLayout.spick=SettingsLayout.SPK_LANE;
                     else if(i==SettingsLayout.MODE_TAPE){CassetteCluster.tapeMotion=!CassetteCluster.tapeMotion;e.putBoolean("tape_motion",CassetteCluster.tapeMotion);}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){int n=SettingsLayout.TRIPLE_COLORS.length,sg=(PitRenderer.look(ClusterPicker.TRIPLE)+(cz==1?n-1:1))%n;
                         PitRenderer.look(ClusterPicker.TRIPLE,sg);e.putInt(PitRenderer.lookKey(ClusterPicker.TRIPLE),sg);}   // ‹ ›; the name steps on
-                    else if(i==SettingsLayout.MODE_LOGO){int sg=segTap(cr,x,3,SettingsLayout.SEG_W);if(sg<0)sg=!PitRenderer.headerLogo?1:PitRenderer.headerLogoN?0:2;   // 끔 · i30 PD · N (from 언어 · 단위, 12-14); the name steps
+                    else if(i==SettingsLayout.MODE_LOGO){int sg=segTap(cr,x,3,SettingsLayout.segW(pane,i));if(sg<0)sg=!PitRenderer.headerLogo?1:PitRenderer.headerLogoN?0:2;   // 끔 · i30 PD · N (from 언어 · 단위, 12-14); the name steps
                         PitRenderer.headerLogo=sg>0;PitRenderer.headerLogoN=sg==2;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);}
                     else if(i==SettingsLayout.MODE_CLOCK){int sg=segTap(cr,x,2,SettingsLayout.SEG_W);renderer.clock12=sg>=0?sg==1:!renderer.clock12;e.putBoolean("clock_12h",renderer.clock12);}   // as the clock's hold
                     else if(i==SettingsLayout.MODE_TBT){PitRenderer.tbtBand=!PitRenderer.tbtBand;e.putBoolean("tbt_band",PitRenderer.tbtBand);}   // from 내비 (12-14), same key

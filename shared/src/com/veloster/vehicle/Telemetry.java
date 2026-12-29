@@ -847,6 +847,8 @@ public final class Telemetry {
     public synchronized boolean laneAssist(long now){return lane(now)==CruiseLane.ASSIST;}
     synchronized int cruise(long now){if(now<toldUntil)return toldCruise;return CarModel.current().cruiseLane()?cruiseLane.cruise(now):CruiseLane.NONE;}
     synchronized int lane(long now){if(now<toldUntil)return toldLane;return CarModel.current().cruiseLane()?cruiseLane.lane(now):CruiseLane.NONE;}
+    /** Releases by the car so far (LaneOff.count): CarState carries it to the main thread. */
+    synchronized int laneOffs(){return cruiseLane.off.count;}
     synchronized java.util.List<String> cruiseLines(long now,long wall){return cruiseLane.take(now,wall);}
     public synchronized void hscanPd(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||b==null)return;

@@ -12,7 +12,7 @@ public final class SettingsSheetTest {
     static String src(String f)throws Exception{return new String(Files.readAllBytes(Paths.get("shared/src/com/veloster/vehicle/"+f)),StandardCharsets.UTF_8);}
     public static void main(String[] a)throws Exception{
         int S=SettingsLayout.SPICK;
-        int[] lens={SettingsLayout.BEEP_SOUNDS.length,SettingsLayout.BEEP_SOUNDS.length+1,SettingsLayout.BEEP_SOUNDS.length+1,SettingsLayout.BEEP_SOUNDS.length+1,SpeedChime.NAMES.length,SettingsLayout.DOWN_SCOPES.length};
+        int[] lens={SettingsLayout.BEEP_SOUNDS.length,SettingsLayout.BEEP_SOUNDS.length+1,SettingsLayout.BEEP_SOUNDS.length+1,SettingsLayout.BEEP_SOUNDS.length+1,SpeedChime.NAMES.length,SettingsLayout.DOWN_SCOPES.length,SettingsLayout.CRUISE_MARKS.length,SettingsLayout.LANE_LOUDER+1};
         for(int t=0;t<lens.length;t++){SettingsLayout.spick=t;
             check(SettingsLayout.spickCount(t)==lens[t]&&SettingsLayout.count(S)==lens[t]+1,"sheet "+t+": every sound, then 완료");
             float w=SettingsLayout.itemW(S),h=SettingsLayout.itemH(S);

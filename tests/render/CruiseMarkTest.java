@@ -14,7 +14,7 @@ public final class CruiseMarkTest {
     private static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
     static final int N=CruiseLane.NONE,OFF=CruiseLane.OFF,ON=CruiseLane.ON,W=CruiseLane.WAIT,L=CruiseLane.LOST,B=CruiseLane.BOTH,A=CruiseLane.ASSIST;
     static final Telemetry MODEL=new Telemetry();static long now=5_000_000;
-    static void car(int cruise,int lane){CarEngine.state=new CarEngine.CarState(now,1,MODEL.snapshot(now),MODEL.profile(),0,0,cruise,lane);}
+    static void car(int cruise,int lane){CarEngine.state=new CarEngine.CarState(now,1,MODEL.snapshot(now),MODEL.profile(),0,0,cruise,lane,0);}
     static int[] strip(PitRenderer p){Bitmap s=p.headerStrip(800,480,false,now+=100);int[] px=new int[800*52];s.getPixels(px,0,800,0,0,800,52);return px;}
     /** The same from x to the bar's right end. */
     static boolean same(int[] a,int[] b,float from){for(int y=0;y<52;y++)for(int x=(int)Math.ceil(from);x<800;x++)if(a[y*800+x]!=b[y*800+x])return false;return true;}

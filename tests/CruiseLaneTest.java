@@ -79,12 +79,12 @@ public final class CruiseLaneTest {
         c=new Car();c.run(1000);List<String> l=c.said();check(l!=null&&l.size()==2&&l.get(0).contains("scc=- lane=-")&&l.get(1).contains("scc=off lane=wait"),"the start: "+l);
         c.run(5000);check(c.said()==null,"nothing changed, nothing said");
         c.t.hscanPd(0xc7,0x02,new byte[]{10,0,0,0},c.now+20);c.t.hscanPd(0xc7,0x02,new byte[]{0,0,0,0},c.now+60);c.cruise(1);c.brake=2;c.sys=5;c.run(400);l=c.said();
-        check(l.size()==3&&l.get(0).contains("btn 2 main 1")&&l.get(1).contains("btn 0 main 0")&&l.get(2).contains("scc=on lane=- | mode 1")&&l.get(2).contains("sys 5")&&l.get(2).contains("act 1 req 1")&&l.get(2).endsWith("brake 2 | turn 0/0"),
+        check(l.size()==3&&l.get(0).contains("btn 2 main 1")&&l.get(1).contains("btn 0 main 0")&&l.get(2).contains("scc=on lane=- | mode 1")&&l.get(2).contains("sys 5")&&l.get(2).contains("act 1 req 1")&&l.get(2).contains("brake 2 | turn 0/0 | opt"),
             "a button, then one block in one line: "+l);
         c.cut=true;c.run(4000);l=c.said();check(l.size()==1&&l.get(0).contains("scc=- lane=-"),"cut off, said once: "+l);
         c.cut=false;c.run(400);c.said();
         for(int i=0;i<40;i++){c.t.hscanPd(0xc7,0x01,set(new byte[8],19,1,i/5%2),c.now+1);c.block();}   // a lamp going on and off
-        l=c.said();check(l.size()==1&&l.get(0).endsWith("turn 1/0"),"the blinking is one line: "+l);for(int i=0;i<30;i++){c.t.hscanPd(0xc7,0x01,new byte[8],c.now+1);c.block();}l=c.said();check(l.size()==1&&l.get(0).endsWith("turn 0/0"),"and its end: "+l);
+        l=c.said();check(l.size()==1&&l.get(0).contains("| turn 1/0 |"),"the blinking is one line: "+l);for(int i=0;i<30;i++){c.t.hscanPd(0xc7,0x01,new byte[8],c.now+1);c.block();}l=c.said();check(l.size()==1&&l.get(0).contains("| turn 0/0 |"),"and its end: "+l);
         String stamp=l.get(0).substring(0,18);check(stamp.matches("\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d\\d\\d"),"its time: "+stamp);
         for(int i=0;i<3000;i++){c.brake=1+i%2;c.block();}l=c.said();check(l.size()==CruiseLane.MAX_LINES,"no writer: the last "+l.size());
 

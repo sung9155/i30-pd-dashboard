@@ -50,8 +50,12 @@ final class CruiseLane {
     private int laneCount = -1, sys, toi, toiFault, sysWarn, left, right, fcw, fcwWarn;
     private long laneAt = NEVER;
     // EMS12, TCS13, CLU11, CGW1
-    private int act = -1, req = -1, brake, still, over, equip, aebEquip, button, main, limiter;
+    private int optLine, ldwsSwitch, act = -1, req = -1, brake, still, over, equip, aebEquip, button, main, limiter;
     private long actAt = NEVER, reqAt = NEVER, leftAt = NEVER, rightAt = NEVER, apartAt = NEVER;
+    // MDPS11, CLU11: the driver's torque, last over LaneOff.FORCE at forceAt; 60 km/h or more (the speed itself is not kept)
+    private float torque; private long forceAt = NEVER; private int over60;
+    /** 차로 보조 해제음: judged here once a tick, its decision a line in the log. */
+    final LaneOff off = new LaneOff(); private String note = "";
 
     private long key = -1, dirtyAt = NEVER;
     private int saidCruise = NONE, saidLane = NONE;
@@ -77,7 +81,7 @@ final class CruiseLane {
                 if (zero(b)) { laneAt = NEVER; laneCount = -1; }
                 else { count = bits(b, 36, 4); if (laneCount >= 0 && count != laneCount) laneAt = now; laneCount = count; }
                 sys = bits(b, 2, 4); sysWarn = bits(b, 6, 4); left = bits(b, 10, 2); right = bits(b, 12, 2); toi = bits(b, 27, 1); toiFault = bits(b, 28, 1);
-                fcw = bits(b, 40, 3); fcwWarn = bits(b, 43, 2);
+                fcw = bits(b, 40, 3); fcwWarn = bits(b, 43, 2); optLine = bits(b, 59, 3);
                 break;
             case 0x09:   // EMS12: ACC_ACT, BRAKE_ACT (1 released, 2 pressed)
                 if (b.length != 8) return;
@@ -87,10 +91,17 @@ final class CruiseLane {
                 req = zero(b) ? -1 : bits(b, 54, 1); reqAt = now; over = bits(b, 45, 2); still = bits(b, 47, 1); equip = bits(b, 52, 1); aebEquip = bits(b, 63, 1); break;
             case 0x02:   // CLU11: the wheel's cruise buttons while pressed (1 RES+, 2 SET-, 3 gap, 4 cancel), MAIN, the limiter's
                 if (b.length != 4) return;
-                button = bits(b, 0, 3); main = bits(b, 3, 1); limiter = bits(b, 4, 1); break;
+                button = bits(b, 0, 3); main = bits(b, 3, 1); limiter = bits(b, 4, 1); over60 = bits(b, 8, 9) >= 120 && bits(b, 8, 9) < 511 ? 1 : 0; break;
             case 0x01:   // CGW1: the turn signals
                 if (b.length != 8) return;
                 if (bits(b, 19, 1) == 1) leftAt = now; if (bits(b, 62, 1) == 1) rightAt = now; break;
+            case 0x17:   // MDPS11: CR_Mdps_DrvTq
+                if (b.length != 8) return;
+                int raw = bits(b, 11, 12); if (raw == 0xfff) return;
+                torque = raw * 0.01f - 20.48f; if (Math.abs(torque) >= LaneOff.FORCE) forceAt = now; return;
+            case 0x04:   // CLU13: the lane assist's switch by name (56|1), 0 in every drive so far
+                if (b.length != 8) return;
+                ldwsSwitch = bits(b, 56, 1); break;
             default: return;
         }
         long k = key(now); if (k != key) { key = k; dirtyAt = now; }
@@ -113,7 +124,9 @@ final class CruiseLane {
     /** The engine's tick: a line too when a value ran out with no frame to say so. */
     void tick(long now) {
         if (now == dirtyAt) return;   // mid-block
+        String said = off.feed(alive(laneAt, now) ? sys : -1, toi == 1, now - Math.max(leftAt, rightAt) <= LaneOff.TURN_MS, now - forceAt <= LaneOff.FORCE_MS, now);
         flush();
+        if (said != null) { note = " | off " + said; add(now); note = ""; }
         if (key != -1 && (cruise(now) != saidCruise || lane(now) != saidLane)) add(now);
     }
 
@@ -127,7 +140,7 @@ final class CruiseLane {
     private long key(long now) {
         long k = 0;
         int[] v = {mode, 2, fail, 2, stop, 1, take, 1, warn, 2, dec, 1, aebFail, 2, aebState, 2, aebAct, 1, sys, 4, toi, 1, toiFault, 1, sysWarn, 4, left, 2, right, 2, fcw, 3,
-            fcwWarn, 2, act + 1, 2, req + 1, 2, over, 2, still, 1, equip, 1, aebEquip, 1, button, 3, main, 1, limiter, 1, brake, 2, blink(leftAt, now), 1, blink(rightAt, now), 1};
+            fcwWarn, 2, act + 1, 2, req + 1, 2, over, 2, still, 1, equip, 1, aebEquip, 1, button, 3, main, 1, limiter, 1, brake, 2, blink(leftAt, now), 1, blink(rightAt, now), 1, optLine, 3, ldwsSwitch, 1};
         for (int i = 0; i < v.length; i += 2) k = k << v[i + 1] | v[i];
         return k;
     }
@@ -142,7 +155,8 @@ final class CruiseLane {
             + " | mode " + mode + " fail " + fail + " stop " + stop + " take " + take + " warn " + warn + " dec " + dec + " aeb " + aebFail + "/" + aebState + "/" + aebAct
             + " | sys " + sys + " toi " + toi + " flt " + toiFault + " warn " + sysWarn + " dep " + left + "/" + right + " fcw " + fcw + "/" + fcwWarn
             + " | act " + act + " req " + req + " over " + over + " still " + still + " equip " + equip + "/" + aebEquip
-            + " | btn " + button + " main " + main + " lim " + limiter + " | brake " + brake + " | turn " + blink(leftAt, at) + "/" + blink(rightAt, at));
+            + " | btn " + button + " main " + main + " lim " + limiter + " | brake " + brake + " | turn " + blink(leftAt, at) + "/" + blink(rightAt, at)
+            + " | opt " + optLine + " sw " + ldwsSwitch + " tq " + String.format(Locale.US, "%.1f", torque) + " v60 " + over60 + note);
     }
 
     /** The lines since the last call, each with the clock's time; null = none. now, wall: the same moment on both clocks. */

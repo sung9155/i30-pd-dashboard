@@ -51,8 +51,10 @@ public final class CarEngine {
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){this(at,seq,s,p,target,ColdRpm.temp(s));}
         /** 스마트 크루즈 작동 · 차로 인식 (CruiseLane.cruise, lane), NONE = '—'; drawn through CruiseLane.marks. */
         public final int cruise,lane;
-        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){this(at,seq,s,p,target,temp,CruiseLane.NONE,CruiseLane.NONE);}
-        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp,int cruise,int lane){this.cruise=cruise;this.lane=lane;
+        /** 차로 보조 해제음: releases by the car so far (LaneOff.count). */
+        public final int laneOffs;
+        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){this(at,seq,s,p,target,temp,CruiseLane.NONE,CruiseLane.NONE,0);}
+        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp,int cruise,int lane,int laneOffs){this.cruise=cruise;this.lane=lane;this.laneOffs=laneOffs;
             this.at=at;this.seq=seq;samples=s;profile=p;shiftTarget=ShiftGuide.target(target,p);
             cue=ShiftGuide.evaluate(s,shiftTarget,p,at);downs=RevMatch.downs(s,p);
             clutchIn=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
@@ -82,7 +84,7 @@ public final class CarEngine {
     /** The engine thread's half. target: 설정 → RPM's shift point (0 = the profile's). Returns the published state, or on an
      *  error the last one (kept). */
     public static CarState tick(Telemetry data,long now,int target){
-        try{data.dpfRegenJudged(dpf.state());data.grade();data.cruiseTick(now);CarSense.tick(data.hints(),stats.ratios,now);VehicleProfile.follow();Telemetry.Sample[] q=data.snapshot(now);CarState s=new CarState(now,seq+1,q,data.profile(),target,COLD.temp(ColdRpm.temp(q)),data.cruise(now),data.lane(now));seq=s.seq;state=s;CarOutlet.kick();return s;}
+        try{data.dpfRegenJudged(dpf.state());data.grade();data.cruiseTick(now);CarSense.tick(data.hints(),stats.ratios,now);VehicleProfile.follow();Telemetry.Sample[] q=data.snapshot(now);CarState s=new CarState(now,seq+1,q,data.profile(),target,COLD.temp(ColdRpm.temp(q)),data.cruise(now),data.lane(now),data.laneOffs());seq=s.seq;state=s;CarOutlet.kick();return s;}
         catch(Throwable e){errors++;lastError=e;return state;}
     }
     /** How old the last tick may be and still be drawn. Until 2026-12-04 it was 200 ms: when the head unit stalls (system_server

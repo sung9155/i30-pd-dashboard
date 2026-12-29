@@ -876,7 +876,7 @@ public final class PitRenderer {
         if(settingsCat==SettingsLayout.FONT&&pickSlot<0){drawFontPane(c);return;}
         if(settingsCat==SettingsLayout.SOUND&&SettingsLayout.ENGINE_SOUND&&pickSlot<0){drawSoundPane(c);return;}
         int cat=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&devOpen?SettingsLayout.DEV:settingsCat==SettingsLayout.DIAG&&linkOpen?SettingsLayout.LINK:settingsCat;float h=SettingsLayout.itemH(cat);SettingsLayout.Grid grid=SettingsLayout.grid(cat);
-        if(cat==SettingsLayout.SPICK)text(c,UiText.t(SPICK_TITLES[Math.min(SPICK_TITLES.length-1,SettingsLayout.spick)]),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
+        if(cat==SettingsLayout.SPICK)text(c,UiText.t(SPICK_TITLES[Math.min(SPICK_TITLES.length-1,SettingsLayout.spick)])+(SettingsLayout.spick==SettingsLayout.SPK_LANE?" · "+UiText.t("음량")+" "+LaneOff.vol+" %":""),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         else if(pickSlot>=0)text(c,ClusterPicker.MODE_NAMES[pickSlot]+" "+UiText.t("모드 화면"),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         if(cat==SettingsLayout.THEME){drawThemeBar(c);drawThemePreview(c);}
         for(int p=0;p<SettingsLayout.count(cat);p++){   // p: the place, i: the row (엔진 사운드 maps them, SettingsLayout.row)
@@ -906,7 +906,8 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
                     else if(i==SettingsLayout.MODE_OPEN){sel=openAtStart;name="시동 때 계기판 열기";sub="순정 홈일 때 한 번";value=sel?"켬":"끔";}   // owner 12-25
                     else if(i==SettingsLayout.MODE_REAR){sel=HeaderTabs.rearOn;name="후방 보기";sub="상단 바 버튼";value=sel?"켬":"끔";}
-                    else if(i==SettingsLayout.MODE_CRUISE){name="크루즈 · 차로";value=SettingsLayout.CRUISE_MARKS[cruiseMark];}   // owner 12-29
+                    else if(i==SettingsLayout.MODE_CRUISE){name="크루즈 · 차로";value=UiText.t(SettingsLayout.CRUISE_MARKS[cruiseMark])+"  ›";}   // owner 12-29
+                    else if(i==SettingsLayout.MODE_LANE_OFF){name="차로 보조 해제음";value=UiText.t(LaneOff.sound==0?"끔":LaneOff.NAMES[LaneOff.sound-1])+"  ›";}   // owner 12-30
                     else if(i==SettingsLayout.MODE_TAPE){sel=CassetteCluster.tapeMotion;name="테이프 교체 움직임";sub="카세트 · 앨범 바뀔 때";value=sel?"켬":"끔";}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TRIPLE){name="트리플 게이지 색";value=SettingsLayout.TRIPLE_COLORS[Math.max(0,Math.min(3,look(ClusterPicker.TRIPLE)))];}   // owner 12-23
                     else if(i==SettingsLayout.MODE_TAXI){sel=TaxiCluster.launchStart;name="택시 미터 바로 시작";sub="계기판 켜면 · 정차 중에도";value=sel?"켬":"끔";}   // upstream 89edaab9, off: on departure
@@ -918,6 +919,9 @@ public final class PitRenderer {
                     break;
                 case SettingsLayout.SPICK:{int t2=SettingsLayout.spick,n2=SettingsLayout.spickCount(t2);   // the sound sheet: its sounds, then 완료
                     if(i==n2){name="완료";info=false;sel=true;break;}
+                    if(t2==SettingsLayout.SPK_CRUISE){name=SettingsLayout.CRUISE_MARKS[i];sel=i==cruiseMark;break;}
+                    if(t2==SettingsLayout.SPK_LANE){name=i==0?"끔":i==SettingsLayout.LANE_QUIETER?"음량 −":i==SettingsLayout.LANE_LOUDER?"음량 +":LaneOff.NAMES[i-1];
+                        sel=i==LaneOff.sound;dim=i>=SettingsLayout.LANE_QUIETER&&(LaneOff.sound==0||LaneOff.vol==(i==SettingsLayout.LANE_QUIETER?LaneOff.VOL_STEP:LaneOff.VOL_MAX));break;}
                     int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_SCOPE?downScope:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
                     name=t2==SettingsLayout.SPK_SCOPE?SettingsLayout.DOWN_SCOPES[i]:t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
                     sel=i==cur;break;}
@@ -2219,7 +2223,7 @@ public final class PitRenderer {
     }
     /** A settings − / + button: wide, the sign large and centred in the accent (the small grey sign was easy to miss). */
     /** The sound sheet's title, by SettingsLayout.spick. */
-    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리","맞춤 소리 화면"};
+    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리","맞춤 소리 화면","크루즈 · 차로","차로 보조 해제음"};
     /** A synthesizer value as shown: made again only when a value or the language changed. */
     private final String[] synText=new String[SynthSet.ROWS.length];private int[] synFor;private String synLang;
     private String synthValue(SoundSettings.Row r){

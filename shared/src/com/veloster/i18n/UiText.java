@@ -815,6 +815,7 @@ public final class UiText {
         EN.put("낮·밤","Day · night");
         EN.put("낮·밤 색","Day / night looks");
         EN.put("낮·밤 전환","Day / night");
+        EN.put("낮게 두 번","Low double");
         EN.put("낮은 버전","Lower version");
         EN.put("낮은 차임","Low chime");
         EN.put("낮은 톤","Low tone");
@@ -837,7 +838,9 @@ public final class UiText {
         EN.put("내 차 주행","My car");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
         EN.put("내기","Recirc");
+        EN.put("내림 두 음","Two down");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
+        EN.put("내림 세 음","Three down");
         EN.put("내보내기","Export");
         EN.put("내보내기 · 가져오기 · FAT32 USB","Export · import · FAT32 USB stick");
         EN.put("내보내기 · 가져오기 · USB의 i30pd_settings.json (FAT32) · 기록은 그대로","Export · import · i30pd_settings.json on USB (FAT32) · records kept");
@@ -2473,6 +2476,8 @@ public final class UiText {
         EN.put("은빛 세로바늘","Silver Uprights");
         EN.put("은행나무숲 입구","Ginkgo forest");
         EN.put("음량","Volume");
+        EN.put("음량 +","Volume +");
+        EN.put("음량 −","Volume −");
         EN.put("음성 입력","Voice input");
         EN.put("음수 값","Negative value");
         EN.put("음악","Music");
@@ -2836,6 +2841,7 @@ public final class UiText {
         EN.put("종","lon");
         EN.put("종가속","Longitudinal G");
         EN.put("종료 후 삭제","delete after it ends");
+        EN.put("종소리 내림","Bells down");
         EN.put("좋습니다","Good");
         EN.put("좌","Left");
         EN.put("좌 방향지시등","Left turn signal");
@@ -3093,6 +3099,7 @@ public final class UiText {
         EN.put("차로 변경","Change lane");
         EN.put("차로 보내기","Send to car");
         EN.put("차로 보내는 설정","Sent to the car");
+        EN.put("차로 보조 해제음","Lane assist off");
         EN.put("차를 찾지 못함","Car not found");
         EN.put("차를 팔거나 넘기기 전에\n\n삭제:\n· i30 계기판 앱과 설정 · 기록\n· 내 앱과 설정\n\n되돌림:\n· ☆ 버튼 원래 기능\n· 화면 밝기 순정 설정\n· 가장자리 바로가기 버튼 끔\n\n다시 쓰려면 설치기로 설치","Before selling or handing over the car\n\nRemoved:\n· the i30 dashboard app, its settings and records\n· My Apps and its settings\n\nPut back:\n· the ☆ button's own function\n· the stock screen brightness\n· the edge shortcut button off\n\nTo use again, install with the installer");
         EN.put("차보다 옛 판","Older than the car's build");
@@ -3762,6 +3769,7 @@ public final class UiText {
         EN.put("흡기음","Intake");
         EN.put("흰 네모 숫자","White boxed numbers");
         EN.put("흰색","White");
+        EN.put("힘 빠짐","Power-down");
         EN.put("힘껏 가속하는 중!","Full acceleration!");
         EN.put("＋ 추가","＋ Add");
     }}

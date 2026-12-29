@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1230a] 2026-12-30
+차로 보조 해제음: 저절로 풀리면 한 번 (i30 PD) | Lane assist off: one sound when the car lets go
+소리 5가지 · 음량 · 미리 듣기, 처음에는 끔 | Five sounds, volume, preview; off at first
+버튼 · 방향지시등 · 핸들 조작에는 조용 | Silent for the switch, turn signals and steering
+화면 옵션: 로고 옆 크루즈 · 차로와 한 줄 | Screen options: beside logo and cruise · lane
+
 [car test-1229k] 2026-12-29
 상단 바: 크루즈 · 차로 표시 (i30 PD) | Top bar: cruise and lane mark (i30 PD)
 화면 옵션: 크루즈 · 차로 그림 · 글자 · 끔 | Screen options: cruise · lane picture, text or off

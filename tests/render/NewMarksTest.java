@@ -29,8 +29,8 @@ public final class NewMarksTest {
         car(null,true,null,OLD);check(left()==lines(false),"a build before 업데이트 내역 (no news_seen): every line");
         car(null,true,"v1.35.8",ClusterPicker.defaultOrder());check(!NewMarks.tab(TR)&&!NewMarks.tab(NA)&&NewMarks.tile(CL),"screens the saved order already names are not new, the rest is");
         NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)&&NewMarks.cat(NewMarks.PHONE+4),"phone 2.03: every line of the phone");
-        SettingsLayout.TRIAL_SOUNDS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-2&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
-        String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
+        SettingsLayout.TRIAL_SOUNDS=SettingsLayout.SYNTHS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-2&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
+        String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=SettingsLayout.SYNTHS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
         check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==15&&NewMarks.view(),"a test user on 1223q: only what came after it (1224o, 1225c, 1225d, 1225n, 1225q, 1225t, 1226a, 1226e x2, 1227c, 1227e, 1227f, 1227h, 1228e, 1229c), "+left());
         car(null,true,"test-1230z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");

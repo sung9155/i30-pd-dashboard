@@ -91,7 +91,7 @@ public final class NewMarks {
         }catch(RuntimeException e){ok=false;l.clear();}   // damaged: as a first install, never a wall of marks
         boolean first=saved==null?!before:!ok;if(!ok)k="";
         StringBuilder all=new StringBuilder(k);
-        for(Object[] t:TABLE){if(phone&&t[1].equals(PHONE+4)&&!SettingsLayout.TRIAL_SOUNDS)continue;   // 폰 소리 is not there yet
+        for(Object[] t:TABLE){if(phone&&t[1].equals(PHONE+4)&&!(t[2].equals(1)?SettingsLayout.SYNTHS:SettingsLayout.TRIAL_SOUNDS))continue;   // 폰 소리 is not there yet
             String since=(String)t[phone?4:3];int kind=(Integer)t[0],a=(Integer)t[1],b=(Integer)t[2];String key=key(kind,a,b);
             if(since==null||has(k,key))continue;
             if(all.length()>0)all.append(',');all.append(key);
@@ -132,7 +132,7 @@ public final class NewMarks {
         if(screen(x))return ClusterPicker.has(x.a)&&(hidden&(1L<<x.a))==0;
         if(x.a>=PHONE||x.kind==VIEW)return true;
         if(!SettingsLayout.shown(x.a))return false;
-        if(x.kind==CAT)return true;if(x.a==SettingsLayout.SOUND)return SettingsLayout.TRIAL_SOUNDS;   // 엔진 사운드 has cells, not rows (SoundPane); 트랙 only on trial
+        if(x.kind==CAT)return true;if(x.a==SettingsLayout.SOUND)return SettingsLayout.SYNTHS&&(x.kind!=ROW||SettingsLayout.TRACK);   // 엔진 사운드 has cells, not rows (SoundPane); 트랙 only with them
         for(int p=0,n=SettingsLayout.count(x.a);p<n;p++)if(SettingsLayout.row(x.a,p)==x.b)return true;
         return false;}
     /** Whether a mark is left at all. */

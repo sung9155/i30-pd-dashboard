@@ -82,10 +82,12 @@ public final class SynthSet {
     private static SoundSettings.Row c(String k,String n,String[] names,int def){return new SoundSettings.Row(k,n,SoundSettings.CHOICE,0,names.length-1,1,def,names,"");}
     private static SoundSettings.Row r(String k,String n,int min,int max,int step,int def){return new SoundSettings.Row(k,n,SoundSettings.RANGE,min,max,step,def,null,"%");}
 
+    /** This build has the family. */
+    static boolean has(int kind){return kind==OLD||SettingsLayout.SYNTHS&&(kind==A||SettingsLayout.TRACK);}
     /** The values by Row.at, from stored ones (missing or of another type: the default; out of range: the nearest). */
     public static int[] read(java.util.Map<String,?> m){
         int[] v=new int[ROWS.length];for(int i=0;i<v.length;i++){Object o=m==null?null:m.get(ROWS[i].key);v[i]=o instanceof Integer?ROWS[i].clamp((Integer)o):ROWS[i].def;}
-        if(!SettingsLayout.TRIAL_SOUNDS)v[KIND.at]=OLD;return v;}   // 정식: whatever a test build saved
+        if(!has(v[KIND.at]))v[KIND.at]=OLD;return v;}   // 정식: whatever a test build saved
     /** This process's values: read by VehicleDash (soundLoad, soundPrefs), changed by its settings. */
     public static volatile int[] vals=read(null);
     /** 소리 조절's 자주 쓰는 것 for v: the listening place, then the sliders heard at once. Both screens (SoundPane, the phone's

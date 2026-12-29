@@ -5,7 +5,7 @@ import android.os.SystemClock;
 
 /** 카세트's 테이프 소리 (tape_sound, off by default; owner 12-26): one sound as the old tape goes out, one as the next comes in, on an
  *  album change only (CassetteCluster.tapeCue: never for a side turned over), while the 카세트 screen shows. It is the least of the
- *  app's sounds: every alert takes over from it (ShiftBeep.send, EngineSound.mixTape), it plays beside the music or not at all (ShiftBeep.openMix), and the head unit's own voices (guidance,
+ *  app's sounds: every alert takes the path from it (ShiftBeep.send, EngineSound.mixTape), and the head unit's own voices (guidance,
  *  calls: SoundYield over the micom listener, held only while the screen shows) keep it silent and stop it. Without that listener
  *  nothing plays. ponytail: a voice already speaking when the screen opens is not known until its next event. */
 final class TapeSound {

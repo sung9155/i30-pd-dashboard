@@ -95,8 +95,6 @@ final class SoundYield {
 
     private final int mode;
     SoundYield(int mode){this.mode=mode;}
-    /** For one short sound on a channel of its own (from upstream 6e165dac): only whether the micom has taken the channel back (skipEnd); no tick, no regrab. */
-    static SoundYield oneShot(){SoundYield y=new SoundYield(OFF);y.open=true;return y;}
 
     // ---- the glue (VesCore)
 

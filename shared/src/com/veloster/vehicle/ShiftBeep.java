@@ -9,8 +9,6 @@ import android.media.AudioTrack;
  * car (2026-11-03): STREAM_NAVI with the micom SYSTEM_ALARM type 0x41, EngineSound's route 0 (front speakers, no
  * bass, which suits a chime). When the engine sound already holds that micom path the beep only mixes in; otherwise it
  * opens the path for the beep and closes it after. ShiftGuide.Beep decides when.
- * 카세트's keys and tape are the exception (from upstream 6e165dac): the alarm path can turn the music down or off, so they play on a
- * channel mixed beside it (EngineAudioRoute.prepareCassette), or not at all. Every alert still takes over from them.
  */
 final class ShiftBeep implements Runnable {
     static final int RATE=22050;
@@ -47,23 +45,22 @@ final class ShiftBeep implements Runnable {
     private static final short[][] PCM=new short[SOUNDS.length][];
     private static final short[][] PCM_MIX=new short[SOUNDS.length][];
     private final Context context;
-    /** One own-track sound at a time, guarded by path: busy (a thread plays), rank (what: TAPE < KEY < ALERT, a higher one takes over,
-     *  and a tape sound from the one before it), more (the next one waits in own · vol for that thread), cut (the tape sound is to stop). */
+    /** The own-track path, one sound at a time, guarded by path: busy (a thread plays), low (it plays a tape sound, which anything
+     *  else takes the path from), more (the next one waits in own · vol for that thread), cut (the tape sound is to stop). */
     private final Object path=new Object();
-    private static final int TAPE=1,KEY=2,ALERT=3;
-    private boolean busy,more,cut;private int rank;private float vol=1;private short[] own;
-    /** Set by TapeSound: the head unit's voices, told of the alarm path's own opening and closing (else it takes them for a voice). */
+    private boolean busy,low,more,cut;private float vol=1;private short[] own;
+    /** Set by TapeSound: the head unit's voices, told of this path's own opening and closing (else it takes them for a voice). */
     static volatile SoundYield voices;
-    /** True when it plays: nothing does, or something lower did and stops for this one. */
-    private boolean send(short[] pcm,float v,String name,int r){
+    /** True when it plays: the path is free, or a tape sound (low) had it and stops for this one. A tape sound itself only takes it from another. */
+    private boolean send(short[] pcm,float v,String name,boolean tape){
         synchronized(path){
-            if(busy&&!(r>rank||r==TAPE&&rank==TAPE))return false;
-            own=pcm;vol=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,v));rank=r;cut=false;
+            if(busy&&!low)return false;
+            own=pcm;vol=v;low=tape;cut=false;
             if(busy){more=true;path.notifyAll();return true;}
             busy=true;more=false;}
         new Thread(this,name).start();return true;
     }
-    private boolean send(short[] pcm,float v,String name){return send(pcm,v,name,ALERT);}
+    private boolean send(short[] pcm,float v,String name){return send(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,v)),name,false);}
     ShiftBeep(Context context){this.context=context.getApplicationContext();}
 
     /** Plays a beep at volume vol (0..1). onPath = the engine sound that holds the alarm path: the beep is then mixed
@@ -105,11 +102,11 @@ final class ShiftBeep implements Runnable {
             return o;
         }catch(Exception e){android.util.Log.w("VehicleDash","Cassette sound "+name+" not loaded",e);return null;}
     }
-    /** Plays a 카세트 key sound (LATCH, UP, TAP): into the engine sound, else mixed beside the music. Nothing if the samples did not load. */
+    /** Plays a 카세트 key sound (LATCH, UP, TAP) on the same paths as playCoin(). Nothing if the samples did not load. */
     void playCassette(EngineSound onPath,int kind,float vol){
         if(kind<1||kind>3||CASSETTE[kind]==null)return;
         if(onPath!=null){onPath.mixBeep(CASSETTE_MIX[kind],vol);return;}
-        send(CASSETTE[kind],vol,"cassette-key",KEY);
+        send(CASSETTE[kind],vol,"cassette-key");
     }
     /** 테이프 소리 (owner 12-26, 묵직한 소리; our own synthesis, NOTICE.md): the tape out (lid open 336 ms, off 373) and in (seated 645,
      *  lid shut 1036), cut to DeckFace's lid. PLAIN + either: the first deck, no lid (CassetteCluster.cueTape). */
@@ -128,12 +125,12 @@ final class ShiftBeep implements Runnable {
     boolean playTape(EngineSound onPath,int k,float vol){
         if(k<1||k>=TAPE_PCM.length||TAPE_PCM[k]==null||vol<=0)return false;
         if(onPath!=null)return onPath.mixTape(TAPE_MIX[k],vol);
-        return send(TAPE_PCM[k],vol,"tape",TAPE);
+        return send(TAPE_PCM[k],Math.min(ShiftGuide.Beep.MAX_VOL/100f,vol),"tape",true);
     }
     /** Stops a tape sound on either path (a voice, the screen left). */
     void tapeOff(EngineSound onPath){
         if(onPath!=null)onPath.cutTape();
-        synchronized(path){if(busy&&rank==TAPE){cut=true;path.notifyAll();}}
+        synchronized(path){if(busy&&low){cut=true;path.notifyAll();}}
     }
     // Separate from the configurable shift alert list. Amber, green, then the two-note red light.
     private static final double[][][] DRAG_NOTES={
@@ -245,53 +242,33 @@ final class ShiftBeep implements Runnable {
     }
     /** Band-limited square: odd harmonics up to the 9th. */
     private static double square(double ph){double s=0;for(int k=1;k<=9;k+=2)s+=Math.sin(k*ph)/k;return s*4/Math.PI*.9;}
-    // ---- 카세트's own channel, the worker's alone
-    private EngineAudioRoute mix;private SoundYield mixOwn;private EngineSound.MicomListener mixEars;
-    /** Beside the music, or false: this sound is left out, never on the alarm path instead. */
-    private boolean openMix(){
-        if(mix!=null){if(!mixOwn.skipEnd(android.os.SystemClock.uptimeMillis()))return true;closeMix();}   // taken back meanwhile: once more
-        EngineAudioRoute m=EngineAudioRoute.prepareCassette(context);if(m==null)return false;
-        SoundYield y=SoundYield.oneShot();EngineSound.MicomListener l=EngineSound.MicomListener.register(y,m.type());if(l==null)return false;
-        y.ownStartCalled(android.os.SystemClock.uptimeMillis());
-        if(!m.start()){l.unregister();return false;}
-        mix=m;mixOwn=y;mixEars=l;return true;
-    }
-    /** Ends our channel, unless the micom took it back. */
-    private void closeMix(){
-        if(mix==null)return;
-        boolean ours=!mixOwn.skipEnd(android.os.SystemClock.uptimeMillis());mixEars.unregister();if(ours)mix.close();
-        mix=null;mixOwn=null;mixEars=null;
-    }
-    /** Plays what was sent, each on its path: an alert opens the alarm path, 카세트's its own mix, one of the two at a time. A sound that
-     *  took over follows at once: on the same mix, or an alert once the mix is closed. */
+    /** Own-track path (the engine sound is not on the alarm channel): open the alarm path, play the static PCM at vol, close it. A sound
+     *  that took the path from a tape sound follows on the same opening. */
     public void run(){
         Object router=null;
         try{
             while(true){
                 router=once(router);
                 synchronized(path){if(more)continue;}
-                closeMix();
                 if(router!=null&&EngineSound.pathType!=MICOM_ALARM){   // not while the engine sound, started meanwhile, holds the same path
                     SoundYield y=voices;if(y!=null)y.ownEndCalled(android.os.SystemClock.uptimeMillis());
                     EngineSound.endMicom(router,MICOM_ALARM);}
                 router=null;
-                synchronized(path){if(!more){busy=false;rank=0;return;}}   // else one came while the path closed
+                synchronized(path){if(!more){busy=low=false;return;}}   // else one came while the path closed
             }
-        }catch(Error e){synchronized(path){busy=more=false;rank=0;}throw e;}
+        }catch(Error e){synchronized(path){busy=low=more=false;}throw e;}
     }
     private Object once(Object router){
-        AudioTrack track=null;short[] pcm;float v;boolean deck;
-        synchronized(path){pcm=own;v=vol;deck=rank<ALERT;more=false;}
+        AudioTrack track=null;short[] pcm;float v;
+        synchronized(path){pcm=own;v=vol;more=false;}
         if(v>1){short[] c=new short[pcm.length];   // AudioTrack gain stops at 1: scale a copy (the PCM is shared) through the soft limiter
             for(int i=0;i<c.length;i++)c[i]=(short)Math.round(ShiftGuide.Beep.soft(pcm[i]/32767f*v)*32767);pcm=c;v=1;}
         try{
-            if(!deck)closeMix();   // 카세트 made way: its track is gone, now its channel, then the alarm path
-            track=new AudioTrack(deck?EngineAudioRoute.PCM_STREAM:STREAM_NAVI,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);
+            track=new AudioTrack(STREAM_NAVI,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);
             if(track.write(pcm,0,pcm.length)!=pcm.length||track.getState()!=AudioTrack.STATE_INITIALIZED){
                 android.util.Log.w("VehicleDash","Shift beep: AudioTrack not ready");return router;}
             track.setStereoVolume(v,v);
-            if(deck){if(!openMix())return router;synchronized(path){if(more||cut)return router;}}
-            else if(router==null){SoundYield y=voices;if(y!=null)y.ownStartCalled(android.os.SystemClock.uptimeMillis());router=EngineSound.startMicom(context,MICOM_ALARM);}
+            if(router==null){SoundYield y=voices;if(y!=null)y.ownStartCalled(android.os.SystemClock.uptimeMillis());router=EngineSound.startMicom(context,MICOM_ALARM);}
             track.play();
             long end=System.nanoTime()/1000000+pcm.length*1000L/RATE+80;boolean stop;
             synchronized(path){for(long left;!more&&!cut&&(left=end-System.nanoTime()/1000000)>0;)path.wait(left);stop=more||cut;}

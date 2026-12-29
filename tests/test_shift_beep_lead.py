@@ -40,7 +40,7 @@ public class LeadProbe {
   b.play(null,0,3);check("beep at 300 %",played(),null);
   java.lang.reflect.Field f=ShiftBeep.class.getDeclaredField("DRAG_NOTES");f.setAccessible(true);double[][][] d=(double[][][])f.get(null);
   for(int c=1;c<=d.length;c++){b.playDrag(null,c,1);check("drag "+c,played(),(short[])m.invoke(null,d[c-1],22050,0));}
-  for(int s=0;s<ShiftBeep.CHIMES.length;s++){b.playChime(null,s,1);check("chime "+s,played(),null);}
+  for(int s=0;s<Chimes.SOUNDS.length;s++){b.playChime(null,s,1);check("chime "+s,played(),null);}
   for(int won:new int[]{10,100,500}){b.playCoin(null,won,1);check("coin "+won,played(),null);}
   ShiftBeep.loadCassette(new android.content.Context());String[] raw={"cassette_latch","cassette_up","cassette_tap"};
   for(int k=1;k<=3;k++){b.playCassette(null,k,1);byte[] r=java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(System.getProperty("raw"),raw[k-1]+System.getProperty("ext")));
@@ -66,7 +66,7 @@ class ShiftBeepLeadTest(unittest.TestCase):
             out = subprocess.run([str(java), '-Draw=' + str(raw.parent), '-Dext=' + raw.suffix, '-cp', str(tmp / 'out'),
                                   'com.veloster.vehicle.LeadProbe'], capture_output=True, text=True)
             self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-            self.assertIn('PASS 43 sounds', out.stdout)
+            self.assertIn('PASS 48 sounds', out.stdout)
 
 
 if __name__ == '__main__':

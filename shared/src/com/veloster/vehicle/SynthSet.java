@@ -43,6 +43,8 @@ public final class SynthSet {
     public static void carPops(java.util.Map<String,Object> m){for(SoundSettings.Row r:POP_B)if(!m.containsKey(r.key))m.put(r.key,r.def);carShifts(m);}
     /** m with 변속음 for each engine that has one: how a phone knows this car has it (EnginePage). */
     public static void carShifts(java.util.Map<String,Object> m){for(SoundSettings.Row r:SHIFT_B)if(r!=null&&!m.containsKey(r.key))m.put(r.key,r.def);}
+    /** m with no 변속음 where cfg does not name one: the phone's own engine, and a car from before it, never play this car's default. */
+    public static void noShifts(java.util.Map<String,Object> m,java.util.Map<String,?> cfg){for(SoundSettings.Row r:SHIFT_B)if(r!=null&&!cfg.containsKey(r.key))m.put(r.key,0);}
     /** A 변속음 row: only the car plays it. */
     public static boolean shift(SoundSettings.Row r){return java.util.Arrays.asList(SHIFT_B).contains(r);}
     static final int LOOP=0,GRAIN=1,PHYS=2;
@@ -53,7 +55,7 @@ public final class SynthSet {
         /** The race car's own: 0 none, 100 the most, 36 dB between. Its shift crack (engine_sound_b_r6_crack) is no setting any
          *  more: a stored or restored one is not read, the synthesizer always gets 0 (params). */
         RACE_B={r("engine_sound_b_r6_whine","기어 울음",0,100,5,65),r("engine_sound_b_r6_clack","기어 체결음",0,100,5,0)},
-        /** 변속음 (owner 12-26) by engine, null = has none: 0 off, 100 the sound the owner picked. Another engine: a line in synth_b.c's SHIFT and its number in SHIFTS. */
+        /** 변속음 (owner 12-26) by engine, null = has none: 0 off, 100 the sound the owner picked. On at first for the 2.0 직렬 4기통 alone (owner 12-29, test); a stored value stays, 0 too. Another engine: a line in synth_b.c's SHIFT and its number in SHIFTS. */
         SHIFT_B=new SoundSettings.Row[B_ENGINES.length];
     static final int[] SHIFTS={0,RACE};
     static final SoundSettings.Row VIEW_A=c("engine_sound_a_view","듣는 위치",new String[]{"배기구 뒤","운전석","터널"},0),
@@ -76,7 +78,7 @@ public final class SynthSet {
         l.add(BASS);
         for(int e=0;e<9;e++)l.add(POP_B[e]=r("engine_sound_b_"+B_ID[e]+"_"+AK[4],AN[4],AMIN[4],AMAX[4],1,carPop(e)));
         l.add(FIT_B[RACE]=c("engine_sound_b_r6_fit","회전수",fit,0));l.add(POP_B[RACE]=r("engine_sound_b_r6_pops",AN[4],AMIN[4],AMAX[4],1,carPop(RACE)));for(SoundSettings.Row q:RACE_B)l.add(q);
-        for(int e:SHIFTS)l.add(SHIFT_B[e]=r("engine_sound_b_"+B_ID[e]+"_shift","변속음",0,100,5,0));   // at the end: the places before stay
+        for(int e:SHIFTS)l.add(SHIFT_B[e]=r("engine_sound_b_"+B_ID[e]+"_shift","변속음",0,100,5,e==0?100:0));   // at the end: the places before stay
         ROWS=l.toArray(new SoundSettings.Row[0]);for(int i=0;i<ROWS.length;i++)ROWS[i].at=i;
     }
     private static SoundSettings.Row c(String k,String n,String[] names,int def){return new SoundSettings.Row(k,n,SoundSettings.CHOICE,0,names.length-1,1,def,names,"");}

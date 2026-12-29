@@ -27,7 +27,7 @@ public final class PhoneSoundTest {
         // the phone's own engine: 핫해치 4기통 at the page's values before a choice, all 18 and nothing of the old sounds, kept as text
         Draft d=new Draft(PhoneVoice.ROWS,false);int[] v=SynthSet.read(d.view(PhoneVoice.BASE));
         check(v[SynthSet.KIND.at]==SynthSet.A&&v[SynthSet.ENGINE_A.at]==0&&PhoneVoice.name(v).equals("핫해치 4기통"),"the first engine");
-        int[] def=SynthSet.read(null);for(SoundSettings.Row r:SynthSet.ROWS)check(r==SynthSet.KIND||r==SynthSet.ENGINE_A||v[r.at]==(PhoneVoice.BASE.containsKey(r.key)?(Integer)PhoneVoice.BASE.get(r.key):def[r.at])&&PhoneVoice.def(r)==v[r.at],"the page's own value: "+r.key);
+        int[] def=SynthSet.read(null);for(SoundSettings.Row r:SynthSet.ROWS)check(r==SynthSet.KIND||r==SynthSet.ENGINE_A||v[r.at]==(PhoneVoice.BASE.containsKey(r.key)?(Integer)PhoneVoice.BASE.get(r.key):SynthSet.shift(r)?0:def[r.at])&&(SynthSet.shift(r)||PhoneVoice.def(r)==v[r.at]),"the page's own value: "+r.key);
         check(v[SoundSettings.row("engine_sound_b_i4_pops").at]==35&&v[SoundSettings.row("engine_sound_b_v12_pops").at]==50&&v[SoundSettings.row("engine_sound_b_r2_pops").at]==100&&v[SoundSettings.row("engine_sound_b_r6_pops").at]==0,"팝 빈도 as the pages, not the car's 200 %");
         int n17=0;for(int k=1;k<=2;k++)for(int e=0;e<SynthSet.engine(k).names.length;e++,n17++){d.put(PhoneVoice.BASE,SynthSet.KIND,k);d.put(PhoneVoice.BASE,SynthSet.engine(k),e);
             Draft back=new Draft(PhoneVoice.ROWS,false);back.load(d.save());int[] w=SynthSet.read(back.view(PhoneVoice.BASE));
@@ -36,6 +36,10 @@ public final class PhoneSoundTest {
             for(SoundSettings.Row r:all)check(!r.key.contains("bass")&&!r.name.equals("변속음"),"no 저음, no 변속음 row");
             check(all.size()==SynthSet.main(w).length+SynthSet.fine(w).length-gone&&PhoneVoice.resets(w).size()==SynthSet.resets(w).length-gone,"every other slider");}
         check(n17==18,"18 engines");
+        // 변속음: on at first in the car's 2.0 직렬 4기통 (owner 12-29), never the phone's own; a car that sends none has none, what a car sends stays
+        {SoundSettings.Row s=SoundSettings.row("engine_sound_b_i4_shift");Draft x=new Draft(PhoneVoice.ROWS,false);x.put(PhoneVoice.BASE,SynthSet.KIND,2);x.put(PhoneVoice.BASE,SynthSet.ENGINE_B,0);check(s.def==100&&SynthSet.read(x.view(PhoneVoice.BASE))[s.at]==0,"the phone's own: none");
+            Draft c=new Draft(SynthSet.ROWS,false);java.util.Map<String,Object> sent=new java.util.HashMap<String,Object>();sent.put("engine_sound_kind",2);check(SynthSet.read(c.view(sent))[s.at]==0&&c.changed(sent).isEmpty(),"an older car: none");
+            for(int k:new int[]{0,55,100}){sent.put(s.key,k);check(SynthSet.read(c.view(sent))[s.at]==k&&c.changed(sent).isEmpty(),"the car's own: "+k);}}
         {Draft x=new Draft(PhoneVoice.ROWS,false);x.load("engine_sound_kind=2\nengine_sound_b=5\nengine_sound_b_exhaust=120\n");int[] w=SynthSet.read(x.view(PhoneVoice.BASE));
             check(PhoneVoice.name(w).equals("4.5 V8 플랫")&&w[SoundSettings.row("engine_sound_b_exhaust").at]==120,"an update keeps the engine and its sliders: "+x.save());}
         // the sweep in a recording: late, quieter, a cabin's echoes and road noise over it, by its own rate

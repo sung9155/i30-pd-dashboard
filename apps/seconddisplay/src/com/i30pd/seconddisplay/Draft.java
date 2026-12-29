@@ -21,7 +21,7 @@ public final class Draft {
     /** The car's values for every row (missing: the default); 플로팅: 모양 끔 shows 버튼 숨김 끔 (the dashboard's keepWayBack). */
     public Map<String,Object> car(Map<String,Object> cfg){
         Map<String,Object> m=new TreeMap<String,Object>();for(SoundSettings.Row r:rows)m.put(r.key,SoundSettings.box(r,SoundSettings.get(cfg,r)));
-        if(floating)FloatSettings.keepWayBack(m);return m;
+        if(floating)FloatSettings.keepWayBack(m);else com.veloster.vehicle.SynthSet.noShifts(m,cfg);return m;
     }
     /** What the screen shows: the car's values with the phone's changes over them. */
     public Map<String,Object> view(Map<String,Object> cfg){

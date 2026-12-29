@@ -40,4 +40,6 @@ python -X utf8 scripts/release.py test --publish
 - 정식을 낸 뒤 beta에는 `git merge -s ours`로 이력만 잇고, 업데이트 내역과 문서만 손으로 옮깁니다. 그냥 merge하면 beta의 기능이 지워집니다.
 - `release.py notes`의 "정식에 있음" 표시는 이력을 보므로 되돌린 기능도 정식에 있다고 나올 수 있습니다. test 노트는 손으로 확인합니다.
 
+**아직 정하지 않은 것**: 2.0 직렬 4기통 변속음은 test에서만 처음부터 켬(`SynthSet.SHIFT_B`의 처음 값, 12-29). 정식의 처음 값은 옮기기 전에 owner에게 물어본다.
+
 **정식마다 볼 것**: 만든 APK에 `assets/cars/<차종>`이 차마다 있는지, `js.bin`이 0개인지, 라이선스 문서 셋이 있는지, `i30pd-veloster-3d.zip`이 받아지는지, `gh api repos/sung9155/i30-pd-dashboard/license --jq .license.spdx_id`가 GPL-3.0인지.

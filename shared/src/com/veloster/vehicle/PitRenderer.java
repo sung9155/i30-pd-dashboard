@@ -1299,16 +1299,16 @@ public final class PitRenderer {
     private void drawFloatPane(Canvas c){
         if(frameTime-floatPaneAt>1500||frameTime<floatPaneAt)FloatPanel.dayNightReset();floatPaneAt=frameTime;FloatPanel.dayNight(samples,frameTime);   // FloatService is stopped here: judge the side in use ourselves (frameTime = elapsedRealtime); the pane redraws at 1 Hz, a longer gap = it just opened
         boolean off=FloatPanel.shape==FloatPanel.OFF;int shape=off?FloatPanel.lastShape:FloatPanel.shape,n=FloatPanel.count,size=FloatPanel.size;
-        float w=FloatPanel.outW(shape,n,size),h=FloatPanel.outH(shape,n,size),zx=FloatPanel.outX(shape,n,size),zy=FloatPanel.outY(shape,n,size);float[][] cells=FloatPanel.cellRects(shape,n,size);   // zx, zy: 가로 · 세로 배율 apart
+        float w=FloatPanel.width(shape,n,size),h=FloatPanel.height(shape,n,size);float[][] cells=FloatPanel.cellRects(shape,n,size);
         box(c,SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,480,0xff040506);   // opaque: the dashboard behind must not show between the buttons
         // the preview well: the window as it will look (real size when it fits), the chosen cell outlined
         box(c,SettingsLayout.FW_L,SettingsLayout.FW_T,SettingsLayout.FW_R,SettingsLayout.FW_B,0xff0b0f12);
         float k=SettingsLayout.floatPreviewScale(w,h),px=SettingsLayout.floatPreviewX(w,h),py=SettingsLayout.floatPreviewY(w,h);
-        if(samples!=null){c.save();c.translate(px,py);c.scale(k*zx,k*zy);FloatPanel.drawStill(c,shape,n,size,FloatPanel.example(),profile,frameTime);c.restore();}
+        if(samples!=null){c.save();c.translate(px,py);c.scale(k,k);FloatPanel.drawStill(c,shape,n,size,FloatPanel.example(),profile,frameTime);c.restore();}
         int sel=Math.min(floatSel,cells.length-1);float[] cr=cells[sel];float sx=px+cr[0]*k,sy=py+cr[1]*k,cw=cr[2]-cr[0],ch=cr[3]-cr[1];
         if(off){box(c,px,py,px+w*k,py+h*k,0xb0040506);centered(c,UiText.t("꺼져 있음"),px+w*k/2,py+h*k/2+6,16,MUTED,true);}
         else{paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(BLUE));
-            if(FloatPanel.round()){c.save();c.translate(sx,sy);c.scale(1,ch/cw);c.drawCircle(cw*k/2,cw*k/2,cw*k/2,paint);c.restore();}else c.drawRect(sx+2,sy+2,sx+cw*k-2,sy+ch*k-2,paint);paint.setStyle(Paint.Style.FILL);}
+            if(FloatPanel.round())c.drawCircle(sx+cw*k/2,sy+ch*k/2,cw*k/2,paint);else c.drawRect(sx+2,sy+2,sx+cw*k-2,sy+ch*k-2,paint);paint.setStyle(Paint.Style.FILL);}
         text(c,UiText.t("칸을 누르면 값 바꾸기")+(k<.999f?" · "+UiText.t("축소"):k>1.001f?" · "+UiText.t("확대"):""),SettingsLayout.FW_L+10,SettingsLayout.FW_B-5,11,MUTED,false);
         // the page's cells (SettingsLayout.F_TARGETS)
         for(int t:SettingsLayout.F_TARGETS)if(t!=SettingsLayout.F_POWER||SettingsLayout.POWER_ON)floatCell(c,t,off,shape,n,size,sel);
@@ -1328,7 +1328,7 @@ public final class PitRenderer {
             case SettingsLayout.F_COUNT:name="칸 수";seg=SettingsLayout.F_COUNTS;pick=-1;for(int i=0;i<seg.length;i++)if(n==FloatPanel.COUNTS[i])pick=i;
                 for(int i=0;i<seg.length;i++)if(!off&&!FloatPanel.fits(shape,FloatPanel.COUNTS[i]))at|=1<<i;break;
             case SettingsLayout.F_SIZE:name="크기";value=SettingsLayout.F_SIZES[size];at=ends(size,SettingsLayout.F_SIZES.length);break;
-            case SettingsLayout.F_SCALE:{int k=FloatPanel.shownX();name="배율";value=FloatPanel.scaleText();if(FloatPanel.scaleY==0)at=(k<=FloatPanel.minScale()?1:0)|(k>=FloatPanel.maxScale()?2:0);break;}   // two ways: either key makes them one
+            case SettingsLayout.F_SCALE:{int k=Math.max(0,Math.min(SettingsLayout.F_SCALES.length-1,(FloatPanel.scale-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP));name="배율";value=SettingsLayout.F_SCALES[k];at=ends(k,SettingsLayout.F_SCALES.length);break;}
             case SettingsLayout.F_ALPHA:name="투명도";value=SettingsLayout.F_ALPHAS[FloatPanel.alpha];at=ends(FloatPanel.alpha,SettingsLayout.F_ALPHAS.length);break;
             case SettingsLayout.F_MUSIC:if(shape==FloatPanel.LYRICS){name="가사 막대";value=FloatPanel.name(FloatPanel.lyricBar);}   // 가사 has no strip: its bar's values
                 else{name="음악 띠";sw=FloatPanel.musicStrip&&shape!=FloatPanel.MUSIC?1:0;dim|=shape==FloatPanel.MUSIC;}break;   // the 음악 shape shows the track itself

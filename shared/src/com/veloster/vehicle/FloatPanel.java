@@ -70,77 +70,27 @@ public final class FloatPanel {
     static boolean vrMusic(int s){return (s==VRPM||s==VCAP)&&musicStrip&&FloatMusic.playing(FloatMusic.track);}
     /** The size's scale (작게 .85 ... 아주 크게 2) × 배율. */
     static float sizeK(){return kOf(size);}
-    /** 배율 (%): on top of 크기, the whole window (text, numbers, gaps, bars, cells, edges) × it, by 1 since 2026-12-28 (dragged at its edge,
-     *  FloatService); 100 = as before. scale is the width's; scaleY the height's own, 0 = the same (설정, the phone: always the same).
-     *  What is stored is SCALE_MIN .. SCALE_MAX; what the window on now takes of it is shownX / shownY. − / + go by SCALE_STEP. */
-    public static final int SCALE_MIN=50,SCALE_MAX=150,SCALE_STEP=10;
-    public static volatile int scale=100,scaleY;
-    public static int cleanScale(int v){return Math.max(SCALE_MIN,Math.min(SCALE_MAX,v));}
+    /** 배율 (%): on top of 크기, the whole window (text, numbers, gaps, bars, cells, edges) × it, 80 ... 150 by 10; 100 = as before. */
+    public static final int SCALE_MIN=80,SCALE_MAX=150,SCALE_STEP=10;
+    public static volatile int scale=100;
+    public static int cleanScale(int v){return Math.max(SCALE_MIN,Math.min(SCALE_MAX,Math.round(v/(float)SCALE_STEP)*SCALE_STEP));}
     /** 크기 × 배율 for size s: every length in the window is this many times its 보통 / 100 % value. At least K_MIN: 작게 × 80 %
-     *  (.68) cut the 8-bit pill's values (one dot a pixel is its smallest), .75 fits (FloatFitTest); a smaller window is that drawing
-     *  shrunk (stretch). With a height of its own the larger of the two is laid out and the other way squeezed, so nothing is blown up;
-     *  the screen-high shapes are laid out again instead (their rows take any height). */
+     *  (.68) cut the 8-bit pill's values (one dot a pixel is its smallest), .75 fits (FloatFitTest). */
     static final float K_MIN=.75f;
-    static float kOf(int s){float z=SIZES[clampSize(s)];if(scale==100&&scaleY==0)return z;if(scaleY==0)return Math.max(K_MIN,z*scaleNow());
-        axes();return Math.max(K_MIN,tall()?Math.min(SIZES[SIZES.length-1],z*aX/aY):z*Math.max(aX,aY)/100f);}
-    private static int now(){return shape==OFF?lastShape:shape;}
-    private static boolean tall(){int s=now();return s==VRPM||s==VCAP;}
-    /** For the shape on now: its size at 100 % (w1, h1), what each way takes (loX .. hiY), the most of both together (most), and the
-     *  배율 it is drawn at (aX, aY). Worked out again only when 배율, the shape, count, size or a strip changes, not each frame. */
-    private static long axKey=-1;private static int w1,h1,loX,loY,hiX,hiY,aX,aY;private static float most;
-    /** An edge down to 83 px, at 50 .. 80 %, so its grips can be taken again (제안 패치, NOTICE.md). */
-    static int minimum(int u){return Math.max(SCALE_MIN,Math.min(80,(8300+u-1)/Math.max(1,u)));}
-    private static int largest(int u,int space){return Math.max(100,Math.min(SCALE_MAX,(int)((space+.49f)*100/Math.max(1,u))));}
-    private static void axes(){
-        int ef=now(),sc=scale,sy=scaleY;long key=((((((ef*8L+count)*4+clampSize(size))*2+(musicStrip?1:0))*2+(powerStrip?1:0))*256)+sc)*256+sy;
-        if(key==axKey)return;
-        scale=100;scaleY=0;try{w1=width(ef,count,size);h1=height(ef,count,size);}finally{scale=sc;scaleY=sy;}   // width / height read kOf: 100 % while this works it out
-        loX=minimum(w1);loY=minimum(h1);hiX=largest(w1,800);hiY=largest(h1,480);
-        // over 100 %, both together: what keeps the window inside the 800 × 480 screen, never below 1 for that (크기 alone stays as it was). The screen-high
-        // shapes are 472 px high at any size, a larger k only squeezes their rows: held to 크기 × 배율 ≤ 2 (아주 크게, the most they were drawn at)
-        most=Math.max(1,tall()?SIZES[SIZES.length-1]/SIZES[clampSize(size)]:Math.min(800f/Math.max(1,w1),480f/Math.max(1,h1)));
-        axKey=key;aX=sy==0?Math.round(scaleNow()*100):Math.max(loX,Math.min(hiX,sc));aY=sy==0?(tall()?100:aX):Math.max(loY,Math.min(hiY,sy));
+    static float kOf(int s){return Math.max(K_MIN,SIZES[clampSize(s)]*scaleNow());}
+    private static int fitKey=-1;private static float fitF=1;
+    /** 배율 as a factor. Over 100 % it is held to what keeps the window (the shape on now) inside the 800 × 480 screen, never
+     *  below 1 for that (크기 alone stays as it was). The screen-high shapes (세로 띠 + RPM, 세로 캡슐) are 472 px high at any
+     *  size, a larger k only squeezes their rows: held to 크기 × 배율 ≤ 2 (아주 크게, the most they were drawn at). Worked out again only when 배율, the shape, count, size or a strip changes
+     *  (fitKey), not each frame. ponytail: one cache for the shape on now; the 모양 sheet's other shapes use its cap (they are fitted to their boxes anyway). */
+    static float scaleNow(){
+        int sc=scale;if(sc<=100)return sc/100f;
+        int ef=shape==OFF?lastShape:shape,key=((((sc*64+ef)*8+count)*4+clampSize(size))*2+(musicStrip?1:0))*2+(powerStrip?1:0);
+        if(key!=fitKey){fitKey=key;fitF=1;   // width / height below read kOf: at 1 while this works it out
+            float w=width(ef,count,size),h=height(ef,count,size),most=ef==VRPM||ef==VCAP?SIZES[SIZES.length-1]/SIZES[clampSize(size)]:Math.min(800f/w,480f/h);
+            fitF=w<=0||h<=0?sc/100f:Math.max(1,Math.min(sc/100f,most));}
+        return fitF;
     }
-    /** 배율 as a factor, both ways the same. ponytail: one cache for the shape on now; the 모양 sheet's other shapes use its cap (they are fitted to their boxes anyway). */
-    static float scaleNow(){int sc=scale;if(sc==100)return 1;axes();return sc<100?Math.max(minScale(),sc)/100f:Math.min(sc/100f,most);}
-    /** The smallest and largest 배율 of both together for the window on now. */
-    public static int minScale(){axes();return tall()?loX:Math.max(loX,loY);}
-    public static int maxScale(){axes();return Math.min(SCALE_MAX,(int)(most*100+.001f));}
-    /** The window's 배율 as it is drawn (stored 150 on a shape that takes 133 is 133), and as text: one number, or 가로 × 세로. */
-    public static int shownX(){axes();return aX;}
-    public static int shownY(){axes();return aY;}
-    public static String scaleText(){return scaleY==0?shownX()+" %":scaleText(shownX(),shownY());}
-    public static String scaleText(int x,int y){return x==y?x+" %":x+" × "+y+" %";}
-    /** The window on now at 100 %, {w, h}, and what each way takes, {lowest x, lowest y, highest x, highest y}: for a drag. */
-    public static int[] unit(){axes();return new int[]{w1,h1};}
-    public static int[] range(){axes();return new int[]{loX,loY,hiX,hiY};}
-    /** The two ways set (a drag): the same both ways is the plain 배율, except on a screen-high shape (its plain 배율 is the width alone). */
-    public static void axes(int x,int y){x=cleanScale(x);y=cleanScale(y);scale=x;scaleY=x==y&&!tall()?0:y;ratio=y/(float)x;}
-    /** 세로 as it is stored (float_axes): with the 가로 it belongs to, so a float_scale changed by anything that does not know it (the phone,
-     *  an older version) sets both; 0 none. */
-    public static int axesCode(){return scaleY==0?0:scale*1000+scaleY;}
-    public static void loadAxes(int code){int y=code%1000;if(code>0&&code/1000==scale&&y>=SCALE_MIN&&y<=SCALE_MAX)axes(scale,y);else scaleY=0;}
-    private static float ratio=1;   // 세로 / 가로 as dragged, so − and + come back to it whatever was rounded between
-    private static int step(int s,int d){return d>0?(s/SCALE_STEP+1)*SCALE_STEP:(s+SCALE_STEP-1)/SCALE_STEP*SCALE_STEP-SCALE_STEP;}
-    /** 설정's − (d < 0) or + from the 배율 shown: the next multiple of SCALE_STEP (87: 80 or 90), kept at the ends, for both ways. */
-    public static int stepScale(int d){return Math.max(minScale(),Math.min(maxScale(),step(shownX(),d)));}
-    /** The window's own − / +: both ways by the same factor, the larger one to its next multiple of SCALE_STEP. False: at the end. */
-    public static boolean stepAxes(int d,boolean set){
-        axes();if(scaleY==0){int t=stepScale(d);if(t==aX)return false;if(set)scale=t;return true;}
-        float r=Math.abs(aY-aX*ratio)<=.5f+.5f*ratio?ratio:aY/(float)aX,lo=Math.max(loX,loY/r),hi=Math.min(hiX,hiY/r),x=r>1?step(aY,d)/r:step(aX,d);
-        x=Math.max(lo,Math.min(hi,x));int nx=Math.round(x),ny=Math.round(x*r);if(nx==aX&&ny==aY||(d>0?nx<aX||ny<aY:nx>aX||ny>aY))return false;
-        if(set){axes(nx,ny);ratio=r;}return true;}
-    /** The stops of a 배율 slider for the window on now: its smallest and largest, every SCALE_STEP between, and the 배율 it has. */
-    public static int[] scaleStops(){java.util.TreeSet<Integer> t=new java.util.TreeSet<Integer>();int lo=minScale(),hi=maxScale();t.add(lo);t.add(hi);t.add(shownX());
-        for(int p=(lo+SCALE_STEP-1)/SCALE_STEP*SCALE_STEP;p<hi;p+=SCALE_STEP)t.add(p);int[] o=new int[t.size()];int i=0;for(int p:t)o[i++]=p;return o;}
-    /** The floating window's real size: width / height as laid out, unless 배율 asks for less than K_MIN or has two ways: then the
-     *  layout is stretched to it (outX / outY, the canvas scale). Within a pixel of the layout it is the layout. */
-    private static int out(int laid,int unit,int pct){int o=Math.round(unit*pct/100f);return Math.abs(o-laid)<=1?laid:o;}
-    private static boolean plain(){return scaleY==0&&SIZES[clampSize(size)]*scaleNow()>=.7479f;}   // .85 × 88 %: K_MIN to the whole %
-    public static int outW(int shape,int n,int size){int w=width(shape,n,size);if(plain())return w;axes();return out(w,w1,aX);}
-    public static int outH(int shape,int n,int size){int h=height(shape,n,size);if(plain())return h;axes();return out(h,h1,aY);}
-    public static float outX(int shape,int n,int size){return outW(shape,n,size)/(float)Math.max(1,width(shape,n,size));}
-    public static float outY(int shape,int n,int size){return outH(shape,n,size)/(float)Math.max(1,height(shape,n,size));}
     public static boolean layout(int s){return s>=PILL&&s<=FloatLayouts.LAST||s==VRPM||s==VCAP;}
     /** The cells' graph choice is used: the plain grid window only (skins and layouts have their own bars). */
     public static boolean graphsUsed(){int s=shape==OFF?lastShape:shape;return skinNow()==0&&!layout(s)&&s!=ROUND&&!musical(s);}
@@ -326,16 +276,16 @@ public final class FloatPanel {
     /** The window's height: the body, and the 음악 띠 under it when that is on. */
     public static int height(int shape,int n,int size){return bodyH(shape,n,size)+(strip(shape)?Math.round((FloatMusic.STRIP_H+FloatMusic.GAP)*kOf(size)):0)+(pstrip(shape)?Math.round((PSTRIP_H+FloatMusic.GAP)*kOf(size)):0);}
     private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.H*kOf(size)):shape==LYRICS?Math.round(FloatMusic.LH*kOf(size)):layout(shape)?Math.round(FloatLayouts.h(shape,n)*kOf(size)):rows(shape,n)*cellH(shape,size);}
-    /** Each shown cell's rectangle in the window (l, t, r, b of outW x outH): taps and the settings' outline. */
+    /** Each shown cell's rectangle in the window (l, t, r, b at the size): taps and the settings' outline. */
     public static float[][] cellRects(int shape,int n,int size){int u=used(shape,n);float[][] o=new float[u][];float k=kOf(size);
         for(int i=0;i<u;i++){if(layout(shape)||musical(shape)){float[] b=shape==MUSIC?FloatMusic.rect(n,i):shape==LYRICS?FloatMusic.lrect():FloatLayouts.rect(shape,n,i);o[i]=new float[]{b[0]*k,b[1]*k,b[2]*k,b[3]*k};}
             else{int cols=cols(shape,n),cw=cellW(shape,size),ch=cellH(shape,size);o[i]=new float[]{(i%cols)*cw,(i/cols)*ch,(i%cols+1)*cw,(i/cols+1)*ch};}}
-        float zx=outX(shape,n,size),zy=outY(shape,n,size);for(float[] b:o){b[0]*=zx;b[1]*=zy;b[2]*=zx;b[3]*=zy;}return o;}
+        return o;}
     private static int clampSize(int s){return Math.max(0,Math.min(SIZES.length-1,s));}
     /** Where the window starts (screen 800 × 480, below the 52 px status bar): the card and the side column top right, the strip bottom middle. */
     private static boolean bottom(int s){return s==STRIP||s==PILL||s==SHIFT||s==TICK;}
-    public static int defaultX(int shape,int n,int size){return bottom(shape)?(800-outW(shape,n,size))/2:800-outW(shape,n,size)-8;}
-    public static int defaultY(int shape,int n,int size){return shape==VRPM||shape==VCAP?(480-outH(shape,n,size))/2:bottom(shape)?480-outH(shape,n,size)-10:62;}
+    public static int defaultX(int shape,int n,int size){return bottom(shape)?(800-width(shape,n,size))/2:800-width(shape,n,size)-8;}
+    public static int defaultY(int shape,int n,int size){return shape==VRPM||shape==VCAP?(480-height(shape,n,size))/2:bottom(shape)?480-height(shape,n,size)-10:62;}
     /** The next cell count after the current one (1, 2, 4, 1 ...). */
     public static int nextCount(int n){return n>=4?1:n>=2?4:2;}
     /** The signal cell k shows: its choice, or the automatic one when it has none or this car lacks it (a DPF value on a
@@ -700,26 +650,18 @@ public final class FloatPanel {
     }
     /** first: the cell index of the first cell drawn (its line-graph memory); rec: the real window, which feeds the line graphs. */
     private static Telemetry.Sample[] LAST_Q;
-    /** This drawing's stretch (outX, outY; 1 for the settings' stills, which are fitted to their boxes): on around everything but the kept
-     *  layer, a bitmap of the window's real pixels with the stretch already in it. */
-    private static float SX=1,SY=1;
-    private static int push(Canvas c){if(SX==1&&SY==1)return -1;int s=c.save();c.scale(SX,SY);return s;}
-    private static void pop(Canvas c,int s){if(s>=0)c.restoreToCount(s);}
     private static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
-        if(still||plain())SX=SY=1;else{SX=outX(shape,n,size);SY=outY(shape,n,size);}
-        if(shape==MUSIC||shape==LYRICS){colours();LAST_Q=q;drawNow=now;PASS=ALL;int s=push(c);   // drawn whole: its text changes every second
-            if(shape==MUSIC)FloatMusic.shape(c,kOf(size),n,q,sigs,first,rec,now);else FloatMusic.lyrics(c,kOf(size),q,sigs,first,rec,now);pop(c,s);return;}
+        if(shape==MUSIC){colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatMusic.shape(c,kOf(size),n,q,sigs,first,rec,now);return;}   // drawn whole: its text changes every second
+        if(shape==LYRICS){colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatMusic.lyrics(c,kOf(size),q,sigs,first,rec,now);return;}
         body(c,shape,n,size,q,sigs,gs,first,rec,now);
-        int s=push(c);
         if(strip(shape))FloatMusic.strip(c,width(shape,n,size),bodyH(shape,n,size)+FloatMusic.GAP*kOf(size),kOf(size),now);
         if(pstrip(shape)){float k=kOf(size);powerStripDraw(c,width(shape,n,size),bodyH(shape,n,size)+(strip(shape)?FloatMusic.STRIP_H+FloatMusic.GAP:0)*k+FloatMusic.GAP*k,k,q,gearProf,now);}
         if(vrMusic(shape)){float[] b=FloatLayouts.musicBox(shape,n);float k=kOf(size);if(b!=null)FloatMusic.box(c,b[0]*k,b[1]*k,b[2]*k,b[3]*k,k,now);}   // drawn each frame over the body
-        pop(c,s);
     }
     /** The boot rush's readings, before the engine's first tick: one array, filled again each time (VehicleDash.floatSamples, main thread only). */
     static final Telemetry.Sample[] RUSH_Q=new Telemetry.Sample[Telemetry.LABELS.length];
     /** The layout's last frame, for the ones that only move a bar on (two of three while something glides): what filled LCELLS. */
-    private static Telemetry.Sample[] kQ;private static VehicleProfile kProf;private static SpeedCam.State kCam;private static String kLang,kGear;private static int kLook,kBox;private static float kScale,kSX,kSY;
+    private static Telemetry.Sample[] kQ;private static VehicleProfile kProf;private static SpeedCam.State kCam;private static String kLang,kGear;private static int kLook,kBox;private static float kScale;
     private static final int[] kSig=new int[MAX_CELLS],kVal=new int[MAX_CELLS],kPeak=new int[MAX_CELLS];
     /** This frame's cells are the last frame's: the same readings (the tick's own array, so every signal the cells take from it is the
      *  same too, 배터리 종합's four and the wheels'), values, peaks, names, units and look. Only where the bars are by now differs.
@@ -728,35 +670,35 @@ public final class FloatPanel {
         int box=((((shape*31+n)*31+size)*31+skinNow())*31+alpha)*31+color;box=((box*2+(carDay()?1:0))*2+(FloatLayouts.vrMusic?1:0))*2+(glideOn?1:0);
         box=((((box*31+Theme.current().id.hashCode())*31+Theme.modeAccent())*31+units())*31+RpmText.step)*31+ColdRpm.shown;box=(box*31+tun)*31+Wx.version;
         for(int j=0;j<n;j++)box=box*5+gs[j];
-        String g=com.veloster.i18n.UiText.language();float sc=kOf(size);
-        boolean same=layer!=null&&q==kQ&&q!=RUSH_Q&&gearProf==kProf&&cam==kCam&&g.equals(kLang)&&lastLook==kLook&&box==kBox&&sc==kScale&&SX==kSX&&SY==kSY;
-        kQ=q;kProf=gearProf;kCam=cam;kLang=g;kLook=lastLook;kBox=box;kScale=sc;kSX=SX;kSY=SY;
+        String g=com.veloster.i18n.UiText.language();float sc=scaleNow();
+        boolean same=layer!=null&&q==kQ&&q!=RUSH_Q&&gearProf==kProf&&cam==kCam&&g.equals(kLang)&&lastLook==kLook&&box==kBox&&sc==kScale;
+        kQ=q;kProf=gearProf;kCam=cam;kLang=g;kLook=lastLook;kBox=box;kScale=sc;
         for(int j=0;j<n;j++){int v=Float.floatToIntBits(value(q,sigs[j])),pk=Float.floatToIntBits(peak(sigs[j]));
             if(sigs[j]!=kSig[j]||v!=kVal[j]||pk!=kPeak[j]){kSig[j]=sigs[j];kVal[j]=v;kPeak[j]=pk;same=false;}}
         return same;}
     /** The window without the 음악 띠. */
     private static void body(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
         colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatLayouts.vrMusic=vrMusic(shape);
-        if(still||!layerOn){kQ=null;int s=push(c);parts(c,shape,n,size,q,sigs,gs,first,rec,now);pop(c,s);return;}
+        if(still||!layerOn){kQ=null;parts(c,shape,n,size,q,sigs,gs,first,rec,now);return;}
         if(layout(shape)&&sameCells(shape,n,size,q,sigs,gs)){   // only the bars, arcs and the rpm lane have moved on: LCELLS as they are
             int u=FloatLayouts.used(shape,n);
             for(int j=0;j<u;j++){FloatSkin.Cell d=LCELLS[j];if(rec)record(first+j,sigs[j],value(q,sigs[j]),now);
                 if(glideOn){if(!Float.isNaN(d.f))d.f=glided(first+j,now);if(!Float.isNaN(d.qf))d.qf=glided(first+j,now);}}
             Telemetry.Sample rm=q[0];float rpm=glide(GLIDES-1,rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN);
-            c.drawBitmap(layer,0,0,null);int s=push(c);FloatLayouts.draw(c,shape,n,kOf(size),skinNow(),alphaF(),LCELLS,rpm,kGear,DYN);pop(c,s);return;}
+            c.drawBitmap(layer,0,0,null);FloatLayouts.draw(c,shape,n,kOf(size),skinNow(),alphaF(),LCELLS,rpm,kGear,DYN);return;}
         // partial redraw: what does not move is drawn once into a bitmap, again when anything it shows changes: the shape, count, size,
         // look, alpha, theme, language, or a cell's reading, graph, mode (a value or none yet, a peak or none, a line with history) or warning
         FloatLayouts.vrMusic=vrMusic(shape);
-        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+Float.floatToIntBits(kOf(size));key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();key=key*31+Theme.modeAccent();
+        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+Float.floatToIntBits(scaleNow());key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();key=key*31+Theme.modeAccent();
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);key=key*31+sig;key=key*31+gs[j];key=key*31+label(sig).hashCode();
             key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*level(sig,v);}
-        int bw=Math.max(1,Math.round(width(shape,n,size)*SX)),bh=Math.max(1,Math.round(bodyH(shape,n,size)*SY));   // stretched: at the window's own pixels, never a bitmap blown up
+        int bw=Math.max(1,width(shape,n,size)),bh=Math.max(1,bodyH(shape,n,size));
         if(layer==null||layerKey!=key||layer.getWidth()!=bw||layer.getHeight()!=bh){
             if(layer==null||layer.getWidth()!=bw||layer.getHeight()!=bh)layer=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);   // the old one to the GC: a hardware window may still hold it in its last frame
             else layer.eraseColor(0);
-            PASS=STAT;Canvas lc=new Canvas(layer);push(lc);try{parts(lc,shape,n,size,q,sigs,gs,first,false,now);}finally{PASS=ALL;}layerKey=key;layerBuilds++;}
+            PASS=STAT;try{parts(new Canvas(layer),shape,n,size,q,sigs,gs,first,false,now);}finally{PASS=ALL;}layerKey=key;layerBuilds++;}
         c.drawBitmap(layer,0,0,null);
-        int s=push(c);PASS=DYN;try{parts(c,shape,n,size,q,sigs,gs,first,rec,now);}finally{PASS=ALL;pop(c,s);}
+        PASS=DYN;try{parts(c,shape,n,size,q,sigs,gs,first,rec,now);}finally{PASS=ALL;}
     }
     private static void parts(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
         int cols=cols(shape,n),rows=rows(shape,n),cw=cellW(shape,size),ch=cellH(shape,size),w=cols*cw,h=rows*ch;float k=kOf(size);

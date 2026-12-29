@@ -37,7 +37,7 @@ public final class SettingsBackupTest {
         Map<String,Map<String,Object>> cur=new TreeMap<String,Map<String,Object>>();
         Map<String,Object> ui=new TreeMap<String,Object>();
         ui.put("theme","n \"quoted\" \\ 한글\t");ui.put("cluster_order","3,1,2");ui.put("float_shape",1);ui.put("float_hide_button",true);
-        ui.put("float_x_1",120);ui.put("float_scale",87);ui.put("float_axes",87060);ui.put("torque_unit",1);ui.put("rpm_step",50);ui.put("shift_beep",true);ui.put("shift_beep_rpm",4500);ui.put("speed_chime_kmh",105);
+        ui.put("float_x_1",120);ui.put("torque_unit",1);ui.put("rpm_step",50);ui.put("shift_beep",true);ui.put("shift_beep_rpm",4500);ui.put("speed_chime_kmh",105);
         ui.put("header_logo","i30N");ui.put("eco_price_0",1689);
         ui.put("power_curve","LEARNED");ui.put("maint_log","oil");ui.put("speed_cal_ratio",0.97f);ui.put("backup_asked",true);ui.put("usb_debug_at_boot",true);ui.put("dpf_regen_end_odo",1234f);ui.put("new_marks","1|2|s40.0|s40.0:1:0:0");
         cur.put("pit_vehicle_ui",ui);

@@ -132,16 +132,15 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         double ms;boolean changed;
         try{
             if(small==null){small=Bitmap.createBitmap(RearSignal.W,RearSignal.H,Bitmap.Config.ARGB_8888);px=new int[RearSignal.W*RearSignal.H];}
-            small.eraseColor(0x80402010);raw();int blank=px[0];long n=System.nanoTime();video.getBitmap(small);raw();
-            int f=fake;cover(f);if(f!=-1)java.util.Arrays.fill(px,f<<16|f&0xff00|f>>16);
-            changed=signal.look(px,blank,t);ms=(System.nanoTime()-n)/1e6;
+            small.eraseColor(0);long n=System.nanoTime();video.getBitmap(small);small.getPixels(px,0,RearSignal.W,0,0,RearSignal.W,RearSignal.H);
+            int f=fake;cover(f);if(f!=-1)java.util.Arrays.fill(px,0xff000000|f);
+            changed=signal.look(px,t);ms=(System.nanoTime()-n)/1e6;
         }catch(RuntimeException e){lookAt=Long.MAX_VALUE;Log.w("VehicleDash","REAR picture not read",e);return;}
         lookAt=RearSignal.next(now(),ms);slowest=Math.max(slowest,ms);
         if(changed)none.setVisibility(signal.lost?View.VISIBLE:View.GONE);
         if(!changed&&saidAt!=0&&t-saidAt<RearSignal.LOG_MS)return;
-        saidAt=t;note("REAR picture "+signal+", "+host.driving()+String.format(java.util.Locale.US,", look %.1f ms",slowest));slowest=0;
+        saidAt=t;note("REAR picture "+signal+(px[RearSignal.W*RearSignal.H/2]>>>24==0?" (not read)":"")+", "+host.driving()+String.format(java.util.Locale.US,", look %.1f ms",slowest));slowest=0;
     }
-    private void raw(){small.copyPixelsToBuffer(java.nio.IntBuffer.wrap(px));}
     private void cover(int f){
         if(f==-1){if(cover!=null){panel.removeView(cover);cover=null;}return;}
         if(cover==null){cover=new View(activity);panel.addView(cover,1,contents());}cover.setBackgroundColor(0xff000000|f);}

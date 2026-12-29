@@ -50,7 +50,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-28.2";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-29";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -80,15 +80,15 @@ final class Flow {
     /** Cars the apps go on: the PD, the AD, the Veloster JS, the LF Sonata facelift, the AD facelift, the Grandeur IG, the Kona (two products), the Tucson TL facelift, the Venue, the Santa Fe TM and the Grandeur IG facelift (CarModel 시험; from the JS on only builds with their table, tableIn). Others, the Veloster N (jsn_kr) too: 진단 기록 · 주행 기록 only. */
     static final String[] CARS = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr"};
     static final String JS_OLD = "이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 인터넷에 연결하고 새 버전을 다시 받으세요.";
-    static final String LF_OLD = "이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
-    static final String IG_OLD = "이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
+    static final String LF_OLD = "이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 새 버전을 다시 받으세요.";
+    static final String IG_OLD = "이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 새 버전을 다시 받으세요.";
     /** The cars opened later: one text. */
     static String old(String product) {
         return product.equals("js_kr") ? JS_OLD : product.equals("lffl_kr") ? LF_OLD : product.equals("adpe_kr") ? ADPE_OLD : product.equals("ig_kr") ? IG_OLD
-                : "이 앱 파일에는 이 차(" + product + ")용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
+                : "이 앱 파일에는 이 차(" + product + ")용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 새 버전을 다시 받으세요.";
     }
-    static final String ADPE_OLD = "이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. [테스트]를 고르거나 새 버전을 다시 받으세요.";
-    /** The dashboard APK has this car's signal table: assets/cars/js_kr is in it from v1.36.2 on, lffl_kr from test-1225l on, adpe_kr from test-1225r on, ig_kr from test-1225s on, all three from v1.38.0 on, the Kona, the Tucson, the Venue and the Santa Fe from test-1228f on, the Grandeur IG facelift from test-1228h on (names in a ZIP are not packed). A kept, older file has not. */
+    static final String ADPE_OLD = "이 앱 파일에는 아반떼 AD 후기형용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 새 버전을 다시 받으세요.";
+    /** The dashboard APK has this car's signal table: assets/cars/js_kr is in it from v1.36.2 on, lffl_kr from test-1225l on, adpe_kr from test-1225r on, ig_kr from test-1225s on, all three from v1.38.0 on, the Kona, the Tucson, the Venue, the Santa Fe and the Grandeur IG facelift from v1.40.0 on (test-1228f, test-1228h) (names in a ZIP are not packed). A kept, older file has not. */
     static boolean tableIn(File apk, String product) throws IOException {
         return new String(Files.readAllBytes(apk.toPath()), StandardCharsets.ISO_8859_1).contains("assets/cars/" + product);
     }
@@ -155,7 +155,8 @@ final class Flow {
         ui.say("  (1) 설정 → 시스템 정보 → 저장 공간 화면");
         ui.say("  (2) 내용 영역 좌하단 모서리 5회 탭 → 우하단 모서리 1회 탭 (엔지니어 모드)");
         ui.say("  (3) 암호 입력(차 날짜의 연도로): 2026년 0567, 2027년 1278(실차 확인 전). 안 맞으면 다른 해 암호도");
-        ui.say("      → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  전송");
+        ui.say("      → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  한 줄씩 SEND");
+        ui.say("        SEND 뒤에는 칸에 남은 글자를 직접 지우고 다음 줄 입력. 자판의 [확인]은 누르지 않음");
         ui.say("      (이미 설치돼 있으면 '내 앱' → USB 디버깅 → ON 으로 대신할 수 있습니다)");
         ui.say("  (4) 폰 — OTG 어댑터(USB-C→A 암) — A-A 케이블 — 차 USB 포트 연결");
 

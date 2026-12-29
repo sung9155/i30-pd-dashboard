@@ -778,7 +778,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 : anyDevice ? t("3분 안에 차를 찾지 못함 · USB 장치는 보이나 adb 꺼짐", "Car not found in 3 min · a USB device, but adb off")
                 : t("3분 안에 차를 찾지 못함 · 폰에 USB 장치 없음", "Car not found in 3 min · no USB device on the phone");
         return head + "\n" + t("확인:", "Check:") + "\n" + String.join("\n", ko() ? new String[]{
-                "· 차: Factory Test  0A 01 → 65 01 → 0A 02  다시 (띄어쓰기까지)",
+                "· 차: Factory Test  0A 01 → 65 01 → 0A 02  다시 (띄어쓰기까지, SEND 뒤 칸은 직접 지움, 자판의 확인은 누르지 않음)",
                 "· 폰 쪽 OTG 어댑터(USB-C 수 → USB-A 암) + 데이터 되는 A-A 케이블",
                 "· 차 USB 포트의 CarPlay 케이블 · 동글 빼고 그 자리에",
                 "· 폰 잠금 풀고 화면 켜 둠",
@@ -786,7 +786,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 "· 폰 설정에 OTG 켜기가 있으면 켬",
                 "· 케이블 뽑았다 다시 꽂고 [설치] 다시"
         } : new String[]{
-                "· Car: Factory Test  0A 01 → 65 01 → 0A 02  again (spaces too)",
+                "· Car: Factory Test  0A 01 → 65 01 → 0A 02  again (spaces too; clear the box yourself after SEND, do not press the keyboard's OK)",
                 "· Phone side: OTG adapter (USB-C male → USB-A female) + an A-A data cable",
                 "· Car USB port: unplug the CarPlay cable or dongle, use that port",
                 "· Phone unlocked, screen on",

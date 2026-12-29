@@ -295,11 +295,7 @@ public final class PhonePage extends ClusterKit {
     }
     public static volatile Nav nav;
     /** MainActivity: a {"navi"} line (null: the link went away). */
-    /** The car guides a route now and takes 경유지 (its line's "way"; an older car sends none). */
-    private static volatile boolean way;
-    public static boolean wayPoints(){return way;}
     public static void nav(java.util.Map<String,Object> j){
-        way=j!=null&&Integer.valueOf(1).equals(num(j.get("way")));
         if(j==null||!Integer.valueOf(1).equals(num(j.get("navi")))){nav=null;return;}
         Object t=j.get("t");
         nav=new Nav(t instanceof String?(String)t:null,num(j.get("a")),num(j.get("k")),num(j.get("m")),j.get("dk") instanceof Number?((Number)j.get("dk")).floatValue():-1,

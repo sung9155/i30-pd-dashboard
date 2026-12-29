@@ -21,7 +21,6 @@ public final class MediaControl {
     /** Native transport requests. Success means dispatch only; displayed state comes from OEM updates. */
     public static boolean toggle(Context context,int displayedMode,int playState)throws Exception{
         if(mode(context)!=displayedMode)return false;
-        if(displayedMode==MY_MUSIC)return av(context,displayedMode,"PLAY",playState==1?0:1);   // 0 the app's own toggle, 1 play
         if(displayedMode==0x31||displayedMode==0x34){
             if(playState!=0&&playState!=1)return false;
             Intent request=new Intent("android.intent.action.VIT_NOTI_AV_PLAY_CONTROL");
@@ -41,34 +40,6 @@ public final class MediaControl {
         // ponytail: CarPlay (0x73) has no pause from outside DiPO: its key table has no play / pause keycode, its pause() is
         // called by nobody and the service binds nothing (onBind null, V141). Only the CarPlay screen or the iPhone pause it.
         return false;
-    }
-    private static final int MY_MUSIC=0x37;
-    /** An order to the stock USB or 내 음악 player, as the stock voice control sends it: PLAY (0 toggle, 1 play, 2 next, 3
-     *  previous), RANDOM, REPEAT (1 on, 0 off; on: the one song). To that app only. */
-    private static boolean av(Context context,int mode,String what,int value)throws Exception{
-        if(calling(context))return false;
-        boolean usb=mode==0x31;
-        context.sendBroadcast(new Intent("android.intent.action.VIT_NOTI_AV_"+what+"_CONTROL").setPackage(usb?"com.daudio.av.app.usbmusic":"com.daudio.av.app.mymusic")
-            .putExtra("Value1",usb?9:8).putExtra("Value2",value));
-        android.util.Log.i("VehicleDash","Media "+what+" "+value+" sent for mode="+mode);return true;
-    }
-    /** A call on the hands-free or CarPlay: the stock call goes first, no order meanwhile. */
-    private static boolean calling(Context context)throws Exception{
-        Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
-        return Boolean.TRUE.equals(type.getMethod("isCallingStatus").invoke(type.getConstructor(Context.class).newInstance(context)));
-    }
-    /** 랜덤 · 반복 on or off (USB, 내 음악). */
-    static boolean order(Context context,int displayedMode,boolean random,boolean on)throws Exception{
-        if(displayedMode!=0x31&&displayedMode!=MY_MUSIC||mode(context)!=displayedMode)return false;
-        return av(context,displayedMode,random?"RANDOM":"REPEAT",on?1:0);
-    }
-    /** The stock radio to a saved station (kHz): only while the radio is on, its screen left where it is (Value3 0). */
-    static boolean tune(Context context,int khz)throws Exception{
-        boolean fm=MediaState.fm(khz);int m=mode(context);
-        if(!fm&&!MediaState.am(khz)||m!=2&&m!=4||calling(context))return false;
-        context.sendBroadcast(new Intent("android.intent.action.VIT_NOTI_AV_RADIO_SET_FREQUENCY").setPackage("com.hkmc.av.app.radioge")
-            .putExtra("Value1",fm?1:2).putExtra("Value2",khz).putExtra("Value3",0));
-        android.util.Log.i("VehicleDash","Radio tune sent: "+khz);return true;
     }
     private static final String BT_API="com.broadcom.bt.avrcp.IBluetoothAvrcpController";
     /** The album of the BT song on, as the phone gives it (AVRCP; getBTAudioMetaData, 29: 2 title, 3 album, as the stock BTAudio
@@ -133,7 +104,6 @@ public final class MediaControl {
         Object manager=type.getConstructor(Context.class).newInstance(context);
         int mode=((Integer)type.getMethod("getCurrentMode").invoke(manager)).intValue();
         if(mode!=displayedMode)return false;
-        if(mode==MY_MUSIC)return av(context,mode,"PLAY",next?2:3);
         if(mode!=0x31 && mode!=0x34 && mode!=0x36 && mode!=0x73 && mode!=0x74)return false;
         Method send=type.getMethod("handleKeyForService",Integer.TYPE,Integer.TYPE,Integer.TYPE,
             Integer.TYPE,Integer.TYPE,Boolean.TYPE);

@@ -83,8 +83,7 @@ final class ArtFill {
         final String t=title,ar=artist;final boolean car=carArt;Integer d=num(m.get("dur"));final int sec=d!=null&&d>0?d/1000:0;
         long now=android.os.SystemClock.uptimeMillis();int sx=Math.max(0,com.veloster.vehicle.MediaState.sourceOf(s(m.get("src"))));if(sx!=src)gone();
         Integer ps=num(m.get("pos")),pl=num(m.get("play"));pos=ps==null?-1:ps;posAt=now;play=pl==null?-1:pl;src=sx;
-        state.update(sx,true,t,true,ar,true,pos,true,d==null?-1:d,false,now);state.album(sx,s(m.get("album")));Integer rp=num(m.get("rp"));state.playMode(sx,rp==null?-1:rp);   // none: an older car, or a source without 랜덤 · 반복
-        state.playbackSure(sx,play,now);   // the car's play is the one it decided: a pause stops here at once
+        state.update(sx,true,t,true,ar,true,pos,true,d==null?-1:d,false,now);state.album(sx,s(m.get("album")));state.playbackSure(sx,play,now);   // the car's play is the one it decided: a pause stops here at once
         long ms=d==null?-1:d.longValue();
         if(!k.equals(shownKey)){shownKey=k;art=null;recent(ar,t,car&&carLy,ms);}
         else if(ms>0&&dur<=0)recent(ar,t,car&&carLy,ms);   // the length came: kept with the track for auto

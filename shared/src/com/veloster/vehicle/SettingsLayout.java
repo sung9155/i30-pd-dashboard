@@ -286,10 +286,7 @@ public final class SettingsLayout {
     public static float qrBtnL(){return PANE_R-QR_BTN_W-6;}
     /** 진단 → 개발자 항목 (not a category, like PICK): ◀ 진단, USB 디버깅, 시동 때 USB 디버깅, 시험 기록 지우기, then
      *  (POWER_ON) 출력·토크 곡선·기록 지우기. */
-    public static final int DEV_BACK=0,DEV_USB=1,DEV_USB_BOOT=2,DEV_CLEAR=3,DEV_POWER=4,DEV_CARPLAY=POWER_ON?5:4;
-    /** 카플레이 목적지 시험 (CarPlayDestWin), the last row: only in a test build, told by its version's name (VehicleDash), so no
-     *  switch to turn for a stable one. */
-    public static boolean carplayTest;
+    public static final int DEV_BACK=0,DEV_USB=1,DEV_USB_BOOT=2,DEV_CLEAR=3,DEV_POWER=4;
     public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=30,CAT_GAP=1,GROUP_GAP=2,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 
@@ -306,7 +303,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.listed();case THEME:return Theme.IDS.length;
-            case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return DEV_CARPLAY+(carplayTest?1:0);case FLOAT:return 0;
+            case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case FLOAT:return 0;
             case PICK:return ClusterPicker.listed()+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)

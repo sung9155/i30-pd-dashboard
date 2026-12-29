@@ -27,7 +27,7 @@ public final class SettingsLayoutTest {
         check("ECO".equals(ClusterPicker.MODE_NAMES[0])&&"SPORT".equals(ClusterPicker.MODE_NAMES[2]),"주행 모드: ECO · NORMAL · SPORT");
         for(int i=0;i<=SettingsLayout.MODE_TBT;i++)check((SettingsLayout.modeSlot(i)>=0)==(i>=SettingsLayout.MODE_FIRST&&i<SettingsLayout.MODE_LYR_COLOR),"mode slot "+i);}
         check(SettingsLayout.count(SettingsLayout.RPM)==(SettingsLayout.POWER_ON?8:4)&&!SettingsLayout.scrolls(SettingsLayout.RPM),"RPM: the numbers (and 파워 밴드 · 토크 음영 · 차량 무게 · 다이노 보정), no scroll");
-        check(SettingsLayout.count(SettingsLayout.DIAG)==7&&SettingsLayout.DIAG_DEV==6&&SettingsLayout.DEV_BACK==0&&!SettingsLayout.carplayTest&&SettingsLayout.count(SettingsLayout.DEV)==(SettingsLayout.POWER_ON?5:4),"진단: 4 rows, 연결 상태, status, 개발자 항목; DEV: ◂ 진단 then the developer rows");
+        check(SettingsLayout.count(SettingsLayout.DIAG)==7&&SettingsLayout.DIAG_DEV==6&&SettingsLayout.DEV_BACK==0&&SettingsLayout.count(SettingsLayout.DEV)==(SettingsLayout.POWER_ON?5:4),"진단: 4 rows, 연결 상태, status, 개발자 항목; DEV: ◂ 진단 then the developer rows");
         check(SettingsLayout.count(SettingsLayout.LINK)==SettingsLayout.LINK_LOG+Math.max(1,com.veloster.vehicle.WhyLog.SHARED.size())&&SettingsLayout.itemH(SettingsLayout.DIAG)>=48,"연결 상태: ◀ 진단, 지금, the drops (기록 없음); 진단 rows still 48 tall");
         check(SettingsLayout.NAVI_STATE==0&&SettingsLayout.count(SettingsLayout.NAVI)==(SettingsLayout.MAP_PACE?9:8)&&(SettingsLayout.grid(SettingsLayout.NAVI).at(SettingsLayout.NAVI_MAP)>=0)==SettingsLayout.MAP_PACE,"내비: the patch first (길안내 went to 화면 옵션)");
         check(SettingsLayout.CAT_H>=30,"categories 30 tall (M8)");
@@ -37,7 +37,6 @@ public final class SettingsLayoutTest {
         {int L=SettingsLayout.LANG,info=SettingsLayout.INFO;   // 정보 (앱 버전 · 업데이트 내역): the last row of 언어 · 단위, set apart as its own group
         check(SettingsLayout.count(L)==info+1&&SettingsLayout.top(L,info)-SettingsLayout.top(L,info-1)-SettingsLayout.itemH(L)>=SettingsLayout.INFO_GAP,"정보 last in 언어 · 단위, after a gap");}
         check(SettingsLayout.count(SettingsLayout.PICK)==ClusterPicker.LISTED+1&&SettingsLayout.top(SettingsLayout.PICK,0)>=SettingsLayout.TOP+SettingsLayout.TITLE_H,"chooser: every screen and 원래 화면, under its title");
-        SettingsLayout.carplayTest=true;check(SettingsLayout.count(SettingsLayout.DEV)==SettingsLayout.DEV_CARPLAY+1,"a test build: 카플레이 목적지 시험 last");
         for(int cat=0;cat<=SettingsLayout.DEV;cat++){
             for(int i=0;i<SettingsLayout.count(cat);i++){
                 float l=SettingsLayout.left(cat,i),t=SettingsLayout.top(cat,i),w=SettingsLayout.itemW(cat,i),h=SettingsLayout.itemH(cat);

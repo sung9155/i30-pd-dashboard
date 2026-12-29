@@ -654,7 +654,7 @@ public final class VehicleDash extends View implements Runnable {
         tilePicker=new TilePicker(a);
         recordsAttach(a);   // 기록실
         maintAttach(a);
-        try{android.content.pm.PackageInfo pi=a.getPackageManager().getPackageInfo(a.getPackageName(),0);renderer.appVersion=pi.versionName;SettingsLayout.carplayTest=pi.versionName.contains("test-");
+        try{android.content.pm.PackageInfo pi=a.getPackageManager().getPackageInfo(a.getPackageName(),0);renderer.appVersion=pi.versionName;
             updated=pi.firstInstallTime!=pi.lastUpdateTime;installedAt=pi.lastUpdateTime;}   // 업데이트 내역: installed over an older build, not a first install
         catch(Exception e){/* the status row shows no name */}
         {SharedPreferences tp=a.getSharedPreferences("pit_vehicle_ui",0);   // the tiles' picks (Tiles), -1 = default
@@ -1550,7 +1550,7 @@ public final class VehicleDash extends View implements Runnable {
                 catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException e){return false;}}
             public boolean send(NaviDest d){android.content.Intent i=new android.content.Intent(d.action()).setComponent(to);Object[] x=d.extras();
                 for(int k=0;k<x.length;k+=2){if(x[k+1] instanceof Integer)i.putExtra(NaviDest.EXTRA+x[k],((Integer)x[k+1]).intValue());else i.putExtra(NaviDest.EXTRA+x[k],(String)x[k+1]);}
-                engineCtx.sendBroadcast(i);android.util.Log.i("VehicleDash","NAVI dest "+(d.way?"way":d.route?"route":"search")+" sent");return true;}};}
+                engineCtx.sendBroadcast(i);android.util.Log.i("VehicleDash","NAVI dest "+(d.route?"route":"search")+" sent");return true;}};}
         if(NaviSearch.finder==null)NaviSearch.finder=naviFinder(engineCtx);
         EnginePackIn.use(engineCtx.getFilesDir());   // 녹음 엔진음 음원팩 from the phone
         modelPack(engineCtx);
@@ -2116,7 +2116,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private boolean knobbing;
     private void requestMedia(int command){if(!blocked)mediaKey(activity,command,activity);}
-    /** A media key (-1 previous, 1 next, 2 play, 3 pause, 4 stop, 5 mute, 7 랜덤, 8 반복, 531 and up a radio station in kHz, 0 play/pause toggle) to the source shown, off the
+    /** A media key (-1 previous, 1 next, 2 play, 3 pause, 4 stop, 5 mute, 0 play/pause toggle) to the source shown, off the
      *  main thread, one at a time: the dashboard's keys, and the phone's 음악 keys (mediaOut, issue #11, no toast on the car). */
     private static void mediaKey(final android.content.Context ctx,final int command,final Activity toastOn){
         if(ctx==null||!mediaPending.compareAndSet(false,true))return;
@@ -2125,9 +2125,6 @@ public final class VehicleDash extends View implements Runnable {
         new Thread(new Runnable(){public void run(){
             String error=null;
             try{boolean ok=command==1||command==-1?MediaControl.step(ctx,command>0,displayedMode)   // next / previous
-                    :command==MusicCluster.RANDOM?MediaControl.order(ctx,displayedMode,true,!MediaState.shuffled(displayed.playMode))
-                    :command==MusicCluster.REPEAT?MediaControl.order(ctx,displayedMode,false,!MediaState.repeatsOne(displayed.playMode))
-                    :command>=MediaState.AM_LO?MediaControl.tune(ctx,command)   // a saved radio station, kHz
                     :command==2?MediaControl.key(ctx,displayedMode,126)   // KEYCODE_MEDIA_PLAY
                     :command==3?MediaControl.key(ctx,displayedMode,127)   // KEYCODE_MEDIA_PAUSE
                     :command==4?MediaControl.key(ctx,displayedMode,86)    // KEYCODE_MEDIA_STOP
@@ -2501,9 +2498,6 @@ public final class VehicleDash extends View implements Runnable {
                 if(a.length>4)try{java.io.File f=new java.io.File(a[4].trim());byte[] b=new byte[(int)Math.min(f.length(),65536)];java.io.DataInputStream in=new java.io.DataInputStream(new java.io.FileInputStream(f));try{in.readFully(b);}finally{in.close();}   // 다섯째 칸: made-up lyrics, an LRC file (none: 가사 없음); not kept
                     Lrc l=Lrc.parse(new String(b,"UTF-8"));mediaState.lyrics(ArtCache.key(artist,title),l==null?Lrc.NONE:l);}catch(java.io.IOException e){testLog("TEST music lyrics: "+e);}
                 testLog("TEST music "+artist+" - "+title+(a.length>3?" art "+a[3].trim():""));return;}
-            if(verb.equals("radio")){String[] a=cmd.trim().substring(5).trim().split("\\|");Object f=a[0].indexOf('.')>=0?(Object)Float.valueOf(a[0].trim()):Integer.valueOf(a[0].trim());
-                String[] s=a.length>2?a[2].split(","):new String[0];int[] khz=new int[s.length];for(int i=0;i<khz.length;i++)khz[i]=Integer.parseInt(s[i].trim());
-                mediaState.mode(2);mediaState.presets(khz.length==0?null:khz);testLog("TEST radio "+a[0]+(mediaState.radio(f,a.length>1?a[1]:"",now)?"":" out of range"));return;}
             if(verb.equals("nav")){if(w.length<4){testLog("TEST nav TYPE DIR METRES [S] (TYPE with _ for a space: U_TURN; off)");return;}
                 final String nl=String.valueOf((char)10),dump="Navigation Cluster:"+nl+"  TBT Info:"+nl+"    Display Type = "+w[1].replace('_',' ')+nl+"    Direction = "+w[2]+nl+"    Distance = "+w[3]+nl+"  TBT SubInfo:"+nl+"    distance = 3.4"+nl;
                 final int secs=w.length>4?Integer.parseInt(w[4]):30;
@@ -3088,9 +3082,6 @@ public final class VehicleDash extends View implements Runnable {
                 else if(i==SettingsLayout.DEV_USB)usbAsk();
                 else if(i==SettingsLayout.DEV_USB_BOOT){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);}
                 else if(i==SettingsLayout.DEV_CLEAR)clearTestFiles();
-                else if(SettingsLayout.carplayTest&&i==SettingsLayout.DEV_CARPLAY)com.veloster.dashboard.CarPlayDestWin.show(activity,new com.veloster.dashboard.CarPlayDestWin.Host(){
-                    public String blocked(int dipo,com.veloster.dashboard.RearGate.Stock s){long t=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,t);
-                        return com.veloster.dashboard.RearPip.carplay(dipo,s,DATA.rearView(),v.valid?v.value:Float.NaN,DATA.lever(t));}});
                 else powerAsk();   // DEV_POWER
             }
             else switch(settingsCat){

@@ -16,7 +16,7 @@ final class StockChanges {
     private StockChanges(){}
 
     abstract static class Change {
-        /** star, usb, brightness, notice, hotspot: QuickEntryPolicy.restoredOnRemove decides what 대시보드 앱 삭제 puts back. */
+        /** star, usb, brightness, hotspot: QuickEntryPolicy.restoredOnRemove decides what 대시보드 앱 삭제 puts back. */
         abstract String key();
         abstract String name();
         /** TRUE changed, FALSE stock, null could not read. */
@@ -61,24 +61,7 @@ final class StockChanges {
         String state(Context c){return UiText.t(BrightnessService.pending(c)?"되돌리기 필요":BrightnessService.enabled(c)?"상황별 밝기":"순정 설정");}
         boolean restore(Context c){return BrightnessService.off(c);}
     };
-    /** 곡 바뀜 알림 (owner 12-27): the band the stock players, CarPlay and Android Auto show over other screens when the song
-     *  changes (Settings.System, 1 on; each reads it at the next song). Left as it is until [알림 끄기] here; only that counts as
-     *  changed, not one switched off in the stock settings. */
-    static final class Notice extends Change{
-        static final String SETTING="media_notification",OFF="notice_off";
-        String key(){return "notice";}
-        String name(){return UiText.t("곡 바뀜 알림");}
-        private static int now(Context c){return android.provider.Settings.System.getInt(c.getContentResolver(),SETTING,-1);}
-        private static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("stock_changes",Context.MODE_PRIVATE);}
-        Boolean changed(Context c){try{return QuickEntryPolicy.noticeChanged(now(c),prefs(c).getBoolean(OFF,false));}catch(RuntimeException e){return null;}}
-        String state(Context c){int n;try{n=now(c);}catch(RuntimeException e){n=-1;}return UiText.t(n==1?"켬":n==0?"끔":"확인 불가");}
-        boolean canOff(Context c){try{return now(c)==1;}catch(RuntimeException e){return false;}}
-        boolean off(Context c){return canOff(c)&&prefs(c).edit().putBoolean(OFF,true).commit()&&put(c,0);}
-        boolean restore(Context c){if(!put(c,1))return false;prefs(c).edit().remove(OFF).commit();return true;}
-        private static boolean put(Context c,int v){try{return android.provider.Settings.System.putInt(c.getContentResolver(),SETTING,v)&&now(c)==v;}catch(RuntimeException e){Log.w("VNCarPlayHub","media notification not written",e);return false;}}
-    }
-    static final Notice NOTICE=new Notice();
-    static final Change[] ALL={STAR,USB,BRIGHTNESS,NOTICE,HOTSPOT};
+    static final Change[] ALL={STAR,USB,BRIGHTNESS,HOTSPOT};
 
     static int count(Context c){int n=0;for(Change x:ALL)if(Boolean.TRUE.equals(x.changed(c)))n++;return n;}
 

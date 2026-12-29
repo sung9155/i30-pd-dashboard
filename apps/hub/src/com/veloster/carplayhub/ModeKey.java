@@ -99,7 +99,7 @@ public final class ModeKey extends BroadcastReceiver {
     }
     /** Android Auto's state from the stock GpmManager (read only: one getGpmStatus to the "gpm" service, what the stock
      *  isGpmConnected asks), -1 when it cannot be read. */
-    static int gpmStatus(Context context){
+    private static int gpmStatus(Context context){
         try{
             Object manager=Class.forName("com.hkmc.gpm.GpmManager").getConstructor(Context.class).newInstance(context.getApplicationContext());
             return ((Integer)manager.getClass().getMethod("getGpmStatus").invoke(manager)).intValue();

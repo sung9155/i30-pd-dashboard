@@ -45,29 +45,6 @@ public final class MediaReceiver extends BroadcastReceiver {
             state.tag(song,r);
         }});
     }
-    /** The stations, FM first; null: none saved, or the table cannot be read (the buttons are not shown). */
-    private static int[] stations(Context c){
-        android.database.Cursor q=null;
-        try{
-            q=c.getContentResolver().query(android.net.Uri.parse(RadioPresets.TABLE),new String[]{"band","frequency"},null,null,"band, preset_no");
-            if(q==null)return null;
-            int[][] rows=new int[Math.min(q.getCount(),200)][];int n=0;
-            while(n<rows.length&&q.moveToNext())rows[n++]=new int[]{q.getInt(0),RadioPresets.number(q.getString(1))};
-            return RadioPresets.pick(rows);
-        }catch(RuntimeException e){android.util.Log.i("VehicleDash","Radio presets not read: "+e.getClass().getSimpleName());return null;}
-        finally{if(q!=null)q.close();}
-    }
-    private long presetsAt=-1;
-    /** The stock radio's saved stations, read off the main thread when the radio comes on (now) and, as they may be edited
-     *  meanwhile, with its own updates at most every PRESETS_MS. Read only. */
-    static final long PRESETS_MS=10000;
-    private void readPresets(boolean now){
-        final Context c=registered;long t=SystemClock.elapsedRealtime();
-        if(c==null||!now&&presetsAt>=0&&t-presetsAt<PRESETS_MS)return;
-        presetsAt=t;
-        try{TAGS.execute(new Runnable(){public void run(){if(MediaState.RADIO==MediaState.sourceOf(state.snapshot(SystemClock.elapsedRealtime()).source))state.presets(stations(c));}});}
-        catch(RuntimeException e){/* shut down */}
-    }
     public void start(Context context){
         if(registered!=null)return;
         IntentFilter filter=new IntentFilter();for(String action:MediaState.ACTIONS)filter.addAction(action);
@@ -83,7 +60,7 @@ public final class MediaReceiver extends BroadcastReceiver {
             try{
                 Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
                 Object manager=type.getConstructor(Context.class).newInstance(context);
-                state.mode(((Integer)type.getMethod("getCurrentMode").invoke(manager)).intValue());readPresets(true);
+                state.mode(((Integer)type.getMethod("getCurrentMode").invoke(manager)).intValue());
             }catch(Exception e){android.util.Log.i("VehicleDash","Initial media mode unavailable; waiting for mode broadcast");}
         }
         catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver unavailable",e);}
@@ -114,14 +91,11 @@ public final class MediaReceiver extends BroadcastReceiver {
         if(intent==null)return;
         if(MODE_CHANGED.equals(intent.getAction())){
             if(intent.hasExtra("com.hkmc.mode.EXTRA_MODE_TYPE")){int m=intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1);state.mode(m);
-                readPresets(true);android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null){ask(context);askAgainSoon();}}
+                android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null){ask(context);askAgainSoon();}}
             return;
         }
         int source=MediaState.source(intent.getAction());if(source<0)return;
         try{
-            if(source==MediaState.RADIO){Object f=intent.getExtras()==null?null:intent.getExtras().get("frq_total");
-                if(state.radio(f,intent.getStringExtra("broad_name"),SystemClock.elapsedRealtime()))readPresets(false);return;}
-            if(intent.hasExtra("repeat"))state.playMode(source,Math.max(0,intent.getIntExtra("repeat",0)));   // USB, 내 음악: 랜덤 · 반복
             // Android Auto uses start_time/end_time; the other widget producers use audio_*.
             String position=source==4?"start_time":"audio_current_time";long now=SystemClock.elapsedRealtime();
             String duration=source==4?"end_time":"audio_total_time";

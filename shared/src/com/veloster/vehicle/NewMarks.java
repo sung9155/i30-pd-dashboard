@@ -35,7 +35,6 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
-        {PART,ClusterPicker.MUSIC,1,                                "1227f","2.69"}, // 라디오 방송 버튼, 랜덤 · 반복
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_REAR,         "1227e",null},   // 후방 보기
         {ROW ,SettingsLayout.NAVI,SettingsLayout.NAVI_MAP,          "1227c",null},   // 지도 자주 그리기
         {PART,ClusterPicker.CASSETTE,1,                             "1226e",null},   // 데크 5종
@@ -53,6 +52,7 @@ public final class NewMarks {
         {LOOK,ClusterPicker.CLASSIC,4,                              "1223v","2.24"}, // 입체
         {SCREEN,ClusterPicker.TRIPLE,0,                             "1223q","2.18"},
         {LOOK,ClusterPicker.RETRO8,8,                               "1223q","2.18"}, // VFD
+        {ROW ,SettingsLayout.LANG,SettingsLayout.UNIT_GRADE,        "1223h",null},
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAPE,         "1223c",null},
         {ROW ,SettingsLayout.FX,SettingsLayout.FX_DPF,              "1222n",null},
     };

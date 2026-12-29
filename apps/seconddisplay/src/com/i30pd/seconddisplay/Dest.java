@@ -158,13 +158,10 @@ final class Dest {
             if(at<st.size()-1){it.add("아래로");act.add(move(a,at,at+1));}
             it.add("★ 즐겨찾기 해제");act.add(new Runnable(){public void run(){List<Places.Place> l=new ArrayList<Places.Place>(st);l.remove(at);put(a,STARS,l);a.toast("즐겨찾기 해제");open(a);}});}
         if(inRecent>=0){it.add("최근에서 지우기");act.add(new Runnable(){public void run(){List<Places.Place> l=new ArrayList<Places.Place>(rc);l.remove(inRecent);put(a,RECENT,l);open(a);}});}
-        Sheet s=a.dlg(at>=0?"★ "+p.name:p.name).setMessage(where(p)+"\n정차 중에만")
+        a.dlg(at>=0?"★ "+p.name:p.name).setMessage(where(p)+"\n정차 중에만")
             .setItems(it.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){act.get(w).run();}})
             .setNegativeButton("닫기",null)
-            .setPositiveButton(a.link!=null?"보내기":"연결 시 보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){go(a,p);}});
-        if(p.route&&a.link!=null&&com.veloster.vehicle.PhonePage.wayPoints())   // 경유지: only while the car guides a route and says it takes one (an older car never does)
-            s.setNeutralButton("경유지",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){put(a,RECENT,Places.front(recent(a),p,Places.RECENT));send(a,p,true);}});
-        s.show();
+            .setPositiveButton(a.link!=null?"보내기":"연결 시 보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){go(a,p);}}).show();
     }
     private static Runnable move(final MainActivity a,final int from,final int to){return new Runnable(){public void run(){
         List<Places.Place> l=Places.move(stars(a),from,to);put(a,STARS,l);confirm(a,l.get(Math.max(0,Math.min(l.size()-1,to))));}};}
@@ -197,12 +194,11 @@ final class Dest {
         s.setNegativeButton("나중에",null).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){send(a,p);}}).show();
     }
     private static final java.util.Map<String,Places.Place> sent=new java.util.HashMap<String,Places.Place>();
-    static void send(MainActivity a,Places.Place p){send(a,p,false);}
-    private static void send(final MainActivity a,Places.Place p,boolean way){
+    static void send(final MainActivity a,Places.Place p){
         if(a.link==null){a.toast("연결 끊김 · 전송 안 됨");return;}
         final String id=Long.toHexString(new java.security.SecureRandom().nextLong()|Long.MIN_VALUE);
-        synchronized(sent){sent.clear();if(!way)sent.put(id,p);}waiting=id;
-        a.send(Places.line(p,id,way));
+        synchronized(sent){sent.clear();sent.put(id,p);}waiting=id;
+        a.send(Places.line(p,id));
         a.board.postDelayed(new Runnable(){public void run(){if(id.equals(waiting)){waiting=null;a.toast("차 응답 없음");}}},4000);   // an older car answers nothing
     }
     /** {"ack":"dest","id","r"} from the car (the reader thread). Sent: the same 보낼 목적지 is done. */

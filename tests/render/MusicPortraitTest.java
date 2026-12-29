@@ -7,8 +7,8 @@ import java.util.List;
  *  keep theirs. */
 public final class MusicPortraitTest {
     static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    /** USB / BT 3 keys, CarPlay 2, 내 음악 of an older car none. */
-    static MediaState.Snapshot track(int keys,String t,Lrc l,long now){MediaState ms=new MediaState();int s=keys==3?1:keys==2?3:MediaState.MY_MUSIC;ms.playMode(MediaState.MY_MUSIC,-1);ms.mode(keys==3?0x36:keys==2?0x73:0x99);
+    /** USB / BT 3 keys, CarPlay 2, 내 음악 none. */
+    static MediaState.Snapshot track(int keys,String t,Lrc l,long now){MediaState ms=new MediaState();int s=keys==3?1:keys==2?3:MediaState.MY_MUSIC;ms.mode(keys==3?0x36:keys==2?0x73:0x99);
         ms.update(s,true,t,true,"Moonbird",true,21000,true,200000,false,now);ms.playback(s,1);if(l!=null)ms.lyrics(ArtCache.key("Moonbird",t),l);return ms.snapshot(now);}
     static float get(MusicCluster m,String f){try{java.lang.reflect.Method g=MusicCluster.class.getDeclaredMethod(f);g.setAccessible(true);return (Float)g.invoke(m);}catch(ReflectiveOperationException e){throw new AssertionError(e);}}
     static MusicCluster cluster(PitRenderer r){try{java.lang.reflect.Field f=PitRenderer.class.getDeclaredField("more");f.setAccessible(true);return (MusicCluster)((ClusterKit[])f.get(r))[5];}catch(ReflectiveOperationException e){throw new AssertionError(e);}}

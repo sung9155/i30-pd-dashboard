@@ -121,19 +121,9 @@ public final class QuickEntryPolicy {
     }
     /** USB debugging away from stock: the port runs adb now, or (PD, no ium) an older build saved a debug boot.
      *  null when neither property could be read. Same reading as UsbDebugControl.status(). */
-    /** 대시보드 앱 삭제 puts back ☆, the brightness and 곡 바뀜 알림. USB debugging stays as it is (owner 12-06: a PC or Pi may be on it); the hotspot needs its own screen.
+    /** 대시보드 앱 삭제 puts back ☆ only. USB debugging stays as it is (owner 12-06: a PC or Pi may be on it); the hotspot needs its own screen.
      *  바꾼 순정 설정's [되돌리기] still restores each one. */
-    public static boolean restoredOnRemove(String key){return "star".equals(key)||"brightness".equals(key)||"notice".equals(key);}
-    /** 곡 바뀜 알림: changed by us, off now and we switched it off (value: the stock setting, 1 on, 0 off, -1 not there). */
-    public static Boolean noticeChanged(int value,boolean ours){return value<0?null:Boolean.valueOf(value==0&&ours);}
-    /** 바로 열기 on My Apps' first screen: which phone projection is connected (DiPO status 4, GPM status 3 and up). */
-    public static final int NONE=0,CARPLAY=1,AUTO=2;
-    public static int projection(int dipo,int gpm){return dipo==4?CARPLAY:gpm>=3?AUTO:NONE;}
-    /** The stock service's own shortcut broadcast. */
-    public static String openAction(int projection){return "com.hkmc.intent.action."+(projection==CARPLAY?"DIPO":"GPM")+"_CUSTOM_SHORTCUT";}
-    /** Its CarPlayMode for 지도, 재생 중, 전화 (the same extra, but other numbers on the two sides); Android Auto has no 전화. */
-    private static final int[][] OPEN={{},{1,5,2},{1,2}};
-    public static int[] openModes(int projection){return OPEN[projection];}
+    public static boolean restoredOnRemove(String key){return "star".equals(key)||"brightness".equals(key);}
     public static Boolean usbChanged(String usbConfig,String dipoState,boolean immediate){
         if(usbConfig!=null&&usbConfig.contains("adb"))return Boolean.TRUE;
         if(!immediate&&"debug".equals(dipoState))return Boolean.TRUE;

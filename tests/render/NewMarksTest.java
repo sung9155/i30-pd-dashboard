@@ -32,7 +32,7 @@ public final class NewMarksTest {
         SettingsLayout.TRIAL_SOUNDS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-2&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
         String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
-        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==13&&NewMarks.view(),"a test user on 1223q: only what came after it (1224o, 1225c, 1225d, 1225n, 1225q, 1225t, 1226a, 1226e x2, 1227c, 1227e, 1227f, 1227g), "+left());
+        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==14&&NewMarks.view(),"a test user on 1223q: only what came after it (1223r, 1224o, 1225c, 1225d, 1225n, 1225q, 1225t, 1226a, 1226e x2, 1227c, 1227e, 1227f, 1227g), "+left());
         car(null,true,"test-1230z",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
         NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==5,"phone 2.18: 2.19, 2.24, 2.37, 2.58 and 2.69 only, "+left());
         NewMarks.load(null,true,"9.99",null,1000,DAY,true);check(!any(),"the newest phone build: none");

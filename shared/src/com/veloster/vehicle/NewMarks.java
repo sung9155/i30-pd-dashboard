@@ -49,10 +49,10 @@ public final class NewMarks {
         {VIEW,0,0,                                                  "1225d",null},   // 화면 목록: 묶음 | 내 순서
         {SCREEN,ClusterPicker.CARAUDIO,0,                           "1225c",null},
         {PART,ClusterPicker.MUSIC,0,                                "1224o","2.37"}, // 가사 전체 화면
+        {CAT ,SettingsLayout.SOUND,0,                               "1223r",null},   // 엔진 사운드: 로드 · 트랙, 탭
         {ROW ,PHONE+4,0,                                            null,"2.19"},    // 폰 소리 → 엔진음
         {LOOK,ClusterPicker.CLASSIC,4,                              "1223v","2.24"}, // 입체
         {SCREEN,ClusterPicker.TRIPLE,0,                             "1223q","2.18"},
-        {LOOK,ClusterPicker.RETRO8,8,                               "1223q","2.18"}, // VFD
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_TAPE,         "1223c",null},
         {ROW ,SettingsLayout.FX,SettingsLayout.FX_DPF,              "1222n",null},
     };

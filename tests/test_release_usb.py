@@ -2,6 +2,7 @@
 previous release's bundle (downloaded with the other assets) never goes out again; the My Apps APK taken from a release
 is bundled only when the platform certificate signed it (the whole digest); a stable release tags first and pushes main
 and the tag in one atomic push. No network, no signing."""
+import hashlib
 import importlib.util
 import tempfile
 import unittest
@@ -74,27 +75,32 @@ class ReleaseSignerTests(unittest.TestCase):
 
 
 class StablePushTests(unittest.TestCase):
-    def run_stable(self, tmp, push_rc, summary="[car v1.2.4] 2026-12-09\n요약 | Summary\n"):
+    def run_stable(self, tmp, push_rc, summary="[car v1.2.4] 2026-12-09\n요약 | Summary\n", same_car=False, stored=b"old"):
         t = Path(tmp); (t / "notes.md").write_text("notes {{SIGN}}", encoding="utf-8"); (t / "out").mkdir()
         (t / "changes.txt").write_text(summary, encoding="utf-8")
         calls = []
 
         def sh(*a, **k):
             calls.append([str(x) for x in a])
+            if a[:3] == ("gh", "release", "download"):   # the previous release's files
+                for n in (release.DASH, release.HUB, release.BUNDLE):
+                    (t / "out" / n).write_bytes(b"old")
             return "" if k.get("capture") else push_rc if a[:2] == ("git", "push") else 0
 
         def build(tools, out, name):
+            calls.append(["build"])
             (out / release.DASH).write_bytes(b"apk")
             return out / release.DASH
 
         with mock.patch.object(release, "sh", sh), mock.patch.object(release, "preflight", lambda ref: None), \
-                mock.patch.object(release, "tools", lambda: {}), mock.patch.object(release, "latest_tag", lambda: "v1.2.3"), \
+                mock.patch.object(release, "tools", lambda: {"java": "java"}), mock.patch.object(release, "latest_tag", lambda: "v1.2.3"), \
                 mock.patch.object(release, "build", build), mock.patch.object(release, "usb_bundle", lambda *a: None), mock.patch.object(release.fontpack, "build", lambda out: None), mock.patch.object(release.modelpack, "build", lambda out: None), mock.patch.object(release, "installers", lambda a: None), \
                 mock.patch.object(release.tempfile, "mkdtemp", lambda prefix: str(t / "out")), \
-                mock.patch.object(release, "CHANGES", t / "changes.txt"), \
-                mock.patch.object(release.urllib.request, "urlopen", lambda url: SimpleNamespace(read=lambda: b"apk")):
+                mock.patch.object(release, "CHANGES", t / "changes.txt"), mock.patch.object(release, "check_signer", lambda t, a: None), \
+                mock.patch.object(release, "gh_json", lambda *a: {"assets": [{"name": n, "digest": "sha256:" + hashlib.sha256(stored).hexdigest()} for n in (release.DASH, release.HUB, release.BUNDLE)]}), \
+                mock.patch.object(release.urllib.request, "urlopen", lambda url: SimpleNamespace(read=lambda: (t / "out" / url.rsplit("/", 1)[1]).read_bytes())):
             try:
-                release.stable(SimpleNamespace(version=None, notes=str(t / "notes.md"), asset=None, title=None, publish=True))
+                release.stable(SimpleNamespace(version=None, notes=str(t / "notes.md"), asset=None, title=None, publish=True, same_car=same_car))
                 return calls, None
             except SystemExit as e:
                 return calls, e
@@ -120,6 +126,19 @@ class StablePushTests(unittest.TestCase):
             calls, stopped = self.run_stable(tmp, 0, "[car v1.2.3] 2026-12-08\n요약 | Summary\n")
         self.assertIn("v1.2.4", str(stopped))
         self.assertEqual(calls, [])
+
+    def test_same_car_keeps_the_previous_files(self):
+        """--same-car: no [car ...] entry asked, the tests still run, nothing of the car built; another file there stops it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            calls, stopped = self.run_stable(tmp, 0, "[car v1.2.3] 2026-12-08\n요약 | Summary\n", same_car=True)
+            self.assertEqual((Path(tmp) / "out" / release.DASH).read_bytes(), b"old")
+        self.assertIsNone(stopped)
+        self.assertNotIn(["build"], calls)
+        self.assertTrue(any("scripts/test.py" in c for c in calls))
+        with tempfile.TemporaryDirectory() as tmp:
+            calls, stopped = self.run_stable(tmp, 0, same_car=True, stored=b"other")
+        self.assertIn(release.DASH, str(stopped))
+        self.assertNotIn(["gh", "release", "create"], [c[:3] for c in calls])
 
 
 class TestSummaryTests(unittest.TestCase):

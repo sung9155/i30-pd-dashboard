@@ -64,8 +64,8 @@ public final class Report {
 
     /** UTF-8 bytes of t (no array made). */
     public static int bytes(String t){int n=0;for(int i=0;i<t.length();i++)n+=size(t.charAt(i));return n;}
-    /** One char's share: a surrogate pair is 4 bytes, 2 a half. */
-    private static int size(char c){return c<0x80?1:c<0x800||Character.isSurrogate(c)?2:3;}
+    /** One char's share: a surrogate pair is 4 bytes, 2 a half. Compared by hand: Character.isSurrogate came with Android 4.4, the apps run from 4.2. */
+    private static int size(char c){return c<0x80?1:c<0x800||c>=0xd800&&c<=0xdfff?2:3;}
     private static final java.util.regex.Pattern CUT=java.util.regex.Pattern.compile("^… 앞 (\\d{1,9})자 생략\n");
     /** The end of the text, max bytes of UTF-8 at most, cut at a line start (never inside a character), with one line saying how
      *  much went; a text cut before says the sum. */

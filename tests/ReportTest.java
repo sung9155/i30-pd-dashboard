@@ -41,6 +41,11 @@ public final class ReportTest {
             String l=new String(new char[400]).replace("\0",one),x=Report.clip(l,max),y=Report.clipEnd(l,max);
             check(utf8(x)<=max&&utf8(y)<=max&&x.endsWith(one)&&y.startsWith(one)&&whole(x)&&whole(y),"cut in "+max+" bytes: "+x+" / "+y);}
         check(Report.bytes("aé가\ud83d\ude97")==10,"UTF-8 bytes");
+        for(int i=0;i<0x10000;i++){char one=(char)i;check(Report.bytes(""+one)==(one<0x80?1:one<0x800||Character.isSurrogate(one)?2:3),"bytes of char "+i);}
+        // Character.isSurrogate is not in Android 4.2 and 4.3 (NoSuchMethodError while the report is made): in no app's source
+        for(String root:new String[]{"shared/src","apps","i30pd_port/installer/android"})try(java.util.stream.Stream<java.nio.file.Path> all=Files.walk(java.nio.file.Paths.get(root))){
+            for(Object f:all.filter(p->p.toString().endsWith(".java")).toArray())
+                for(String l:new String(Files.readAllBytes((java.nio.file.Path)f),"UTF-8").split("\n"))check(!l.contains("isSurrogate("),f+": "+l.trim());}
 
         // ---- the report: head, the crash records, the log giving way first ----
         String crashes="오류 2026-12-09 11:00:00 · 버전 0.16 (16) · 시작 후 0초 · bt-link\njava.lang.SecurityException: Need BLUETOOTH_CONNECT for 5C:AB:12:34:56:78\n\tat x.Y.z(Y.java:1)\n";

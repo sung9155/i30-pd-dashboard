@@ -159,6 +159,11 @@
 - 어기면: 애니메이션 화면이 멈춘 듯 보임 → 그런 화면은 목록에 넣지 않는다.
 - 확인: `/sdcard/i30pd_alwaysdraw`로 실차 A/B, `status draw ... over N frames` N과 끊김.
 
+**3-11. 메모리를 쓰는(할당하는) 배경 스레드는 배경 그룹(nice 10 이상)에 두지 않고 nice 5로 둔다(owner 2026-12-30).** `Process.setThreadPriority(5)`를 쓴다. `THREAD_PRIORITY_BACKGROUND`와 `Thread.MIN_PRIORITY`는 배경 그룹이다. 미리 만들기·저장(`screen-warm`·`eco-road`·`last-shot`)은 부팅 90초(`BootQuiet`) 안에는 시작을 미룬다.
+- 왜: 배경 그룹은 바쁠 때 CPU를 약 5 %만 받는다. 4.2에서는 메모리 정리가 그 스레드를 기다리느라 앱 전체가 몇 초 선다.
+- 예외: `synth-bake`(`SynthRig`, 네이티브 계산만 해서 메모리 정리가 기다리지 않음) · 부팅 양보(4-1: `BootReceiver`·`HscanDataClient`·`FloatService`, 러시가 끝나면 되돌림). 부팅 양보는 이번에 바꾸지 않았고, 새 멈춤 기록을 본 뒤 owner가 정한다. 멈춤 감시(`vn-stall-watch`)는 예외가 아니라 nice 5다.
+- 확인: `StallWatchTest`가 `shared/src`·`apps/dashboard/src`에서 예외 파일 말고 배경 그룹으로 보내는 줄을 찾으면 실패(부팅 90초와 내 앱은 보지 않음). 멈춤 기록의 `threads:` 줄 끝 `bg group: …`.
+
 ## 4. 순정 우선
 
 **4-1. 부팅 때 순정 CarPlay(Dipo)보다 앞서지 않는다.** 부팅 수신기 우선순위 올리기 금지, 무거운 시작은 `BootQuiet`·FloatService 부팅 러시 뒤로. 엔진 스레드도 첫 hold 때(러시 뒤) 만든다.

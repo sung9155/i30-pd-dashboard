@@ -422,7 +422,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(t==SettingsLayout.SPK_LANE){   // 차로 보조 해제음: each touch is its sample, 음량 too
             if(i==SettingsLayout.LANE_QUIETER||i==SettingsLayout.LANE_LOUDER){if(LaneOff.sound==0)return;
                 LaneOff.vol=LaneOff.cleanVol(LaneOff.vol+(i==SettingsLayout.LANE_LOUDER?LaneOff.VOL_STEP:-LaneOff.VOL_STEP));e.putInt("lane_off_vol",LaneOff.vol);}
-            else{LaneOff.sound=i;e.putInt("lane_off_sound",i);}
+            else{LaneOff.sound=i;e.putInt("lane_off_sound",LaneOff.saved(i));}
             if(LaneOff.sound>0)beep.playChime(mixPath(this),LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f);}
         else if(t==SettingsLayout.SPK_CHIME){SpeedChime.sound=i;e.putInt("speed_chime_sound",i);beep.playChime(mixPath(this),i,SettingsLayout.fxVol/100f);}
         else{int dk=t-SettingsLayout.SPK_DOWN1;downSounds[dk]=i-1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);   // 0 is 끔

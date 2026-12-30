@@ -64,7 +64,16 @@ public final class LaneOffTest {
         for(String p:new String[]{"ad_kr","js_kr","tm_kr"}){CarModel.use(p);c=car().assist();c.s(1,1).run(5000);c.is(0,"",p+": not read");}CarModel.use("pd_kr");
 
         // the main thread's half: the option, a sound still playing, the screen off
-        check(LaneOff.sound==0&&LaneOff.cleanSound(99)==0&&LaneOff.cleanSound(-1)==0&&LaneOff.cleanSound(LaneOff.NAMES.length)==LaneOff.NAMES.length,"off by default, and for a value of no sound");
+        check(LaneOff.sound==0&&LaneOff.cleanSound(0)==0&&LaneOff.cleanSound(99)==0&&LaneOff.cleanSound(-1)==0&&LaneOff.cleanSound(6)==0&&LaneOff.cleanSound(10)==0&&LaneOff.cleanSound(15)==0,"off by default, and for a value of no sound");
+        for(int k=0;k<=LaneOff.NAMES.length;k++)check(LaneOff.cleanSound(LaneOff.saved(k))==k,"saved and read: "+k);
+        // test-1230a, b: any of their five sounds → on with the first new one, off stays off, the volume as it was; also from their 설정 백업, both files
+        for(int old=0;old<=5;old++){java.util.Map<String,Object> ui=new java.util.TreeMap<String,Object>();ui.put("lane_off_sound",old);ui.put("lane_off_vol",140);
+            java.util.Map<String,java.util.Map<String,Object>> was=new java.util.TreeMap<String,java.util.Map<String,Object>>(),now=new java.util.TreeMap<String,java.util.Map<String,Object>>();was.put(SettingsBackup.PREFS,ui);
+            java.util.Map<String,Object> here=new java.util.TreeMap<String,Object>();here.put("lane_off_sound",LaneOff.saved(3));here.put("lane_off_vol",60);now.put(SettingsBackup.PREFS,here);
+            java.util.List<java.util.Map<String,Object>> ways=new java.util.ArrayList<java.util.Map<String,Object>>();ways.add(ui);
+            ways.add(SettingsBackup.values(SettingsBackup.text(was)).get(SettingsBackup.PREFS));
+            ways.add(BackupRecords.imported(SettingsBackup.parseJson(SettingsBackup.toJson("test-1230a","",was)),now).get(SettingsBackup.PREFS));
+            for(java.util.Map<String,Object> p:ways)check(LaneOff.cleanSound((Integer)p.get("lane_off_sound"))==(old==0?0:1)&&LaneOff.cleanVol((Integer)p.get("lane_off_vol"))==140,"old sound "+old+", way "+ways.indexOf(p));}
         check(LaneOff.cleanVol(0)==LaneOff.VOL_STEP&&LaneOff.cleanVol(999)==LaneOff.VOL_MAX,"a volume that can be heard: off is the first tile");
         check(!LaneOff.due(1,1000)&&!LaneOff.due(1,1080),"off: silent");LaneOff.sound=2;check(!LaneOff.due(1,1160),"switched on later: the past release stays silent");
         check(LaneOff.due(2,2000)&&LaneOff.due(2,2080),"on: due until it rang");LaneOff.rang();check(!LaneOff.due(2,2160),"rang: once");

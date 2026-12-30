@@ -58,13 +58,17 @@ final class LaneOff {
         return state < 0 ? "novalue" : state == 0 ? "switch?" : state != 1 && state != 2 && (state < 4 || state > 6) ? "state" : turn ? "turn" : null;
     }
 
-    /** The choice (lane_off_sound): 0 off, else NAMES' place + 1; the volume in percent (lane_off_vol). */
+    /** The choice: 0 off, else NAMES' place + 1; the volume in percent (lane_off_vol). */
     public static volatile int sound = 0, vol = 100;
     static final int VOL_DEFAULT = 100, VOL_MAX = 200, VOL_STEP = 20;
-    static final String[] NAMES = {"내림 두 음", "내림 세 음", "힘 빠짐", "낮게 두 번", "종소리 내림"};
+    static final String[] NAMES = {"둥근 두 음", "짧게 툭", "깊은 여운", "툭 스르르"};
     /** Their places in Chimes.SOUNDS: FIRST + k. */
     static final int FIRST = 8;
-    static int cleanSound(int v) { return v < 0 || v > NAMES.length ? 0 : v; }
+    /** Saved (lane_off_sound): 0 off, SAVED + the choice. 1..5 were the five sounds of test-1230a and b, gone: on, with the first one,
+     *  whenever such a value is read, so also from an old 설정 백업. */
+    static final int SAVED = 10;
+    static int saved(int choice) { return choice == 0 ? 0 : SAVED + choice; }
+    static int cleanSound(int v) { return v >= 1 && v <= 5 ? 1 : v > SAVED && v <= SAVED + NAMES.length ? v - SAVED : 0; }
     static int cleanVol(int v) { return Math.max(VOL_STEP, Math.min(VOL_MAX, v)); }
 
     // ---- main thread: a release rings within LATE_MS or not at all (a sound still playing, the screen off)

@@ -773,6 +773,7 @@ public final class UiText {
         EN.put("길게: 페이지로 추가","Hold: add as page");
         EN.put("길안내","Guidance");
         EN.put("길안내 띠","Guidance band");
+        EN.put("깊은 여운","Deep, long");
         EN.put("깨진 조각","Broken part");
         EN.put("꺼져 있음","Off");
         EN.put("꺼짐","Off");
@@ -816,7 +817,6 @@ public final class UiText {
         EN.put("낮·밤","Day · night");
         EN.put("낮·밤 색","Day / night looks");
         EN.put("낮·밤 전환","Day / night");
-        EN.put("낮게 두 번","Low double");
         EN.put("낮은 버전","Lower version");
         EN.put("낮은 차임","Low chime");
         EN.put("낮은 톤","Low tone");
@@ -844,9 +844,7 @@ public final class UiText {
         EN.put("내 차 주행","My car");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
         EN.put("내기","Recirc");
-        EN.put("내림 두 음","Two down");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
-        EN.put("내림 세 음","Three down");
         EN.put("내보내기","Export");
         EN.put("내보내기 · 가져오기 · FAT32 USB","Export · import · FAT32 USB stick");
         EN.put("내보내기 · 가져오기 · USB의 i30pd_settings.json (FAT32) · 기록은 그대로","Export · import · i30pd_settings.json on USB (FAT32) · records kept");
@@ -1123,6 +1121,7 @@ public final class UiText {
         EN.put("되돌림","Restored");
         EN.put("두 번 · 길고 짧게","Long then short");
         EN.put("두 음 차임","Two-tone chime");
+        EN.put("둥근 두 음","Two round");
         EN.put("둥근 라디오","Round radio");
         EN.put("둥글게","Round");
         EN.put("뒤","Rear");
@@ -2850,7 +2849,6 @@ public final class UiText {
         EN.put("종","lon");
         EN.put("종가속","Longitudinal G");
         EN.put("종료 후 삭제","delete after it ends");
-        EN.put("종소리 내림","Bells down");
         EN.put("좋습니다","Good");
         EN.put("좌","Left");
         EN.put("좌 방향지시등","Left turn signal");
@@ -3026,6 +3024,7 @@ public final class UiText {
         EN.put("짝 맺은 기기","Paired devices");
         EN.put("짝수단","Even");
         EN.put("짧게 눌러 계기판으로","Tap to come back here");
+        EN.put("짧게 툭","Short tap");
         EN.put("짧게와 같음","Same as short");
         EN.put("짧은 주행","Short trips");
         EN.put("짧은 캡슐","Short pill");
@@ -3482,6 +3481,7 @@ public final class UiText {
         EN.put("통화는 늘 멈춤","Calls always stop it");
         EN.put("투명도","Opacity");
         EN.put("투싼 TL 후기형","Tucson TL FL");
+        EN.put("툭 스르르","Tap, slide");
         EN.put("튕기는 테이프","Bouncing tape");
         EN.put("트랙","Track");
         EN.put("트랙 엔진 공용 조절 값 · 이 엔진만의 조절 값","Shared Track sliders · this engine's own");
@@ -3781,7 +3781,6 @@ public final class UiText {
         EN.put("흡기음","Intake");
         EN.put("흰 네모 숫자","White boxed numbers");
         EN.put("흰색","White");
-        EN.put("힘 빠짐","Power-down");
         EN.put("힘껏 가속하는 중!","Full acceleration!");
         EN.put("＋ 추가","＋ Add");
     }}

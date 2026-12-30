@@ -66,7 +66,7 @@ class ShiftBeepLeadTest(unittest.TestCase):
             out = subprocess.run([str(java), '-Draw=' + str(raw.parent), '-Dext=' + raw.suffix, '-cp', str(tmp / 'out'),
                                   'com.veloster.vehicle.LeadProbe'], capture_output=True, text=True)
             self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-            self.assertIn('PASS 48 sounds', out.stdout)
+            self.assertIn('PASS 47 sounds', out.stdout)
 
 
 if __name__ == '__main__':

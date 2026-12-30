@@ -451,6 +451,7 @@ public final class UiText {
         EN.put("가사 글씨","Lyrics size");
         EN.put("가사 막대","Lyrics bar");
         EN.put("가사 싱크","Lyrics sync");
+        EN.put("가사 싱크 · 모든 곡","Lyrics sync · all songs");
         EN.put("가사 없음 · LRCLIB","No lyrics · LRCLIB");
         EN.put("가사 위 막대에 보일 값 · 누르면 바로 적용","The value on the bar above the lyrics · a tap applies it");
         EN.put("가속","Accel");
@@ -774,7 +775,6 @@ public final class UiText {
         EN.put("긴 비프","Long beep");
         EN.put("길 안내","Guidance");
         EN.put("길게","long");
-        EN.put("길게 누르면 계속 · 곡마다 저장","Hold to repeat · saved per song");
         EN.put("길게: 페이지로 추가","Hold: add as page");
         EN.put("길안내","Guidance");
         EN.put("길안내 띠","Guidance band");
@@ -1270,6 +1270,7 @@ public final class UiText {
         EN.put("모든 값","All values");
         EN.put("모든 값 한눈에","All values");
         EN.put("모든 게이지 항목·모양 초기화","Reset every gauge's item and shape");
+        EN.put("모든 곡","All songs");
         EN.put("모든 앱 · 재시작 뒤에도 적용 · 순정 설정에서 밝기 변경 시 자동 꺼짐","All apps, also after a restart · off by itself when brightness is changed in the stock settings");
         EN.put("모든 엔진","All engines");
         EN.put("모든 엔진이 같이 쓰는 조절 값","Shared by all engines");
@@ -2512,6 +2513,7 @@ public final class UiText {
         EN.put("응답이 없습니다.","No answer.");
         EN.put("응답한 제어기 없음 · 시동 켜고 다시","No controller answered · retry with the engine on");
         EN.put("응용 소프트웨어","Application software");
+        EN.put("이 곡","This song");
         EN.put("이 내비는 글꼴 변경 안 함","No font change on this navi");
         EN.put("이 내비에는 쓸 수 없음","Not usable on this navigation");
         EN.put("이 내비에는 쓸 수 없음 · 길안내 연동은 그대로","Not for this navigation · guidance link stays");
@@ -3070,6 +3072,7 @@ public final class UiText {
         EN.put("차 업데이트 미리 보내기","Send car updates ahead");
         EN.put("차 업데이트 실패","Car update failed");
         EN.put("차 업데이트 완료","Car update complete");
+        EN.put("차 업데이트 필요","Update car app");
         EN.put("차 엔진 사운드","Car's engine sound");
         EN.put("차 연결","Car link");
         EN.put("차 연결 대기","Waiting for the car");

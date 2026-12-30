@@ -580,7 +580,9 @@ public final class MainActivity extends Activity {
     /** 넘긴 하위 페이지 (owner 12-13): a look picked here that the car has not taken yet (it applies edits at 정차) stays as
      *  picked over the car's older value, at start and as cfg lines come, until the car's answer. */
     void applyCfg(){for(int sc:com.veloster.vehicle.PitRenderer.LOOK_SCREENS)keepLook(com.veloster.vehicle.PitRenderer.lookKey(sc));keepLook("eco_coins");keepLook("lambda_down_always");keepLook("shift_target");
-        cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));fitPages();if(board!=null)board.pageChanged();}
+        cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));
+        com.veloster.vehicle.LyricSync.waiting(edits.waiting(com.veloster.vehicle.LyricSync.KEY),edits.waiting(com.veloster.vehicle.LyricSync.ALL_KEY));   // 가사 싱크 picked here, not in the car yet: as picked, until its answer
+        fitPages();if(board!=null)board.pageChanged();}
     /** The pages for the car linked now (Pages.fit): the page on show stays on show, one the car has not gives way to the next. */
     private void fitPages(){if(pages==null)return;Pages.Page[] cur=new Pages.Page[2];for(int s=0;s<2;s++){List<Pages.Page> l=pages.of(s==1);cur[s]=l.get(Math.max(0,Math.min(l.size()-1,pageAt[s])));}
         if(peek!=null&&Pages.missing(peek))peek=null;
@@ -656,7 +658,8 @@ public final class MainActivity extends Activity {
                 if(v!=null&&"navsearch".equals(v.get("ack"))){Dest.naviAck(MainActivity.this,v);break;}   // 내비 검색: the stock navigation's list
                 if(v!=null&&"backup".equals(v.get("state"))){final String j=BackupStore.extract(line);runOnUiThread(new Runnable(){public void run(){backupIn(j);}});break;}
                 if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
-                int n=edits.results.size();String top=n>0?edits.results.get(0):null;long la=edits.lastAt;edits.ack(v);saveEdits();if(edits.lastAt!=la)undoBar();   // 되돌리기 5 s (B2)
+                int n=edits.results.size();String top=n>0?edits.results.get(0):null;long la=edits.lastAt;edits.ack(v);saveEdits();if("older".equals(v.get("state"))||"refused".equals(v.get("state")))applyCfg();   // the car's value stays: here too
+                if(edits.lastAt!=la)undoBar();   // 되돌리기 5 s (B2)
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
             case Frame.UP:carUp.line(frame);break;
             case Frame.MEDIA:art.line(frame.media);break;

@@ -767,10 +767,11 @@ final class Board extends View {
     }
     /** A 음악 setting changed here: to the car through the settings path (it echoes it back in its config). */
     private void musicSend(){
-        if(!PitRenderer.musicEdited())return;long at=System.currentTimeMillis();
-        a.edits.setting(com.veloster.vehicle.LyricSync.KEY,com.veloster.vehicle.LyricSync.save(),at,"가사 싱크");
-        a.edits.setting("lyric_size",PitRenderer.lyricSize(),at,"가사 글씨");
-        a.edits.setting("lyric_color",com.veloster.vehicle.AlbumColor.on?0:1,at,"음악 화면 색");
+        int what=PitRenderer.musicEdited();if(what==0)return;long at=System.currentTimeMillis();   // only what was changed: 모든 곡 never sends the tracks' list
+        if((what&PitRenderer.MUSIC_SONG)!=0)a.edits.setting(com.veloster.vehicle.LyricSync.KEY,com.veloster.vehicle.LyricSync.save(),at,"가사 싱크");
+        if((what&PitRenderer.MUSIC_ALL)!=0)a.edits.setting(com.veloster.vehicle.LyricSync.ALL_KEY,com.veloster.vehicle.LyricSync.all(),at,"가사 싱크 · 모든 곡");
+        if((what&PitRenderer.MUSIC_SIZE)!=0)a.edits.setting("lyric_size",PitRenderer.lyricSize(),at,"가사 글씨");
+        if((what&PitRenderer.MUSIC_COLOR)!=0)a.edits.setting("lyric_color",com.veloster.vehicle.AlbumColor.on?0:1,at,"음악 화면 색");
         a.saveEdits();if(a.link!=null)a.sendEdits();
     }
     /** 가사 싱크 held down: a step every 150 ms after 0.45 s, as on the car; the tap that ends it is not one more. */

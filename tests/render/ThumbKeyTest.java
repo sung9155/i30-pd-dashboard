@@ -88,7 +88,7 @@ public final class ThumbKeyTest {
     /** Shared settings no preview draws, and why. */
     static final String[] NOT_DRAWN={"header_logo","header_logo_n",   // the header: a preview is the body
         "speed_cal","speed_cal_ratio","speed_cal_samples",   // the car's speed: a preview has the example's
-        LyricSync.KEY,PlatePixels.WIDE_KEY,"screen_fx"};   // the lyrics' time; 내 차 · 네온 드라이브 are names; the entrances
+        LyricSync.KEY,LyricSync.ALL_KEY,PlatePixels.WIDE_KEY,"screen_fx"};   // the lyrics' time; 내 차 · 네온 드라이브 are names; the entrances
 
     /** The drive goes on: what a screen could read by itself is other than at the first pictures. */
     static void drive()throws Exception{

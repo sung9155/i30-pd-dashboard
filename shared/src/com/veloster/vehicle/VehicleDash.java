@@ -622,7 +622,7 @@ public final class VehicleDash extends View implements Runnable {
     private final Runnable musicHold=new Runnable(){public void run(){if(musicDir==0)return;musicHeld=true;renderer.musicStep(musicDir);saveMusic();invalidate();postDelayed(this,MUSIC_REPEAT_MS);}};
     /** The 음악 screen's own settings into pit_vehicle_ui (the outlet tells the phone: CarOutlet.SYNC). */
     private void saveMusic(){if(PitRenderer.musicFullEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean(PitRenderer.MUSIC_FULL,MusicCluster.full).apply();   // 가사 전체 화면: the car's own, not in SYNC
-        if(MusicCluster.consumeEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(LyricSync.KEY,LyricSync.save()).putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).putInt("lyric_color",AlbumColor.on?0:1).apply();}
+        if(MusicCluster.consumeEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(LyricSync.KEY,LyricSync.save()).putInt(LyricSync.ALL_KEY,LyricSync.all()).putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).putInt("lyric_color",AlbumColor.on?0:1).apply();}
     private void saveEco(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("eco_coins",EcoCluster.coins).putBoolean("eco_l100",EcoCluster.l100).putBoolean("eco_vsavg",EcoCluster.vsAvg).putInt("eco_goal",EcoCluster.goal)
         .putInt("eco_grade",EcoCluster.grade).putInt("eco_price_0",EcoCluster.prices[0]).putInt("eco_price_1",EcoCluster.prices[1]).putInt("eco_price_2",EcoCluster.prices[2]).putBoolean("eco_hint_done",EcoCluster.hintDone).putBoolean("eco_coin_sound",EcoCluster.coinSound).apply();}
     /** A 에코 picture from res/raw (PNG), or null. */
@@ -1488,6 +1488,7 @@ public final class VehicleDash extends View implements Runnable {
             p.edit().putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).apply();}}catch(ClassCastException e){/* as read */}
         try{MusicCluster.full=p.getBoolean(PitRenderer.MUSIC_FULL,false);}catch(ClassCastException e){MusicCluster.full=false;}   // 가사 전체 화면 (owner 12-24): off until opened
         try{LyricSync.load(p.getString(LyricSync.KEY,""));}catch(ClassCastException e){LyricSync.load("");}   // 가사 싱크 per track (owner 12-12): here too, so a phone edit takes
+        try{LyricSync.setAll(p.getInt(LyricSync.ALL_KEY,0));}catch(ClassCastException e){LyricSync.setAll(0);}   // and 모든 곡 (owner 12-30)
         try{AlbumColor.on=p.getInt("lyric_color",0)!=1;}catch(ClassCastException e){AlbumColor.on=true;}   // 음악 화면 색 (음악 화면 and the floating 가사, not the lyrics): 0 앨범 아트, 1 테마
         FloatPanel.keepWayBack();
     }
@@ -1589,11 +1590,11 @@ public final class VehicleDash extends View implements Runnable {
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
         if(ArtCache.shared==null)ArtCache.shared=new ArtCache(new java.io.File(engineCtx.getFilesDir(),"art"));   // album art by track
         if(CarOutlet.artSource==null)CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){return ArtworkLoader.forPhone(engineCtx,k,mediaState.snapshot(SystemClock.elapsedRealtime()));}};   // the car's art to the phone (artreq, issue #11)
-        if(on)afterFirstFrame(ENGINE_LATER);
         if(!on)SpeedCamReader.set(false);
         if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
         if(on)peakStore(engineCtx);else if(peakStore!=null){peakStore.save();ClusterRenderer.TAXI.kept(true);}
         inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);if(!on){cfgWatch(engineCtx,false);mediaStop();}
+        if(on)afterFirstFrame(ENGINE_LATER);   // after the outlets open: with no dashboard opening (the floating window alone) it runs right here, and before them the phone got empty settings and no track
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
         if(on)vsyncOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_novsync").exists();   // in step with the display (VsyncPace) off
         if(on)dataFrames=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_alwaysdraw").exists();   // every tick draws (새 값 올 때 그리기 off), to compare in the car

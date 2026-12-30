@@ -56,11 +56,10 @@ public final class Edits {
     private static String slotOf(Edit e){if(e.line.contains("\"restore\":"))return "restore";int m=e.line.indexOf("\"maint\":\"");if(m>=0)return "maint:"+e.line.substring(m+9,e.line.indexOf('"',m+9));
         int k=e.line.indexOf("\"key\":\"");return k<0?"":"key:"+e.line.substring(k+7,e.line.indexOf('"',k+7));}
 
-    /** The value of a setting edit still waiting for the car (sent or not), or null: a whole number or true / false only. */
+    /** The value of a setting edit still waiting for the car (sent or not), or null: a whole number, true / false or a text. */
     public Object waiting(String key){
-        for(Edit e:pending){if(!("key:"+key).equals(slotOf(e)))continue;int v=e.line.indexOf("\"v\":");if(v<0)return null;
-            String t=e.line.substring(v+4,e.line.length()-1);if(t.equals("true")||t.equals("false"))return Boolean.valueOf(t);
-            try{return Integer.valueOf(t);}catch(NumberFormatException x){return null;}}
+        for(Edit e:pending){if(!("key:"+key).equals(slotOf(e)))continue;
+            try{Object v=SettingsBackup.parseJson(e.line).get("v");return v instanceof Integer||v instanceof Boolean||v instanceof String?v:null;}catch(IllegalArgumentException x){return null;}}
         return null;
     }
     /** The car's values came (a {"maint"} line): the waiting edits may go now. */

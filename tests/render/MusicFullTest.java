@@ -29,7 +29,7 @@ public final class MusicFullTest {
             check(full.r<=gear.l&&full.r-full.l>=52&&full.b-full.t>=52&&gear.r<=800&&full.t>=52,"⛶ "+full.l+".."+full.r+", the gear "+gear.l+".."+gear.r);
             check(r.clusterTap(gear.l+1,gear.cy())&&el(r,"music.close")!=null&&(f==1)==MusicCluster.full,"the gear's left edge: the settings");
             check(press(r,"music.close")&&el(r,"music.close")==null,"closed");
-            check(r.clusterTap(full.r-1,full.cy())&&(f==0)==MusicCluster.full&&PitRenderer.musicFullEdited()&&!PitRenderer.musicFullEdited()&&!MusicCluster.edited,"⛶'s right edge: the view, saved once, nothing for the other device");
+            check(r.clusterTap(full.r-1,full.cy())&&(f==0)==MusicCluster.full&&PitRenderer.musicFullEdited()&&!PitRenderer.musicFullEdited()&&MusicCluster.edited==0,"⛶'s right edge: the view, saved once, nothing for the other device");
             draw(r,t,1000,480);}
         check(!MusicCluster.full&&el(r,"music.key0")!=null,"back");
         press(r,"music.full");check(MusicCluster.full&&el(r,"music.key0")==null&&!r.clusterTap(100,430)&&CassetteCluster.keyCmd==0,"no media keys under the lyrics");PitRenderer.musicFullEdited();

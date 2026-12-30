@@ -102,6 +102,7 @@ final class MusicCluster extends ClusterKit {
     private String padName(int i,int khz){if(padKhz[i]!=khz){padKhz[i]=khz;padNames[i]=MediaState.mhz(khz);}return padNames[i];}
     @Override void taps(Taps t){
         wide(own()?0:ex);if(panel){add(t,"music.close","close","",CL_L,CL_T,PX1-10,CL_B,Taps.TAP);
+            if(syncs(music)&&LyricSync.allOn){add(t,"music.all.slower","all songs' lyrics later","",SL_L,SA_T,SL_R,SA_B,Taps.TAP|Taps.HOLD);add(t,"music.all.faster","all songs' lyrics earlier","",FA_L,SA_T,FA_R,SA_B,Taps.TAP|Taps.HOLD);add(t,"music.all.sync0","all songs' lyrics timing reset","",RS_L,SA_T,RS_R,SA_B,Taps.TAP);}
             if(syncs(music)){add(t,"music.slower","lyrics later","",SL_L,SB_T,SL_R,SB_B,Taps.TAP|Taps.HOLD);add(t,"music.faster","lyrics earlier","",FA_L,SB_T,FA_R,SB_B,Taps.TAP|Taps.HOLD);add(t,"music.sync0","lyrics timing reset","",RS_L,SB_T,RS_R,SB_B,Taps.TAP);}
             for(int i=0;i<SCALE.length;i++)add(t,"music.size"+i,"lyrics size "+(i+1),i==lyricSize?"selected":"",SL_L+i*SZ_W,SZ_T-4,Math.min(RS_R,SL_L+(i+1)*SZ_W),SZ_B+4,Taps.TAP);
             add(t,"music.color0","album art colour",AlbumColor.on?"selected":"",SL_L,CO_T-4,SL_L+CO_W,CO_B+4,Taps.TAP);add(t,"music.color1","theme colour",AlbumColor.on?"":"selected",SL_L+CO_W,CO_T-4,RS_R,CO_B+4,Taps.TAP);
@@ -488,19 +489,22 @@ final class MusicCluster extends ClusterKit {
     }
     private final String[] vals=new String[6];private final long[] valKeys=new long[6];
 
-    // ---- 음악 화면 설정 (owner 12-12 3rd): the gear (in the still) opens a window over the lyrics: 가사 싱크 for this track
-    // (LyricSync, synced lyrics only) and 가사 글씨 (lyricSize, moved here from 설정 → 화면 옵션). Closed: nothing drawn.
+    // ---- 음악 화면 설정 (owner 12-12 3rd): the gear (in the still) opens a window over the lyrics: 가사 싱크 for
+    // 모든 곡 and for 이 곡, a row each (LyricSync, synced lyrics only; owner 12-30) and 가사 글씨 (lyricSize, moved here from 설정 → 화면 옵션). Closed: nothing drawn.
     /** The gear's and ⛶'s room right of the play state, the gear's middle. */
     static final float GEAR_W=82,GY=TOP+22;
-    /** The window and its rows: the sync buttons (slower, the value between, faster, reset), the four sizes. */
+    /** The window and its rows: 모든 곡's (SA) and 이 곡's (SB) sync buttons (slower, the value between, faster, reset), the four sizes. */
     static final float PX0=BL+10,PY0=TOP+68,PX1=772,PY1=PY0+250,CL_L=PX1-74,CL_T=PY0+6,CL_B=PY0+34,
-        SB_T=PY0+56,SB_B=PY0+96,SL_L=PX0+112,SL_R=PX0+196,FA_L=PX0+280,FA_R=PX0+364,RS_L=PX0+376,RS_R=PX1-16,
-        SZ_T=PY0+112,SZ_B=PY0+152,SZ_W=(RS_R-SL_L)/4,CO_T=PY0+168,CO_B=PY0+208,CO_W=(RS_R-SL_L)/2;   // CO: 음악 화면 색 (owner 12-14, M5; 설정 → 화면 옵션 too)
+        SA_T=PY0+50,SA_B=PY0+90,SB_T=PY0+98,SB_B=PY0+138,SL_L=PX0+112,SL_R=PX0+196,FA_L=PX0+280,FA_R=PX0+364,RS_L=PX0+376,RS_R=PX1-16,
+        SZ_T=PY0+150,SZ_B=PY0+190,SZ_W=(RS_R-SL_L)/4,CO_T=PY0+198,CO_B=PY0+238,CO_W=(RS_R-SL_L)/2;   // CO: 음악 화면 색 (owner 12-14, M5; 설정 → 화면 옵션 too)
     /** The window is open (a tap on the gear; a tap outside it, 닫기 or leaving the screen closes it). */
     boolean panel;
     /** A setting changed here: the host saves it (VehicleDash: pit_vehicle_ui) or sends it to the car (the phone's Board). */
-    static volatile boolean edited;
-    static boolean consumeEdited(){boolean e=edited;edited=false;return e;}
+    static volatile int edited;
+    /** What was changed (edited): the phone sends only that, so 모든 곡 never carries the tracks' list along. */
+    public static final int SONG=1,ALL=2,SIZE=4,COLOR=8;
+    static int takeEdited(){int e=edited;edited=0;return e;}
+    static boolean consumeEdited(){return takeEdited()!=0;}
     private void gear(Canvas c,float x,float y,float z){
         ring(c,x,y,5.5f*z,2*z,acc);   // B: a thin ring gear (the header's)
         for(int k=0;k<8;k++){double a=k*Math.PI/4+Math.PI/8;float cx=(float)Math.cos(a)*z,cy=(float)Math.sin(a)*z;line(c,x+cx*7,y+cy*7,x+cx*10.5f,y+cy*10.5f,2.4f*z,acc);}
@@ -511,36 +515,50 @@ final class MusicCluster extends ClusterKit {
         MediaState.Snapshot m=music;int d=holdDir(x,y);if(d!=0){step(d);return true;}
         x=wx(x);y=wy(y);   // the window's own places
         if(!in(x,y,PX0,PY0,PX1,PY1)||in(x,y,CL_L,CL_T,PX1-10,CL_B)){panel=false;return true;}
-        if(syncs(m)&&in(x,y,RS_L,SB_T,RS_R,SB_B)){LyricSync.set(LyricSync.key(m),0);edited=true;return true;}
-        if(y>=SZ_T-4&&y<=SZ_B+4&&x>=SL_L&&x<=RS_R){lyricSize=Math.max(0,Math.min(SCALE.length-1,(int)((x-SL_L)/SZ_W)));edited=true;}
-        if(y>=CO_T-4&&y<=CO_B+4&&x>=SL_L&&x<=RS_R){AlbumColor.on=x<SL_L+CO_W;edited=true;}   // 앨범 아트 · 테마 (lyric_color)
+        if(syncs(m)&&LyricSync.allOn&&in(x,y,RS_L,SA_T,RS_R,SA_B)){LyricSync.setAll(0);edited|=ALL;return true;}   // each row its own only
+        if(syncs(m)&&in(x,y,RS_L,SB_T,RS_R,SB_B)){LyricSync.set(LyricSync.key(m),0);edited|=SONG;return true;}
+        if(y>=SZ_T-4&&y<=SZ_B+4&&x>=SL_L&&x<=RS_R){lyricSize=Math.max(0,Math.min(SCALE.length-1,(int)((x-SL_L)/SZ_W)));edited|=SIZE;}
+        if(y>=CO_T-4&&y<=CO_B+4&&x>=SL_L&&x<=RS_R){AlbumColor.on=x<SL_L+CO_W;edited|=COLOR;}   // 앨범 아트 · 테마 (lyric_color)
         return true;
     }
-    /** -1 / +1: the finger is on 느리게 / 빠르게 (the host repeats step while it stays, 길게 누르면 계속); 0 elsewhere. */
+    /** -1 / +1: the finger is on 이 곡's 느리게 / 빠르게, -2 / +2: on 모든 곡's (the host repeats step while it stays, 길게 누르면 계속); 0 elsewhere. */
     int holdDir(float x,float y){
         if(!panel||!syncs(music))return 0;x=wx(x);y=wy(y);
+        if(LyricSync.allOn&&in(x,y,SL_L,SA_T,SL_R,SA_B))return -2;if(LyricSync.allOn&&in(x,y,FA_L,SA_T,FA_R,SA_B))return 2;
         return in(x,y,SL_L,SB_T,SL_R,SB_B)?-1:in(x,y,FA_L,SB_T,FA_R,SB_B)?1:0;
     }
-    /** The lyrics half a second earlier (+1) or later (-1) on this track. */
-    void step(int d){MediaState.Snapshot m=music;if(!syncs(m))return;String k=LyricSync.key(m);LyricSync.set(k,LyricSync.get(k)+d*LyricSync.STEP);edited=true;}
+    /** The lyrics half a second earlier (+) or later (-): 1 on this track, 2 on every one. */
+    void step(int d){MediaState.Snapshot m=music;if(!syncs(m))return;
+        if(d==2||d==-2){LyricSync.setAll(LyricSync.all()+d/2*LyricSync.STEP);edited|=ALL;return;}
+        String k=LyricSync.key(m);LyricSync.set(k,LyricSync.get(k)+d*LyricSync.STEP);edited|=SONG;}
     private void panel(Canvas c,MediaState.Snapshot m){
         face(c,PX0,PY0,PX1,PY1,Look.R_WIN,Look.mix(Look.S1,acc,.08f));   // B: a round window, no frame; pill keys and choices
-        text(c,t("음악 화면 설정"),PX0+16,PY0+25,14,WHITE,Paint.Align.LEFT,Typeface.DEFAULT);
+        String line=null;if(syncs(m)&&!port()){int i=m.lyrics.shown(m.lyricMs());line=i<0||m.lyrics.line[i].length()==0?"♪":m.lyrics.line[i];}   // the window lies on the lyrics: the line now in its title's place, to set the timing by
+        if(line!=null)fitted(c,line,PX0+16,PY0+25,14,12,CL_L-PX0-28,WHITE,false);
+        else text(c,t("음악 화면 설정"),PX0+16,PY0+25,14,WHITE,Paint.Align.LEFT,Typeface.DEFAULT);
         face(c,CL_L,CL_T,PX1-10,CL_B,(CL_B-CL_T)/2,Look.S3);text(c,t("닫기"),(CL_L+PX1-10)/2,CL_B-9,12,WHITE,Paint.Align.CENTER,Typeface.DEFAULT);
         fill(c,PX0+16,PY0+42,PX1-16,PY0+43,LINE);
-        boolean on=syncs(m);int ink=on?WHITE:DIM;
-        text(c,t("가사 싱크"),PX0+16,PY0+76,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        if(!on)text(c,t("시간 가사 없음"),PX0+16,PY0+93,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);
-        face(c,SL_L,SB_T,SL_R,SB_B,Look.R_BTN,Look.S3);text(c,t("느리게"),(SL_L+SL_R)/2,SB_B-15,13,ink,Paint.Align.CENTER,Typeface.DEFAULT);
-        face(c,FA_L,SB_T,FA_R,SB_B,Look.R_BTN,Look.S3);text(c,t("빠르게"),(FA_L+FA_R)/2,SB_B-15,13,ink,Paint.Align.CENTER,Typeface.DEFAULT);
-        face(c,RS_L,SB_T,RS_R,SB_B,Look.R_BTN,Look.S2);text(c,t("초기화"),(RS_L+RS_R)/2,SB_B-15,12,on?MUTED:DIM,Paint.Align.CENTER,Typeface.DEFAULT);
-        text(c,on?LyricSync.text(LyricSync.get(LyricSync.key(m))):"—",(SL_R+FA_L)/2,SB_B-12,20,ink,Paint.Align.CENTER,TachoCluster.light());
-        text(c,t("가사 글씨"),PX0+16,PY0+136,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        boolean on=syncs(m),every=on&&LyricSync.allOn;int all=LyricSync.all(),song=on?LyricSync.get(LyricSync.key(m)):0;
+        text(c,t(LyricSync.allOn?"가사 싱크":"차 업데이트 필요"),PX0+16,SA_T+15,11,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,t("모든 곡"),PX0+16,SA_T+33,14,every?WHITE:DIM,Paint.Align.LEFT,Typeface.DEFAULT);
+        syncRow(c,SA_T,every,LyricSync.allOn?LyricSync.text(all):"—");
+        text(c,t("이 곡"),PX0+16,SB_T+17,14,on?WHITE:DIM,Paint.Align.LEFT,Typeface.DEFAULT);
+        if(!on)text(c,t("시간 가사 없음"),PX0+16,SB_T+34,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);
+        else if(all!=0&&song!=0)text(c,t("합계")+" "+LyricSync.text(all+song),PX0+16,SB_T+34,11,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        syncRow(c,SB_T,on,on?LyricSync.text(song):"—");
+        text(c,t("가사 글씨"),PX0+16,SZ_T+25,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         int sel=LyricLayout.clean(lyricSize);
         pills(c,FloatSettings.SIZES,sel,SZ_T,SZ_B,SZ_W);   // SIZES has SCALE's 4: no array a frame (ENGINE_UI_RULES 3-4)
-        text(c,t("음악 화면 색"),PX0+16,PY0+192,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,t("음악 화면 색"),PX0+16,CO_T+25,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         pills(c,SettingsLayout.LYR_COLORS,AlbumColor.on?0:1,CO_T,CO_B,CO_W);
-        text(c,t("길게 누르면 계속 · 곡마다 저장"),PX0+16,PY1-14,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);
+    }
+    /** One 가사 싱크 row: 느리게, the value, 빠르게, 초기화. */
+    private void syncRow(Canvas c,float y,boolean on,String value){
+        float b=y+SB_B-SB_T;int ink=on?WHITE:DIM;
+        face(c,SL_L,y,SL_R,b,Look.R_BTN,Look.S3);text(c,t("느리게"),(SL_L+SL_R)/2,b-15,13,ink,Paint.Align.CENTER,Typeface.DEFAULT);
+        face(c,FA_L,y,FA_R,b,Look.R_BTN,Look.S3);text(c,t("빠르게"),(FA_L+FA_R)/2,b-15,13,ink,Paint.Align.CENTER,Typeface.DEFAULT);
+        face(c,RS_L,y,RS_R,b,Look.R_BTN,Look.S2);text(c,t("초기화"),(RS_L+RS_R)/2,b-15,12,on?MUTED:DIM,Paint.Align.CENTER,Typeface.DEFAULT);
+        text(c,value,(SL_R+FA_L)/2,b-12,20,ink,Paint.Align.CENTER,TachoCluster.light());
     }
     /** Choices side by side from SL_L, w apart (PitRenderer.drawSeg in B): one grey track, the chosen one a filled pill. */
     private void pills(Canvas c,String[] names,int pick,float t,float b,float w){

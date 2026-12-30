@@ -135,7 +135,7 @@ public final class MediaState {
         public final boolean noLyrics;
         /** Where the track is now: the received position, run on while it plays (ms), -1 unknown. */
         public long nowMs(){if(positionMs<0)return -1;long p=positionMs+(playState==1&&timeAgeMs>0?timeAgeMs:0);return durationMs>0?Math.min(p,durationMs):p;}
-        /** Where the synced lyrics are now: nowMs moved by the track's 가사 싱크 (LyricSync, owner 12-12), -1 unknown. */
+        /** Where the synced lyrics are now: nowMs moved by 가사 싱크, 모든 곡 + 이 곡 (LyricSync, owner 12-30), -1 unknown. */
         public long lyricMs(){long p=nowMs();return p<0?p:Math.max(0,p+LyricSync.get(this));}
         private Snapshot(MediaState owner,long now,String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
             this.owner=owner;hasArt=track!=null&&track.hasArt(now);tag=track==null?"":track.tag;tagRead=track==null?TAG_UNREAD:track.tagRead;

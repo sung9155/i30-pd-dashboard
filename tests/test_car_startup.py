@@ -70,5 +70,12 @@ class CarStartupTests(unittest.TestCase):
             subprocess.run([java, "-ea", "-Dpack=" + str(ROOT / "modelpack/veloster"), "-cp", tmp, "com.veloster.car3d.Startup", str(ROOT / "apps/dashboard/assets")], check=True, timeout=60)
 
 
+class PhoneSettings(unittest.TestCase):
+    def test_after_the_outlets(self):
+        """The floating window alone: ENGINE_LATER runs at once, so it must come after the outlets it looks at (12-30)."""
+        dash = (ROOT / "shared/src/com/veloster/vehicle/VehicleDash.java").read_text(encoding="utf-8")
+        self.assertLess(dash.index("CarBtOut.set(on);"), dash.index("if(on)afterFirstFrame(ENGINE_LATER);"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -282,7 +282,7 @@ public final class CarOutlet {
     }
     public static final String[] SYNC={"theme","mode_color","mode_theme","mode_theme_eco","mode_theme_sport","car_paint","sky_8bit","torque_unit","grade_unit","rpm_step","clock_12h","header_logo","header_logo_n",
         "shift_target","redline","analog_look","retro_style","tacho_style","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look","boost_look","namp_look","triple_look","audio_look","lambda_down_always","eco_l100","eco_coins","eco_vsavg","eco_goal","speed_cal","speed_cal_ratio",
-        "speed_cal_samples","language","lyric_size","lyric_color",LyricSync.KEY,PlatePixels.WIDE_KEY,PlatePixels.NARROW_KEY,
+        "speed_cal_samples","language","lyric_size","lyric_color",LyricSync.KEY,LyricSync.ALL_KEY,PlatePixels.WIDE_KEY,PlatePixels.NARROW_KEY,
         "dyno_mass","dyno_k","dyno_sheet","dyno_pin",OverviewLayout.KEY,"screen_fx"};   // 휠 다이노 (12-11): mass kg, 보정 %, the 기준 dyno sheet ("rpm:PS,.."), the 기준 result (its wall ms as text)   // the plates: 내 차 · 네온 드라이브 · 아케이드 on the phone
     public static final String[] SYNC_PREFIX={"overview_style_","tile_"};
     public static boolean synced(String k){
@@ -298,6 +298,7 @@ public final class CarOutlet {
             if(synced(e.getKey())&&(v instanceof String||v instanceof Boolean||v instanceof Number))m.put(e.getKey(),v);}
         if(language!=null)m.put("language",language);
         if(!m.containsKey(ShiftGuide.BEEP_KEY))m.put(ShiftGuide.BEEP_KEY,0);   // always there: a phone shows its row only then (an older car would refuse it)
+        if(!m.containsKey(LyricSync.ALL_KEY))m.put(LyricSync.ALL_KEY,0);   // always there: a phone offers 가사 싱크 모든 곡 only then
         {Object e=m.get("engine_sound_engine");if(!SettingsLayout.TRIAL_SOUNDS&&e instanceof Integer)m.put("engine_sound_engine",SettingsLayout.engine((Integer)e));}   // as it plays
         if(SettingsLayout.SYNTHS){m.put(SynthSet.COUNT,SynthSet.B_ENGINES.length);if(!m.containsKey(SynthSet.KIND.key))m.put(SynthSet.KIND.key,SynthSet.OLD);SynthSet.carPops(m);}   // always there: how a phone knows this car has the synthesizers, and which (SoundSheet); without them no 소리 종류: the phone shows none
         if(SettingsLayout.TRIAL_SOUNDS){m.put(SoundSettings.USERS,SettingsLayout.USER_NAMES.length);if(!m.containsKey(SoundSettings.LAUNCH))m.put(SoundSettings.LAUNCH,false);}

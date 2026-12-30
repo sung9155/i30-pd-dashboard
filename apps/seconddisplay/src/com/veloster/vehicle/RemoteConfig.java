@@ -42,7 +42,10 @@ public final class RemoteConfig {
         // 넘긴 하위 페이지 (owner 12-13): the car's, whatever is followed (a look, not a unit; the phone's taps write car too: Board.lookSet)
         for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,i(car,PitRenderer.lookKey(sc),0));
         MusicCluster.lyricSize=LyricLayout.clean(i(u,"lyric_size",1));   // 음악 화면 가사 글씨 (owner 12-10)
-        {Object ls=u.get(LyricSync.KEY);if(ls instanceof String)LyricSync.load((String)ls);}   // 가사 싱크 per track (owner 12-12): the car's, once it has sent it
+        // 가사 싱크 (owner 12-12, 12-30): the car's, whatever is followed, once it has sent it (an edit here goes to the car whole:
+        // from a list without the car's tracks it wiped them). A car from before 모든 곡 sends no ALL_KEY: none here either
+        {Object ls=car.get(LyricSync.KEY);if(ls instanceof String)LyricSync.load((String)ls);}
+        LyricSync.allOn=car.get(LyricSync.ALL_KEY) instanceof Number;LyricSync.setAll(i(car,LyricSync.ALL_KEY,0));
         AlbumColor.on=i(u,"lyric_color",0)!=1;   // 음악 화면 색: 0 앨범 아트, 1 테마 (owner 12-10)
         LambdaCluster.downAlways=b(u,"lambda_down_always");EcoCluster.l100=b(u,"eco_l100");EcoCluster.coins=b(car,"eco_coins");EcoCluster.vsAvg=b(car,"eco_vsavg");EcoCluster.goal=EcoCluster.goalOk(i(car,"eco_goal",0));
         speedCal=b(u,"speed_cal");speedCalSamples=i(u,"speed_cal_samples",0);

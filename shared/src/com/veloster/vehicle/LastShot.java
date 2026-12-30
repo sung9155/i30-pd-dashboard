@@ -10,7 +10,7 @@ public final class LastShot {
     public static final String FILE="last_shot";
     static final int MAGIC=0x4c53484f,VERSION=1;
     /** Synced keys a drive or a song changes: not the picture's. */
-    static final String[] MOVING={"speed_cal_ratio","speed_cal_samples","dyno_mass","dyno_k","dyno_sheet","dyno_pin",LyricSync.KEY};
+    static final String[] MOVING={"speed_cal_ratio","speed_cal_samples","dyno_mass","dyno_k","dyno_sheet","dyno_pin",LyricSync.KEY,LyricSync.ALL_KEY};
     private static Telemetry.Sample[] blank;
     /** Every value never received, as a fresh start has them. */
     static synchronized Telemetry.Sample[] blank(){

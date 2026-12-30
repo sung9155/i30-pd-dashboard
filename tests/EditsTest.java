@@ -46,7 +46,7 @@ public final class EditsTest {
         check(e.pending.isEmpty()&&e.results.get(0).contains("차 값 유지"),"car later: "+e.results.get(0));
         check(e.carRec(MaintItems.Id.OIL).km==51500,"the car's record as the phone shows it");
         {Edits w=new Edits();w.setting("tacho_style",3,1000,"화면 모습");w.setting("eco_coins",true,1000,"에코 보기");w.setting("theme","red",1000);
-         check(Integer.valueOf(3).equals(w.waiting("tacho_style"))&&Boolean.TRUE.equals(w.waiting("eco_coins"))&&w.waiting("theme")==null&&w.waiting("retro_style")==null,"a waiting look's value (넘긴 하위 페이지)");
+         check(Integer.valueOf(3).equals(w.waiting("tacho_style"))&&Boolean.TRUE.equals(w.waiting("eco_coins"))&&"red".equals(w.waiting("theme"))&&w.waiting("retro_style")==null,"a waiting look's value (넘긴 하위 페이지)");
          w.setting("tacho_style",4,2000,"화면 모습");check(Integer.valueOf(4).equals(w.waiting("tacho_style")),"the newer pick");}
         {car.speed=0;car.prefs.put("theme","red");Edits u=new Edits();u.car(f.maint);   // 되돌리기 (B2): the car's value before, kept once applied, sent back
          u.setting("theme","navy",9000,"테마");u.before(u.pending.get(0),car.prefs.get("theme"));

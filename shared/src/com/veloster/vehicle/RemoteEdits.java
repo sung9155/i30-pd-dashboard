@@ -127,9 +127,13 @@ public final class RemoteEdits {
         if(k.equals("lyric_size")&&((Integer)val<0||(Integer)val>=FloatSettings.SIZES.length))return ack(id,"refused",k,"범위 밖");
         if(k.equals("lyric_color")&&((Integer)val<0||(Integer)val>1))return ack(id,"refused",k,"범위 밖");
         if(k.equals(LyricSync.KEY)&&!LyricSync.ok((String)val))return ack(id,"refused",k,"형식 오류");
+        if(k.equals(LyricSync.ALL_KEY))return Math.abs((long)(Integer)val)>LyricSync.LIMIT?ack(id,"refused",k,"범위 밖"):wait(id,at,k,val,car);   // below 0 too
         if(k.equals(OverviewLayout.KEY)&&!OverviewLayout.ok((String)val))return ack(id,"refused",k,"형식 오류");
         {SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null&&!sr.ok(val))return ack(id,"refused",k,"범위 밖");}   // the dashboard's own range
         if(val instanceof Integer&&((Integer)val<-1||(Integer)val>(k.equals("audio_look")?(1<<21)-1:20000)))return ack(id,"refused",k,"범위 밖");   // audio_look: 21 bits (CarAudioCluster.look)
+        return wait(id,at,k,val,car);
+    }
+    private static String wait(int id,long at,String k,Object val,Car car){
         waiting.put(k,val);waitingAt.put(k,at);waitingId.put(k,id);
         return parked(car.speed())?null:ack(id,"waiting",k,"정차 시 적용");   // null: tick() applies it this same moment
     }
@@ -139,7 +143,7 @@ public final class RemoteEdits {
         if(k.equals("theme")||k.startsWith("mode_theme_")||k.equals("car_paint")||k.equals("sky_8bit")||k.equals("dyno_sheet")||k.equals("dyno_pin")||k.equals(LyricSync.KEY)||k.equals(OverviewLayout.KEY))return String.class;
         if(k.equals("dyno_mass")||k.equals("dyno_k")||k.equals("eco_goal"))return Integer.class;
         if(k.equals("torque_unit")||k.equals("grade_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
-            ||k.equals("retro_style")||k.equals("tacho_style")||k.equals("power_view")||k.equals("maint_tab")||k.endsWith("_look")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
+            ||k.equals("retro_style")||k.equals("tacho_style")||k.equals("power_view")||k.equals("maint_tab")||k.endsWith("_look")||k.equals("lyric_size")||k.equals("lyric_color")||k.equals(LyricSync.ALL_KEY)||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
         return Boolean.class;   // mode_color, clock_12h, header_logo, lambda_down_always, eco_l100, eco_coins, speed_cal
     }
     private static boolean known(String[] ids,String s){for(String x:ids)if(x.equals(s))return true;return false;}

@@ -217,7 +217,7 @@ public final class PitRenderer {
     /** False when the shown layout draws its own track controls (the corner album-art button is hidden). */
     public boolean mediaToggleShown(){return !(symmetric&&(isCluster(page)&&clusterRenderer.ownsMediaToggle(page-PAGE_CLASSIC)||more(page)!=null&&more(page).ownsMediaToggle()));}
     /** Body tap on a Cluster layout (taxi meter button and the like); true when it was used. */
-    /** 음악 화면 설정's 느리게 / 빠르게 under the finger (-1 / +1, 0 none) and one step of it (MusicCluster). */
+    /** 음악 화면 설정's 느리게 / 빠르게 under the finger (이 곡 -1 / +1, 모든 곡 -2 / +2, 0 none) and one step of it (MusicCluster). */
     public int musicHoldDir(float x,float y){return symmetric&&more(page) instanceof MusicCluster?((MusicCluster)more[5]).holdDir(x,y):0;}
     public void musicStep(int d){if(symmetric&&more(page) instanceof MusicCluster)((MusicCluster)more[5]).step(d);}
     /** The phone's 음악 page: a tap as on the car. MISS: not taken; TOOK: taken (lyrics, the gear); -1 / 0 / 1: ◀◀ / ▶·❚❚ / ▶▶
@@ -225,7 +225,9 @@ public final class PitRenderer {
     public int phoneMusicTap(float x,float y){boolean t=clusterTap(x,y);int k=CassetteCluster.consumeKeyCmd();return !t?MISS:k==MusicCluster.TOGGLE?0:k==-1||k==1||k==MusicCluster.RANDOM||k==MusicCluster.REPEAT?k:TOOK;}
     public static final int MISS=-9,TOOK=9;
     /** A 음악 화면 설정 changed (once), and its 가사 글씨: the phone sends them to the car. */
-    public static boolean musicEdited(){return MusicCluster.consumeEdited();}
+    public static final int MUSIC_SONG=MusicCluster.SONG,MUSIC_ALL=MusicCluster.ALL,MUSIC_SIZE=MusicCluster.SIZE,MUSIC_COLOR=MusicCluster.COLOR;
+    /** What was changed since asked last: MusicCluster.SONG, ALL, SIZE, COLOR bits, 0 nothing. */
+    public static int musicEdited(){return MusicCluster.takeEdited();}
     public static int lyricSize(){return MusicCluster.lyricSize;}
     /** 가사 전체 화면 (MusicCluster.full), this device's own: whether it is on, whether a tap changed it (once), the body's
      *  height the phone gives it (800 wide). */

@@ -24,14 +24,18 @@ import java.util.TreeMap;
 public final class RemoteEdits {
     private RemoteEdits(){}
     public static final int MAINT=1;
-    /** What the edits need from the head unit. */
-    public interface Car {
-        float speed();float odo();int today();long now();
+    /** What line() needs: in the car's app a copy taken on the main thread, read by the thread that builds the text. */
+    public interface Reads {
+        float odo();int today();
         MaintItems.Store store();
-        /** The setting's value now (null: never set, the default). */
-        Object pref(String key);
         /** When the setting last changed on the car, wall ms (0: not known, older than any edit). */
         long prefAt(String key);
+    }
+    /** What the edits need from the head unit. */
+    public interface Car extends Reads {
+        float speed();long now();
+        /** The setting's value now (null: never set, the default). */
+        Object pref(String key);
         /** The waiting settings, together, with the time each was edited; then the dashboard shows them (it restarts). */
         void apply(Map<String,Object> values,Map<String,Long> at);
         /** One line on the dashboard: what came from the phone. */
@@ -149,7 +153,9 @@ public final class RemoteEdits {
     private static boolean known(String[] ids,String s){for(String x:ids)if(x.equals(s))return true;return false;}
 
     /** The car's records and change times for the phone (before it sends anything). */
-    public static String line(Car car,String[] keys){
+    public static String line(Reads car,String[] keys){return line(car,keys,FuelCheck.shared().line());}
+    /** fu: FuelCheck.line(). */
+    public static String line(Reads car,String[] keys,String fu){
         StringBuilder b=new StringBuilder("{\"maint\":").append(MAINT);
         float o=car.odo();if(!Float.isNaN(o)&&o>0)b.append(",\"odo\":").append((int)Telemetry.odoKm(o));
         b.append(",\"today\":").append(car.today()).append(",\"items\":{");
@@ -157,7 +163,7 @@ public final class RemoteEdits {
         for(MaintItems.Id it:MaintItems.Id.values()){MaintItems.Rec r=MaintItems.load(st,it);long a=maintAt(st,it);if(!r.any()&&r.dot<=0&&r.everyKm<0&&r.everyMo<0&&a==0)continue;
             b.append(sep).append('"').append(it.name().toLowerCase(Locale.US)).append("\":{\"km\":").append(r.km).append(",\"date\":").append(r.date)
                 .append(",\"every_km\":").append(r.everyKm).append(",\"every_mo\":").append(r.everyMo).append(",\"dot\":").append(r.dot).append(",\"at\":").append(a).append('}');sep=",";}
-        String fu=FuelCheck.shared().line();if(fu.length()>0)b.append("},\"fuel\":\"").append(fu.replace("\\","").replace("\"","")).append("\",\"at\":{");   // 주유 기록 (12-11)
+        if(fu.length()>0)b.append("},\"fuel\":\"").append(fu.replace("\\","").replace("\"","")).append("\",\"at\":{");   // 주유 기록 (12-11)
         else b.append("},\"at\":{");
         sep="";
         for(String k:keys){long a=car.prefAt(k);if(a<=0)continue;b.append(sep).append('"').append(k).append("\":").append(a);sep=",";}

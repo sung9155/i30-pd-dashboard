@@ -68,6 +68,15 @@ public final class SettingsBackup {
         tmp.setReadable(true,false);
         if(!tmp.renameTo(f)){f.delete();if(!tmp.renameTo(f))throw new java.io.IOException("rename "+tmp);}   // a file system that does not rename over a file
     }
+    /** Every preference file's values, read when asked (on the thread that writes). */
+    public interface Files{Map<String,? extends Map<String,?>> all();}
+    private static String kept;
+    /** The backup brought up to what the settings are now, nothing written when it says so already; true: written. On one thread
+     *  only (VehicleDash.BEHIND), so a later call always writes the later settings. The app ending on the way leaves the backup there was. */
+    public static boolean keep(java.io.File f,Files now) throws java.io.IOException {
+        String t=text(now.all());if(t.equals(kept))return false;
+        write(f,t);kept=t;return true;
+    }
     public static String read(java.io.File f) throws java.io.IOException {
         byte[] b=new byte[(int)f.length()];
         java.io.DataInputStream in=new java.io.DataInputStream(new java.io.FileInputStream(f));try{in.readFully(b);}finally{in.close();}

@@ -1,4 +1,5 @@
 import com.veloster.vehicle.CarOutlet;
+import com.veloster.vehicle.FuelCheck;
 import com.veloster.vehicle.MaintItems;
 import com.veloster.vehicle.RemoteEdits;
 import com.veloster.vehicle.SettingsBackup;
@@ -120,6 +121,9 @@ public final class RemoteEditsTest {
         check(((Number)m.get("odo")).intValue()==52000&&((Number)oil.get("km")).intValue()==50000&&((Number)oil.get("at")).longValue()==2000,"records, odometer, change times");
         @SuppressWarnings("unchecked") Map<String,Object> at=(Map<String,Object>)m.get("at");
         check(((Number)at.get("theme")).longValue()==9000,"settings' change times");
+        // the same line from a copy (the car builds it off the main thread)
+        final Car live=car;check(RemoteEdits.line(new RemoteEdits.Reads(){public float odo(){return live.odo();}public int today(){return live.today();}public MaintItems.Store store(){return live.store();}
+            public long prefAt(String k){return live.prefAt(k);}},CarOutlet.SYNC,FuelCheck.shared().line()).equals(RemoteEdits.line(car,CarOutlet.SYNC)),"the same line");
         // the outlet: an edit is queued for the main thread, its answer goes out through reply()
         check(CarOutlet.command("{\"cmd\":\"edit\",\"id\":30,\"at\":1,\"key\":\"theme\",\"v\":\"n\"}")==null&&CarOutlet.editCmds.size()==1,"queued, answered later");
         System.out.println("PASS RemoteEditsTest: conflict, refusal, wait until stopped, merge, records line");

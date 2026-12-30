@@ -27,6 +27,16 @@ public final class SettingsBackupTest {
         java.io.File dir=java.nio.file.Files.createTempDirectory("backup").toFile(),f=new java.io.File(new java.io.File(dir,"sub"),"settings.txt");
         SettingsBackup.write(f,text);check(SettingsBackup.read(f).equals(text),"written and read");
         SettingsBackup.write(f,"f\tk\ti\t1\n");check(SettingsBackup.read(f).equals("f\tk\ti\t1\n")&&f.getParentFile().list().length==1,"replaced, no temporary file left");
+        // keep: the settings as they are when it runs, only when they changed; the app ending on the way leaves the last whole file
+        final Map<String,Map<String,Object>> live=new TreeMap<String,Map<String,Object>>(back);
+        SettingsBackup.Files now=new SettingsBackup.Files(){public Map<String,Map<String,Object>> all(){return live;}};
+        check(SettingsBackup.keep(f,now)&&SettingsBackup.read(f).equals(text),"kept as the text made on the main thread was");
+        long t0=f.lastModified();check(!SettingsBackup.keep(f,now)&&f.lastModified()==t0,"unchanged: not written");
+        java.io.File tmp=new java.io.File(f.getPath()+".tmp");java.nio.file.Files.write(tmp.toPath(),text.substring(0,40).getBytes("UTF-8"));
+        check(SettingsBackup.read(f).equals(text),"killed while writing: the last backup is whole");
+        live.put("ui_language",new TreeMap<String,Object>(java.util.Collections.singletonMap("language","en")));
+        check(SettingsBackup.keep(f,now)&&SettingsBackup.values(SettingsBackup.read(f)).equals(live)&&!tmp.exists(),"the next save is whole, over what was left behind");
+        try{SettingsBackup.keep(f,new SettingsBackup.Files(){public Map<String,Map<String,Object>> all(){throw new IllegalStateException();}});check(false,"throws");}catch(IllegalStateException e){check(SettingsBackup.values(SettingsBackup.read(f)).equals(live),"a failed read of the settings leaves the file");}
         f.delete();f.getParentFile().delete();dir.delete();
         usb();
         System.out.println("PASS "+checks+" settings backup checks");

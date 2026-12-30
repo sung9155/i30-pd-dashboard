@@ -923,7 +923,10 @@ public final class VehicleDash extends View implements Runnable {
         return new Win(activity).setTitle("GNU GPL v3").setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();
     }
     // ---- 설정 백업 (SettingsBackup): a file on the head unit's storage, which 삭제 does not remove ----
-    private static volatile String backupWritten;
+    /** Texts made and written off the main thread, one after another in the order asked for: 설정 백업, the phone's records line and
+     *  power curve. Below the UI thread, not in the background group (a collection waits for a thread there with the app stopped). */
+    private static final java.util.concurrent.ExecutorService BEHIND=java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory(){
+        public Thread newThread(final Runnable r){Thread t=new Thread("behind"){public void run(){android.os.Process.setThreadPriority(5);r.run();}};t.setDaemon(true);return t;}});
     // ---- on-car profiling (the head unit is not debuggable, so `am profile` cannot reach us): a file trace.go in the
     // navi storage's i30dashboard folder starts 8 s of method tracing on the page in view; the trace lands beside it as
     // dash-<page>-<time>.trace and the trigger is removed. Checked with the 5 s status line, so it costs one stat a 5 s.
@@ -950,15 +953,15 @@ public final class VehicleDash extends View implements Runnable {
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private static java.io.File backupFile(){return new java.io.File(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),SettingsBackup.FILE);}
-    /** Writes every preference file when something changed, off the main thread. Not before the restore question is
+    /** Writes every preference file when something changed, read and written on BEHIND. Not before the restore question is
      *  settled (ASKED): a fresh install would overwrite the backup with its defaults. */
     static void backupSave(android.content.Context context){
         final android.content.Context c=context.getApplicationContext();
         if(!c.getSharedPreferences(SettingsBackup.PREFS,0).getBoolean(SettingsBackup.ASKED,false))return;
-        final String text=SettingsBackup.text(PrefsSnap.all(c));if(text.equals(backupWritten))return;
-        new Thread(new Runnable(){public void run(){
-            try{SettingsBackup.write(backupFile(),text);backupWritten=text;}catch(Exception e){android.util.Log.w("VehicleDash","settings backup not written: "+e);}
-        }},"SettingsBackup").start();
+        BEHIND.execute(new Runnable(){public void run(){
+            try{SettingsBackup.keep(backupFile(),new SettingsBackup.Files(){public java.util.Map<String,java.util.Map<String,?>> all(){return PrefsSnap.all(c);}});}
+            catch(Exception e){android.util.Log.w("VehicleDash","settings backup not written: "+e);}
+        }});
     }
     private static boolean backupRestore(android.content.Context c){
         try{java.util.Map<String,java.util.Map<String,Object>> all=SettingsBackup.values(SettingsBackup.read(backupFile()));if(all.isEmpty())return false;
@@ -1149,17 +1152,22 @@ public final class VehicleDash extends View implements Runnable {
     private boolean ecoHidden(){return (hidden&(1L<<ClusterPicker.ECO))!=0;}
     /** Eco's big bitmaps, then one off-screen frame of 아케이드 and 신스웨이브 (shown ones only), on a background thread. */
     private void warmEco(){
-        EcoCluster.async=true;
+        EcoCluster.async=true;EcoCluster.hold=com.veloster.dashboard.BootQuiet.holdMs(SystemClock.elapsedRealtime())>0;
         final boolean eco=!ecoHidden(),arcade=(hidden&(1L<<ClusterPicker.ARCADE))==0,neon=(hidden&(1L<<ClusterPicker.NEON))==0;final VehicleProfile prof=DATA.profile();
         final android.content.Context a=activity;
         EcoCluster.keepIn(new java.io.File(a.getCacheDir(),"eco"),shotBuild(a),new Runnable(){public void run(){   // off the start (speed_start), and only to paint the car: a start after the first reads it painted
             EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}});
-        new Thread(new Runnable(){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        final int no=++warmNo;
+        afterRush(new Runnable(){public void run(){EcoCluster.hold=false;if(resumed&&no==warmNo)new Thread("screen-warm"){public void run(){android.os.Process.setThreadPriority(5);   // not the background group (EcoCluster.warm)
             if(PitRenderer.iconPics==null){android.graphics.Bitmap[] b=new android.graphics.Bitmap[CarModel.ICONS.length];android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();o.inScaled=false;o.inSampleSize=2;   // 앱 아이콘: 64 px each, 80 KB in all
                 for(int k=0;k<b.length;k++)b[k]=android.graphics.BitmapFactory.decodeResource(a.getResources(),a.getResources().getIdentifier(CarModel.iconFile(CarModel.ICONS[k]),"drawable",a.getPackageName()),o);PitRenderer.iconPics=b;}
             if(eco)try{EcoCluster.warm();}catch(RuntimeException e){/* the draw builds them */}
             if(arcade)renderer.warm(ClusterPicker.ARCADE,prof,SystemClock.elapsedRealtime());
-            if(neon)renderer.warm(ClusterPicker.NEON,prof,SystemClock.elapsedRealtime());}},"screen-warm").start();}
+            if(neon)renderer.warm(ClusterPicker.NEON,prof,SystemClock.elapsedRealtime());}}.start();}});}
+    private int warmNo;
+    /** Main thread: r now, or at the end of the boot rush (BootQuiet): big pictures made in it cost the stock start-up and stop this app at each collection. */
+    private static void afterRush(Runnable r){long hold=com.veloster.dashboard.BootQuiet.holdMs(SystemClock.elapsedRealtime());
+        if(hold==0)r.run();else new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(r,hold);}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.standaloneStopped=false;
@@ -1267,7 +1275,7 @@ public final class VehicleDash extends View implements Runnable {
      *  not 내 차 / 네온 드라이브 (their own views): the old picture goes, the next start is as before. Before a trim. */
     public static void shotSave(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
-        final java.io.File f=new java.io.File(a.getFilesDir(),LastShot.FILE);int w=d.getWidth(),h=d.getHeight();
+        final java.io.File f=new java.io.File(a.getFilesDir(),LastShot.FILE);int w=d.getWidth(),h=d.getHeight();final int no=++shotNo;
         if(d.picker||ownView(d.screen)||d.getVisibility()!=VISIBLE||w<=0||h<=0){f.delete();android.util.Log.i("VehicleDash","SHOT none: "+(d.picker?"settings":"screen "+d.screen));return;}
         long t0=SystemClock.uptimeMillis();final android.graphics.Bitmap b;
         try{b=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.RGB_565);}catch(OutOfMemoryError e){f.delete();return;}
@@ -1276,8 +1284,10 @@ public final class VehicleDash extends View implements Runnable {
         finally{d.fadeCapture=false;d.renderer.blank=false;d.invalidate();}
         final int key=shotKey(a,DayNight.HOLD.night);
         android.util.Log.i("VehicleDash","SHOT saved "+w+"x"+h+" screen "+d.screen+" in "+(SystemClock.uptimeMillis()-t0)+" ms");
-        new Thread("last-shot"){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);shotWrite(f,b,key);b.recycle();}}.start();
+        afterRush(new Runnable(){public void run(){if(no!=shotNo){b.recycle();return;}   // a later stop had its own
+            new Thread("last-shot"){public void run(){android.os.Process.setThreadPriority(5);shotWrite(f,b,key);b.recycle();}}.start();}});
     }
+    private static int shotNo;   // main thread: the last shotSave
     /** Close the screen list and anything it opened (language chooser). */
     private void dismissList(){picker=false;editing=false;gripRow=-1;dragRow=-1;removeCallbacks(dragTick);fontDrop();}   // every close path: a drag cut off by the lock-out must not leave dragTick running
     private void showDashboard(){setVisibility(VISIBLE);bringToFront();}
@@ -1921,12 +1931,41 @@ public final class VehicleDash extends View implements Runnable {
         for(String l;(l=CarOutlet.editCmds.poll())!=null;)CarOutlet.reply(RemoteEdits.edit(l,EDIT_CAR));
         for(String l:RemoteEdits.tick(EDIT_CAR))CarOutlet.reply(l);
         if(CarOutlet.clients.get()==0){editsLineAt=Long.MIN_VALUE/2;editsKey=null;return;}   // no phone: the 19 settings are not read every 2 s
-        if(now-editsLineAt>=2000||now<editsLineAt){editsLineAt=now;
+        if(!editsBuilding&&(now-editsLineAt>=2000||now<editsLineAt)){editsLineAt=now;
             // 12-19 (test-1219-8e4ee2a3) 6 s main stall in MaintItems.load ← line(): ~18 records x 6 reads and 42 stamps every
             // 2 s. Built again only when what it shows changed: pit_vehicle_ui (prefsGen, the change callback), the km, the day, 주유
-            float o=EDIT_CAR.odo();String k=prefsGen+","+(Float.isNaN(o)?-1:Math.round(o))+","+MaintItems.today()+","+FuelCheck.shared().line();
-            if(!k.equals(editsKey)){editsKey=k;CarOutlet.maint(RemoteEdits.line(EDIT_CAR,CarOutlet.SYNC));}}
+            float o=EDIT_CAR.odo();int day=MaintItems.today();String fuel=FuelCheck.shared().line(),k=prefsGen+","+(Float.isNaN(o)?-1:Math.round(o))+","+day+","+fuel;
+            if(!k.equals(editsKey))editsBuild(k,prefsGen,o,day,fuel);}
     }
+    private static boolean editsBuilding;   // main thread
+    /** The records line from a copy of the synced values, on BEHIND; sent from the main thread, and only if no setting changed
+     *  meanwhile (else the next look builds it again). The stamps stay the main thread's: what a value without one needs is
+     *  noted here and written there. */
+    private static void editsBuild(final String key,final int gen,final float odo,final int day,final String fuel){
+        editsBuilding=true;final java.util.Map<String,Object> vals=new java.util.HashMap<String,Object>(syncVals);final SharedPreferences at=engineCtx.getSharedPreferences(SYNC_AT,0);
+        final java.util.Map<String,String> first=new java.util.HashMap<String,String>();final java.util.List<String> moved=new java.util.ArrayList<String>();
+        BEHIND.execute(new Runnable(){public void run(){
+            String l=null;
+            try{l=RemoteEdits.line(new RemoteEdits.Reads(){
+                public float odo(){return odo;}
+                public int today(){return day;}
+                public MaintItems.Store store(){return maintStore;}
+                public long prefAt(String k){String cur=String.valueOf(vals.get(k)),was=at.getString("v:"+k,null);
+                    if(was==null)first.put(k,cur);else if(!was.equals(cur))moved.add(k);
+                    return at.getLong(k,0);}
+            },CarOutlet.SYNC,fuel);}
+            catch(RuntimeException e){android.util.Log.w("VehicleDash","phone records line: "+e);}
+            final String line=l;
+            mainLoop.post(new Runnable(){public void run(){
+                editsBuilding=false;if(line==null||gen!=prefsGen){editsLineAt=Long.MIN_VALUE/2;return;}
+                if(!first.isEmpty()){SharedPreferences.Editor e=at.edit();for(java.util.Map.Entry<String,String> x:first.entrySet())if(!at.contains("v:"+x.getKey()))e.putString("v:"+x.getKey(),x.getValue());e.apply();}
+                if(!moved.isEmpty()){for(String k:moved)EDIT_CAR.prefAt(k);editsLineAt=Long.MIN_VALUE/2;return;}   // stamped now: the line again, with the times
+                editsKey=key;CarOutlet.maint(line);
+            }});
+        }});
+    }
+    /** The learned curve to the phone, its text made on BEHIND. */
+    private static void powerOut(PowerCurve c){final PowerCurve.Copy k=c.copy();BEHIND.execute(new Runnable(){public void run(){CarOutlet.power(k.text());}});}
     /** pit_vehicle_ui's changes so far (syncStamp, main thread): editsOut builds the records line again on a new one. */
     private static int prefsGen;private static String editsKey;
     /** 엔진 · 변속기 (owner 12-25): 자동, then every engine x gearbox this car was sold with in Korea (CarSpec), one line each. */
@@ -2244,7 +2283,7 @@ public final class VehicleDash extends View implements Runnable {
         for(java.util.Map.Entry<String,?> e:p.getAll().entrySet())if(CarOutlet.synced(e.getKey())&&e.getValue()!=null)syncVals.put(e.getKey(),e.getValue());
         p.registerOnSharedPreferenceChangeListener(syncStamp);
         String n=at.getString(NOTICE,null);if(n!=null){say(n);at.edit().remove(NOTICE).apply();}
-        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;CarOutlet.power(PowerCurve.shared().encode());   // 정식: no learning, a saved curve is left alone
+        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;powerOut(PowerCurve.shared());   // 정식: no learning, a saved curve is left alone
             VirtualDyno.Saved sv=VirtualDyno.saved();synchronized(sv){if(sv.list.isEmpty())sv.decode(p.getString(DYNO_KEY,"1|0|"));}dynoLoad(p);CarOutlet.dyno(sv.encode());
             VirtualDyno.changed=new Runnable(){public void run(){dynoSaved();}};}
         FuelCheck.shared().decode(maintStore.get(FuelCheck.KEY));
@@ -2262,7 +2301,7 @@ public final class VehicleDash extends View implements Runnable {
         PowerStore.maybeSave(p,now);
         PowerCurve c=PowerCurve.shared();int v=c.version*31+c.bestVersion*7+c.confVersion;
         if(CarOutlet.clients.get()==0)powerSent=0;   // no phone: not encoded; the next one gets it at once
-        else if(v!=powerSent&&now-powerSentAt>=10000){powerSent=v;powerSentAt=now;CarOutlet.power(c.encode());}   // to the phone, at most every 10 s
+        else if(v!=powerSent&&now-powerSentAt>=10000){powerSent=v;powerSentAt=now;powerOut(c);}   // to the phone, at most every 10 s
     }
     // ---- 휠 다이노 (VirtualDyno): fed on the same tick; a result is saved at once (one in minutes at most) ----
     static final String DYNO_KEY=VirtualDyno.KEY;
@@ -2537,6 +2576,10 @@ public final class VehicleDash extends View implements Runnable {
                 else if(how.equals("off"))DayNight.benchDayUntil=0;
                 else{testLog("TEST bright bench [MINUTES] | bright off: "+(u!=0&&now<u?"on, "+(u-now)/60000+" min left":"off")+", night "+DayNight.HOLD.night+" ("+FloatPanel.dnSource+")");return;}
                 FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST bright "+how+(how.equals("bench")?" "+(DayNight.benchDayUntil-now)/60000+" min":""));return;}
+            if(verb.equals("stall")){String me=null;try{me=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* null: refused */}   // the main thread hangs, for the 멈춤 record (StallWatch); btup bench's rules
+                String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused stall: "+no);return;}
+                final int s=Math.max(1,Math.min(30,w.length>1?Integer.parseInt(w[1]):8));testLog("TEST stall "+s+" s");
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){long t=SystemClock.uptimeMillis();SystemClock.sleep(s*1000L);testLog("TEST stall over: "+(SystemClock.uptimeMillis()-t)+" ms");}});return;}
             if(verb.equals("dump")){String ver="?";try{ver=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* ? */}
                 testLog("TEST state app "+ver+", "+(d==null?"no dashboard":"screen "+d.screen+" look "+PitRenderer.look(d.screen)+(d.picker&&d.editing?", settings "+d.settingsCat:d.picker?", list":"")+(d.resumed?"":" (behind)")
                     +String.format(java.util.Locale.US,", draw %.1f ms last %.1f ms, %d frames",d.drawCost,d.lastFrameMs,d.drawFrames))

@@ -52,6 +52,7 @@ public final class BtInstall {
         final android.content.SharedPreferences p=app.getSharedPreferences(PREFS,0);
         final String want=p.getString("pending",null);
         if(want!=null){p.edit().remove("pending").commit();UsbInstaller.clean(app);}   // the last process started an install and ended (replaced, or killed)
+        BtUpdate.low=new Runnable(){public void run(){android.os.Process.setThreadPriority(5);}};   // not MIN_PRIORITY: Android puts that in the background group (EcoCluster.warm)
         BtUpdate.init(dir,CHECK);BtUpdate.selfBusy=true;
         new Thread("bt-update-self"){public void run(){   // this app's APK sha256: the phone compares it with the release's
             hubSelf();   // before this app's own name: a phone asks again until that is there (CarUpdate.unnamed), so it gets both

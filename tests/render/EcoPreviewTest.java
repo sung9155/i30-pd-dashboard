@@ -73,6 +73,8 @@ public final class EcoPreviewTest {
             EcoCluster.drop();check(same(want,built()),f.getName()+" with a wrong byte: built again");}
         int n=reads;EcoCluster.drop();EcoCluster.keepIn(dir,2,apk);check(same(want,built())&&reads==n+1,"another install: built again");
         EcoCluster.drop();EcoCluster.keepIn(dir,2,new Runnable(){public void run(){}});CarPaint.select(1);EcoCluster.warm();check(get(null,EcoCluster.class,"asphalt")!=null&&!EcoCluster.painted()&&EcoCluster.ready(),"no images in the APK: the road alone, not asked for again");
+        EcoCluster.drop();EcoCluster.hold=true;boolean ready=EcoCluster.ready();Thread.sleep(200);check(!ready&&get(null,EcoCluster.class,"asphalt")==null,"in the boot rush: nothing built");
+        EcoCluster.hold=false;check(!EcoCluster.ready(),"after it: asked for");for(int i=0;i<500&&!EcoCluster.ready();i++)Thread.sleep(20);check(EcoCluster.ready(),"and built");
         CarPaint.select(0);EcoCluster.drop();EcoCluster.keepIn(null,0,null);for(java.io.File f:dir.listFiles())f.delete();dir.delete();
     }
 }

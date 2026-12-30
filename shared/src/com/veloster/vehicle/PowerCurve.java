@@ -125,7 +125,9 @@ public final class PowerCurve {
 
     // ---- full-throttle runs ----
     public static final class Run {
-        public final float[] rpm=new float[MAXPTS],nm=new float[MAXPTS],ps=new float[MAXPTS],kmh=new float[MAXPTS];final long[] ms=new long[MAXPTS];
+        public final float[] rpm,nm,ps,kmh;final long[] ms;
+        public Run(){this(MAXPTS);}
+        private Run(int size){rpm=new float[size];nm=new float[size];ps=new float[size];kmh=new float[size];ms=new long[size];}
         public int n;public float peakPs,peakPsRpm,peakNm,peakNmRpm;
         public float t0100=Float.NaN,t60120=Float.NaN,startKmh=Float.NaN;
         private final Telemetry.Peak hp=new Telemetry.Peak(),hn=new Telemetry.Peak();
@@ -194,17 +196,28 @@ public final class PowerCurve {
     /** "2|tq|ps|best|cnt": tq and ps in tenths, comma separated, cnt the full-load samples per bin (RPM 바에 토크 농담; a "1|tq|ps|best"
      *  from before them reads with CONF_N / 2 for each bin that has a value); the best run keeps at most KEEP samples (rpm, N·m x10, PS x10, km/h x10, ms from the start). */
     public static final int KEEP=120;
-    public synchronized String encode(){
+    public String encode(){return copy().text();}
+    /** The numbers encode() writes, copied: the text can be made on another thread while this curve goes on learning. */
+    public synchronized Copy copy(){
+        Copy k=new Copy();k.tq=tq.clone();k.ps=ps.clone();k.cnt=cnt.clone();Run r=best;if(r==null)return k;
+        int n=Math.min(r.n,MAXPTS),step=(n+KEEP-1)/KEEP;Run o=k.best=new Run((n+step-1)/Math.max(1,step));
+        o.peakPs=r.peakPs;o.peakPsRpm=r.peakPsRpm;o.peakNm=r.peakNm;o.peakNmRpm=r.peakNmRpm;o.t0100=r.t0100;o.t60120=r.t60120;o.startKmh=r.startKmh;
+        for(int i=0;i<n;i+=step){int j=o.n++;o.rpm[j]=r.rpm[i];o.nm[j]=r.nm[i];o.ps[j]=r.ps[i];o.kmh[j]=r.kmh[i];o.ms[j]=r.ms[i];}
+        return k;
+    }
+    public static final class Copy{private float[] tq,ps;private int[] cnt;private Run best;
+      public String text(){
         StringBuilder b=new StringBuilder("2|");
         for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(Math.round(tq[i]*10));}
         b.append('|');for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(Math.round(ps[i]*10));}
         b.append('|');Run r=best;
-        if(r!=null){int n=Math.min(r.n,MAXPTS),step=(n+KEEP-1)/KEEP;
+        if(r!=null){int n=r.n;
             b.append(Math.round(r.peakPs*10)).append(',').append(Math.round(r.peakPsRpm)).append(',').append(Math.round(r.peakNm*10)).append(',').append(Math.round(r.peakNmRpm)).append(',')
              .append(Float.isNaN(r.t0100)?-1:Math.round(r.t0100*100)).append(',').append(Float.isNaN(r.t60120)?-1:Math.round(r.t60120*100)).append(',').append(Float.isNaN(r.startKmh)?-1:Math.round(r.startKmh*10));
-            for(int i=0;i<n;i+=step)b.append(';').append(Math.round(r.rpm[i])).append(',').append(Math.round(r.nm[i]*10)).append(',').append(Math.round(r.ps[i]*10)).append(',').append(Float.isNaN(r.kmh[i])?-1:Math.round(r.kmh[i]*10)).append(',').append(r.ms[i]-r.ms[0]);}
+            for(int i=0;i<n;i++)b.append(';').append(Math.round(r.rpm[i])).append(',').append(Math.round(r.nm[i]*10)).append(',').append(Math.round(r.ps[i]*10)).append(',').append(Float.isNaN(r.kmh[i])?-1:Math.round(r.kmh[i]*10)).append(',').append(r.ms[i]-r.ms[0]);}
         b.append('|');for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(cnt[i]);}
         return b.toString();
+      }
     }
     /** Reads encode()'s string; false (and nothing changed) when it is not one. */
     public synchronized boolean decode(String s){

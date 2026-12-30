@@ -40,6 +40,8 @@ public final class PowerCurveTest {
         String enc=p.encode();PowerCurve q2=new PowerCurve();
         check(q2.decode(enc)&&q2.best!=null&&Math.abs(q2.best.peakPs-p.best.peakPs)<0.1f&&Math.abs(q2.best.t0100-p.best.t0100)<0.01f&&q2.best.n<=PowerCurve.KEEP+1,"a saved best run reads back: "+q2.best.n+" points");
         check(q2.bins()==p.bins()&&q2.bestVersion>0,"the curve reads back");
+        check(q2.encode().equals(enc),"read back and written again: the same text");
+        {PowerCurve w=new PowerCurve();w.decode(enc);PowerCurve.Copy k=w.copy();w.best.peakPs=1;w.best.rpm[0]=1;w.learn(3000,900,900,90,80);check(k.text().equals(enc)&&!w.encode().equals(enc),"a copy's text is the curve of then, learning on meanwhile");}
         check(enc.length()<12000,"one preference stays small: "+enc.length());
         PowerCurve q3=new PowerCurve();q3.learn(3000,250,100,90,80);int v0=q3.version;
         check(!q3.decode("junk")&&!q3.decode("1|1,2|3|")&&!q3.decode("9|"+enc.substring(2))&&q3.version==v0&&q3.bins()==1,"junk is refused, nothing changed");

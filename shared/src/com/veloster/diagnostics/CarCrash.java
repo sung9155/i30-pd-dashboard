@@ -74,10 +74,28 @@ public final class CarCrash {
                 Throwable next=c.getCause();if(next==c)break;c=next;
             }
         }else frames(b,stack,20);
+        return tail(b,log,link);
+    }
+    /** A stall's record. why: StallWatch's lines, under the first line, so they stay however short the text is cut; a, b: the main
+     *  thread's stack and the one 1 s later (null: it had answered). The first line is what older phone apps and QrReport read. */
+    static String stall(long wall,long ms,String version,List<String> why,StackTraceElement[] a,StackTraceElement[] b,List<String> log,List<String> link){
+        String t=text(wall,STALL+" "+ms/1000+"s",version,"main",null,null,null);StringBuilder s=new StringBuilder(t);
+        for(String l:why){l=plain(l);if(l!=null)s.append(l).append('\n');}
+        frames(s,a,20);
+        if(b!=null)if(same(a,b))s.append("-- 1 s later: the same --\n");else{s.append("-- 1 s later --\n");frames(s,b,8);}
+        return tail(s,log,link);
+    }
+    private static boolean same(StackTraceElement[] a,StackTraceElement[] b){
+        if(a==null||a.length!=b.length)return false;
+        for(int i=0;i<a.length;i++)if(!a[i].equals(b[i]))return false;
+        return true;
+    }
+    /** The link and log lines, the newest log lines that still fit. */
+    private static String tail(StringBuilder b,List<String> log,List<String> link){
         if(link!=null&&!link.isEmpty()){b.append("-- phone link --\n");for(String l:link)b.append(l).append('\n');}
         if(log!=null){
-            List<String> keep=new ArrayList<String>();
-            for(int i=log.size()-1;i>=0&&keep.size()<LOG_LINES;i--){String l=plain(log.get(i));if(l!=null)keep.add(0,l.length()>200?l.substring(0,200):l);}
+            List<String> keep=new ArrayList<String>();int room=CHARS-b.length()-12;
+            for(int i=log.size()-1;i>=0&&keep.size()<LOG_LINES;i--){String l=plain(log.get(i));if(l==null)continue;if(l.length()>200)l=l.substring(0,200);if((room-=l.length()+1)<0)break;keep.add(0,l);}
             if(!keep.isEmpty()){b.append("-- log --\n");for(String l:keep)b.append(l).append('\n');}
         }
         return b.length()>CHARS?b.substring(0,CHARS-2)+"…\n":b.toString();

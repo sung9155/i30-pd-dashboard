@@ -16,6 +16,7 @@ public final class EditsPrefsTest {
             + path.substring(path.indexOf("getAll()") - 120, path.indexOf("getAll()") + 10));
         if (!path.contains("public Object pref(String k){return syncVals.get(k);}")) throw new AssertionError("pref() not from syncVals");
         if (!s.contains("syncVals.put(k,v)") || !s.contains("syncVals.remove(k)")) throw new AssertionError("syncStamp no longer keeps syncVals");
+        if (s.substring(b, c).contains("RemoteEdits.line(")) throw new AssertionError("the records line built on the main thread again (editsBuild has BEHIND do it)");
         System.out.println("EditsPrefsTest PASS");
     }
 }

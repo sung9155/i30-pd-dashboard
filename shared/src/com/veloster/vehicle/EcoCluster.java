@@ -361,12 +361,12 @@ final class EcoCluster extends ClusterKit {
      *  first Eco frame ~3 s, 2026-11-27, and the 화면 list's preview 8 s, 2026-12-21), so never on its UI thread. */
     static synchronized void warm(){
         if(!async||built()){build();return;}
-        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);tid=android.os.Process.myTid();
-        try{build();}finally{tid=0;android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);}
+        android.os.Process.setThreadPriority(5);   // below the UI thread, not the background group: that one shares about 5 % of a busy head unit (the build
+        // took 55 s under the open 화면 list on the 4.2 emulator), and a collection stops the whole app until each of its threads has come round
+        build();
     }
-    /** The thread building now (async). Background threads share about 5 % of a busy head unit (the build took 55 s under the
-     *  open 화면 list on the 4.2 emulator): a draw that waits for it lifts it, to below the UI thread still. */
-    private static volatile int tid;
+    /** Nothing is built now (the car's boot rush, VehicleDash.warmEco): the plain road until then. */
+    static volatile boolean hold;
     private static void build(){
         int d;synchronized(KEEP){d=drops;}
         if(asphalt==null){Bitmap[] b=read("road",0,PH,AH);if(b==null)write("road",0,b=buildAsphalt());synchronized(KEEP){if(d==drops)asphalt=b;else recycle(b);}}
@@ -409,9 +409,9 @@ final class EcoCluster extends ClusterKit {
     static boolean ready(){
         if(!coins||built())return true;
         if(!async){warm();return true;}
+        if(hold)return false;
         if(BUILDING.compareAndSet(false,true)){
             new Thread("eco-road"){@Override public void run(){try{warm();}catch(RuntimeException e){/* CAR let go meanwhile: the next draw asks again */}finally{BUILDING.set(false);}}}.start();}
-        int t=tid;if(t!=0){tid=0;try{android.os.Process.setThreadPriority(t,5);}catch(RuntimeException e){/* just ended */}}
         return false;
     }
     private static boolean built(){return asphalt!=null&&(car!=null&&carFor==CarPaint.body()[0]||source==null&&(CAR==null||PAINT==null));}

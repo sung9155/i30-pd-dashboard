@@ -54,6 +54,8 @@ public final class BtUpdate {
     /** The car's checks (BtInstall). first: the signed manifest names this sha and size as a dashboard (hub: My Apps) newer than the one
      *  installed (BuildOrder, by the names) and signed as it is (before any part comes); full: the received APK as well (its
      *  sha256, signer, package, version, and newer by its commit time). Each throws with the reason the phone shows. free: bytes free where the parts go. */
+    /** Run first on the checking thread: puts it below the screen (BtInstall; this file has no Android). */
+    static volatile Runnable low;
     public interface Check{void first(File dir,String sha,long size)throws Exception;String full(File dir)throws Exception;long free(File dir);}
     public static final String MAN="manifest.txt",SIG="manifest.sig",PART="apk.part",META="meta.txt",RESULT="result.txt";
     /** A part is at most this (raw bytes): its line, base64, stays under CarOutlet.readLine's 16 KB. */
@@ -222,7 +224,7 @@ public final class BtUpdate {
         state="check";final long took=System.currentTimeMillis()-partT0;
         final long got=size-gotFrom;
         log("got "+got+" B"+(gotFrom>0?" from "+gotFrom:"")+" in "+took+" ms"+(took>0?" = "+got*1000/1024/took+" KB/s":"")+", sent "+gotData+" B, copied "+gotCopy+" B");
-        Thread t=new Thread("bt-update-check"){public void run(){checkAll();}};t.setPriority(Thread.MIN_PRIORITY);t.start();   // seconds on the head unit: not on the link's reader, behind the screen (B1)
+        Thread t=new Thread("bt-update-check"){public void run(){Runnable l=low;if(l!=null)l.run();checkAll();}};t.start();   // seconds on the head unit: not on the link's reader, behind the screen (B1)
         return status();
     }
     static void checkAll(){

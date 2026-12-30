@@ -76,9 +76,13 @@ public final class LaneOffTest {
             for(java.util.Map<String,Object> p:ways)check(LaneOff.cleanSound((Integer)p.get("lane_off_sound"))==(old==0?0:1)&&LaneOff.cleanVol((Integer)p.get("lane_off_vol"))==140,"old sound "+old+", way "+ways.indexOf(p));}
         check(LaneOff.cleanVol(0)==LaneOff.VOL_STEP&&LaneOff.cleanVol(999)==LaneOff.VOL_MAX,"a volume that can be heard: off is the first tile");
         check(!LaneOff.due(1,1000)&&!LaneOff.due(1,1080),"off: silent");LaneOff.sound=2;check(!LaneOff.due(1,1160),"switched on later: the past release stays silent");
-        check(LaneOff.due(2,2000)&&LaneOff.due(2,2080),"on: due until it rang");LaneOff.rang();check(!LaneOff.due(2,2160),"rang: once");
+        check(LaneOff.due(2,2000)&&LaneOff.due(2,2080),"on: due until it rang");LaneOff.rang("own track, behind");check(!LaneOff.due(2,2160),"rang: once");
+        check("rung own track, behind".equals(LaneOff.out())&&LaneOff.out()==null,"said once for the log");
         check(LaneOff.due(3,9000)&&LaneOff.due(3,9000+LaneOff.LATE_MS-1)&&!LaneOff.due(3,9000+LaneOff.LATE_MS),"could not play: given up, never late");
-        LaneOff.sound=0;
+        check(LaneOff.out().equals("not rung: ?"),"and why");check(LaneOff.due(4,20000),"due");LaneOff.no="shift sound";check(!LaneOff.due(4,22000)&&LaneOff.out().equals("not rung: shift sound"),"what was in the way");
+        LaneOff.sound=0;check(!LaneOff.due(5,30000)&&LaneOff.out().equals("option off"),"released with the option off");
+        c=car().assist();c.t.cruiseSay("rung own track, behind",c.now);{List<String> l=c.t.cruiseLines(c.now,1000000000000L);check(l.size()==1&&l.get(0).contains("| sys 3 toi 1")&&l.get(0).endsWith("| snd rung own track, behind"),"a line in the file: "+l);}
+        CarModel.use("ad_kr");c.t.cruiseSay("x",c.now);check(c.t.cruiseLines(c.now,1000000000000L)==null,"none on another car");CarModel.use("pd_kr");
 
         System.out.println("PASS LaneOffTest "+checks+" checks");
     }

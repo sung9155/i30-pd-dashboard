@@ -248,6 +248,8 @@ final class ShiftBeep implements Runnable {
             }
         }catch(Error e){synchronized(path){busy=more=false;rank=0;}throw e;}
     }
+    /** Why the last own-track sound may not have been heard, for scc_lane.log (VehicleDash.laneLog). */
+    static volatile String fault;
     private Object once(Object router){
         AudioTrack track=null;short[] pcm;float v;boolean deck;
         synchronized(path){pcm=own;v=vol;deck=rank<ALERT;more=false;}
@@ -257,16 +259,16 @@ final class ShiftBeep implements Runnable {
             if(!deck)closeMix();   // 카세트 made way: its track is gone, now its channel, then the alarm path
             track=new AudioTrack(deck?EngineAudioRoute.PCM_STREAM:STREAM_NAVI,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);
             if(track.write(pcm,0,pcm.length)!=pcm.length||track.getState()!=AudioTrack.STATE_INITIALIZED){
-                android.util.Log.w("VehicleDash","Shift beep: AudioTrack not ready");return router;}
+                android.util.Log.w("VehicleDash","Shift beep: AudioTrack not ready");fault="track not ready";return router;}
             track.setStereoVolume(v,v);
             if(deck){if(!openMix())return router;synchronized(path){if(more||cut)return router;}}
-            else if(router==null){SoundYield y=voices;if(y!=null)y.ownStartCalled(android.os.SystemClock.uptimeMillis());router=EngineSound.startMicom(context,MICOM_ALARM);}
+            else if(router==null){SoundYield y=voices;if(y!=null)y.ownStartCalled(android.os.SystemClock.uptimeMillis());router=EngineSound.newRouter(context);if(router==null)fault="no router";else if(!EngineSound.micomStart(router,MICOM_ALARM))fault="startAudio false";}
             track.play();
             long end=System.nanoTime()/1000000+pcm.length*1000L/RATE+80;boolean stop;
             synchronized(path){for(long left;!more&&!cut&&(left=end-System.nanoTime()/1000000)>0;)path.wait(left);stop=more||cut;}
             if(stop){track.setStereoVolume(0,0);if(!waiting())Thread.sleep(20);}   // for a voice: down, not off mid-wave; an alert does not wait
         }catch(InterruptedException e){Thread.currentThread().interrupt();}
-        catch(RuntimeException e){android.util.Log.w("VehicleDash","Shift beep failed",e);}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","Shift beep failed",e);fault=e.getClass().getSimpleName();}
         finally{if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}}
         return router;
     }

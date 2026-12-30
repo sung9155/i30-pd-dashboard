@@ -130,6 +130,9 @@ final class CruiseLane {
         if (key != -1 && (cruise(now) != saidCruise || lane(now) != saidLane)) add(now);
     }
 
+    /** A line of its own for what the main thread did about the 해제음 (VehicleDash.laneLog). */
+    void say(String what, long now) { flush(); note = " | snd " + what; add(now); note = ""; }
+
     private static boolean alive(long at, long now) { return now - at <= Telemetry.FAST_STALE_MS; }
     private static boolean zero(byte[] b) { for (byte x : b) if (x != 0) return false; return true; }
     /** n bits from bit `from`, 0 = the first byte's lowest (the DBC's little-endian). */

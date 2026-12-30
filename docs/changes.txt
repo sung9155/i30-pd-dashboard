@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1230h] 2026-12-30
+차로 보조 해제음: 울렸는지, 못 울린 이유를 기록에 남김 | Lane assist off sound: log says if it rang or why not
+
 [car test-1230g] 2026-12-30
 앱이 몇 초 멈추던 원인 줄임: 배경 작업 순서와 우선순위 | Fewer app freezes: background work runs differently
 부팅 90초 안에는 그림 미리 만들기를 미룸 | No pictures prepared in the first 90 s after boot

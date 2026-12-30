@@ -1596,6 +1596,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void engine(android.content.Context c,boolean on){
         engineCtx=c.getApplicationContext();
         if(engineLoop==null){android.os.HandlerThread t=new android.os.HandlerThread("car-engine");t.start();engineLoop=new android.os.Handler(t.getLooper());mainLoop=new android.os.Handler(android.os.Looper.getMainLooper());}   // made at the first start: after the boot rush
+        if(engineOn&&!on){engineOffAt=SystemClock.elapsedRealtime();laneSet=-1;}   // laneLog says how long at the next start
         engineOn=on;engineLoop.removeCallbacks(ENGINE);engineLoop.removeCallbacks(ARRIVED);PACE.ticked(Long.MIN_VALUE/2);   // pending cleared: a stopped engine dropped its queued tick
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
         if(ArtCache.shared==null)ArtCache.shared=new ArtCache(new java.io.File(engineCtx.getFilesDir(),"art"));   // album art by track
@@ -1809,22 +1810,25 @@ public final class VehicleDash extends View implements Runnable {
         long now=st.at;boolean shown=d!=null&&d.resumed&&d.getVisibility()==VISIBLE,away=d==null||!d.resumed;
         // the shift beep and the downshift sounds: the dashboard up, or away with 플로팅 중 변속 알림 (floatBeep holds only with the beep on)
         if(shown||away&&SettingsLayout.floatBeep){
-            if(CarEngine.beep&&beepOn&&beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f)){beepsRung++;soundLog("shift beep",st,d,shown);}
-            if(CarEngine.downSound>=0&&beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f)){downsRung++;soundLog("downshift to "+CarEngine.downGear,st,d,shown);}}
+            if(CarEngine.beep&&beepOn&&beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f)){beepsRung++;laneCut(now);soundLog("shift beep",st,d,shown);}
+            if(CarEngine.downSound>=0&&beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f)){downsRung++;laneCut(now);soundLog("downshift to "+CarEngine.downGear,st,d,shown);}}
         SettingsLayout.diesel=st.profile.fuel==VehicleProfile.Fuel.DIESEL;
         if(CarSense.dirty()&&engineCtx!=null)engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putString(CarSense.SEEN,CarSense.seen()).apply();   // 차 구성 인식: at once at the next start
         {int k=CarEngine.dpf.due();   // DPF 재생 알림: like the speed chime (another app in front too), but one ring, so before it; a shift sound of this state goes first
          if(k!=0&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0&&beeper(engineCtx,d).playChime(mixPath(d),k==DpfChime.START?DpfChime.START_SOUND:DpfChime.END_SOUND,SettingsLayout.fxVol/100f)){
              CarEngine.dpf.rang(System.currentTimeMillis());dpfUntil=now+Chimes.MS[DpfChime.START_SOUND];soundLog("dpf "+(k==DpfChime.START?"start":"end"),st,d,shown);}}
-        if(LaneOff.due(st.laneOffs,now)&&now>=dpfUntil&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0&&beeper(engineCtx,d).playChime(mixPath(d),LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f)){   // 차로 보조 해제음: as the DPF chime
-            LaneOff.rang();dpfUntil=now+Chimes.MS[LaneOff.FIRST+LaneOff.sound-1];soundLog("lane assist off",st,d,shown);}
+        if(LaneOff.due(st.laneOffs,now)){   // 차로 보조 해제음: as the DPF chime
+            EngineSound mix=mixPath(d);LaneOff.no=now<dpfUntil?"another chime":!(shown||away)?"view hidden":CarEngine.beep||CarEngine.downSound>=0?"shift sound":"track busy";
+            if(now>=dpfUntil&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0){ShiftBeep.fault=null;if(beeper(engineCtx,d).playChime(mix,LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f)){
+                LaneOff.rang((mix!=null?"in the engine sound, yield "+EngineSound.yieldMode:"own track")+", "+(shown?"dashboard":d==null?"no view":"behind"));
+                dpfUntil=laneUntil=now+Chimes.MS[LaneOff.FIRST+LaneOff.sound-1];soundLog("lane assist off",st,d,shown);}}}
         if(CarEngine.chimeDue&&now>=dpfUntil&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
         {String n=taxiKeep==null?null:taxiKeep.note;if(n!=null){taxiKeep.note=null;android.util.Log.i("VehicleDash",n);}}
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);dragOut();naviOut(now);CarOutlet.lane(CarOutlet.clients.get()>0?CruiseLane.marks(st.cruise,st.lane):0,now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림
-        cruiseLog();   // 크루즈 · 차로 기록
+        laneLog(now);cruiseLog();   // 크루즈 · 차로 기록
         {int was=WhyLog.SHARED.now();long len=WhyLog.SHARED.note(st.why,System.currentTimeMillis());   // '—' 이유 기록 (설정 → 진단 → 연결 상태)
          if(was!=st.why)android.util.Log.i("VehicleDash","WHY "+WHY_LOG[st.why]+(was!=0?" (was "+WHY_LOG[was]+", "+len/1000+" s)":""));}
         if((CarOutlet.open||CarOutlet.btOpen)&&CarOutlet.clients.get()>0&&(now<sumsAt||now-sumsAt>=1000)){sumsAt=now;CarOutlet.sums(CarSums.line());}   // the phone's TRIP · 에코 · 기록 numbers: the car's, once a second at most (all_dup 3A)
@@ -1843,6 +1847,17 @@ public final class VehicleDash extends View implements Runnable {
         if(CarOutlet.clients.get()==0){CarOutlet.peaks(null);peaksAt=Long.MIN_VALUE/2;}   // no phone: the next one gets the peaks as they are then, at once
         else if(now<peaksAt||now-peaksAt>=1000){peaksAt=now;CarOutlet.peaks(Peaks.line());}   // the phone's 최고값: looked at once a second, sent when one changed
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's line graphs go on while it is down (its own tick records them when up)
+    }
+    private static long laneUntil=Long.MIN_VALUE/2,engineOffAt;private static int laneSet=-1;
+    /** A shift sound came while the 해제음 still sounds: in the engine sound's stream it takes its place. */
+    private static void laneCut(long now){if(now<laneUntil){laneUntil=Long.MIN_VALUE/2;LaneOff.out="cut by a shift sound";}}
+    /** What became of a 해제음, beside CruiseLane's judgement in scc_lane.log ("| snd "): the choice at the engine's start and when changed, rung or why not. */
+    private static void laneLog(long now){
+        if(!SettingsLayout.CRUISE_LANE)return;
+        int k=LaneOff.sound*1000+LaneOff.vol;
+        if(k!=laneSet){laneSet=k;DATA.cruiseSay("set "+LaneOff.sound+" vol "+LaneOff.vol+", "+com.veloster.diagnostics.ErrorLog.version+(engineOffAt>0?", "+(SystemClock.elapsedRealtime()-engineOffAt)/1000+" s without the engine":""),now);engineOffAt=0;}
+        String s=LaneOff.out();if(s!=null)DATA.cruiseSay(s,now);
+        s=ShiftBeep.fault;if(s!=null&&now<laneUntil+1000){ShiftBeep.fault=null;DATA.cruiseSay("own track: "+s,now);}
     }
     private static long cruiseAt;private static boolean cruiseSaid;
     /** CruiseLane's lines to its file, every 2 s at most and only when a value changed; written off this thread. */

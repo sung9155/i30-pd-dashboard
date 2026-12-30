@@ -76,8 +76,13 @@ final class LaneOff {
     private static int told; private static long dueUntil = NEVER;
     /** True while the release counted in the engine's state waits to be rung. */
     static boolean due(int count, long now) {
-        if (count != told) { told = count; dueUntil = count > 0 && sound > 0 ? now + LATE_MS : NEVER; }
-        return sound > 0 && now < dueUntil;
+        if (count != told) { told = count; dueUntil = count > 0 && sound > 0 ? now + LATE_MS : NEVER; no = "?"; if (count > 0 && sound == 0) out = "option off"; }
+        boolean due = sound > 0 && now < dueUntil;
+        if (!due && dueUntil != NEVER) { dueUntil = NEVER; out = "not rung: " + no; }
+        return due;
     }
-    static void rang() { dueUntil = NEVER; }
+    static void rang(String how) { dueUntil = NEVER; out = "rung " + how; }
+    /** no: what is in the way of the due one now; out: what became of it, for scc_lane.log ("| snd "), taken once. Main thread. */
+    static String no, out;
+    static String out() { String s = out; out = null; return s; }
 }

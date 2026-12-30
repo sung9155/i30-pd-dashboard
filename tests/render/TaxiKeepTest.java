@@ -91,7 +91,7 @@ public final class TaxiKeepTest {
         b=new Car().run(0,.1f);check((Integer)b.f("startZone")==7&&(Boolean)b.f("outside"),"start area and 시계외");
         com.i30pd.seconddisplay.Frame fr=new com.i30pd.seconddisplay.Frame();fr.feed("1 "+b.t.line());TaxiCluster phone=new TaxiCluster();phone.restore(fr.taxi);
         check(phone.line().equals(b.t.line().replace("\"gps\":true","\"gps\":false")),"the phone: "+phone.line()+"\n"+b.t.line());
-        String kept=new String(Files.readAllBytes(file.toPath()),"UTF-8");check(!kept.contains("lat")&&!kept.contains("lon"),"no position: "+kept);
+        b.k.settle();String kept=new String(Files.readAllBytes(file.toPath()),"UTF-8");check(!kept.contains("lat")&&!kept.contains("lon"),"no position: "+kept);
         System.out.println("PASS "+checks+" taxi resume checks");
     }
 }

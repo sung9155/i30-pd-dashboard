@@ -16,7 +16,7 @@ public final class DriveLogTest {
     static Map<String,Double> line(double kmh,double rpm){Map<String,Double> m=new HashMap<String,Double>();m.put("차량 속도",kmh);m.put("엔진 회전수",rpm);
         m.put("순간 연료소모",6.0);m.put("부스트 (계산)",rpm/5000);m.put("냉각수 온도",90.0);m.put("유온",95.0);m.put("횡가속",0.05);m.put("종가속",0.02);m.put("브레이크 압력",0.0);m.put("가속 페달",20.0);return m;}
     /** n seconds at kmh, 10 lines a second from wall t; returns the end. */
-    static long drive(DriveLog d,long t,int s,double kmh,double rpm,List<DriveLog.Trip> out){for(int i=0;i<s*10;i++){t+=100;DriveLog.Trip x=d.feed(line(kmh,rpm),t);if(x!=null)out.add(x);if(rpm>0)ref(t,kmh);}return t;}   // engine off: neither counts
+    static long drive(DriveLog d,long t,int s,double kmh,double rpm,List<DriveLog.Trip> out){for(int i=0;i<s*10;i++){t+=100;DriveLog.Trip x=d.feed(line(kmh,rpm),t);if(x!=null)out.add(x);if(rpm>0||kmh>0)ref(t,kmh);}return t;}   // engine off: neither counts
     /** The car's count for the same speeds (TripSummary.Harsh, all_dup 4A): the phone's must equal it. */
     static com.veloster.vehicle.TripSummary.Harsh REF=new com.veloster.vehicle.TripSummary.Harsh();static int refL,refB;
     static void ref(long t,double kmh){int h=REF.speed(t,(float)kmh);if(h==com.veloster.vehicle.TripSummary.Harsh.LAUNCH)refL++;else if(h==com.veloster.vehicle.TripSummary.Harsh.BRAKE)refB++;}

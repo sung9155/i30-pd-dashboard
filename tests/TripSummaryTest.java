@@ -42,6 +42,10 @@ public final class TripSummaryTest {
         check(num(m,"launch")==1&&num(m,"brake")==1,"one hard launch (12 km/h/s), one hard brake (15), the gentle ones not: "+m.get("launch")+" / "+m.get("brake"));
         check(num(m,"car")==w0+100&&num(m,"start")==w0+100&&num(m,"smooth")==-1,"its id is its start; no 승차감 from the car");
         System.out.println("TripSummary: "+TripSummary.log(line)+" (launch >= "+TripSummary.LAUNCH_KMH_S+" km/h/s, brake >= "+TripSummary.BRAKE_KMH_S+" km/h/s over "+TripSummary.RATE_MS+" ms)");
+        // a hybrid: 10 min on its motor (0 rpm) are part of the drive, with their distance; standing at 0 rpm for QUIET_MS still ends it
+        {TripSummary u=new TripSummary();ended=null;go(u,60,60,60,1500);go(u,600,60,60,0);check(ended==null,"0 rpm at 60 km/h: still driving");go(u,60,60,60,1500);
+         Map<String,Object> q=SettingsBackup.parseJson(u.end(wall));check(Math.abs(num(q,"km")-12)<.05&&Math.abs(num(q,"ms")-720000)<300,"the motor's km count: "+num(q,"km"));
+         u=new TripSummary();go(u,60,60,60,1500);go(u,121,0,0,0);check(ended!=null,"parked, the engine off: over");}
         // one episode counts once; a brake from 100 at 9 km/h/s does not count, at 12 counts
         {TripSummary u=new TripSummary();go(u,1,0,0,800);go(u,8,0,100,5000);go(u,20,100,100,2500);go(u,10,100,10,1500);go(u,5,10,70,2000);go(u,5,70,10,1500);
          Map<String,Object> q=SettingsBackup.parseJson(u.end(wall));check(num(q,"launch")==2&&num(q,"brake")==1,"0-100 in 8 s once, 10-70 in 5 s once; 100-10 in 10 s no, 70-10 in 5 s yes: "+q.get("launch")+" / "+q.get("brake"));}

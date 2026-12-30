@@ -63,7 +63,9 @@ final class HscanFrameDecoder {
             case com.veloster.vehicle.CarModel.GW_ODO: return 8;   // Grandeur IG, early and facelift, and Kona: CGW_CP1, odometer
             case com.veloster.vehicle.CarModel.GW_SPEED: return 6; // CGW_CP2, vehicle speed
             case com.veloster.vehicle.CarModel.GW_RANGE: return 6; // CGW_CP5, range
-            default: return -1;
+            case com.veloster.vehicle.CarModel.HEV_RANGE: return 6;
+            case com.veloster.vehicle.CarModel.B1_GWAY2: return 4;
+            default: return function >= com.veloster.vehicle.CarModel.B1_CLU1 && function <= com.veloster.vehicle.CarModel.HEV_GEAR ? 8 : -1;   // the i40's, the Maxcruz's and the hybrids' own (ABS_LAMP: CarModel.size)
         }
     }
 

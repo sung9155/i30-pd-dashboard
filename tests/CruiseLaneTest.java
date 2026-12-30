@@ -70,7 +70,7 @@ public final class CruiseLaneTest {
         c.t.hscanPd(0xc7,0x15,new byte[7],c.now);c.t.hscanPd(0xc7,0x1a,new byte[3],c.now);c.t.hscanPd(0xc7,0x02,new byte[2],c.now);check(c.c()==ON,"a frame of another length is left");
 
         // another car: nothing, from the same frames
-        for(String p:new String[]{"ad_kr","js_kr","lffl_kr","adpe_kr","ig_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","ig19_kr","jsn_kr","xx_kr"}){
+        for(String p:new String[]{"ad_kr","js_kr","lffl_kr","adpe_kr","ig_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","ig19_kr","vf_kr","vfsd_kr","nc18_kr","lfflhev_kr","lfflphev_kr","aehev_kr","aephev_kr","jsn_kr","xx_kr"}){
             CarModel.use(p);check(c.c()==NONE&&c.l()==NONE,p+": the PD's last values do not stay");
             Car o=new Car();o.cruise(1);o.sys=3;o.run(800);check(o.c()==NONE&&o.l()==NONE&&o.said()==null,p+": no value, no line");}
         CarModel.use("pd_kr");

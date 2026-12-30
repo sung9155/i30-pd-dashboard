@@ -41,17 +41,23 @@ public final class CarSpecTest {
     public static void main(String[] a) {
         try {
             // the table: ids once per car, no box of another gearbox, the cars as sold in Korea
-            int[] want = {4, 8, 3, 6, 6, 5, 2, 2, 3, 2, 3, 3}; String[] cars = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr"};
+            int[] want = {4, 8, 3, 6, 6, 5, 2, 2, 3, 2, 3, 3, 2, 2, 2, 1, 1, 1, 1}; String[] cars = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr", "vf_kr", "vfsd_kr", "nc18_kr", "lfflhev_kr", "lfflphev_kr", "aehev_kr", "aephev_kr"};
             for (int i = 0; i < cars.length; i++) { CarSpec[] r = CarSpec.rows(cars[i]); check(r.length == want[i], cars[i] + " rows " + r.length);
-                java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check((s.trans == Trans.IVT) == s.id.equals("16g_ivt") && s.gears == (s.trans == Trans.DCT ? 7 : s.id.equals("20t_at") || s.trans == Trans.IVT || s.id.matches("25g_at|30g_at|33g_at|22d_at|20d_at") ? 8 : 6), s.id + " gears"); } }
-            check(CarSpec.rows("adpe_kr2").length == 0 && CarSpec.rows("adpehev_kr").length == 0 && CarSpec.rows("ighev_kr").length == 0 && CarSpec.rows("lfflhev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0 && CarSpec.rows("osev_kr").length == 0 && CarSpec.rows("ighev19_kr").length == 0, "not opened: no rows");
+                java.util.Set<String> ids = new java.util.HashSet<String>(); for (CarSpec s : r) { check(s.product.equals(cars[i]) && ids.add(s.id), s.id); check((s.trans == Trans.IVT) == s.id.equals("16g_ivt") && s.gears == (s.trans == Trans.DCT ? s.product.startsWith("ae") ? 6 : 7 : s.id.equals("20t_at") || s.trans == Trans.IVT || s.id.matches("25g_at|30g_at|33g_at|22d_at|20d_at") && !(s.product + s.id).equals("nc18_kr33g_at") ? 8 : 6), s.id + " gears"); } }
+            check(CarSpec.rows("adpe_kr2").length == 0 && CarSpec.rows("adpehev_kr").length == 0 && CarSpec.rows("ighev_kr").length == 0 && CarSpec.rows("osev_kr").length == 0 && CarSpec.rows("jsn_kr").length == 0 && CarSpec.rows("osev_kr").length == 0 && CarSpec.rows("ighev19_kr").length == 0, "not opened: no rows");
 
             // ECU 번호: a transmission is asked only when there surely is one, whatever else is not told yet
             fresh("ad_kr"); check(CarSense.tcu() == -1, "AD, nothing seen: it may be a manual"); drive("ad_kr", petrol(16, true, 10, 3, false, false), "16g_at,16l_at"); check(CarSense.tcu() == 1, "AD automatic");
             drive("ad_kr", petrol(16, false, 0, 0, false, false), "16g_mt,16t_mt"); check(CarSense.tcu() == 0, "AD manual, engine not told"); CarSense.pick(CarSpec.rows("ad_kr")[0]); check(CarSense.tcu() == 1, "picked: the automatic");
             for (String h : new String[] {"js_kr", "lffl_kr", "adpe_kr", "qx_kr"}) { fresh(h); check(CarSense.tcu() == -1, h + ": sold with a manual too"); }
-            for (String h : new String[] {"ig_kr", "ig19_kr", "os_kr", "os19_kr", "tlfl_kr", "tm_kr"}) { fresh(h); check(CarSense.tcu() == 1, h + ": never a manual"); }
+            for (String h : new String[] {"ig_kr", "ig19_kr", "os_kr", "os19_kr", "tlfl_kr", "tm_kr", "vf_kr", "vfsd_kr", "nc18_kr", "lfflhev_kr", "lfflphev_kr", "aehev_kr", "aephev_kr"}) { fresh(h); check(CarSense.tcu() == 1, h + ": never a manual"); }
             CarModel.use("jsn_kr"); check(CarSense.tcu() == -1, "no rows: not known");
+
+            // i40 and the Maxcruz: no petrol timing in their messages, so EMS2's ENG_VOL and CONF_TCU alone
+            Object[][] told = {{"vf_kr", 20, 0, "20g_at", VehicleProfile.Fuel.PETROL, 6}, {"vfsd_kr", 17, 11, "17d_dct", VehicleProfile.Fuel.DIESEL, 7}, {"nc18_kr", 22, 0, "22d_at", VehicleProfile.Fuel.DIESEL, 8}, {"nc18_kr", 33, 0, "33g_at", VehicleProfile.Fuel.PETROL, 6}};
+            for (Object[] o : told) { CarModel.use((String) o[0]); CarSense.reset(); CarSense.load("", null, null); Telemetry t = new Telemetry(); int box = (Integer) o[2];
+                for (int i = 0; i < 400; i++) { long at = 1000 + i * 50; t.hscanPd(0xc7, 0x09, new byte[] {(byte) (i % 2 == 0 ? 0x40 | box : 0xc0 | 30), (byte) 184, 0, 0, 1, 30, 20, (byte) (int) (Integer) o[1]}, at); t.hscanPd(0xc7, CarModel.B1_EMS1, new byte[] {0, 30, 0x40, 0x1f, 0, 0, 0, 0}, at); t.hscanPd(0xc7, CarModel.B1_TCU1, new byte[] {1, 5, 0, 0, (byte) i, 0, 0, 0}, at); CarSense.tick(t.hints(), null, at); }
+                check(ids().equals(o[3]) && t.profile().fuel == o[4] && t.profile().topGear == (Integer) o[5], o[0] + " " + o[1] + ": " + ids() + " " + t.profile().label); }
 
             // 벨로스터 JS
             Car c = drive("js_kr", petrol(16, true, 11, 3, true, false), "16t_dct");

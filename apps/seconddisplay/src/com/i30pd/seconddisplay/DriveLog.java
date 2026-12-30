@@ -88,7 +88,7 @@ public final class DriveLog {
     public synchronized Trip feed(Map<String,Double> v,long wall){
         Trip done=cur!=null&&wall-lastAt>JOIN_MS?finish():null;
         double kmh=val(v,"차량 속도"),rpm=val(v,"엔진 회전수");
-        boolean on=Double.isNaN(rpm)?kmh>0:rpm>0;
+        boolean on=rpm>0||kmh>0;   // rolling at 0 rpm: a hybrid on its motor
         if(cur==null){if(!on)return done;cur=new Trip();cur.start=wall;sc=new SmoothCombo(wall);harsh=new TripSummary.Harsh();onAt=0;odo0=odo1=Double.NaN;pts.clear();}
         long dt=onAt>0&&wall>onAt&&wall-onAt<=GAP_MS?wall-onAt:0;
         lastAt=wall;

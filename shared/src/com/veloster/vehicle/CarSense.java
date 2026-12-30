@@ -60,10 +60,10 @@ public final class CarSense {
         for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0 && (!r[i].turbo || r[i].fuel == Fuel.DIESEL)) return false;
         return true;
     }
-    /** Every automatic left has 8 gears (the IG's 6AT and 8AT differ by engine only). */
-    static boolean eight() {
+    /** Every row left with this gearbox has so many gears (the IG's 6AT and 8AT differ by engine only). */
+    static boolean all(Trans t, int gears) {
         CarSpec[] r = CarSpec.rows(CarModel.current().product); int m = mask(); boolean any = false;
-        for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0 && r[i].trans == Trans.AT) { if (r[i].gears != 8) return false; any = true; }
+        for (int i = 0; i < r.length; i++) if ((m >> i & 1) != 0 && r[i].trans == t) { if (r[i].gears != gears) return false; any = true; }
         return any;
     }
     /** The gearbox table all rows left share, -1 none. */

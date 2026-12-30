@@ -28,6 +28,8 @@ CAN 메시지·신호의 배치와 배율은 [commaai/opendbc](https://github.co
 
 PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_STND`와 EMS11 `TQI_ACOR`·`TQFR`, EMS11 상태 비트 거르기)은 [Linuchan5468/i30-pd-dashboard](https://github.com/Linuchan5468/i30-pd-dashboard)(MIT)의 `docs/PD_DATA_MAPPING.md`를 참고했습니다. 코드는 가져오지 않았고, 계산식은 원작에 있던 순정 N 모드 식(`Telemetry.oemTorque`·`oemPower`)을 씁니다.
 
+i40·맥스크루즈·쏘나타 뉴 라이즈 하이브리드·아이오닉 하이브리드의 신호 자리는 REVIA의 `docs/compatibility/signals/`(GPL-3.0-only, 커밋 `78b137f`)와 견줘 확인했습니다. **REVIA © 2026 reikop — https://github.com/reikop/revia**. 2026-12-30에 `CarModel.java`와 `Telemetry.java`에 넣은 번호·길이·비트는 순정 내비가 푸는 방법을 기준으로 다시 적은 것이고, REVIA와 다른 자리는 순정을 따랐습니다. 엑센트·스타렉스·기아를 지원하지 않는 이유(`docs/OTHER_CARS_ko.md`)도 REVIA의 기록에서 가져왔습니다.
+
 ## 진단 요청 (모드 22)
 
 `ObdLive`의 시험 요청(엔진·변속기 모드 22 데이터 식별자)은 [OBDb/Hyundai-i30](https://github.com/OBDb/Hyundai-i30)의 신호 정의(CC BY-SA 4.0)를 보고 어떤 식별자를 물어볼지 골랐고, 응답은 원본 그대로 기록합니다. **7DCT 클러치 온도**(변속기 `22 01A4`)는 그 정의의 바이트 위치와 식(16비트, ×2 − 40 °C)을 따라 해석하며, 우리 차의 응답으로 위치와 홀수·짝수 구분을 확인했습니다(`i30pd_port/OBD_PROBE.md`). 타이어 온도 시험 요청(`22 C00B`, `21 06`)은 같은 프로젝트의 형제 차종 정의(OBDb Kia-Ceed 등, CC BY-SA 4.0)를 참고했습니다. 정의 파일 자체는 이 레포에 넣지 않았습니다.

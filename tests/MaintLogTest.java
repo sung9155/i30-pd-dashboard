@@ -137,6 +137,9 @@ public final class MaintLogTest {
         reset();dpf(-1,5);dpf(1,300);regens(0,"the very first thing seen is a regeneration: its start was not seen");
         {String c="5000.0,0,0,0,0,0,0,9,0,0,0,0,7,0,NaN,95000.0,NaN,NaN,0;";kept.put("maint_log",c+"|"+c+"|0,NaN,NaN,0,NaN,NaN");MaintLog.attach(STORE);}
         regens(7,"a count kept by an older build stays");dpf(1,60);regens(7,"and is not raised by a regeneration going on");dpf(0,10);dpf(1,60);regens(8,"the next one counts on");dpf=-1;
+        // a hybrid: 5 min on its motor are the same drive, and 0 rpm there is no rest voltage
+        try{com.veloster.vehicle.CarModel.use("lfflhev_kr");reset();run(s(1500,60,Telemetry.BAT_VOLTAGE,14.1f),60,false);run(s(0,60,Telemetry.BAT_VOLTAGE,14.1f),300,false);run(s(1500,60,Telemetry.BAT_VOLTAGE,14.1f),60,false);u=MaintLog.sinceOil();
+            check(u.starts==1&&u.restHistory.length==0&&Float.isNaN(u.restV)&&Float.isNaN(u.startV),"hybrid: "+u.starts+" starts, rest "+u.restV+", start "+u.startV);close((float)u.movingKm,7,.2f,"its km on the motor too");close((float)u.engineS,120,3,"its engine only while it runs");}finally{com.veloster.vehicle.CarModel.use("pd_kr");}
         System.out.println("PASS "+n+" maintenance log checks");
     }
 }

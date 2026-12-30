@@ -45,7 +45,7 @@ public final class FirstGuideTest {
             BufferedImage two=page(g);save(two,w.replace(' ','_')+"_2");g.done[FirstGuide.PHONE]=true;save(page(g),w.replace(' ','_')+"_3");
             check(FirstGuide.shrunk==0,w+": "+FirstGuide.shrunk+" texts too long for their place");
             float[] b=FirstGuide.button(FirstGuide.FLOAT);check(none.getRGB((int)b[0]+8,366)!=two.getRGB((int)b[0]+8,366),w+": a done card's button looks different");
-            for(String car:new String[]{"js_kr","ad_kr","adpe_kr","lffl_kr","ig_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","ig19_kr"}){CarModel.use(car);BufferedImage o=page(g);save(o,car+"_"+w.replace(' ','_'));   // every car takes updates from the phone or a USB stick
+            for(String car:new String[]{"js_kr","ad_kr","adpe_kr","lffl_kr","ig_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","ig19_kr","vf_kr","vfsd_kr","nc18_kr","lfflhev_kr","lfflphev_kr","aehev_kr","aephev_kr"}){CarModel.use(car);BufferedImage o=page(g);save(o,car+"_"+w.replace(' ','_'));   // every car takes updates from the phone or a USB stick
                 check(FirstGuide.shrunk==0,w+": "+car);}
             CarModel.use("pd_kr");
             long q=0;for(int y=0;y<33;y++)for(int x=0;x<33;x++){int rgb=none.getRGB(532+(244-148)/2+(x+2)*4+2,72+(y+2)*4+2)&255;q=q*31+(rgb<100?1:0);}

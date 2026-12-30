@@ -64,6 +64,8 @@ public final class UiText {
         EN.put("1.6 랠리 터보 · 촘촘한 팝","1.6 rally turbo · quick pops");
         EN.put("1.6 터보","1.6 turbo");
         EN.put("1.6 터보 4기통","1.6 turbo I4");
+        EN.put("1.6 플러그인","1.6 plug-in");
+        EN.put("1.6 하이브리드","1.6 hybrid");
         EN.put("1.7 디젤","1.7 diesel");
         EN.put("100에서 급제동","Brake hard");
         EN.put("12시간","12 h");
@@ -89,6 +91,8 @@ public final class UiText {
         EN.put("2.0 터보","2.0 turbo");
         EN.put("2.0 터보 · 기어 울음","2.0 turbo · gear whine");
         EN.put("2.0 터보 핫해치","2.0 turbo hot hatch");
+        EN.put("2.0 플러그인","2.0 plug-in");
+        EN.put("2.0 하이브리드","2.0 hybrid");
         EN.put("2.2 디젤","2.2 diesel");
         EN.put("2.4 가솔린","2.4 petrol");
         EN.put("2.5 가솔린","2.5 petrol");
@@ -162,6 +166,7 @@ public final class UiText {
         EN.put("60 °C 아래 한계","Limit below 60 °C");
         EN.put("60 °C 아래 한계 · 이름을 누르면 기본값","Limit below 60 °C · tap the name for the default");
         EN.put("60초","60 s");
+        EN.put("6단 DCT","6DCT");
         EN.put("6단 수동","6MT");
         EN.put("6단 자동","6AT");
         EN.put("6단 체결 불가","Unable to engage gear 6");

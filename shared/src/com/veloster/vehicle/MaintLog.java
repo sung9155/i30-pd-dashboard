@@ -102,7 +102,7 @@ public final class MaintLog {
         // mid-drive); only the first sight after a restart uses the saved wall time, and one that went back is a gap.
         boolean gap=lastRpmNow!=Long.MIN_VALUE&&now>=lastRpmNow?now-lastRpmNow>=NEW_START_MS:lastRpmWall==0||wallMs-lastRpmWall>=NEW_START_MS||wallMs<lastRpmWall;
         if(eng&&(gap||Double.isNaN(startMark)))newStart(s,now);
-        if(eng){lastRpmWall=wallMs;lastRpmNow=now;}
+        boolean hybrid=CarModel.current().hybrid();if(eng||hybrid&&kmh>=1&&!Double.isNaN(startMark)){lastRpmWall=wallMs;lastRpmNow=now;}   // on its motor: the same drive when the engine comes back
         if(eng){since.engineS+=dt;total.engineS+=dt;if(!Float.isNaN(kmh)&&kmh<1)idleAdd(dt);
             float load=val(s,Telemetry.ENGINE_LOAD);if(rpm>=HIGH_RPM||!Float.isNaN(load)&&load>=HIGH_LOAD){since.highLoadS+=dt;total.highLoadS+=dt;}}
         if(!Float.isNaN(kmh)&&kmh>=1){double km=kmh*dt/3600;
@@ -125,9 +125,10 @@ public final class MaintLog {
             if(!tireSeen[i]){tireSeen[i]=true;tireLow[i]=p<LOW_TIRE_PSI;continue;}   // the first reading after a start: where it stands, not a new warning (one soft tyre counted at every start)
             if(!tireLow[i]&&p<LOW_TIRE_PSI){tireLow[i]=true;since.tpmsLow++;total.tpmsLow++;}else if(tireLow[i]&&p>=LOW_TIRE_PSI+LOW_TIRE_CLEAR)tireLow[i]=false;}
         float volt=val(s,Telemetry.BAT_VOLTAGE);
-        if(!Float.isNaN(rpm)&&rpm<=0){if(restSince<0)restSince=now;if(!Float.isNaN(volt)&&now-restSince>=REST_MS){since.restV=volt;total.restV=volt;since.restSensor=total.restSensor=!Float.isNaN(val(s,Telemetry.BAT_CURRENT));restFresh=true;}}
+        if(hybrid){}   // 12 V is fed by the converter at 0 rpm and nothing cranks: neither a rest nor a start voltage
+        else if(!Float.isNaN(rpm)&&rpm<=0){if(restSince<0)restSince=now;if(!Float.isNaN(volt)&&now-restSince>=REST_MS){since.restV=volt;total.restV=volt;since.restSensor=total.restSensor=!Float.isNaN(val(s,Telemetry.BAT_CURRENT));restFresh=true;}}
         else if(eng&&restSince>=0){restSince=-1;}
-        if(eng&&!startVSeen&&!Float.isNaN(volt)&&now-startedAt<=START_V_MS){startVSeen=true;since.startV=volt;total.startV=volt;}
+        if(eng&&!hybrid&&!startVSeen&&!Float.isNaN(volt)&&now-startedAt<=START_V_MS){startVSeen=true;since.startV=volt;total.startV=volt;}
         if(lastSave==Long.MIN_VALUE)lastSave=now;
         else if(now-lastSave>=SAVE_MS||now<lastSave){lastSave=now;flush();}
     }

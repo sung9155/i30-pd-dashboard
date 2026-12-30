@@ -10,10 +10,10 @@ public final class RearLeverTest {
         String was=CarModel.current().product;
         try{
             // the lever's slot in each car's own numbering (CarModel): all of them come out as the same letter
-            Object[][] cars={{"pd_kr",0x1d},{"ad_kr",0x1d},{"js_kr",0x1d},{"lffl_kr",0x1a},{"adpe_kr",0x5e},{"ig_kr",0x1c},{"os_kr",0x1c},{"os19_kr",0x1c},{"tlfl_kr",0x5e},{"qx_kr",0x5e},{"tm_kr",0x5e},{"ig19_kr",0x5e}};
+            Object[][] cars={{"pd_kr",0x1d},{"ad_kr",0x1d},{"js_kr",0x1d},{"lffl_kr",0x1a},{"adpe_kr",0x5e},{"ig_kr",0x1c},{"os_kr",0x1c},{"os19_kr",0x1c},{"tlfl_kr",0x5e},{"qx_kr",0x5e},{"tm_kr",0x5e},{"ig19_kr",0x5e},{"vf_kr",0x1c},{"vfsd_kr",0x1c},{"nc18_kr",0x1a},{"lfflhev_kr",0x24},{"lfflphev_kr",0x24},{"aehev_kr",0x20},{"aephev_kr",0x21}};
             for(Object[] c:cars){CarModel.use((String)c[0]);Telemetry t=new Telemetry();int slot=(Integer)c[1];
                 check(t.lever(1000)==0,c[0]+": nothing heard");
-                lever(t,slot,0,1,1000);check(t.lever(1000)==0,c[0]+": one P frame may be a manual's frozen slot");
+                lever(t,slot,0,1,1000);check(t.lever(1000)==(CarModel.current().slot(slot)<256?0:'P'),c[0]+": one P frame may be a manual's frozen slot; the i40's and the hybrids' gearbox sends this one itself");
                 for(int i=2;i<6;i++)lever(t,slot,0,i,1000+i);check(t.lever(1010)=='P',c[0]+": P from a live lever");
                 int[][] codes={{5,'D'},{6,'N'},{7,'R'},{8,'D'},{0,'P'}};int n=6;
                 for(int[] k:codes){lever(t,slot,k[0],n++,1100);check(t.lever(1100)==k[1],c[0]+": code "+k[0]+" is "+(char)k[1]);}

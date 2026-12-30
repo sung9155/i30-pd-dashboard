@@ -46,7 +46,7 @@ public final class TripSummary {
 
     /** The same with the values themselves (NaN: not received); kmhAt is the speed sample's time. */
     public String feed(long now,long wall,float rpm,float kmh,long kmhAt,float boost,float cool,float oil,float fuelLh,float odo){
-        boolean on=Float.isNaN(rpm)?!Float.isNaN(kmh)&&kmh>0:rpm>0;
+        boolean on=rpm>0||kmh>0;   // rolling at 0 rpm: a hybrid on its motor
         if(!active()){if(!on)return null;startWall=wall;}
         if(!on){lastAt=-1;return onAt>=0&&now-onAt>QUIET_MS?end(wall):null;}
         long dt=lastAt>=0&&now>lastAt&&now-lastAt<=GAP_MS?now-lastAt:0;lastAt=now;onAt=now;endWall=wall;ms+=dt;

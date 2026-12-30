@@ -883,6 +883,8 @@ public final class Telemetry {
             // CGW_CP5 (0x578): 10 bit km range, bits as the stock parser takes them.
             int range=((b[0]&255)>>2)|((b[1]&15)<<6);
             put(RANGE,range,range<1023,now);
+        }else if(funcLow>=CarModel.B1_CLU1){
+            other(funcLow,b,now);
         }else if(funcLow==0x08&&b.length==8){
             // EMS11 (opendbc): N @16|16 LE *0.25 rpm (bytes 2-3); TQI @32|8 *0.390625 % indicated torque
             // (byte4, engine load); VS @48|8 km/h (byte6) cross-checks CLU11.
@@ -984,9 +986,10 @@ public final class Telemetry {
             put(9,pedal*0.390625f,pedal<255,now);
             // TPS @40|8 *0.4694836-15.0234742 % throttle plate (0.9-68.5 % driving, r=0.85 with TQI).
             int tps=b[5]&255;
-            put(THROTTLE_POS,tps*0.4694836f-15.0234742f,tps<255,now);
+            boolean whole=!CarModel.current().old();   // the 1B EMS2: only what its stock parser reads
+            put(THROTTLE_POS,tps*0.4694836f-15.0234742f,whole&&tps<255,now);
             int open=(b[3]>>7)&1;if(clutchLast>=0&&open!=clutchLast)clutchToggled=true;clutchLast=open;
-            put(CLUTCH,open,true,now);   // shown only on the 6MT race page; on the DCT the same bit means P/N
+            put(CLUTCH,open,whole,now);   // shown only on the 6MT race page; on the DCT the same bit means P/N
         }else if(funcLow==0x0e&&b.length==8){
             // EMS19 CR_Ems_BstPre @20|12 *1.322 hPa absolute; shown as gauge bar against EMS14 baro.
             // In-car: idle -0.02 bar, peak +0.89 bar at 70 % load (r=0.72 with TQI).
@@ -1131,6 +1134,41 @@ public final class Telemetry {
             int it=b[5]&255;idleTarget=it>0&&it<255?it*10f:Float.NaN;
             put(SHIFT_HINT,up==1?des:-des,des>=1&&des<=7&&(up^down)==1&&profile().trans!=VehicleProfile.Trans.IVT,now);
         }
+    }
+    /** The messages the PD does not have (CarModel.B1_*, HEV_*): the i40, the Maxcruz, the LF and Ioniq hybrids (owner 12-30). Bits as the stock parser
+     *  takes them (Can1BCsm, Can2ACsmPHEV, Can2ACsmAEHEV; V141), bytes from 0. Not seen in a car yet. */
+    private void other(int f,byte[] b,long now){
+        int[] u=new int[8];for(int i=0;i<b.length&&i<8;i++)u[i]=b[i]&255;
+        switch(f){
+            case CarModel.B1_CLU1:{   // 0x4F0, not 0x4F1: PBRAKE_ACT, Vanz, odometer
+                int v=u[1]|(u[2]&1)<<8,odo=u[5]|u[6]<<8|u[7]<<16;hscanSpeed=true;put(7,v*0.5f,v<511,now);
+                put(ODOMETER,odo*0.1f,odo>0&&odo<0xffffff,now);put(PARK_BRAKE,u[0]>>7,u[0]!=255,now);break;}
+            case CarModel.B1_CLU3:{int r=(u[4]&7)<<7|u[3]>>1;put(RANGE,r,r<1023,now);break;}
+            case CarModel.HEV_RANGE:{int r=u[4]<<2|u[3]>>6;put(RANGE,r,r<1023,now);break;}
+            case CarModel.B1_EMS1:   // TQI_ACOR (LF hybrid: CR_Ems_ActIndTq_Pc), the torque it makes: the load here
+                put(ENGINE_LOAD,u[1]*0.390625f,u[1]<255,now);   // falls through
+            case CarModel.HEV_RPM:{int n=u[2]|u[3]<<8;put(0,n*0.25f,n!=65535,now);break;}   // 0 while a hybrid's engine rests
+            case CarModel.HEV_PEDAL:put(9,u[7]*0.390625f,u[7]<255,now);break;   // CF_Ems_AclAct; byte 6 is the demanded torque
+            case CarModel.HEV_COOLANT:put(2,u[1]*0.75f-48,u[1]>0&&u[1]<255,now);break;
+            case CarModel.HEV_OUTSIDE:if(u[4]<255)ambientHscan=true;put(AMBIENT,u[4]*0.5f-40,u[4]<255,now);break;
+            case CarModel.B1_ESP2:{   // 0x220 as well, but not ESP12's layout; bit 7 of each high byte: DIAG
+                int lat=u[0]|(u[1]&7)<<8,lon=u[2]|(u[3]&7)<<8,pres=u[4]|(u[5]&15)<<8,yaw=u[6]|(u[7]&31)<<8;
+                put(11,(float)((lat*0.01-10.23)/9.80665),u[1]<128&&lat<2047,now);put(12,(float)((lon*0.01-10.23)/9.80665),u[3]<128&&lon<2047,now);
+                put(10,pres*0.1f,u[5]<128&&pres<4095,now);put(YAW,yaw*0.01f-40.95f,u[7]<128&&yaw!=0,now);break;}
+            case CarModel.B1_GWAY2:   // the switches, not the lamps: a turn signal stays on while its lever is pushed
+                put(WIPER,(u[2]&4)!=0?2:(u[2]&3)!=0?1:0,u[2]!=255,now);put(TURN_RIGHT,u[2]>>4&1,u[2]!=255,now);put(TURN_LEFT,u[2]>>5&1,u[2]!=255,now);
+                put(TAIL_LAMP,(u[1]&3)!=0?1:0,u[1]!=255,now);break;
+            case CarModel.ABS_LAMP:put(ABS,u[0]&1,u[0]!=255,now);break;
+            case CarModel.B1_TCU1:hType=u[2]>>4;lever(u,now);break;
+            case CarModel.B1_TCU2:{int g=u[1]&15;hintGear(g,now);put(8,g,g>=1&&g<=8,now);break;}
+            case CarModel.HEV_GEAR:{int g=u[0]>>4;put(8,g,g>=1&&g<=6,now);}   // the Ioniq's TCU sends the gear it is in; falls through
+            case CarModel.HEV_LEVER:lever(u,now);break;   // the LF's only the one it aims at: no gear shown
+        }
+    }
+    /** G_SEL_DISP / CF_Tcu_GarSelDisp, byte1 bits 0-3: the stock names P 0, D 5, N 6, R 7, sports mode 8. A frame of zeros only: nobody sends it (a manual). */
+    private void lever(int[] u,long now){
+        int c=u[1]&15,s=c==0?0:c==7?1:c==6?2:c==5?3:c==8?4:-1;boolean any=false;for(int x:u)any|=x!=0;
+        if(any&&s>=0)leverAlive=true;put(GEAR_SELECTOR,s,any&&s>=0,now);
     }
     /** Explicit CAN-ID input only. No MICOM function has been mapped to e-LSD yet.
      * Retains the candidate scaled number without inventing a percent/current/torque unit. */

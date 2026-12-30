@@ -28,11 +28,11 @@ public final class VehicleProfile {
     public final boolean turbo;      // false: no boost value (CarModel), tiles show engine load there
     public final String label;
 
-    private VehicleProfile(Fuel fuel, Trans trans, boolean turbo) { this(fuel, trans, turbo, false); }
-    private VehicleProfile(Fuel fuel, Trans trans, boolean turbo, boolean eight) {
+    private VehicleProfile(Fuel fuel, Trans trans, boolean turbo) { this(fuel, trans, turbo, 0); }
+    private VehicleProfile(Fuel fuel, Trans trans, boolean turbo, int gears) {
         this.fuel = fuel; this.trans = trans; this.turbo = turbo;
-        // the only automatic with a turbo is the LF 2.0 T-GDi's 8AT (CarSpec), eight: the Grandeur IG's
-        this.topGear = eight ? 8 : trans == Trans.MT || trans == Trans.AT && !turbo ? 6 : trans == Trans.AT ? 8 : trans == Trans.IVT ? 0 : 7;
+        // the only automatic with a turbo is the LF 2.0 T-GDi's 8AT (CarSpec); gears: another number than usual, the Grandeur IG's 8AT, the Ioniq's 6DCT
+        this.topGear = gears > 0 ? gears : trans == Trans.MT || trans == Trans.AT && !turbo ? 6 : trans == Trans.AT ? 8 : trans == Trans.IVT ? 0 : 7;
         if (fuel == Fuel.DIESEL) {
             this.redlineBase = 4600; this.redlineMin = 3500; this.redlineMax = 5000; this.maxRpm = 5500;
             // The petrol shift range scaled by the redline ratio (4600/6500), rounded to 100 rpm.
@@ -45,15 +45,16 @@ public final class VehicleProfile {
             this.hasSpark = true;
         }
         this.redline = this.redlineDefault = this.redlineBase; this.shiftDefault = this.shiftBase;
-        this.label = (fuel == Fuel.DIESEL ? "DIESEL" : "PETROL") + " " + (trans == Trans.MT ? "6MT" : trans == Trans.AT ? topGear + "AT" : trans == Trans.IVT ? "IVT" : "7DCT");
+        this.label = (fuel == Fuel.DIESEL ? "DIESEL" : "PETROL") + " " + (trans == Trans.MT ? "6MT" : trans == Trans.AT ? topGear + "AT" : trans == Trans.IVT ? "IVT" : topGear + "DCT");
     }
 
     /** Every fuel x gearbox x turbo, one shared instance each (the redline is set on all). */
     private static final int TRANS = Trans.values().length;   // before ALL (at uses it); values() copies the array each call, and every tick and frame asks for the profile
-    private static final VehicleProfile[] ALL = new VehicleProfile[Fuel.values().length * (TRANS * 2 + 1)];   // the last ones: an 8AT without a turbo, by fuel
+    private static final VehicleProfile[] ALL = new VehicleProfile[Fuel.values().length * (TRANS * 2 + 2)];   // the last ones: an 8AT, then a 6DCT, without a turbo, by fuel
     static { for (Fuel f : Fuel.values()) for (Trans t : Trans.values()) for (int na = 0; na < 2; na++) ALL[at(f, t, na == 0)] = new VehicleProfile(f, t, na == 0);
-        for (Fuel f : Fuel.values()) ALL[eight(f)] = new VehicleProfile(f, Trans.AT, false, true); }
+        for (Fuel f : Fuel.values()) { ALL[eight(f)] = new VehicleProfile(f, Trans.AT, false, 8); ALL[six(f)] = new VehicleProfile(f, Trans.DCT, false, 6); } }
     private static int eight(Fuel f) { return Fuel.values().length * TRANS * 2 + f.ordinal(); }
+    private static int six(Fuel f) { return eight(f) + Fuel.values().length; }
     private static int at(Fuel f, Trans t, boolean turbo) { return (f.ordinal() * TRANS + t.ordinal()) * 2 + (turbo ? 0 : 1); }
 
     public static final VehicleProfile PETROL_DCT = of(Fuel.PETROL, Trans.DCT);
@@ -87,7 +88,7 @@ public final class VehicleProfile {
     public static VehicleProfile of(Fuel fuel, Trans trans, boolean turbo) { return ALL[at(fuel, trans, turbo)]; }
     /** The car's own (Telemetry, the phone's RemoteState): with the turbo and the gears CarSpec's rows leave it. */
     static VehicleProfile car(Fuel fuel, Trans trans) {
-        boolean turbo = CarModel.current().turbo(); return trans == Trans.AT && !turbo && CarSense.eight() ? ALL[eight(fuel)] : of(fuel, trans, turbo);
+        boolean turbo = CarModel.current().turbo(); return trans == Trans.AT && !turbo && CarSense.all(trans, 8) ? ALL[eight(fuel)] : trans == Trans.DCT && !turbo && CarSense.all(trans, 6) ? ALL[six(fuel)] : of(fuel, trans, turbo);
     }
     /** 변속기 name on screen (설정 → 진단). */
     public static String transName(Trans t) { return t == Trans.MT ? "수동" : t == Trans.AT ? "자동" : t == Trans.IVT ? "무단" : "DCT"; }

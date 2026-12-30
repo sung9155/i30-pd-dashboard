@@ -29,7 +29,7 @@ public final class CarSpec {
     private CarSpec(String product, String id, String engine, Fuel fuel, boolean lpg, int cc10, boolean turbo, Trans trans, int gears, int box) {
         this.product = product; this.id = id; this.engine = engine; this.fuel = fuel; this.lpg = lpg; this.cc10 = cc10; this.turbo = turbo;
         this.trans = trans; this.gears = gears; this.box = box;
-        gearbox = trans == Trans.IVT ? "무단" : trans == Trans.DCT ? "7단 DCT" : trans == Trans.MT ? "6단 수동" : gears == 8 ? "8단 자동" : "6단 자동";
+        gearbox = trans == Trans.IVT ? "무단" : trans == Trans.DCT ? gears == 6 ? "6단 DCT" : "7단 DCT" : trans == Trans.MT ? "6단 수동" : gears == 8 ? "8단 자동" : "6단 자동";
     }
     /** The row's own figures; 0 / NaN: not known. tyreR: rolling radius, m. cda: drag area, m2. */
     CarSpec fixed(int redline, int shift, float tankL, int massKg, float tyreR, float cda) {
@@ -108,6 +108,19 @@ public final class CarSpec {
         petrol("ig19_kr", "25g_at", "2.5 가솔린", 25, Trans.AT, 8, -1).fixed(0, 0, 70, 1575, Float.NaN, Float.NaN),
         petrol("ig19_kr", "33g_at", "3.3 가솔린", 33, Trans.AT, 8, -1).fixed(0, 0, 70, 1660, Float.NaN, Float.NaN),
         lpi("ig19_kr", "30l_at", "3.0 LPi", 30, Trans.AT).fixed(0, 0, 64, 1640, Float.NaN, Float.NaN),
+        // i40, two products of one car
+        petrol("vf_kr", "20g_at", "2.0 가솔린", 20, Trans.AT, 6, -1),
+        diesel("vf_kr", "17d_dct", "1.7 디젤", 17, Trans.DCT),
+        petrol("vfsd_kr", "20g_at", "2.0 가솔린", 20, Trans.AT, 6, -1),
+        diesel("vfsd_kr", "17d_dct", "1.7 디젤", 17, Trans.DCT),
+        // 맥스크루즈
+        diesel("nc18_kr", "22d_at", "2.2 디젤", 22, Trans.AT),
+        petrol("nc18_kr", "33g_at", "3.3 가솔린", 33, Trans.AT, 6, -1),
+        // the hybrids: one row each. No weight: with the motor in it the 휠 다이노 would not be the engine's
+        petrol("lfflhev_kr", "20h_at", "2.0 하이브리드", 20, Trans.AT, 6, -1),
+        petrol("lfflphev_kr", "20p_at", "2.0 플러그인", 20, Trans.AT, 6, -1),
+        petrol("aehev_kr", "16h_dct", "1.6 하이브리드", 16, Trans.DCT, 6, -1).fixed(0, 0, 45, 0, Float.NaN, Float.NaN),
+        petrol("aephev_kr", "16p_dct", "1.6 플러그인", 16, Trans.DCT, 6, -1).fixed(0, 0, 43, 0, Float.NaN, Float.NaN),
     };
     private static final CarSpec[] NONE = {};
     private static volatile String rowsOf = ""; private static volatile CarSpec[] rows = NONE;

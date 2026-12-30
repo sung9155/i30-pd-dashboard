@@ -201,10 +201,10 @@ public final class Start {
  static void ecu_numbers() throws Exception {boot(1);acc(19*S,true,200);watch(75*S);final long on=320*S;acc(300*S,false,300);acc(on,true,1200);
   m.says.put("27 09 00",new byte[]{0x49,0,0x55,0x40,0,0});m.says.put("27 09 04",cal());m.says.put("27 09 06",new byte[]{0x49,6,1,0,0,0,7});m.pending=2;   // 09 0A: listed, and refused
   m.says.put("27 22 F1 87",new byte[]{0x62,(byte)0xf1,(byte)0x87,'T','E','S','T'});m.says.put("27 22 F1 97",new byte[]{0x62,(byte)0xe0,1,'N','O'});m.says.put("26 22 F1 82",new byte[]{0x62,(byte)0xf1,(byte)0x82,'G','B','O','X'});
-  Clock.end=900*S;try{Clock.sleep(200*S);   // the ACC on, past its 12 s: nothing but the car stops it
-   for(String car:new String[]{"jsn_kr","ighev_kr","osev_kr","aeev_kr","vf_kr",""}){CarModel.use(car);
+  Clock.end=900*S;try{Clock.sleep(150*S);   // the ACC on, past its 12 s: nothing but the car stops it
+   for(String car:new String[]{"jsn_kr","ighev_kr","osev_kr","aeev_kr","lfflhev_kr","aephev_kr",""}){CarModel.use(car);
     try{DtcReader.readIds(true,null);check(false,car+" was read");}catch(IllegalStateException e){check(m.asked.isEmpty()&&!ObdLive.diagBusy,car+": nothing sent, the poller not stopped");}}
-   m.pending=0;for(String car:new String[]{"ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr","ig19_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr"}){CarModel.use(car);   // the 시험 cars: these two units, reads only, and nothing else opens
+   m.pending=0;for(String car:new String[]{"ad_kr","adpe_kr","js_kr","lffl_kr","ig_kr","ig19_kr","os_kr","os19_kr","tlfl_kr","qx_kr","tm_kr","vf_kr","vfsd_kr","nc18_kr"}){CarModel.use(car);   // the 시험 cars: these two units, reads only, and nothing else opens
     m.asked.clear();EcuId.Read r=DtcReader.readIds(true,null);check(r.got.containsKey("27.F187")&&r.got.containsKey("26.F182")&&m.count(0,Long.MAX_VALUE,Micom.TCU)>0,car+" read: "+r.got);
     for(long[] q:m.asked)check((q[1]==Micom.EMS||q[1]==Micom.TCU)&&(q[2]==9||q[2]==0x22)&&q[3]!=0xF190&&q[3]!=0xF18C&&!(q[2]==9&&q[3]==2),car+": a read of the engine or the transmission: "+Arrays.toString(q));
     m.asked.clear();DtcReader.readIds(false,null);check(!m.asked.isEmpty()&&m.count(0,Long.MAX_VALUE,Micom.TCU)==0,car+", a manual: no transmission asked");

@@ -10,7 +10,8 @@ package com.veloster.vehicle;
  *        The JS too (owner 12-25: open it, wrong values are fine): its own table (slot), 1.6 T-GDi with the 7DCT or the 6MT.
  *        The LF, the AD facelift and the Grandeur IG as well: their own tables. So the Kona, the Tucson TL facelift, the Venue and the
  *        Santa Fe TM (owner 12-28): each one's table is told from its own image's product features, never guessed. The Grandeur IG
- *        facelift too (owner 12-28).
+ *        facelift too (owner 12-28). The i40, the Maxcruz and the LF and Ioniq hybrids (owner 12-30, item 554): messages of their own, so only
+ *        what the stock parser reads is read (docs/OTHER_CARS_ko.md).
  * RECORD any other product: nothing decoded, every value '—'. The installers still make a 진단 기록 and a 주행 기록.
  *
  * trans, turbo: what the car is taken for until CarSense has recognised its engine and gearbox (CarSpec's rows); trans null =
@@ -25,6 +26,11 @@ public final class CarModel {
     public static final int FULL = 0, TRIAL = 1, RECORD = 2;
     /** Messages the PD does not have, by numbers no frame can carry (a slot is one byte; slot(), the decoder, Telemetry.hscanPd): the Grandeur IG's gateway ones. */
     public static final int GW_ODO = 0x100, GW_SPEED = 0x101, GW_RANGE = 0x102;
+    /** The older 1B messages (i40, Maxcruz: CLU1, CLU3, ESP2, TCU1, TCU2, GWAY2, and the ABS lamp of TCS5) and EMS1 of a car whose torque base is not
+     *  the PD's (B1_EMS1 with the load, HEV_RPM without: nothing in the stock parser says the Ioniq has it there). */
+    public static final int B1_CLU1 = 0x103, B1_CLU3 = 0x104, B1_ESP2 = 0x105, B1_TCU1 = 0x106, B1_TCU2 = 0x107, B1_GWAY2 = 0x108, ABS_LAMP = 0x109, B1_EMS1 = 0x10a;
+    /** The hybrids' own: EMS1 (rpm), EMS2 (pedal), EMS3 (coolant), HEV_CP5 (range), DATC1 (outside temperature), TCU11 (lever; HEV_GEAR with the gear in). */
+    public static final int HEV_RPM = 0x10b, HEV_PEDAL = 0x10c, HEV_COOLANT = 0x10d, HEV_RANGE = 0x10e, HEV_OUTSIDE = 0x10f, HEV_LEVER = 0x110, HEV_GEAR = 0x111;
     public final String product, name, logo;
     public final int mode;
     public final VehicleProfile.Trans trans;
@@ -43,7 +49,8 @@ public final class CarModel {
     static String known(String product) { for (String[] n : NAMES) if (n[0].equals(product)) return n[1]; return ""; }
     /** The logo: the PD's as before, the AD (early and facelift) "AD", the Veloster 1.6 "JS" (owner 12-22), every other 시험 car its code, else none. */
     private static final String[][] LOGOS = {{"pd_kr", "i30 PD"}, {"ad_kr", "AD"}, {"adpe_kr", "AD"}, {"js_kr", "JS"}, {"lffl_kr", "LF"}, {"ig_kr", "IG"},
-        {"os_kr", "OS"}, {"os19_kr", "OS"}, {"tlfl_kr", "TL"}, {"qx_kr", "QX"}, {"tm_kr", "TM"}, {"ig19_kr", "IG"}};
+        {"os_kr", "OS"}, {"os19_kr", "OS"}, {"tlfl_kr", "TL"}, {"qx_kr", "QX"}, {"tm_kr", "TM"}, {"ig19_kr", "IG"},
+        {"vf_kr", "VF"}, {"vfsd_kr", "VF"}, {"nc18_kr", "NC"}, {"lfflhev_kr", "LF"}, {"lfflphev_kr", "LF"}, {"aehev_kr", "AE"}, {"aephev_kr", "AE"}};
     static String logo(String product) { for (String[] l : LOGOS) if (l[0].equals(product)) return l[1]; return ""; }
 
     /** 설정 → 차 · 번호판 → 앱 아이콘 (owner 12-25): the picture that stands for this app in 내 앱 (its 계기판 card) and on the phone's update
@@ -106,6 +113,21 @@ public final class CarModel {
     private static final int[] IG19_AT = ig19();
     private static int[] ig19() { int[] r = ADPE_AT.clone(); r[0x10] = r[0x11] = r[0x12] = -1; r[0x78] = GW_ODO; r[0x79] = GW_SPEED; r[0x7b] = GW_RANGE; r[0x7f] = 0x27; return r; }
 
+    // The six of 12-30: ids, lengths and slots are the stock parser's (V141) and agree with the micom tables REVIA read out of the same cars'
+    // firmware (REVIA © 2026 reikop, https://github.com/reikop/revia, 78b137f). The bits are the stock parser's; where REVIA has others, not REVIA's.
+    /** Can1BVFMessage, i40. EMS2 is taken as the PD's EMS12, EMS4 as its EMS14, FATC1 as its FATC11 (the bits read are the same). */
+    private static final int[] VF_AT = slots(0x02, B1_CLU1, 0x04, B1_CLU3, 0x09, B1_EMS1, 0x0a, 0x09, 0x12, B1_ESP2, 0x13, 0x14, 0x14, B1_GWAY2, 0x19, 0x19,
+        0x1b, ABS_LAMP, 0x1c, B1_TCU1, 0x1d, B1_TCU2, 0x23, 0x0a);
+    /** Can1BMessage, Maxcruz. */
+    private static final int[] NC_AT = slots(0x02, B1_CLU1, 0x04, B1_CLU3, 0x09, B1_EMS1, 0x0a, 0x09, 0x10, B1_ESP2, 0x11, 0x14, 0x12, B1_GWAY2, 0x17, 0x19,
+        0x19, ABS_LAMP, 0x1a, B1_TCU1, 0x1b, B1_TCU2, 0x1f, 0x0a);
+    /** Can2APHEVMessage, the LF hybrid and plug-in. CGW1, EPB11 and TCS15 are the PD's; the speed is the cluster's (HEV_CP2), so it stays with the engine off. */
+    private static final int[] LFHEV_AT = slots(0x04, 0x01, 0x05, HEV_OUTSIDE, 0x07, B1_EMS1, 0x08, HEV_PEDAL, 0x09, HEV_COOLANT, 0x0b, 0x12, 0x15, GW_ODO,
+        0x16, GW_SPEED, 0x17, HEV_RANGE, 0x23, 0x1c, 0x24, HEV_LEVER);
+    /** Can2AAEHEVMessage / Can2AAEPHEVMessage, the Ioniq hybrid and plug-in. Its parser reads neither the doors nor the outside temperature: dropped. */
+    private static final int[] AEHEV_AT = slots(0x01, 0x00, 0x09, HEV_RPM, 0x0a, HEV_PEDAL, 0x0b, HEV_COOLANT, 0x15, GW_ODO, 0x16, GW_SPEED, 0x17, HEV_RANGE, 0x1f, ABS_LAMP, 0x20, HEV_GEAR);
+    private static final int[] AEPHEV_AT = slots(0x01, 0x00, 0x09, HEV_RPM, 0x0a, HEV_PEDAL, 0x0b, HEV_COOLANT, 0x15, GW_ODO, 0x16, GW_SPEED, 0x17, HEV_RANGE, 0x20, ABS_LAMP, 0x21, HEV_GEAR);
+
     static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true, null);
     // the 1.6 GDi 6AT is the common trim (NA)
     static final CarModel AD = new CarModel("ad_kr", "아반떼 AD", TRIAL, VehicleProfile.Trans.AT, false, null);
@@ -129,7 +151,16 @@ public final class CarModel {
     static final CarModel TM = new CarModel("tm_kr", "싼타페 TM", TRIAL, VehicleProfile.Trans.AT, false, ADPE_AT);
     /** 그랜저 IG 후기형 (더 뉴 그랜저, 2019.11 ~ 2022; owner 12-28): 2.5, 3.3 or 3.0 LPi, no diesel. The hybrid is another product with the early hybrid's table: RECORD. */
     static final CarModel IG19 = new CarModel("ig19_kr", "그랜저 IG 후기형", TRIAL, VehicleProfile.Trans.AT, false, IG19_AT);
-    private static final CarModel[] CARS = {PD, AD, JS, LF, ADPE, IG, OS, OS19, TL, QX, TM, IG19};
+    /** i40, two products of one car (saloon and wagon): 2.0 with the 6AT, 1.7 diesel with the 7DCT. */
+    static final CarModel VF = new CarModel("vf_kr", "i40", TRIAL, VehicleProfile.Trans.AT, false, VF_AT);
+    static final CarModel VFSD = new CarModel("vfsd_kr", "i40", TRIAL, VehicleProfile.Trans.AT, false, VF_AT);
+    /** 맥스크루즈: the Blue Link unit only sends hscan; the standard one is the same product and shows "—" throughout. */
+    static final CarModel NC = new CarModel("nc18_kr", "맥스크루즈", TRIAL, VehicleProfile.Trans.AT, false, NC_AT);
+    static final CarModel LFH = new CarModel("lfflhev_kr", "쏘나타 HEV", TRIAL, VehicleProfile.Trans.AT, false, LFHEV_AT);
+    static final CarModel LFP = new CarModel("lfflphev_kr", "쏘나타 PHEV", TRIAL, VehicleProfile.Trans.AT, false, LFHEV_AT);
+    static final CarModel AEH = new CarModel("aehev_kr", "아이오닉 HEV", TRIAL, VehicleProfile.Trans.DCT, false, AEHEV_AT);
+    static final CarModel AEP = new CarModel("aephev_kr", "아이오닉 PHEV", TRIAL, VehicleProfile.Trans.DCT, false, AEPHEV_AT);
+    private static final CarModel[] CARS = {PD, AD, JS, LF, ADPE, IG, OS, OS19, TL, QX, TM, IG19, VF, VFSD, NC, LFH, LFP, AEH, AEP};
 
     public static CarModel of(String product) {
         for (CarModel c : CARS) if (c.product.equals(product)) return c;
@@ -151,13 +182,22 @@ public final class CarModel {
     public int slot(int function) { return at == null ? function : function >= 0 && function < at.length ? at[function] : -1; }
     /** The length this car sends the PD's slot at, where another: the Santa Fe TM's SAS11 has 6 bytes (the PD's 5 come first). The LF's ESP12 has 7 bytes (no counter byte) and its EMS20 3 (the
      *  fuel is in the first two). Its TPMS11 has 2, the lamps only: no pressures, dropped. A longer frame is cut to the PD's length. */
-    public int size(int slot, int pd) { return this == LF && slot == 0x13 ? 7 : this == LF && slot == 0x21 ? 3 : this == TM && slot == 0x19 ? 6 : pd; }
+    public int size(int slot, int pd) {
+        if (old() && slot == 0x14) return 6;   // FATC1
+        if (slot == ABS_LAMP) return old() ? 8 : 4;
+        if (hybrid() && slot == GW_SPEED) return 3;
+        return this == LF && slot == 0x13 ? 7 : this == LF && slot == 0x21 ? 3 : this == TM && slot == 0x19 ? 6 : pd;
+    }
     /** The same for the table check in the diagnostic log (HscanFrameDecoder.table): with the message that is dropped for its length. */
     public int sent(int slot, int pd) { return this == LF && slot == 0x20 ? 2 : size(slot, pd); }
 
     /** BAT11 (slot 0x00) is read as on the PD: checked there; the other 시험 cars list the same message there (the IG's stock
      *  parser reads its charge and fault bits; Telemetry.battery takes no frame that does not make sense whole). */
     public boolean battery() { return mode == FULL || mode == TRIAL && this != AD; }
+    /** The 1B messages (i40, Maxcruz). */
+    boolean old() { return this == VF || this == VFSD || this == NC; }
+    /** The engine rests while the car drives: 0 rpm is not the engine switched off (MaintLog). */
+    public boolean hybrid() { return this == LFH || this == LFP || this == AEH || this == AEP; }
     /** 스마트 크루즈 작동 · 차로 인식 (CruiseLane, owner 12-29) are read: the PD only, no other car's frames were ever looked at. */
     public boolean cruiseLane() { return SettingsLayout.CRUISE_LANE && this == PD; }
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes; not ECU 번호: ids) and a new navigation patch. Not on the
@@ -165,8 +205,8 @@ public final class CarModel {
     public boolean asks() { return this == PD; }
     /** ECU 번호 alone (owner 12-29, after it was read in a PD): the 시험 cars too, two standard reads (09, 22) and only when pressed. Their
      *  engine and transmission have the PD's numbers: the stock diagnosis (V141 hyundaiA ~ G, the same bytes) takes MicomProtocolDefault,
-     *  EMS 0x27 = 7E0 and TCU 0x26 = 7E1, whatever the car (docs/OTHER_CARS_ko.md). Not a 기록만 car: a hybrid's or an EV's units are others. */
-    public boolean ids() { return mode != RECORD; }
+     *  EMS 0x27 = 7E0 and TCU 0x26 = 7E1, whatever the car (docs/OTHER_CARS_ko.md). Not a 기록만 car nor a hybrid: their units are others. */
+    public boolean ids() { return mode != RECORD && !hybrid(); }
     /** Boost is shown. The PD: always. Another car: once CarSense leaves petrol turbos only (a car without rows in CarSpec: the table's). */
     public boolean turbo() { return this == PD || this != now || CarSpec.rows(product).length == 0 ? turbo : CarSense.turbo(); }
     /** The i30 PD's own gear tables hold as they are (GearRpm, 225/40 R18): the PD, and a manual 1.6 T-GDi JS or AD Sport, early or facelift (the same

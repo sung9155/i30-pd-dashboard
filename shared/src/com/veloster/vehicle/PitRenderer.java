@@ -2717,12 +2717,12 @@ public final class PitRenderer {
         if(i==Telemetry.GRADE&&ok)GradeMark.draw(c,paint,x+w-10,y+85,24,Telemetry.displayValue(i,samples[i].value),T(BLUE));
     }
     // ---- 배터리 칸 (owner 12-24, "가"): the voltage card as a number carries the battery sensor's charge, current and temperature on a line under it ----
-    private static final int[] BAT={Telemetry.BAT_SOC,Telemetry.BAT_CURRENT,Telemetry.BAT_TEMP};
-    private static final String[] BAT_KO={"충전율","전류","온도"},BAT_EN={"Charge","Current","Temp"},BAT_U={"%","A","°C"};
+    static final int[] BAT={Telemetry.BAT_SOC,Telemetry.BAT_CURRENT,Telemetry.BAT_TEMP};
+    private static final String[] BAT_KO={"충전율","전류","온도"},BAT_EN={"Charge","Current","Temp"};static final String[] BAT_U={"%","A","°C"};
     /** The sensor has been heard since the start (a short gap shows —). A car without one keeps the voltage's own card, and so does a card turned to its bar or arc. */
     private boolean batFour(){return samples!=null&&samples.length>Telemetry.BAT_REF&&samples[Telemetry.BAT_SOC].seen;}
     private boolean batRef(){return samples[Telemetry.BAT_REF].valid&&samples[Telemetry.BAT_REF].value>0;}
-    private static String batName(int k){return ("ko".equals(UiText.language())?BAT_KO:BAT_EN)[k];}
+    static String batName(int k){return ("ko".equals(UiText.language())?BAT_KO:BAT_EN)[k];}
     /** Reading k with its unit small after it; al: x is its left end (-1), middle (0) or right end (1). Returns its width. */
     private float batVal(Canvas c,int k,String u,float x,float y,float size,int al){
         String s=value(BAT[k]);float us=Math.max(11,size*.68f);

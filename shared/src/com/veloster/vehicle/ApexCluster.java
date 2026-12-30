@@ -13,8 +13,8 @@ import android.graphics.Typeface;
  * right picked by its tabs: 코너 (G circle with a 2 s trail, steering, throttle, brake pressure), 엔진 (boost and its 10 s
  * graph, our power and torque, oil / coolant / intake / ambient) and 타이어 (TPMS, as a top view drawn here or as numbers).
  * Ours, not upstream's: the red zone and the 15 lights are our shift target (PitRenderer's cue); oil is ECU 22 E001
- * (slot 1); the tyres' second line is their temperature (22 C00B), the PD has no wheel speeds; no battery SOC (none on the
- * PD), the voltage has the row; no logo and no Veloster tyre pictures; values are shown as they are, no entry sweep.
+ * (slot 1); the tyres' second line is their temperature (22 C00B), the PD has no wheel speeds; the voltage
+ * has the row, with the battery sensor's charge, current and temperature beside it once it is heard; no logo and no Veloster tyre pictures; values are shown as they are, no entry sweep.
  * The tab and the tyre view are one look (PitRenderer.LOOK_SCREENS, "apex_look"): panel + 3 x view.
  * Every value is one the engine already has: nothing is asked more often.
  */
@@ -89,6 +89,12 @@ final class ApexCluster extends ClusterKit {
         box(c,802,60,878,472,14,PLATE);
         if(panel==1){for(int i=0;i<4;i++){float y=60+103*i,val=v(TEMPS[i]);if(i>0)line(c,812,y,868,y,1,EDGE);
             fit(c,t(TEMP_NAMES[i]),840,y+27,14,MUTED,68,Paint.Align.CENTER,false);center(c,fmt("%.0f",val),840,y+65,34,warn(TEMPS[i],val,WHITE),70);center(c,"°C",840,y+87,14,ICE,60);}return;}
+        if(panel==2&&battery()){   // four rows, as the temperatures: the voltage largest
+            for(int i=0;i<4;i++){float y=60+103*i;if(i>0)line(c,812,y,868,y,1,EDGE);
+                fit(c,i==0?t("배터리"):batLabel(i-1),840,y+27,14,MUTED,70,Paint.Align.CENTER,false);
+                center(c,i==0?fmt("%.1f",v(Telemetry.BAT_VOLTAGE)):batText(i-1),840,y+65,i==0?34:i==2?22:26,WHITE,72);
+                center(c,i==0?"V":PitRenderer.BAT_U[i-1],840,y+87,14,i==0?MUTED:ICE,40);}
+            batMark(c,864,148,16);return;}
         if(panel==2){float v=v(Telemetry.BAT_VOLTAGE),f=clamp((v-11)/4,0,1);int on=Float.isNaN(f)?0:Math.round(f*30);
             fit(c,t("배터리"),840,84,14,MUTED,70,Paint.Align.CENTER,false);for(int i=0;i<30;i++)segment(c,840,396-i*10.2f,26,i<on?ICE:EDGE);
             center(c,fmt("%.1f",v),840,436,28,WHITE,70);center(c,"V",840,458,14,MUTED,60);return;}
@@ -303,6 +309,20 @@ final class ApexCluster extends ClusterKit {
         if(ex>0)return;
         box(c,415,396,787,468,14,PLATE);
         label(c,"배터리 전압",432,418,150);
-        fit(c,fmt("%.2f",v(Telemetry.BAT_VOLTAGE))+" V",431,451,28,WHITE,330,Paint.Align.LEFT,true);
+        fit(c,fmt("%.2f",v(Telemetry.BAT_VOLTAGE))+" V",431,451,28,WHITE,battery()?110:330,Paint.Align.LEFT,true);
+        if(!battery())return;
+        batMark(c,555,451,24);
+        for(int k=0;k<3;k++){   // each number ends at its unit, which stays put; 18: "-00.0" fits, so only past 100 A (the starter) is smaller
+            float l=BAT_X[k],rr=BAT_X[k+1];line(c,l,406,l,458,1,EDGE);
+            fit(c,batLabel(k),l+10,418,13,MUTED,rr-l-16,Paint.Align.LEFT,false);
+            float u=k==2?21:16;number(c,batText(k),rr-7-u,451,18,rr-l-14-u,WHITE);
+            fit(c,PitRenderer.BAT_U[k],rr-5-u,451,13,ICE,u,Paint.Align.LEFT,true);}
     }
+    // ---- the battery sensor (12-30): the overview's signals, names and mark (PitRenderer.batteryCard) ----
+    private static final float[] BAT_X={572,640,724,787};
+    /** Heard since the start; a car without the sensor keeps the voltage alone. */
+    private boolean battery(){return FloatPanel.now(FloatPanel.BAT4,s)==FloatPanel.BAT4;}
+    private String batLabel(int k){return k==0&&v(Telemetry.BAT_REF)>0?t("충전율 참고"):PitRenderer.batName(k);}
+    private String batText(int k){return Tiles.text(PitRenderer.BAT[k],v(PitRenderer.BAT[k]));}
+    private void batMark(Canvas c,float cx,float b,float h){float a=v(Telemetry.BAT_CURRENT);if(!Float.isNaN(a)&&a!=0)BatteryMark.draw(c,p,cx,b,h,a>0,col(a>0?BLUE:WHITE));}
 }

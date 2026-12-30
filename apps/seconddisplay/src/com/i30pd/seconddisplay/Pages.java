@@ -236,7 +236,8 @@ public final class Pages {
         else if(screen==ClusterPicker.TRIPLE){final int l3=com.veloster.vehicle.Tiles.TRIPLE;com.veloster.vehicle.VehicleProfile p=com.veloster.vehicle.VehicleProfile.PETROL_DCT;
             com.veloster.vehicle.CarEngine.CarState st=com.veloster.vehicle.CarEngine.state;if(st!=null&&st.profile!=null)p=st.profile;
             for(int i=0;i<3;i++){int s=com.veloster.vehicle.Tiles.signal(l3,i,p);if(s==sig||s==com.veloster.vehicle.Tiles.CLUTCH&&(sig==com.veloster.vehicle.Telemetry.CLUTCH_ODD||sig==com.veloster.vehicle.Telemetry.CLUTCH_EVEN))return true;}return false;}   // 트리플 게이지: its three dials as picked
-        else if(screen==ClusterPicker.APEX)l=new int[]{0,7,8,9,10,11,12,1,2,18,19,20,21,13,17,15,16,14,26,com.veloster.vehicle.Telemetry.INTAKE,70,71,72,73};   // N 에이펙스: the dial and every tab's values
+        else if(screen==ClusterPicker.APEX)l=new int[]{0,7,8,9,10,11,12,1,2,18,19,20,21,13,17,15,16,14,26,com.veloster.vehicle.Telemetry.INTAKE,70,71,72,73,
+            com.veloster.vehicle.Telemetry.BAT_SOC,com.veloster.vehicle.Telemetry.BAT_CURRENT,com.veloster.vehicle.Telemetry.BAT_TEMP};   // N 에이펙스: the dial and every tab's values
         else if(tileLayout(screen)==com.veloster.vehicle.Tiles.RACE)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,
             com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.FUEL_RATE,0,7,
             com.veloster.vehicle.Telemetry.STEERING,com.veloster.vehicle.Telemetry.STEERING_SPEED,com.veloster.vehicle.Telemetry.STEER_TORQUE,11,12,9,10,18,19,20,21};   // the bottom line, the boost, accel, brake, steer, G and TPMS cells

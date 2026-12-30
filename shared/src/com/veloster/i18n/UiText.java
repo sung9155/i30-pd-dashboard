@@ -2106,6 +2106,7 @@ public final class UiText {
         EN.put("앱 멈춤","App freeze");
         EN.put("앱 버전","App");
         EN.put("앱 버전 · 업데이트 내역","App version · Update history");
+        EN.put("앱 시작 시 재시도","tried again at the next start");
         EN.put("앱 실행 · 내비 설정 바로가기","App launcher · navigation settings shortcuts");
         EN.put("앱 아이콘","App icon");
         EN.put("앱 정보 · 라이선스","About · Licenses");
@@ -2225,6 +2226,7 @@ public final class UiText {
         EN.put("연결 시 이어서 보내기","resumes when connected");
         EN.put("연결 시 자동 보내기","Send on connect");
         EN.put("연결 시 재전송","resent when connected");
+        EN.put("연결 시 적용","Applied on connect");
         EN.put("연결 시 적용 가능","Apply when connected");
         EN.put("연결 시 전송","Sent on connect");
         EN.put("연결 안 됨","Not connected");
@@ -2729,6 +2731,7 @@ public final class UiText {
         EN.put("전방 충돌 기록 (에어백 전체 전개) — 에어백 제어기 교환 필요","Frontal crash recorded (airbag fully deployed) — airbag control unit must be replaced");
         EN.put("전북","Jeonbuk");
         EN.put("전송","Send");
+        EN.put("전송 거부됨","Refused");
         EN.put("전송 대기","Queued");
         EN.put("전송 안 됨","Not sent");
         EN.put("전송 중","Sending");

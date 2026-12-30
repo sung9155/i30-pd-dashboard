@@ -11,6 +11,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -20,7 +21,8 @@ import java.util.List;
 /** 문제 알리기 · 기록 보내기, one place for the phone app (seconddisplay) and the phone installer: the crash record kept on the
  *  phone, the masking, the report's shape, the Google Form POST and the kept-for-later queue. Plain Java (host-tested:
  *  tests/ReportTest.java), Java 7 syntax (the phone app runs from Android 4.2).
- *  Folder layout under one directory (files/report): crash-<ms>.txt (records), send-<ms>.t<tries> (form bodies waiting),
+ *  Folder layout under one directory (files/report): crash-<ms>.txt (records), send-<ms>.n<tries> (form bodies waiting; .r<tries>:
+ *  the form refused it; .t<tries>: kept by a build before 2.85, its tries not counted),
  *  numbers (보낸 신고: number, ms, W/S), answer-<number>.new/.txt (its answer, not read yet / read), asked (the last look). */
 public final class Report {
     private Report(){}
@@ -34,13 +36,16 @@ public final class Report {
     public static boolean formReady(){if(FORM_ID.isEmpty())return false;for(String e:ENTRY)if(e.isEmpty())return false;return true;}
     public static String formUrl(){return "https://docs.google.com/forms/d/e/"+FORM_ID+"/formResponse";}
 
-    /** One Google Sheets cell holds 50,000 characters: the record goes at about this, the newest lines kept. */
-    public static final int MAX_CHARS=45000;
+    /** The form answers HTTP 413 to a long record (seen 2026-12-30: 33,504 bytes of UTF-8 refused, 29,764 taken): the record
+     *  goes at this many bytes at most, fit() says what gives way. */
+    public static final int MAX_BYTES=28000;
+    /** All five answers together, the most seen taken; a long note takes its room from the record, itself NOTE_BYTES at most. */
+    static final int ALL_BYTES=29500,NOTE_BYTES=8000;
     /** Crash records kept on the phone: the oldest go first past this. */
     public static final long KEEP_BYTES=256*1024;
     /** One crash record's size. */
     public static final int CRASH_CHARS=8000;
-    /** Tries with a network up before a kept report is dropped. */
+    /** Tries that reached the form's server before a kept report is dropped; without a network nothing is counted. */
     public static final int TRIES=5;
     /** A crash this soon after the start is a start crash: the next start opens the report before anything else. */
     public static final long START_MS=15000;
@@ -57,12 +62,44 @@ public final class Report {
                 .replaceAll("(?<![\\dA-Fa-f])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\\d)[0-9a-f]{16}(?![\\dA-Fa-f])","<기기번호>");
     }
 
-    /** The end of the text, max characters at most, cut at a line start, with one line saying how much went. */
+    /** UTF-8 bytes of t (no array made). */
+    public static int bytes(String t){int n=0;for(int i=0;i<t.length();i++)n+=size(t.charAt(i));return n;}
+    /** One char's share: a surrogate pair is 4 bytes, 2 a half. */
+    private static int size(char c){return c<0x80?1:c<0x800||Character.isSurrogate(c)?2:3;}
+    private static final java.util.regex.Pattern CUT=java.util.regex.Pattern.compile("^… 앞 (\\d{1,9})자 생략\n");
+    /** The end of the text, max bytes of UTF-8 at most, cut at a line start (never inside a character), with one line saying how
+     *  much went; a text cut before says the sum. */
     public static String clip(String t,int max){
-        if(t.length()<=max)return t;
-        int from=t.length()-(max-40),nl=t.indexOf('\n',from);
-        if(nl>=0&&nl<t.length()-1)from=nl+1;
-        return "… 앞 "+from+"자 생략\n"+t.substring(from);
+        if(bytes(t)<=max)return t;
+        int gone=0;java.util.regex.Matcher m=CUT.matcher(t);if(m.find()){gone=Integer.parseInt(m.group(1));t=t.substring(m.end());}
+        int from=t.length(),left=max-40;
+        while(from>0&&(left-=size(t.charAt(from-1)))>=0)from--;
+        if(from>0&&from<t.length()&&Character.isLowSurrogate(t.charAt(from))&&Character.isHighSurrogate(t.charAt(from-1)))from++;
+        int nl=from>0&&t.charAt(from-1)=='\n'?-1:t.indexOf('\n',from);
+        if(nl>=0&&nl<t.length()-1&&nl-from<1000)from=nl+1;   // a very long line is cut inside, not lost whole
+        return "… 앞 "+(gone+from)+"자 생략\n"+t.substring(from);
+    }
+    /** The start of the text, max bytes at most (the phone's crash records: the newest is first). */
+    public static String clipEnd(String t,int max){
+        if(bytes(t)<=max)return t;
+        int to=0,left=max-40;
+        while(to<t.length()&&(left-=size(t.charAt(to)))>=0)to++;
+        if(to>0&&Character.isHighSurrogate(t.charAt(to-1)))to--;
+        int nl=t.lastIndexOf('\n',to-1);if(nl>=0&&to-nl<1000)to=nl+1;
+        return t.substring(0,to)+(to>0&&t.charAt(to-1)!='\n'?"\n":"")+"… 뒤 "+(t.length()-to)+"자 생략\n";
+    }
+    private static final String CRASHES="\n[최근 오류]\n",CAR="\n[차 오류]\n",LOGS[]={"\n[앱 기록]\n","\n[화면 기록]\n"};
+    /** A record (text(), with or without its number line) in max bytes of UTF-8. The number, the device and the state lines stay;
+     *  the log's oldest lines go first; each kind of crash record has a third of the room, its newest kept. */
+    static String fit(String t,int max){
+        if(bytes(t)<=max)return t;
+        int log=-1;String title="";for(String l:LOGS){int i=t.indexOf(l);if(i>=0&&(log<0||i<log)){log=i;title=l;}}
+        String lines=log<0?"":t.substring(log+title.length()),top=log<0?t:t.substring(0,log);
+        int car=top.indexOf(CAR);String cars=car<0?"":top.substring(car+CAR.length());if(car>=0)top=top.substring(0,car);
+        int own=top.indexOf(CRASHES);String crashes=own<0?"":top.substring(own+CRASHES.length());if(own>=0)top=top.substring(0,own);
+        if(log<0&&car<0&&own<0){int n=t.startsWith("신고 번호: ")?t.indexOf('\n')+1:0;return t.substring(0,n)+clip(t.substring(n),max-bytes(t.substring(0,n)));}   // no sections: the number and the end
+        String b=clipEnd(top,max/6)+(own<0?"":CRASHES+clipEnd(crashes,max/3))+(car<0?"":CAR+clip(cars,max/3));
+        return log<0?b:b+title+clip(lines,max-bytes(b)-bytes(title));
     }
 
     /** 신고 뒤 삭제: logcat -v time's lines from the first one stamped after cut ("MM-dd HH:mm:ss.SSS"), "" when none; cut
@@ -76,23 +113,21 @@ public final class Report {
     }
 
     // ---- the report ----
-    /** The report both apps send, masked and within MAX_CHARS: the head lines, then the app's own sections (title, text),
-     *  the crash records before the last section (the log, which gives way first). */
+    /** The report both apps send, masked and within MAX_BYTES with its number line: the head lines, then the app's own sections
+     *  (title, text), the crash records before the last section (the log, which gives way first: fit). */
     public static String text(String app,String version,String device,String[] state,String crashes,String logTitle,String log){
         return text(app,version,device,state,crashes==null?"":crashes,null,logTitle,log);
     }
     /** The same with the picks of 문제 신고 (ReportUi): crashes null leaves out [최근 오류], car null or empty leaves out
-     *  [차 오류] (the car app's records, CarCrash: a third of the room, the newest kept), logTitle null leaves out the log. */
+     *  [차 오류] (the car app's records, CarCrash: the newest kept), logTitle null leaves out the log. */
     public static String text(String app,String version,String device,String[] state,String crashes,String car,String logTitle,String log){
         StringBuilder b=new StringBuilder();
         b.append("앱: ").append(app).append('\n').append("앱 버전: ").append(version).append('\n').append("기기: ").append(device).append('\n');
         if(state!=null)for(String s:state)if(s!=null)b.append(s).append('\n');
-        if(crashes!=null)b.append("\n[최근 오류]\n").append(crashes.isEmpty()?"없음\n":clip(mask(crashes),MAX_CHARS/3));
-        if(car!=null&&!car.isEmpty())b.append("\n[차 오류]\n").append(clip(mask(car),MAX_CHARS/3));
-        if(logTitle==null)return mask(b.toString());
-        b.append("\n[").append(logTitle).append("]\n");
-        String head=mask(b.toString());
-        return head+clip(mask(log==null?"":log),Math.max(1000,MAX_CHARS-head.length()));
+        if(crashes!=null)b.append(CRASHES).append(crashes.isEmpty()?"없음\n":crashes);
+        if(car!=null&&!car.isEmpty())b.append(CAR).append(car);
+        if(logTitle!=null)b.append("\n[").append(logTitle).append("]\n").append(log==null?"":log);
+        return fit(mask(b.toString()),MAX_BYTES-bytes(numberLine("XXXX-XXXX")));
     }
 
     /** 기기 · Android: the same line in both apps. */
@@ -166,54 +201,86 @@ public final class Report {
     /** application/x-www-form-urlencoded: the five fields under the given entry names (ENTRY's order); the report's number
      *  is the first line of 기록, whatever the clip took. */
     public static String body(String[] entry,String app,String version,String device,String note,String no,String log){
-        String head=numberLine(no);String[] v={app,version,device,note==null?"":mask(note),head+clip(log,MAX_CHARS-head.length())};StringBuilder b=new StringBuilder();
+        return encode(entry,new String[]{app,version,device,note==null?"":mask(note),numberLine(no)+log});
+    }
+    /** The body in the form's room: the note NOTE_BYTES at most, the record MAX_BYTES, all five ALL_BYTES. */
+    private static String encode(String[] entry,String[] v){
+        v[3]=clipEnd(v[3],NOTE_BYTES);int others=0;for(int i=0;i<4;i++)others+=bytes(v[i]);
+        v[4]=fit(v[4],Math.min(MAX_BYTES,ALL_BYTES-others));StringBuilder b=new StringBuilder();
         try{for(int i=0;i<v.length;i++){if(i>0)b.append('&');b.append(URLEncoder.encode(entry[i],"UTF-8")).append('=').append(URLEncoder.encode(v[i],"UTF-8"));}}
         catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
         return b.toString();
     }
-    /** One POST, the body percent-encoded UTF-8 (body()); anything but 200 is an IOException. */
-    public static void post(String url,String body)throws IOException{
-        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
-        try{byte[] out=body.getBytes("UTF-8");
+    /** A kept body made to fit: the builds before 2.85 kept up to 45,000 characters, which the form always refuses. One that is
+     *  not five fields goes as it is. */
+    static String fitBody(String body){
+        String[] f=body.split("&",-1);if(f.length!=5)return body;
+        String[] k=new String[5],v=new String[5];
+        try{for(int i=0;i<5;i++){int e=f[i].indexOf('=');if(e<0)return body;k[i]=URLDecoder.decode(f[i].substring(0,e),"UTF-8");v[i]=URLDecoder.decode(f[i].substring(e+1),"UTF-8");}}
+        catch(java.io.UnsupportedEncodingException|IllegalArgumentException e){return body;}
+        return encode(k,v);
+    }
+    /** What a try came to: the form's HTTP code (200: it went), OFF: the server was not reached (no network), NO_ANSWER: the
+     *  body went out and no answer came (the form may have it). */
+    public static final int OFF=0,NO_ANSWER=-1;
+    /** The form will not take it, whenever it is asked: not a busy or broken server (408, 429, 5xx). */
+    public static boolean refused(int code){return code>=300&&code<500&&code!=408&&code!=429;}
+    /** One POST, the body percent-encoded UTF-8 (body()): the HTTP code, OFF or NO_ANSWER. The outcome goes to the phone's log. */
+    static int post(String url,String body){
+        HttpURLConnection c=null;boolean out=false;int code;String why="";
+        try{c=(HttpURLConnection)new URL(url).openConnection();byte[] b=body.getBytes("UTF-8");
             c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestMethod("POST");c.setDoOutput(true);c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("Content-Type","application/x-www-form-urlencoded; charset=UTF-8");c.setFixedLengthStreamingMode(out.length);
-            OutputStream o=c.getOutputStream();try{o.write(out);}finally{o.close();}
-            int code=c.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);}
-        finally{c.disconnect();}
+            c.setRequestProperty("Content-Type","application/x-www-form-urlencoded; charset=UTF-8");c.setFixedLengthStreamingMode(b.length);
+            OutputStream o=c.getOutputStream();out=true;try{o.write(b);}finally{o.close();}
+            code=c.getResponseCode();if(code<=0)code=NO_ANSWER;}
+        catch(IOException|RuntimeException e){code=out?NO_ANSWER:OFF;why=" "+e.getClass().getSimpleName();}
+        finally{if(c!=null)c.disconnect();}
+        System.out.println("REPORT "+(code==OFF?"no network":code==NO_ANSWER?"no answer":"HTTP "+code)+why+", "+body.length()+" B");
+        return code;
     }
     /** One body at a time: a flush() beside a slow send() would post the same report twice. */
     private static final Object POSTING=new Object();
-    /** Sends now, or keeps the body for flush(): true when it went. Kept before the try: an app closed while a slow network
-     *  holds the post must not lose the report. no: the number in the body, in 보낸 신고 from here on. */
-    public static boolean send(File dir,String url,String body,String no){
+    /** Sends now, or keeps the body for flush(): 200 when it went, else post()'s code. Kept before the try: an app closed while a
+     *  slow network holds the post must not lose the report. no: the number in the body, in 보낸 신고 from here on. */
+    public static int send(File dir,String url,String body,String no){
         remember(dir,no,System.currentTimeMillis());
         synchronized(POSTING){
             File f=keep(dir,body,System.currentTimeMillis());
-            try{post(url,body);if(f!=null)f.delete();went(dir,body);return true;}
-            catch(IOException|RuntimeException e){return false;}
+            int code=post(url,fitBody(body));
+            if(code==200){if(f!=null)f.delete();went(dir,body);}else if(f!=null)tried(dir,f,code);
+            return code;
         }
     }
-    /** A body that did not go, waiting for a network: send-<ms>.t<tries made>. At most 10 wait (the oldest goes). */
+    /** A body that did not go, waiting for a network: send-<ms>.n<tries made>. At most 10 wait (the oldest goes). */
     public static File keep(File dir,String body,long now){
         try{if(!dir.isDirectory()&&!dir.mkdirs())return null;
-            File f=new File(dir,"send-"+now+".t1");write(f,body);
+            File f=new File(dir,"send-"+now+".n0");write(f,body);
             File[] l=named(dir,"send-");for(int i=0;i<l.length-10;i++)l[i].delete();
             return f;}
         catch(IOException e){return null;}
     }
     public static int waiting(File dir){return named(dir,"send-").length;}
-    /** Call with a network up: each kept body is tried once; sent ones are deleted, a failed one counts a try and is
-     *  dropped after TRIES. Returns how many went. */
+    /** How many of the waiting the form refused. */
+    public static int refused(File dir){int n=0;for(File f:named(dir,"send-"))if(no(f))n++;return n;}
+    private static boolean no(File f){return f.getName().contains(".r");}
+    /** A try that did not go: OFF counts nothing (a phone without a network keeps its reports), any other one counts and the
+     *  TRIESth drops the body: also NO_ANSWER, as the form may have taken it and would get it again and again. */
+    private static void tried(File dir,File f,int code){
+        if(code==OFF)return;
+        String n=f.getName();int at=n.lastIndexOf('.'),tries=0;
+        if(at>0&&!n.startsWith(".t",at))try{tries=Integer.parseInt(n.substring(at+2));}catch(RuntimeException x){/* an odd name: from 0 */}
+        if(++tries>=TRIES||!f.renameTo(new File(dir,(at>0?n.substring(0,at):n)+(refused(code)?".r":".n")+tries)))f.delete();
+    }
+    /** Call with a network up: each kept body is tried once, made to fit first (the file stays as it was until it went); sent
+     *  ones are deleted. One the form refuses does not hold up the rest. Returns how many went. */
     public static int flush(File dir,String url){
         int sent=0;
         synchronized(POSTING){for(File f:named(dir,"send-")){
-            try{String body=read(f);post(url,body);f.delete();went(dir,body);sent++;}
-            catch(IOException|RuntimeException e){
-                String n=f.getName();int at=n.lastIndexOf(".t"),tries=1;
-                try{tries=Integer.parseInt(n.substring(at+2))+1;}catch(RuntimeException x){/* an odd name: counted as the first */}
-                if(tries>=TRIES||at<0||!f.renameTo(new File(dir,n.substring(0,at)+".t"+tries)))f.delete();
-                break;   // the network or the form is not answering: the rest wait for the next call
-            }
+            String body;try{body=read(f);}catch(IOException e){continue;}
+            int code=post(url,fitBody(body));
+            if(code==200){f.delete();went(dir,body);sent++;continue;}
+            tried(dir,f,code);
+            if(!refused(code))break;   // the network or the server is not answering: the rest wait for the next call
         }}
         return sent;
     }
@@ -241,15 +308,16 @@ public final class Report {
         public final String no;public final long at;public final int state;
         Sent(String no,long at,int state){this.no=no;this.at=at;this.state=state;}
     }
-    /** WAIT: goes with a network; LOST: tried TRIES times; ASKED: went, no answer yet; OVER: none in LOOK_MS; NEW: an answer not read; READ. */
-    public static final int WAIT=0,LOST=1,ASKED=2,OVER=3,NEW=4,READ=5;
+    /** WAIT: goes with a network; LOST: tried TRIES times; ASKED: went, no answer yet; OVER: none in LOOK_MS; NEW: an answer not
+     *  read; READ; REFUSED: kept, the form would not take it. */
+    public static final int WAIT=0,LOST=1,ASKED=2,OVER=3,NEW=4,READ=5,REFUSED=6;
     /** The sent reports, the newest first. */
     public static synchronized List<Sent> sent(File dir,long now){
-        List<Sent> out=new ArrayList<Sent>();StringBuilder wait=new StringBuilder();
-        for(File f:named(dir,"send-"))try{wait.append(read(f)).append('\n');}catch(IOException e){/* gone */}
+        List<Sent> out=new ArrayList<Sent>();StringBuilder wait=new StringBuilder(),no=new StringBuilder();
+        for(File f:named(dir,"send-"))try{(no(f)?no:wait).append(read(f)).append('\n');}catch(IOException e){/* gone */}
         for(String[] n:numbers(dir)){long at=Long.parseLong(n[1]);
             out.add(0,new Sent(n[0],at,answerFile(dir,n[0],true).exists()?NEW:answerFile(dir,n[0],false).exists()?READ
-                    :n[2].equals("S")?(now-at>LOOK_MS?OVER:ASKED):wait.indexOf(n[0])>=0?WAIT:LOST));}
+                    :n[2].equals("S")?(now-at>LOOK_MS?OVER:ASKED):wait.indexOf(n[0])>=0?WAIT:no.indexOf(n[0])>=0?REFUSED:LOST));}
         return out;
     }
     /** How many answers have not been read. */

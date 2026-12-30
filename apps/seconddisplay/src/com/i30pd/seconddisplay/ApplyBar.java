@@ -48,7 +48,7 @@ final class ApplyBar extends LinearLayout {
                 if(s.link){r=tr("정차 시 적용");main="차에 적용";kind=1;}else{r=tr("연결 시 적용 가능");main="차 연결 없음";kind=0;}break;
             case ApplyState.SENDING:
                 if(s.link){l=tr("전송됨")+" "+s.n+(s.step>=2?" · "+tr("차가 받음"):"");lc=Sheet.WHITE;main=s.step==2?"정차 시 적용":"전송 중";kind=2;}
-                else{l=tr("전송 대기")+" "+s.n;r=tr("연결 시 전송");main="차 연결 없음";kind=0;}break;
+                else{l=tr("연결 시 적용")+" "+s.n;main="차 연결 없음";kind=0;}break;
             case ApplyState.DONE:if(s.ok){l=when;main="✓ 적용됨";kind=3;}else{l=s.why;lc=AMBER;main="차와 같음";kind=0;}break;
             default:l=s.ok?when:s.why;lc=s.ok?Sheet.MUTED:AMBER;main=s.link?"차와 같음":"차 연결 없음";kind=0;
         }

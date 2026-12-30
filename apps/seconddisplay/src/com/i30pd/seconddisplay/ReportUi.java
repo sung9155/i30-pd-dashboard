@@ -75,7 +75,7 @@ final class ReportUi {
     static void open(final Activity a,final String[] state,final String head,final Runnable closed){
         new Thread("report-read"){public void run(){
             final SharedPreferences p=a.getSharedPreferences("report",0);final long logAt=System.currentTimeMillis(),carSeen=p.getLong("car_seen",0);
-            final File[] phone=Report.crashes(dir(a),version(a));final String crashes=Report.crashText(phone),log=Report.clip(Report.since(logcat(),cut(p.getLong("log_from",0),logAt)),Report.MAX_CHARS);
+            final File[] phone=Report.crashes(dir(a),version(a));final String crashes=Report.crashText(phone),log=Report.clip(Report.since(logcat(),cut(p.getLong("log_from",0),logAt)),Report.MAX_BYTES);
             final File[] car=CarCrash.kept(carDir(a));final String[] carText=new String[car.length];
             for(int i=0;i<car.length;i++)try{carText[i]=Report.read(car[i]);}catch(IOException e){carText[i]="";}
             final Runnable clear=new Runnable(){public void run(){   // 신고 뒤 삭제 (owner 12-11): what the dialog showed, picked or not, once the form took it
@@ -140,7 +140,7 @@ final class ReportUi {
             l.addView(v);}
     }
     /** Report's states, in its order. */
-    private static final String[] STATE={"전송 대기","전송 안 됨","답변 대기","답변 없음","답변 도착","답변 읽음"};
+    private static final String[] STATE={"전송 대기","전송 안 됨","답변 대기","답변 없음","답변 도착","답변 읽음","전송 거부됨"};
     /** A report's number with [번호 복사], and its answer (plain text, as it was written: no links, no translation). */
     private static void number(final Activity a,String title,final String no,String answer){
         LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
@@ -167,9 +167,9 @@ final class ReportUi {
         if(!Report.formReady()){share(a,note,Report.numberLine(no)+text);return;}
         final Context c=a.getApplicationContext();
         new Thread("report-send"){public void run(){
-            final boolean ok=Report.send(dir(c),formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,no,text),no);
-            if(ok){clear.run();if(a instanceof MainActivity)a.runOnUiThread(new Runnable(){public void run(){((MainActivity)a).reportCleared();}});}
-            final String said=ok?"전송됨 · 기록 삭제":"저장됨 · 나중에 전송";
+            final int code=Report.send(dir(c),formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,no,text),no);
+            final boolean ok=code==200;if(ok){clear.run();if(a instanceof MainActivity)a.runOnUiThread(new Runnable(){public void run(){((MainActivity)a).reportCleared();}});}
+            final String said=ok?"전송됨 · 기록 삭제":Report.refused(code)?"전송 거부됨":"저장됨 · 나중에 전송";   // refused (the form would not take it): waiting for a network does not help
             a.runOnUiThread(new Runnable(){public void run(){Activity on=a.isFinishing()?MainActivity.live:a;
                 if(on==null||on.isFinishing())toast(c,said);else number(on,said,no,null);
                 if(MainActivity.live!=null)MainActivity.live.reportNews();}});}}.start();

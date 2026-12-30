@@ -922,10 +922,10 @@ public final class MainActivity extends Activity {
         if(replayFile!=null&&!demoOn()){items.add("재생 중지");acts.add(new Runnable(){public void run(){stopReplay();}});
             items.add("재생 속도: "+replaySpeed+"×"+Sheet.OPENS);acts.add(new Runnable(){public void run(){speedMenu();}});}
         items.add("## 차");acts.add(null);
-        {int n=edits.pending.size();items.add(n>0?"차 설정: 전송 대기 "+n:"차 설정");acts.add(new Runnable(){public void run(){settings(SettingsScreen.CAR);}});}   // 차 화면 · 플로팅 · 소리 · 정비 기록 · 백업: in 설정 (점검 3단계)
+        {int n=edits.pending.size();items.add(n>0?"차 설정: "+(link!=null?"전송 중 ":"연결 시 적용 ")+n:"차 설정");acts.add(new Runnable(){public void run(){settings(SettingsScreen.CAR);}});}   // 차 화면 · 플로팅 · 소리 · 정비 기록 · 백업: in 설정 (점검 3단계)
         items.add("모든 값");acts.add(new Runnable(){public void run(){allValues();}});
         items.add("휠 다이노");acts.add(new Runnable(){public void run(){dyno();}});
-        items.add((Dest.pending(this)!=null?"내비 목적지: 전송 대기":"내비 목적지")+Sheet.OPENS);acts.add(new Runnable(){public void run(){Dest.open(MainActivity.this);}});   // from upstream 7c68a868: to the stock navigation
+        items.add((Dest.pending(this)!=null?"내비 목적지: 연결 시 전송":"내비 목적지")+Sheet.OPENS);acts.add(new Runnable(){public void run(){Dest.open(MainActivity.this);}});   // from upstream 7c68a868: to the stock navigation
         items.add("## 앱");acts.add(null);
         {final Update.Info u=newUpdate();if(u!=null){items.add("새 버전 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
         items.add("설정");acts.add(new Runnable(){public void run(){settings();}});
@@ -956,7 +956,7 @@ public final class MainActivity extends Activity {
         float odo=edits.odo();
         items.add("## "+com.veloster.vehicle.PhoneText.tr("정비 기록")+(Float.isNaN(odo)?"":String.format(Locale.US," · %,d km",(int)Telemetry.odoKm(odo))));acts.add(null);
         if(edits.car==null){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr(link!=null?"차 값 받는 중":"차 연결 없음 · 마지막 받은 값"));acts.add(null);}
-        for(Edits.Edit e:edits.pending)if(!e.line.contains("\"key\":")){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("전송 대기")+": "+e.what+(e.waiting?" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용"):""));acts.add(null);}
+        for(Edits.Edit e:edits.pending)if(!e.line.contains("\"key\":")){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr(link==null?"연결 시 적용":e.waiting?"전송됨":"전송 중")+": "+e.what+(e.waiting?" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용"):""));acts.add(null);}
         if(!edits.last.isEmpty()){items.add("마지막 적용 되돌리기: "+edits.lastName()+" · "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(edits.lastAt)));acts.add(new Runnable(){public void run(){undo();}});}   // 마지막 묶음 보관 (B2)
         List<com.veloster.vehicle.MaintItems.Id> ms=com.veloster.vehicle.MaintItems.shown(remote.model.profile());
         for(int i=0;i<ms.size()&&(maintAll||i<3);i++){final com.veloster.vehicle.MaintItems.Id it=ms.get(i);   // the first three, 더 보기 for the rest (mock 3)
@@ -1325,10 +1325,11 @@ public final class MainActivity extends Activity {
                 put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
                 if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %"+Sheet.OPENS,new Runnable(){public void run(){level();}});}
                 break;}
-            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this),ReportUi.version(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this)),an=com.veloster.diagnostics.Report.fresh(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
+            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this),ReportUi.version(this)).length,no=com.veloster.diagnostics.Report.refused(ReportUi.dir(this)),w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this))-no,an=com.veloster.diagnostics.Report.fresh(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
                 put(it,ac,"문제 신고"+(an>0?": 답변 도착":n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
                 if(cn>0)put(it,ac,"차 오류 기록 · "+cn,new Runnable(){public void run(){report();}});   // 오류 자동 첨부: the car's records, picked in 문제 신고
                 if(w>0)put(it,ac,"ⓘ 전송 대기 "+w+" · 인터넷 연결 시 전송",null);
+                if(no>0)put(it,ac,"ⓘ 전송 거부됨 "+no+" · 앱 시작 시 재시도",null);
                 put(it,ac,"앱 정보 · 라이선스",new Runnable(){public void run(){aboutDialog();}});
                 break;}
             case 2:{int sr=prefs.getInt("shift_rpm",0);

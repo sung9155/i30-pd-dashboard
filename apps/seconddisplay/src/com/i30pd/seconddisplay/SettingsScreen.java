@@ -168,7 +168,7 @@ final class SettingsScreen extends FrameLayout {
     private void syncList(){
         if(status==null)return;int wait=0,go=0;for(Edits.Edit e:a.edits.pending){go++;if(e.waiting)wait++;}
         String st=com.veloster.vehicle.PhoneText.tr(a.link!=null?"● 차 연결됨":"○ 차 연결 없음");
-        if(wait>0)st+=" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용")+" "+wait;else if(go>0)st+=" · "+com.veloster.vehicle.PhoneText.tr("전송 대기")+" "+go;
+        if(wait>0)st+=" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용")+" "+wait;else if(go>0)st+=" · "+com.veloster.vehicle.PhoneText.tr(a.link!=null?"전송 중":"연결 시 적용")+" "+go;
         status.setText(st);status.setTextColor(col(a.link!=null?ApplyBar.GREEN:Sheet.MUTED));
         for(int g=0;g<NAMES.length;g++){TextView b=badges[g];if(b==null)continue;String t=null;int c=ApplyBar.AMBER;
             ApplyBar.Src src=a.barSrc(g);if(src!=null){ApplyState x=src.state();if(x.state==ApplyState.CHANGED)t="변경됨 "+x.n;}

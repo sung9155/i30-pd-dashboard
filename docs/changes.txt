@@ -74,6 +74,12 @@ ECU 번호 읽기: 다른 시험 차종에서도 · 정차 중 누를 때만 (�
 정식 v1.40.0에 들어간 것 포함 · 테스트 기능은 그대로 | Includes stable v1.40.0; test features stay
 설정: NEW 표시가 칸 이름을 가리던 것 고침 | Fixed: a NEW mark covered a setting's name
 
+[phone 2.85] 2026-12-30
+고침: 기록이 긴 문제 신고가 전송되지 않던 것 | Fixed: problem reports with a long log never went
+전송 대기 중인 긴 신고도 줄여서 다시 전송 | Long reports still queued are shortened and sent again
+인터넷이 없어도 신고가 지워지지 않음 (10건까지) | Reports are kept while offline (up to 10)
+차 설정의 전송 대기는 연결 시 적용으로 표시 | Car settings now say Applied on connect, not Queued
+
 [phone 2.84] 2026-12-30
 음악 화면 톱니: 가사 싱크를 모든 곡 · 이 곡 두 줄로 | Music gear: lyrics sync for all songs and for this song
 모든 곡은 차 앱 test-1230e 이상 필요 | All songs needs car app test-1230e or newer

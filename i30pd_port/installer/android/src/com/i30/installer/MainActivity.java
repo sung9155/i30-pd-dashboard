@@ -313,8 +313,8 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     }
     /** Report's states, in its order, in the phone app's words. */
     private static String state(int s) {
-        return ko() ? new String[]{"전송 대기", "전송 안 됨", "답변 대기", "답변 없음", "답변 도착", "답변 읽음"}[s]
-                : new String[]{"Queued", "Not sent", "No answer yet", "No answer", "Answered", "Answer read"}[s];
+        return ko() ? new String[]{"전송 대기", "전송 안 됨", "답변 대기", "답변 없음", "답변 도착", "답변 읽음", "전송 거부됨"}[s]
+                : new String[]{"Queued", "Not sent", "No answer yet", "No answer", "Answered", "Answer read", "Refused"}[s];
     }
     /** A report's number with [번호 복사], and its answer as plain text. */
     private void number(String title, String no, String answer) {
@@ -357,9 +357,9 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private void send(String note, String no, String text) {
         if (!Report.formReady()) { shareText(note, Report.numberLine(no) + text); return; }
         new Thread(() -> {
-            boolean ok = Report.send(reportDir(), Report.formUrl(), Report.body(Report.ENTRY, "설치 앱", Flow.VERSION, device(), note, no, text), no);
+            int code = Report.send(reportDir(), Report.formUrl(), Report.body(Report.ENTRY, "설치 앱", Flow.VERSION, device(), note, no, text), no);
             runOnUiThread(() -> {
-                number(ok ? t("전송됨", "Sent") : t("저장됨 · 나중에 전송", "Saved · sent later"), no, "");
+                number(code == 200 ? t("전송됨", "Sent") : Report.refused(code) ? t("전송 거부됨", "Refused") : t("저장됨 · 나중에 전송", "Saved · sent later"), no, "");
                 sendBand.setVisibility(View.GONE);
                 answerNote();
             });

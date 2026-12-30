@@ -171,10 +171,15 @@ def stable(a):
     t = tools()
     prev = latest_tag()
     ver = a.version or next_version(prev)
-    changes.need(CHANGES, "car", ver)   # 업데이트 내역: this version's summary, before anything is built
+    if not a.same_car:
+        changes.need(CHANGES, "car", ver)   # 업데이트 내역: this version's summary, before anything is built
     notes = Path(a.notes).read_text(encoding="utf-8")
     out = Path(tempfile.mkdtemp(prefix="release-"))
-    apk = build(t, out, ver)
+    if a.same_car:   # only the phone's apps changed: the car's files stay the previous release's, byte for byte (no update offered in the car)
+        print("== host tests")
+        sh(sys.executable, "-X", "utf8", "scripts/test.py", "--java", t["java"])
+    else:
+        apk = build(t, out, ver)
     print(f"== other assets from {prev}")
     sh("gh", "release", "download", prev, "-R", REPO, "-D", out, "--skip-existing", "--pattern", "*")
     installers(argparse.Namespace(out=out, channel="stable", label=None))   # from this commit, as its tag's source says
@@ -182,10 +187,18 @@ def stable(a):
         name, path = item.split("=", 1)
         shutil.copy(path, out / name)
         print("replaced", name)
-    (out / DASH).write_bytes(apk.read_bytes())
+    if a.same_car:
+        check_signer(t, out / DASH)
+        stored = {x["name"]: x["digest"] for x in gh_json("release", "view", prev, "--json", "assets")["assets"]}
+        for n in (DASH, HUB, BUNDLE):
+            if stored[n] != "sha256:" + sha(out / n):
+                sys.exit(f"--same-car: {n} is not the one in {prev}")
+    else:
+        (out / DASH).write_bytes(apk.read_bytes())
     fontpack.build(out)   # this checkout's pack, over the previous release's
     modelpack.build(out)   # the Veloster's 3D model, out of the apps
-    usb_bundle(t, out, out / DASH, out / HUB)
+    if not a.same_car:
+        usb_bundle(t, out, out / DASH, out / HUB)
     files = sorted(p for p in out.iterdir() if p.is_file())
     sign = [f"AOSP platform 테스트 키 V1, cert SHA-256 `{CERT8}…`."]
     for p in files:
@@ -522,6 +535,7 @@ def main():
     st.add_argument("--version", help="default: the latest tag with the patch number + 1")
     st.add_argument("--asset", action="append", metavar="NAME=PATH", help="replace one of the previous release's files")
     st.add_argument("--publish", action="store_true")
+    st.add_argument("--same-car", action="store_true", help="only the phone's apps changed: the dashboard, My Apps and USB bundle of the previous release, not built again")
     te = s.add_parser("test")
     te.add_argument("--publish", action="store_true")
     te.add_argument("--move-tag", action="store_true", help=argparse.SUPPRESS)   # always now; old command lines still work

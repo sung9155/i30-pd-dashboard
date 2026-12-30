@@ -50,7 +50,7 @@ public class CarCrashTest {
             String r2=Report.text("a","b","c",null,"",null,null,"log");
             check(r2.contains("[최근 오류]\n없음")&&!r2.contains("[차 오류]")&&!r2.contains("log"),"log left out");
             StringBuilder big=new StringBuilder();for(int i=0;i<20;i++)big.append("record ").append(i).append(' ').append(new String(new char[2990]).replace('\0','x')).append('\n');
-            String r3=Report.text("a","b","c",null,null,big.toString(),"앱 기록","");check(r3.length()<Report.MAX_CHARS/2&&r3.contains("record 19"),"car section clipped, newest kept");
+            String r3=Report.text("a","b","c",null,null,big.toString(),"앱 기록","");check(r3.length()<Report.MAX_BYTES/2&&r3.contains("record 19"),"car section clipped, newest kept");
             System.out.println("PASS: car crash records: private, bounded, kept 5, line round trip, phone copy, report section");
         }finally{del(root);}
     }

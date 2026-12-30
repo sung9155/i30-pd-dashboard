@@ -106,6 +106,12 @@ DCT 클러치 잔량 % | DCT clutch life %
 블루투스 켜면 바로 재연결 · 폰 업데이트는 바뀐 부분만 | BT on: reconnects at once; phone updates: changes only
 화면 전환 효과 켬/끔 (기본 끔), 화면 바꾼 뒤 렉 고침 | Screen transition switch (off); less lag after a switch
 
+[phone 2.79.1] 2026-12-30
+고침: 긴 문제 신고가 전송되지 않던 것 | Fixed: long problem reports were not sent
+대기 중이던 신고는 앱을 열면 줄여서 다시 전송 | Waiting reports are shortened and sent on opening
+서버가 거절하면 전송 거부됨으로 표시 | A refused report now says Refused
+차 설정의 전송 대기를 연결 시 적용으로 | Waiting car settings now say Applies on connect
+
 [phone 2.79] 2026-12-29
 이 버전부터 GPL-3.0 전용 · 벨로스터 3D 모델은 따로 받기 | GPL-3.0-only now; Veloster 3D model is a separate download
 새 시험 차종 5종 · 차 앱 아이콘 (차 v1.40.0부터) | 5 trial cars and their app icons (car v1.40.0 or later)

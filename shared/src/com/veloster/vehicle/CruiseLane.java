@@ -171,10 +171,13 @@ final class CruiseLane {
     }
 
     /** Appends to FILE in dir; past max bytes it becomes OLD and a new one starts. Not on the main thread. */
-    static void write(File dir, List<String> out, int max) throws IOException {
-        dir.mkdirs(); File f = new File(dir, FILE), old = new File(dir, OLD);
+    static void write(File dir, List<String> out, int max) throws IOException { write(dir, FILE, OLD, null, out, max); }
+    /** The same for another log (MediaLog); head: a new file's first line, null none. */
+    static void write(File dir, String file, String oldFile, String head, List<String> out, int max) throws IOException {
+        dir.mkdirs(); File f = new File(dir, file), old = new File(dir, oldFile);
         if (f.length() > max) { old.delete(); if (!f.renameTo(old)) f.delete(); }
+        boolean fresh = head != null && f.length() == 0;
         OutputStreamWriter w = new OutputStreamWriter(new FileOutputStream(f, true), "UTF-8");
-        try { for (String s : out) w.write(s + "\n"); } finally { w.close(); }
+        try { if (fresh) w.write(head + "\n"); for (String s : out) w.write(s + "\n"); } finally { w.close(); }
     }
 }

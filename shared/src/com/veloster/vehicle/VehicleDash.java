@@ -1601,7 +1601,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
         if(ArtCache.shared==null)ArtCache.shared=new ArtCache(new java.io.File(engineCtx.getFilesDir(),"art"));   // album art by track
         if(CarOutlet.artSource==null)CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){return ArtworkLoader.forPhone(engineCtx,k,mediaState.snapshot(SystemClock.elapsedRealtime()));}};   // the car's art to the phone (artreq, issue #11)
-        if(!on)SpeedCamReader.set(false);
+        if(!on){SpeedCamReader.set(false);mediaLog(true);}
         if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
         if(on)peakStore(engineCtx);else if(peakStore!=null){peakStore.save();ClusterRenderer.TAXI.kept(true);}
         inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);if(!on){cfgWatch(engineCtx,false);mediaStop();}
@@ -1829,6 +1829,7 @@ public final class VehicleDash extends View implements Runnable {
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림
         laneLog(now);cruiseLog();   // 크루즈 · 차로 기록
+        mediaLog(false);
         {int was=WhyLog.SHARED.now();long len=WhyLog.SHARED.note(st.why,System.currentTimeMillis());   // '—' 이유 기록 (설정 → 진단 → 연결 상태)
          if(was!=st.why)android.util.Log.i("VehicleDash","WHY "+WHY_LOG[st.why]+(was!=0?" (was "+WHY_LOG[was]+", "+len/1000+" s)":""));}
         if((CarOutlet.open||CarOutlet.btOpen)&&CarOutlet.clients.get()>0&&(now<sumsAt||now-sumsAt>=1000)){sumsAt=now;CarOutlet.sums(CarSums.line());}   // the phone's TRIP · 에코 · 기록 numbers: the car's, once a second at most (all_dup 3A)
@@ -1868,6 +1869,18 @@ public final class VehicleDash extends View implements Runnable {
             try{CruiseLane.write(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),l,CruiseLane.MAX_B);}
             catch(java.io.IOException e){if(!cruiseSaid){cruiseSaid=true;android.util.Log.w("VehicleDash","CRUISE file: "+e);}}
         }});}catch(java.util.concurrent.RejectedExecutionException e){/* the next change tells more */}
+    }
+    private static final long MEDIA_LOG_MS=30000;private static long mediaLogAt;private static boolean mediaLogSaid,mediaLogHead;
+    /** MediaLog's rows to its file, every MEDIA_LOG_MS and when the engine stops; made into text and written on BEHIND. Test builds only. */
+    private static void mediaLog(boolean last){
+        MediaLog.on=com.veloster.diagnostics.ErrorLog.version.contains("test-");
+        final long now=SystemClock.elapsedRealtime();if(!MediaLog.on||!last&&now-mediaLogAt<MEDIA_LOG_MS)return;mediaLogAt=now;
+        final java.util.List<long[]> r=MediaLog.take();if(r==null)return;final long wall=System.currentTimeMillis();
+        BEHIND.execute(new Runnable(){public void run(){
+            java.util.List<String> l=MediaLog.text(r,now,wall);if(!mediaLogHead){mediaLogHead=true;l.add(0,"# "+com.veloster.diagnostics.ErrorLog.version);}
+            try{CruiseLane.write(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),MediaLog.FILE,MediaLog.OLD,MediaLog.HEAD,l,MediaLog.MAX_B);}
+            catch(java.io.IOException e){if(!mediaLogSaid){mediaLogSaid=true;android.util.Log.w("VehicleDash","MEDIA file: "+e);}}
+        }});
     }
     /** The WHY log line's words for CarEngine.WHY (ASCII, for the Pi's readers). */
     static final String[] WHY_LOG={"none","hscan","obd","link"};

@@ -3,12 +3,13 @@ package com.veloster.vehicle;
 /** The outlet's now-playing line, {"media":1,"src","title","artist","album","pos","dur","play","art","k"} (pos, dur: ms, -1
  *  unknown; play: 1 playing, 0 paused, -1 unknown; art: the head unit has art for it, its own or kept; ly: it has synced lyrics for it; inf: it has the phone's track info (MediaState.Info); k: ArtCache.key, what
  *  the phone sends art back for; rp: USB · 내 음악's play mode, this car takes 랜덤 · 반복), or {"media":0} when nothing plays. Only when it changes: a new track or source, art, play
- *  state, or the position off where it should be by more than 1 s (a seek, a stall; issue #11, was 3 s), looked at as each
+ *  state, or the position off where it should be by more than 0.5 s (a seek, a stall; 12-31, was 1 s: the phone's lyrics were up to 1 s off the car's), looked at as each
  *  position report comes (VehicleDash.mediaOut, MediaState.moved); the phone runs the clock in between. Plain Java. */
 public final class MediaLine {
-    /** Off by more than this from the clock the phone runs: sent. Above the rounding of a source that reports whole seconds (up to
-     *  1 s apart from the run clock while it plays on), so a steady track sends nothing. */
-    static final long SEEK_MS=1000;
+    /** Off by more than this from the clock the phone runs: sent. Looked at only as a report comes, so never more lines than
+     *  reports, and a steady track sends nothing. A source in whole seconds (Android Auto) whose reports sit on the edge of one may
+     *  step by 1 s on the car: the phone steps with it. */
+    static final long SEEK_MS=500;
     private String sent="";private long sentPos=-1,sentAt;private boolean sentPlaying;
     public String next(MediaState.Snapshot s,boolean art,long now){
         if(s==null||s.title.length()==0){if(sent.equals("0"))return null;sent="0";return "{\"media\":0}";}

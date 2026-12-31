@@ -169,7 +169,7 @@ public final class MediaReceiver extends BroadcastReceiver {
             if(intent.hasExtra("repeat"))state.playMode(source,Math.max(0,intent.getIntExtra("repeat",0)));   // USB, 내 음악: 랜덤 · 반복
             // Android Auto uses start_time/end_time; the other widget producers use audio_*.
             String position=source==4?"start_time":"audio_current_time";long now=SystemClock.elapsedRealtime();
-            String duration=source==4?"end_time":"audio_total_time";
+            String duration=source==4?"end_time":"audio_total_time";MediaState.Snapshot was=MediaLog.on?state.snapshot(now):null;
             state.update(source,intent.hasExtra("filename"),intent.getStringExtra("filename"),
                 intent.hasExtra("artist"),intent.getStringExtra("artist"),
                 intent.hasExtra(position),intent.getLongExtra(position,-1),
@@ -188,6 +188,7 @@ public final class MediaReceiver extends BroadcastReceiver {
                 // OEM partial widget broadcasts use -1 for an omitted field.
                 int status=intent.getIntExtra("playstate",-1);if(status==0||status==1)state.playback(source,status);
             }
+            if(was!=null)MediaLog.note(source,was,state.snapshot(now),intent.hasExtra(position),intent.getLongExtra(position,-1),intent.getIntExtra("update_key",-1),now);
             if(source==1){readTag();songSeen(intent);}
         }catch(RuntimeException e){android.util.Log.e("VehicleDash","Malformed media update",e);}
     }

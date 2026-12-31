@@ -30,7 +30,7 @@ ANDROID = {
  public void writeByteArray(byte[] b){q.add(b.clone());} public byte[] createByteArray(){return (byte[])q.poll();}
  public void writeStrongBinder(IBinder b){q.add(b==null?NULL:b);} public IBinder readStrongBinder(){Object o=q.poll();return o==NULL?null:(IBinder)o;}
  public void writeString(String s){q.add(s);} public void writeNoException(){} public void readException(){} }""",
-"android/os/Build.java": 'package android.os; public class Build { public static final String PRODUCT="pd_kr"; public static class VERSION { public static final String INCREMENTAL="eng.vmadmin.20260114.084130"; public static final int SDK_INT=17; } }',
+"android/os/Build.java": 'package android.os; public class Build { public static final String PRODUCT="pd_kr", DEVICE="daudioplus_pd_kr"; public static class VERSION { public static final String INCREMENTAL="eng.vmadmin.20260114.084130"; public static final int SDK_INT=17; } }',
 "android/util/Log.java": """package android.util; public class Log { public static final StringBuffer all=new StringBuffer();
  private static int add(String m){all.append(m).append('\\n');return 0;}
  public static int i(String t,String m){return add(m);} public static int w(String t,String m){return add(m);} public static int w(String t,String m,Throwable e){return add(m+" "+e);}

@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1231e] 2026-12-31
+후방 보기: 카메라가 늦게 닫혀도 앱을 바로 끝내지 않음 | Rear view: a slow camera close no longer quits the app
+후진하면 전처럼 순정 후방 화면이 먼저 나옴 | In reverse the stock view still comes first
+후방 보기 중 앱이 꺼지면 이유를 오류 기록에 남김 | If the app goes during rear view, the reason is recorded
+
 [car test-1231d] 2026-12-31
 그랜저 IG · 코나 · 맥스크루즈 표준형 내비: 값이 안 오는 이유 표시 | Standard units that get no car data now say so
 진단 기록에 차 값이 어디서 끊기는지 한 줄 추가 | Diagnostics: one line on where the car data stops

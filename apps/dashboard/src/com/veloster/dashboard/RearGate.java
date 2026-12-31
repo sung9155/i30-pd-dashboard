@@ -14,8 +14,8 @@ public final class RearGate {
     static final long HANDOVER_MS=4000;
     /** No picture this long after the start, and since the last frame. */
     static final int START_MS=3000,STALE_MS=850;
-    /** The camera may be kept this long after a close was asked for, and an open may take this long; past it the process ends itself
-     *  (RearPip.guard): the camera service takes the camera back from a process that is gone. */
+    /** The camera may be kept this long after a close was asked for; past it RearWait says when the process ends itself (RearPip.guard):
+     *  the camera service takes the camera back from a process that is gone. An open that takes longer than OPEN_MS is closed. */
     static final long RELEASE_MS=1000,OPEN_MS=3000;
 
     /** What the stock services said, each asked by itself: 0 no, 1 yes, UNKNOWN. variant: the camera set-up, 0 a single rear camera. */
@@ -41,7 +41,20 @@ public final class RearGate {
         return null;   // a manual's clutch ('?') closes nothing (owner 12-29): R itself does
     }
     static final String REVERSE="후진 중 · 순정 화면",STOCK="순정 카메라 사용 중",CALL="통화 중",UNREAD="순정 카메라 신호 없음",OTHER="지원 안 하는 카메라 구성",
-        SOON="순정 카메라 정리 중",STILL="정차 후 P · N에서",SILENT="차 신호 없음";
+        SOON="순정 카메라 정리 중",STILL="정차 후 P · N에서",SILENT="차 신호 없음",FAILED="후방 영상 없음";
+    /** Closed, the camera not back yet (RearWait): what says that it is wanted, or that this cannot be told; null: nobody asks for it. s null:
+     *  our own signals only. A call and standing still say nothing about the camera. */
+    static String wanted(Stock s,int view,int gear,long stockAgo,float kmh,char lever){
+        String own=blocked(true,view,gear,stockAgo,kmh,lever);
+        if(own!=null||s==null)return own;
+        if(s.reverse==1)return REVERSE;
+        if(s.front==1||s.rear==1)return STOCK;
+        return s.reverse!=0||s.front!=0||s.rear!=0?UNREAD:null;
+    }
+    /** A reason in plain letters, for the records (QrReport takes no others); not one of ours: as it is. */
+    static String code(String why){
+        return why==null?"none":why.equals(REVERSE)?"reverse":why.equals(STOCK)?"stock":why.equals(CALL)?"call":why.equals(UNREAD)?"unread":why.equals(OTHER)?"other-camera"
+            :why.equals(SOON)?"stock-just-now":why.equals(STILL)?"moving":why.equals(SILENT)?"no-car-signal":why.equals(FAILED)?"no-picture":why.replace(' ','-');}
     static boolean fresh(long now,long started,long frame){
         long age=now-(frame==0?started:frame);
         return age>=0&&age<(frame==0?START_MS:STALE_MS);

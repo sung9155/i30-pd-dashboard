@@ -11,7 +11,7 @@ public final class ErrorLog implements Thread.UncaughtExceptionHandler {
     public static volatile String version="?",pid;
     /** The car this runs in, asked when a record is written (toString: product, engine, gearbox, auto or picked); null: not said. */
     public static volatile Object car;
-    static String app(){Object c=car;String s=null;try{if(c!=null)s=c.toString();}catch(RuntimeException e){/* the record without it */}return s==null||s.isEmpty()?version:version+" · "+s;}
+    public static String app(){Object c=car;String s=null;try{if(c!=null)s=c.toString();}catch(RuntimeException e){/* the record without it */}return s==null||s.isEmpty()?version:version+" · "+s;}
     /** The phone link's last tries for the crash records (LinkRetry.note sets them); null: none. */
     public static volatile java.util.List<String> link;
     /** Run before the record is written: what must not wait for a dying app (후방 보기 gives the camera back). */
@@ -34,9 +34,11 @@ public final class ErrorLog implements Thread.UncaughtExceptionHandler {
         finally{if(previous!=null)previous.uncaughtException(thread,error);else error.printStackTrace(System.err);}
     }
     /** This process's last logcat lines (oldest first), empty when unknown: logcat -t, our pid only (CarCrash.ours). */
-    public static java.util.List<String> recentLog(){
-        java.util.List<String> out=new java.util.ArrayList<String>();String me=pid;if(me==null)return out;
-        try{Process p=new ProcessBuilder("logcat","-d","-v","threadtime","-t","400").redirectErrorStream(true).start();
+    public static java.util.List<String> recentLog(){return recentLog(pid,400);}
+    /** The same for a process that may be gone (RearMark), among the last lines lines. */
+    public static java.util.List<String> recentLog(String me,int lines){
+        java.util.List<String> out=new java.util.ArrayList<String>();if(me==null)return out;
+        try{Process p=new ProcessBuilder("logcat","-d","-v","threadtime","-t",String.valueOf(lines)).redirectErrorStream(true).start();
             try{java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(),"UTF-8"));
                 java.util.List<String> pids=java.util.Collections.singletonList(me);
                 for(String l;(l=in.readLine())!=null;)if(CarCrash.ours(l,pids))out.add(l);}

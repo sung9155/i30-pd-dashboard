@@ -85,6 +85,14 @@ public final class CarCrash {
         if(b!=null)if(same(a,b))s.append("-- 1 s later: the same --\n");else{s.append("-- 1 s later --\n");frames(s,b,8);}
         return tail(s,log,link);
     }
+    /** The app went without an exception (후방 보기, RearMark). lines: under the first line, our own words; QrReport takes the last one
+     *  that does not begin with two spaces for the error's name. stack, log: null when there is none. */
+    public static String note(long wall,String version,String thread,List<String> lines,StackTraceElement[] stack,List<String> log){
+        StringBuilder s=new StringBuilder(text(wall,CRASH,version,thread,null,null,null));
+        for(String l:lines)s.append(l).append('\n');
+        frames(s,stack,20);
+        return tail(s,log,null);
+    }
     private static boolean same(StackTraceElement[] a,StackTraceElement[] b){
         if(a==null||a.length!=b.length)return false;
         for(int i=0;i<a.length;i++)if(!a[i].equals(b[i]))return false;

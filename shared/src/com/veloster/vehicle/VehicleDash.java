@@ -225,6 +225,7 @@ public final class VehicleDash extends View implements Runnable {
     // ---- 후방 보기 (RearPip): the header's mirror opens the window, then steps its size ----
     private com.veloster.dashboard.RearPip rear;
     private void rearTap(){
+        if(rear==null?com.veloster.dashboard.RearPip.busy():!com.veloster.dashboard.RearPip.isOpen()){say(UiText.t("후방 카메라 닫는 중"));return;}
         if(rear!=null){if(rear.hidden())rear.close("tap");else rear.nextSize();return;}
         String no=picker?"설정 · 목록 닫고":rearHost.blocked(null);
         if(no!=null){say(UiText.t(no));return;}
@@ -244,7 +245,7 @@ public final class VehicleDash extends View implements Runnable {
         if(!HeaderTabs.rearOn){k.drop();say(UiText.t("후방 보기 꺼짐 · 설정 → 화면 옵션"));return;}
         if(picker){closeSettingsNow();showCluster();}   // the settings or the list give way; so do 내 차 and 네온 드라이브, until the window is gone
         if(ownView(screen)){int own=screen;exitOverlay.run();rearUnder=own;rearOver=screen;}
-        String no=k.next(now,rear==null&&activity.hasWindowFocus()&&!rearHost.covered(),rearHost.blocked(null));
+        String no=k.next(now,rear==null&&!com.veloster.dashboard.RearPip.busy()&&activity.hasWindowFocus()&&!rearHost.covered(),rearHost.blocked(null));
         if(no==null)rearOpen(at);
         else if(no.length()==0)postDelayed(this,40);
         else{android.util.Log.i("VehicleDash","REAR key refused +"+(now-at)+" ms: "+no);say(UiText.t(no));rearBack();}
@@ -255,13 +256,15 @@ public final class VehicleDash extends View implements Runnable {
     private final com.veloster.dashboard.RearPip.Host rearHost=new com.veloster.dashboard.RearPip.Host(){
             public String blocked(com.veloster.dashboard.RearGate.Stock s){long t=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,t);
                 return com.veloster.dashboard.RearPip.blocked(s,DATA.rearView(),v.valid?v.value:Float.NaN,DATA.lever(t));}
+            public String wanted(com.veloster.dashboard.RearGate.Stock s){long t=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,t);
+                return com.veloster.dashboard.RearPip.wanted(s,DATA.rearView(),v.valid?v.value:Float.NaN,DATA.lever(t));}
             public boolean covered(){return !resumed||picker||ownView(screen);}
             public float kmh(){Telemetry.Sample v=DATA.sample(7,SystemClock.elapsedRealtime());return v.valid?Telemetry.displayValue(7,v.value):Float.NaN;}
             public String driving(){long t=SystemClock.elapsedRealtime();Telemetry.Sample v=DATA.sample(7,t);char l=DATA.lever(t);return (v.valid?Math.round(v.value)+" km/h ":"no speed ")+(l==0?"-":String.valueOf(l));}
             public void say(String text){VehicleDash.say(text);}
             public void released(){rear=null;renderer.rearOpen=false;invalidate();if(com.veloster.dashboard.RearPip.KEY.pressed()!=0)post(rearTry);else if(!com.veloster.dashboard.RearPip.waits())rearBack();}
             public char lever(){return DATA.lever(SystemClock.elapsedRealtime());}
-            public void again(){if(rear==null&&HeaderTabs.rearOn&&activity.hasWindowFocus()&&!covered())rearOpen(com.veloster.dashboard.RearPip.AGAIN);else over();}
+            public void again(){if(rear==null&&!com.veloster.dashboard.RearPip.busy()&&HeaderTabs.rearOn&&activity.hasWindowFocus()&&!covered())rearOpen(com.veloster.dashboard.RearPip.AGAIN);else over();}
             public void over(){if(rear==null)rearBack();}};
     /** The back key: true when it left 내 차 / 네온 드라이브 or closed the open settings (the activity stays), false to let it go back as usual. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
@@ -1064,7 +1067,7 @@ public final class VehicleDash extends View implements Runnable {
         android.content.Intent again=activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
         ((android.app.AlarmManager)activity.getSystemService(android.content.Context.ALARM_SERVICE)).set(android.app.AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+500,
             android.app.PendingIntent.getActivity(activity,0,again,android.app.PendingIntent.FLAG_CANCEL_CURRENT));
-        activity.finish();System.exit(0);
+        com.veloster.dashboard.RearPip.bye();activity.finish();System.exit(0);
     }
     // ---- 설정 → 진단 → 설정 내보내기 · 가져오기 (USB): SettingsBackup.toJson / imported, one file at the stick's root ----
     /** The first mounted USB stick (listed in /proc/mounts: an unmounted /storage/usb0 is an empty folder on the system). */

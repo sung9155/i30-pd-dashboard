@@ -21,6 +21,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import com.veloster.diagnostics.CarCrash;
 import com.veloster.diagnostics.ErrorLog;
 import com.veloster.i18n.UiText;
 import com.veloster.vehicle.Look;
@@ -31,7 +32,7 @@ import com.veloster.vehicle.Look;
  *
  * The camera is the stock reverse view's: RearGate says when ours may have it, and every way out ends in free(). Three threads, so
  * that none waiting stops the way out: "vn-rear" alone opens and frees the camera; "vn-rear-guard" asks the gate every 40 ms, also
- * while an open is still running, and ends the process when the camera is not back in time; the UI thread watches the picture, what
+ * while an open is still running, and ends the process when the camera is not back in time (RearWait); the UI thread watches the picture, what
  * covers it, and the guard; it also looks now and then whether the frames hold a picture at all (RearSignal: a small label, or out of
  * sight while driving; the camera stays open; its numbers go to the log and FILE, written on a thread of its own). Closed by R, "vn-rear" stays and waits to open it again (RearBack). The stock events (VehicleDataClient) come in through give().
  */
@@ -39,6 +40,8 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     public interface Host{
         /** What our own signals say (RearGate, no stock service asked). Any thread. */
         String blocked(RearGate.Stock stock);
+        /** RearGate.wanted, once the window is closed. Any thread. */
+        String wanted(RearGate.Stock stock);
         /** Another page, the settings or the list is over the window's place. UI thread. */
         boolean covered();
         /** The speed as the dashboard shows it, NaN not known. */
@@ -75,16 +78,43 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     static void leave(){RearPip p=up;if(p!=null)p.closeNow("pause");}
     /** The dashboard lost the focus, or the back key: true when there was a window to be seen closing. */
     static boolean shut(String why){RearPip p=up;if(p==null||p.stopping)return false;p.close(why);return !p.signal.hidden;}
-    static boolean isOpen(){RearPip p=up;return p!=null&&!p.stopping;}
+    public static boolean isOpen(){RearPip p=up;return p!=null&&!p.stopping;}
     /** RearGate with the events above; stock null: only what is here already. */
     public static String blocked(RearGate.Stock stock,int view,float kmh,char lever){
         long at=stockAt,ago=at==0?-1:SystemClock.elapsedRealtime()-at;
         return stock==null?RearGate.blocked(RearGate.MOVING,view,gear,ago,kmh,lever):RearGate.blocked(RearGate.MOVING,stock,view,gear,ago,kmh,lever);
     }
+    public static String wanted(RearGate.Stock stock,int view,float kmh,char lever){
+        long at=stockAt;return RearGate.wanted(stock,view,gear,at==0?-1:SystemClock.elapsedRealtime()-at,kmh,lever);}
+    /** A window has the camera or has not given it back yet: no other may open. */
+    public static boolean busy(){return up!=null;}
+    /** The app ends because it was told to (VehicleDash.restartApp): nothing to report at the next start. */
+    public static void bye(){RearMark.clear(ErrorLog.dir());}
+    private static boolean looked,marked;
+    /** The process's first hold of the car data: did the last one go with our window up (RearMark)? Main thread. */
+    static void lookBack(Context c){
+        if(looked)return;looked=true;final Context a=c.getApplicationContext();final java.io.File dir=ErrorLog.dir();
+        if(dir==null||!new java.io.File(dir,RearMark.FILE).exists())return;
+        Thread t=new Thread("vn-rear-back"){public void run(){
+            android.os.Process.setThreadPriority(5);
+            try{
+                String[] m=RearMark.gone(dir,RearMark.boot(),installed(a),new java.io.File("/proc"),a.getPackageName());
+                java.util.List<String> log=m==null?null:ErrorLog.recentLog(m[0],4000);
+                if(m!=null&&!RearMark.stopped(log,m[1])){long w=System.currentTimeMillis();CarCrash.keep(dir,w,RearMark.gone(w,ErrorLog.app(),m[1],log));note("REAR the app was gone with the window up, opened "+m[1]);}
+                synchronized(RearPip.class){if(!marked)RearMark.clear(dir);}   // not the one of a window opened meanwhile
+            }catch(Exception e){Log.w("VehicleDash","REAR look back",e);}
+        }};
+        t.setDaemon(true);t.start();}
+    private static long installed(Context c)throws android.content.pm.PackageManager.NameNotFoundException{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).lastUpdateTime;}
+    /** Just before the camera is asked for; off once it is back. Not on the thread that opens it. */
+    private void mark(final boolean on){later(new Runnable(){public void run(){
+        synchronized(RearPip.class){try{marked=on;if(on)RearMark.put(ErrorLog.dir(),RearMark.boot(),installed(activity),android.os.Process.myPid(),wall);else RearMark.clear(ErrorLog.dir());}
+            catch(Exception e){Log.w("VehicleDash","REAR mark: "+e);}}
+    }});}
     /** CarPlayDest with the same events. */
     public static String carplay(int dipo,RearGate.Stock stock,int view,float kmh,char lever){
         long at=stockAt;return CarPlayDest.blocked(dipo,stock,view,gear,at==0?-1:SystemClock.elapsedRealtime()-at,kmh,lever);}
-    private static final String FAILED="후방 영상 없음";
+    private static final String FAILED=RearGate.FAILED;
     /** In the navi storage's i30dashboard folder: what REAR lines said, with the time. FILE, then OLD, MAX_B each. */
     static final String FILE="rear_view.log",OLD="rear_view.1.log";private static final int MAX_B=256*1024;
     /** Nothing to be seen, but Android draws it. */
@@ -100,7 +130,9 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     private RearStock stock;private volatile Camera camera;                 // vn-rear
     /** From just before Camera.open until the release came back. */
     private volatile boolean held;
-    private volatile long opening,stopAt,beat;private volatile boolean stopping;private volatile String why;
+    private volatile long opening,stopAt,beat;private volatile boolean stopping,crashed;private volatile String why;
+    private volatile long tick,heardAt;private volatile String asked;private boolean ending;   // the camera not back yet: guard, ask
+    private final long wall=System.currentTimeMillis();
 
     private static long now(){return SystemClock.elapsedRealtime();}
     /** pressed: the ☆ or MODE press it opens for (the log only), AGAIN after R, 0 none. */
@@ -123,8 +155,8 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         x.setOnClickListener(close);panel.setOnClickListener(close);panel.addView(x);
         small=label(UiText.t("작게"),.45f,Look.TEXT);small.setOnClickListener(new View.OnClickListener(){public void onClick(View v){nextSize();}});panel.addView(small);place();
         panel.setOnTouchListener(gesture);panel.setAlpha(FAINT);   // seen once the gate let it through (a TextureView not drawn gets no texture)
-        thread.start();worker=new Handler(thread.getLooper());up=this;waiting=null;
-        parent.addView(panel,position());ui.post(watch);
+        thread.start();worker=new Handler(thread.getLooper());
+        parent.addView(panel,position());up=this;waiting=null;ui.post(watch);
     }
     /** The window's last size and place (RearBox.save), for the next one. */
     private static final String BOX="rear_box";
@@ -199,14 +231,16 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
     /** Any thread: the log, and FILE without waiting for it. */
     private static void note(final String s){
         Log.i("VehicleDash",s);final long at=System.currentTimeMillis();
-        try{android.os.AsyncTask.SERIAL_EXECUTOR.execute(new Runnable(){public void run(){
+        later(new Runnable(){public void run(){file(s,at);}});
+    }
+    private static void later(Runnable r){try{android.os.AsyncTask.SERIAL_EXECUTOR.execute(r);}catch(java.util.concurrent.RejectedExecutionException e){/* the log has it */}}
+    private static void file(String s,long at){
             try{
                 java.io.File dir=new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30dashboard"),f=new java.io.File(dir,FILE),old=new java.io.File(dir,OLD);dir.mkdirs();
                 if(f.length()>MAX_B){old.delete();f.renameTo(old);}
                 java.io.FileWriter w=new java.io.FileWriter(f,true);
                 try{w.write(new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS",java.util.Locale.US).format(new java.util.Date(at))+" "+s+"\n");}finally{w.close();}
             }catch(java.io.IOException e){Log.w("VehicleDash","REAR file: "+e);}
-        }});}catch(java.util.concurrent.RejectedExecutionException e){/* the log has it */}
     }
     public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){if(stopping||texture!=null)return;texture=s;worker.post(new Runnable(){public void run(){open();}});}
     public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){}
@@ -228,6 +262,7 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
             Camera.getCameraInfo(0,i);if(i.facing!=Camera.CameraInfo.CAMERA_FACING_BACK){stop(FAILED,true);return;}
             ui.post(new Runnable(){public void run(){if(!stopping)panel.setAlpha(1);}});
             synchronized(this){if(stopping)return;opening=beat=now();held=true;}
+            mark(true);
             ErrorLog.onCrash=crash;Thread g=new Thread(guard,"vn-rear-guard");g.setDaemon(true);g.setPriority(Thread.MAX_PRIORITY);g.start();
             long t=now();Camera c=Camera.open(0);camera=c;opening=0;
             if(c==null){stop(FAILED,true);return;}
@@ -241,37 +276,68 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         }catch(Throwable e){opening=0;Log.w("VehicleDash","REAR not opened",e);stop(FAILED,true);}
     }
     private final Runnable guard=new Runnable(){public void run(){
+        RearWait wait=null;boolean asks=false,said=false;
         while(held){
             long t=now(),s=stopAt,o=opening;
-            if(s!=0&&t-s>RearGate.RELEASE_MS||s==0&&o!=0&&t-o>RearGate.OPEN_MS){
-                end();return;}
-            if(s==0){String no;try{no=host.blocked(stock.read());}catch(RuntimeException e){no=RearGate.UNREAD;}beat=now();if(no!=null)stop(no,true);}
-            SystemClock.sleep(s==0?40:10);
+            if(s==0){
+                if(o!=0&&t-o>RearGate.OPEN_MS){stop(FAILED,true);continue;}   // from here as any other close
+                String no;try{no=host.blocked(stock.read());}catch(RuntimeException e){no=RearGate.UNREAD;}beat=now();if(no!=null)stop(no,true);
+                SystemClock.sleep(40);continue;}
+            // the camera is to come back. This thread asks the stock services nothing any more: it must not hang.
+            if(wait==null)wait=new RearWait(s);
+            tick=t;
+            if(!asks&&t-s>=RearWait.ASK_MS){asks=true;Thread a=new Thread(ask,"vn-rear-ask");a.setDaemon(true);a.start();}
+            String c=why,must=crashed?"crash":c==RearGate.REVERSE||c==RearGate.STOCK?c:null,own;
+            try{own=host.wanted(null);}catch(RuntimeException e){own=RearGate.UNREAD;}
+            String by=wait.next(t,must,own,asked,heardAt);
+            if(by!=null){end(by);return;}
+            if(!said&&t-s>RearGate.RELEASE_MS){said=true;note("REAR camera not back after "+(t-s)+" ms, waiting: "+c+", "+host.driving());}
+            SystemClock.sleep(RearWait.STEP_MS);
         }
     }};
-    private void end(){
-        Log.e("VehicleDash","REAR camera not back, ending the app: "+(why==null?"open "+(now()-opening)+" ms":why+" "+(now()-stopAt)+" ms"));
-        android.os.Process.killProcess(android.os.Process.myPid());}
+    /** Beside the guard once the camera is late: a stock service that does not answer holds up this thread only. */
+    private final Runnable ask=new Runnable(){public void run(){
+        while(held){String s;try{s=host.wanted(stock.read());}catch(RuntimeException e){s=RearGate.UNREAD;}asked=s;heardAt=now();SystemClock.sleep(40);}
+    }};
+    /** UI thread, every 100 ms from RELEASE_MS on: a guard that hangs (it was asking a stock service that does not answer) ends the app too, by RELEASE_MS + 300. */
+    private final Runnable backup=new Runnable(){long seen;int same;public void run(){
+        if(!held)return;
+        long k=tick;same=k==seen?same+1:0;seen=k;
+        if(same>=3)end("guard");else ui.postDelayed(this,100);
+    }};
+    /** The process ends itself, so that the camera service takes the camera back. Why is kept first, but that has 80 ms and no more. */
+    private void end(final String by){
+        synchronized(this){if(ending)return;ending=true;}
+        try{
+            final String c=why;final long ms=now()-stopAt,at=System.currentTimeMillis();
+            final String s="REAR camera not back, ending the app: "+c+" "+ms+" ms, by "+by;
+            Log.e("VehicleDash",s);
+            Thread t=new Thread("vn-rear-end"){public void run(){
+                try{CarCrash.keep(ErrorLog.dir(),at,RearMark.ended(at,ErrorLog.app(),wall,c,ms,by,thread.getStackTrace()));RearMark.clear(ErrorLog.dir());file(s,at);}
+                catch(Throwable e){/* the end does not wait for it */}}};
+            t.setPriority(Thread.MAX_PRIORITY);t.start();t.join(80);
+        }catch(Throwable e){/* the end all the same */}
+        finally{android.os.Process.killProcess(android.os.Process.myPid());}}
     public void close(String reason){
         if(!stopping){
             if("focus".equals(reason)||"pause".equals(reason)||"covered".equals(reason)&&!activity.hasWindowFocus()){if(key!=0&&frame==0)KEY.again(key);}
             else if("tap".equals(reason)||"back".equals(reason)||"covered".equals(reason))KEY.stay();}
         stop(reason,false);}
     /** Leaving the dashboard: waits for the camera to be back (Android 4.2 slows the threads of an app that is behind). */
-    public void closeNow(String reason){close(reason);await(RearGate.RELEASE_MS);}
+    public void closeNow(String reason){close(reason);await(stopAt+RearGate.RELEASE_MS-now());}   // closed before: only what is left
     private void await(long ms){for(long end=now()+ms;held&&now()<end;)SystemClock.sleep(5);}
     /** Any thread, once. tell: the reason is shown (the driver did not ask for this close). */
     private void stop(final String reason,final boolean tell){
         synchronized(this){if(stopping)return;stopping=true;why=reason;stopAt=now();}
         worker.postAtFrontOfQueue(new Runnable(){public void run(){free();}});   // first: the camera
         ui.postAtFrontOfQueue(new Runnable(){public void run(){ui.removeCallbacks(watch);panel.setVisibility(View.INVISIBLE);if(tell&&!activity.isFinishing()&&activity.hasWindowFocus())host.say(UiText.t(reason));}});
-        ui.postDelayed(new Runnable(){public void run(){if(held)end();}},RearGate.RELEASE_MS+300);   // should the guard itself hang (a stock service that does not answer)
+        ui.postDelayed(backup,RearGate.RELEASE_MS);
     }
     /** vn-rear, once, behind whatever open() was doing. Said after the release, not before. */
     private void free(){
         Camera c=camera;camera=null;boolean had=held;
         if(c!=null){try{c.setErrorCallback(null);c.stopPreview();}catch(RuntimeException e){/* the release does it */}try{c.release();}catch(RuntimeException e){Log.w("VehicleDash","REAR release",e);}}
-        held=false;if(ErrorLog.onCrash==crash)ErrorLog.onCrash=null;if(up==this)up=null;
+        held=false;if(had)mark(false);if(ErrorLog.onCrash==crash)ErrorLog.onCrash=null;if(up==this)up=null;
         if(had)note("REAR released +"+(now()-stopAt)+" ms: "+why+(why==RearGate.REVERSE?" (stock "+stock.detected()+", now "+now()+")":why==RearGate.UNREAD?" ("+stock.last()+", asked "+(stopAt-beat)+" ms ago)":""));
         else note("REAR not opened: "+why);
         if(RearBack.arms(why,had,again))waitForP();else thread.quit();
@@ -302,5 +368,5 @@ public final class RearPip implements TextureView.SurfaceTextureListener {
         ui.post(new Runnable(){public void run(){if(waiting!=RearPip.this)return;waiting=null;if(open)host.again();else host.over();}});
     }};
     /** An uncaught exception anywhere in the app: 4.2 keeps the process, and so the camera, until the driver answers its window. */
-    private final Runnable crash=new Runnable(){public void run(){stop("crash",false);if(Thread.currentThread()==thread)free();else await(500);}};
+    private final Runnable crash=new Runnable(){public void run(){crashed=true;bye();stop("crash",false);if(Thread.currentThread()==thread)free();else await(500);}};
 }

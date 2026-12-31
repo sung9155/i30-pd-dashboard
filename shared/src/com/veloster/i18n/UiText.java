@@ -3761,6 +3761,7 @@ public final class UiText {
         EN.put("후방 영상 없음","No rear picture");
         EN.put("후방 카메라","Rear camera");
         EN.put("후방 카메라 = 누르면 계기판과 함께 열기, 다시 누르면 닫고 보던 화면으로\n계기판의 후방 보기도 함께 켜짐","Rear camera = a press opens it with the dashboard, another closes it and goes back\nRear view in the dashboard goes on with it");
+        EN.put("후방 카메라 닫는 중","Rear camera is closing");
         EN.put("후방 카메라 없음 · 계기판 업데이트","No rear camera there · update the dashboard");
         EN.put("후방 카메라일 땐 안 씀","Not used with Rear camera");
         EN.put("후진","Reverse");

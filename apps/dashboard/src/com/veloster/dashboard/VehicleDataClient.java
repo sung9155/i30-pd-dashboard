@@ -47,6 +47,7 @@ final class VehicleDataClient implements Runnable {
      *  hand-over from the dashboard to the window has no stop in between. Main thread. */
     private static final java.util.Set<Object> HOLDERS=new java.util.HashSet<Object>();
     static void hold(Context c,Object who,boolean on){
+        if(on)RearPip.lookBack(c);
         if(on)HOLDERS.add(who);else HOLDERS.remove(who);
         if(HOLDERS.isEmpty())shared(c).stop();else shared(c).start();
     }

@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1231b] 2026-12-31
+폰 가사와 재생 시간이 차와 0.5초 안으로 맞음 (전에는 1초) | Phone lyrics and time within 0.5 s of the car (was 1 s)
+재생 위치를 기록 파일에 남김, 곡 이름과 가사는 제외 | Play position kept in a log, no song names or lyrics
+
 [car test-1231a] 2026-12-31
 주행 요약: 12V 배터리 충전율과 전압 기록, 폰 리포트에 표시 | Drive summary: 12V charge and voltage, shown on the phone
 고침: 오디오를 끄거나 기기를 빼도 이전 곡이 남던 것 | Fixed: last song stayed after audio off or unplugging

@@ -84,7 +84,7 @@ class EngineStandingTests(unittest.TestCase):
                 src.append(p)
             src += [ROOT / 'shared/src/com/veloster/vehicle' / (n + '.java') for n in (
                 'EngineSound', 'ShiftBeep', 'Chimes', 'SoundLink', 'SourceTone', 'EngineSynth', 'RpmProjection', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine',
-                'EngineSamplePack', 'LoopEngine', 'LaunchWatch', *USERS, 'ExhaustEngine', 'CpuWatch', 'RingTail', 'SourceWatch')]
+                'EngineSamplePack', 'LoopEngine', 'LaunchWatch', *USERS, 'ExhaustEngine', 'PedalTone', 'CpuWatch', 'RingTail', 'SourceWatch')]
             r = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', tmp, *map(str, src)], capture_output=True, text=True, errors='replace')
             self.assertEqual(r.returncode, 0, r.stderr)
             bad = []

@@ -130,7 +130,7 @@ public class StreamTypeParameter {
 }''',
     'android/os/Environment.java': 'package android.os; public class Environment {public static java.io.File getExternalStorageDirectory(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-sdcard");}}',
     'com/veloster/vehicle/SettingsLayout.java': 'package com.veloster.vehicle; public class SettingsLayout {public static final int SOUND_MYCAR=18,SOUND_CALM=19,USER_V6=24;public static boolean TRIAL_SOUNDS=true;}',
-    'com/veloster/vehicle/SynthSet.java': 'package com.veloster.vehicle; public class SynthSet {public static final class Row {public int at;}static final int OLD=0,A=1,B=2,LOOP=0,PHYS=2;static final Row KIND=new Row();static final Row BASS=KIND;static final int[] BASS_HZ={0};static final Row[] ROWS={KIND};static final String[] B_ENGINES={};static int[] read(java.util.Map<String,?> m){return new int[1];}static Row engine(int k){return KIND;}static double[] params(int[] v){return new double[0];}}',   # 기존 소리: the old sounds only (tests/native and SynthSetTest have the new ones)
+    'com/veloster/vehicle/SynthSet.java': 'package com.veloster.vehicle; public class SynthSet {public static final class Row {public int at;}static final int OLD=0,A=1,B=2,LOOP=0,PHYS=2;static final Row KIND=new Row();static final Row BASS=KIND,PEDAL=KIND;static final int[] BASS_HZ={0};static final double[] PEDAL_BY={0,0,0};static final Row[] ROWS={KIND};static final String[] B_ENGINES={};static int[] read(java.util.Map<String,?> m){return new int[1];}static Row engine(int k){return KIND;}static double[] params(int[] v){return new double[0];}}',   # 기존 소리: the old sounds only (tests/native and SynthSetTest have the new ones)
     'com/veloster/vehicle/EnginePackIn.java': 'package com.veloster.vehicle; public class EnginePackIn {public static volatile int gen;}',
     'com/veloster/vehicle/ShiftGuide.java': '''package com.veloster.vehicle; public class ShiftGuide {
  public static class Beep {public static final int MAX_VOL=300;public static float soft(float x){return Math.max(-1,Math.min(1,x));}}
@@ -731,7 +731,7 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'RpmProjection', 'LaunchWatch', *USERS, 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch')]
+                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'RpmProjection', 'LaunchWatch', *USERS, 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine', 'ExhaustEngine', 'PedalTone', 'SynthRig', 'CpuWatch', 'RingTail', 'SourceWatch')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-Dvn.assets=' + str(ROOT / 'apps/dashboard/assets'), '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],

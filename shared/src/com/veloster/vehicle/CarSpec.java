@@ -121,6 +121,8 @@ public final class CarSpec {
         petrol("lfflphev_kr", "20p_at", "2.0 플러그인", 20, Trans.AT, 6, -1),
         petrol("aehev_kr", "16h_dct", "1.6 하이브리드", 16, Trans.DCT, 6, -1).fixed(0, 0, 45, 0, Float.NaN, Float.NaN),
         petrol("aephev_kr", "16p_dct", "1.6 플러그인", 16, Trans.DCT, 6, -1).fixed(0, 0, 43, 0, Float.NaN, Float.NaN),
+        petrol("ighev_kr", "24h_at", "2.4 하이브리드", 24, Trans.AT, 6, -1),
+        petrol("ighev19_kr", "24h_at", "2.4 하이브리드", 24, Trans.AT, 6, -1),
     };
     private static final CarSpec[] NONE = {};
     private static volatile String rowsOf = ""; private static volatile CarSpec[] rows = NONE;

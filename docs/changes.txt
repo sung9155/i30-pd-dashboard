@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1231f] 2026-12-31
+그랜저 IG 하이브리드 초기형 · 후기형 시험 차종 추가 (실차 확인 전) | Grandeur IG Hybrid added as trial cars
+표준형 내비: OBD로 읽기 시험 추가, 처음 값 끔 | Standard units: read over OBD (trial), off at first
+OBD로 읽기는 실차 확인 전, 답이 안 올 수 있음 | Read over OBD: not tried in a car, may get no answer
+
 [car test-1231e] 2026-12-31
 후방 보기: 카메라가 늦게 닫혀도 앱을 바로 끝내지 않음 | Rear view: a slow camera close no longer quits the app
 후진하면 전처럼 순정 후방 화면이 먼저 나옴 | In reverse the stock view still comes first

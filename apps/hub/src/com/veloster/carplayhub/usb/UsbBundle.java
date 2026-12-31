@@ -132,9 +132,9 @@ public final class UsbBundle {
         require(product.equals(liveProduct) && sdk == liveSdk, "made for " + product + " / API " + sdk);
     }
 
-    /** The 시험 cars after the AD and the JS (CarModel, owner 12-25 and 12-28): 쏘나타 뉴 라이즈, 아반떼 AD 후기형, 그랜저 IG, 코나 (two products), 투싼 TL 후기형, 베뉴, 싼타페 TM, 그랜저 IG 후기형; owner 12-30: i40 (two products), 맥스크루즈, 쏘나타 뉴 라이즈 and 아이오닉 hybrids. */
+    /** The 시험 cars after the AD and the JS (CarModel, owner 12-25 and 12-28): 쏘나타 뉴 라이즈, 아반떼 AD 후기형, 그랜저 IG, 코나 (two products), 투싼 TL 후기형, 베뉴, 싼타페 TM, 그랜저 IG 후기형; owner 12-30: i40 (two products), 맥스크루즈, 쏘나타 뉴 라이즈 and 아이오닉 hybrids; 12-31: the 그랜저 IG hybrids. */
     private static final String[] TABLED = {"lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr",
-        "vf_kr", "vfsd_kr", "nc18_kr", "lfflhev_kr", "lfflphev_kr", "aehev_kr", "aephev_kr"};
+        "vf_kr", "vfsd_kr", "nc18_kr", "lfflhev_kr", "lfflphev_kr", "aehev_kr", "aephev_kr", "ighev_kr", "ighev19_kr"};
     private static boolean tabled(String car) { for (String c : TABLED) if (c.equals(car)) return true; return false; }
 
     public static final String AD_FIRST = "v1.35.8", JS_FIRST = "v1.36.2";

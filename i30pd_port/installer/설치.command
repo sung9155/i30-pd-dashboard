@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-31'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-31.1'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -639,7 +639,7 @@ udev_fix() {
 while [ -z "$SERIAL" ]; do
   dl="$("$ADB" devices -l 2>&1)"; printf '%s\n' "$dl" >> "$LOG"
   # exactly pd_kr, not pd_kr2. 다른 차종 (owner 12-22, CarModel): 아래 정규식의 차(시험)도 앱 설치·삭제(ad_kr 말고는 신호 표가 든 앱만, 아래), 진단 기록은 D-Audio Plus 차 전부. 시동 안내 1초 패치는 pd_kr만
-  SERIAL="$(printf '%s\n' "$dl" | awk -v ad="$([ -z "$BOOT_FAST$BOOT_REMOVE" ] && echo 1)" -v diag="$DIAG" '$2=="device" && (/product:pd_kr( |$)/ || ad && /product:(ad|js|lffl|adpe|ig|os|os19|tlfl|qx|tm|ig19|vf|vfsd|nc18|lfflhev|lfflphev|aehev|aephev)_kr( |$)/ || diag && /device:daudioplus/) {print $1; exit}')"
+  SERIAL="$(printf '%s\n' "$dl" | awk -v ad="$([ -z "$BOOT_FAST$BOOT_REMOVE" ] && echo 1)" -v diag="$DIAG" '$2=="device" && (/product:pd_kr( |$)/ || ad && /product:(ad|js|lffl|adpe|ig|os|os19|tlfl|qx|tm|ig19|vf|vfsd|nc18|lfflhev|lfflphev|aehev|aephev|ighev|ighev19)_kr( |$)/ || diag && /device:daudioplus/) {print $1; exit}')"
   [ -n "$SERIAL" ] && break
   [ -n "$YES" ] && die '차(pd_kr)를 찾지 못했습니다.' 1
   if printf '%s' "$dl" | grep -q unauthorized; then wait_ '→ 차 화면에 "USB 디버깅 허용" 창이 뜨면 [항상 허용] 하세요.' 33
@@ -682,10 +682,10 @@ case "$device" in
   *)               board="확인 안 됨 ($device)" ;;
 esac
 note "내비: $board / 빌드 $build / USB $usbst"
-carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr|lffl_kr|adpe_kr|ig_kr|os_kr|os19_kr|tlfl_kr|qx_kr|tm_kr|ig19_kr|vf_kr|vfsd_kr|nc18_kr|lfflhev_kr|lfflphev_kr|aehev_kr|aephev_kr) echo '(시험 · 실차에서 확인 전)' ;; *) echo '(기록만)' ;; esac)"
-case "$device:$carp" in daudiopluslow*:ig_kr|daudiopluslow*:ig19_kr|daudiopluslow*:os_kr|daudiopluslow*:os19_kr|daudiopluslow*:nc18_kr) warn '이 차의 블루링크 없는 표준형 내비는 RPM · 속도 · 온도 같은 차 값을 앱에 보내지 않습니다. 설치는 되지만 값은 전부 —로 나옵니다.' ;; esac
+carp="$(prop ro.product.name)"; [ "$carp" = pd_kr ] || warn "다른 차종: $carp $(case "$carp" in ad_kr|js_kr|lffl_kr|adpe_kr|ig_kr|os_kr|os19_kr|tlfl_kr|qx_kr|tm_kr|ig19_kr|vf_kr|vfsd_kr|nc18_kr|lfflhev_kr|lfflphev_kr|aehev_kr|aephev_kr|ighev_kr|ighev19_kr) echo '(시험 · 실차에서 확인 전)' ;; *) echo '(기록만)' ;; esac)"
+case "$device:$carp" in daudiopluslow*:ig_kr|daudiopluslow*:ig19_kr|daudiopluslow*:ighev_kr|daudiopluslow*:os_kr|daudiopluslow*:os19_kr|daudiopluslow*:nc18_kr) warn '이 차의 블루링크 없는 표준형 내비는 RPM · 속도 · 온도 같은 차 값을 앱에 보내지 않습니다. 설치는 되지만 값은 전부 —로 나옵니다. 테스트 버전에는 엔진에 직접 묻는 시험 기능(설정 → 진단 → OBD로 읽기)이 있지만 실차 확인 전이라 답이 없을 수 있습니다.' ;; esac
 # v1.36.1까지의 앱에는 JS 신호 표가 없다: 표가 든 앱은 ZIP 안에 assets/cars/js_kr이 있다(이름은 압축되지 않음). 폴더에 둔 APK도 여기서 걸린다. 벨로스터 N(jsn_kr)은 위에서 걸린다(두 차는 ro.product.vcrm.model이 둘 다 js라 product로만 가른다).
-# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터. 코나(os_kr·os19_kr)·투싼 TL 후기형(tlfl_kr)·베뉴(qx_kr)·싼타페 TM(tm_kr)·그랜저 IG 후기형(ig19_kr)은 v1.40.0부터(테스트는 test-1228f, 그랜저는 test-1228h). i40(vf_kr·vfsd_kr)·맥스크루즈(nc18_kr)·쏘나타 뉴 라이즈와 아이오닉의 하이브리드·플러그인(lfflhev_kr·lfflphev_kr·aehev_kr·aephev_kr)은 test-1230d부터.
+# 쏘나타 뉴 라이즈(lffl_kr)는 test-1225l부터, 아반떼 AD 후기형(adpe_kr)은 test-1225r부터, 그랜저 IG(ig_kr)는 test-1225s부터, 정식은 v1.38.0부터. 코나(os_kr·os19_kr)·투싼 TL 후기형(tlfl_kr)·베뉴(qx_kr)·싼타페 TM(tm_kr)·그랜저 IG 후기형(ig19_kr)은 v1.40.0부터(테스트는 test-1228f, 그랜저는 test-1228h). i40(vf_kr·vfsd_kr)·맥스크루즈(nc18_kr)·쏘나타 뉴 라이즈와 아이오닉의 하이브리드·플러그인(lfflhev_kr·lfflphev_kr·aehev_kr·aephev_kr)은 test-1230d부터. 그랜저 IG 하이브리드(ighev_kr·ighev19_kr)는 test-1231f부터.
 if [ "$carp" != pd_kr ] && [ "$carp" != ad_kr ] && [ -z "$NO_APPS" ]; then
   p="$(local_apk dashboard-i30pd-platform.apk)"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/dashboard-i30pd-platform.apk"
   has=1; LC_ALL=C grep -aqF "assets/cars/$carp" "$p" || has=

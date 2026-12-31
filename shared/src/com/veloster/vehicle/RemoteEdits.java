@@ -86,7 +86,7 @@ public final class RemoteEdits {
         restoring=json;restoringId=id;
         return parked(car.speed())?null:ack(id,"waiting","설정 되돌리기","정차 시 적용");
     }
-    static boolean parked(float kmh){return Float.isNaN(kmh)||kmh<1;}   // as 정비's manual entry (MaintDialogs.parked): no speed signal
+    static boolean parked(float kmh){return Float.isNaN(kmh)?!ObdOnly.unsure():kmh<1;}   // as 정비's manual entry (MaintDialogs.parked): no speed signal
     // (ACC, the engine off) counts as stopped, or an edit made then would wait for ever; these settings only change the look
 
     // ---- 정비 ----

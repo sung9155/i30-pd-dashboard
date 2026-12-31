@@ -66,7 +66,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/NumText.java", ROOT / "shared/src/com/veloster/vehicle/RpmText.java",
                ROOT / "shared/src/com/veloster/vehicle/GraphSpan.java", ROOT / "shared/src/com/veloster/vehicle/DragTrace.java", ROOT / "shared/src/com/veloster/vehicle/TestShortcut.java", ROOT / "shared/src/com/veloster/vehicle/Taps.java",
                ROOT / "shared/src/com/veloster/vehicle/ClusterPicker.java",
-               ROOT / "shared/src/com/veloster/vehicle/SettingsLayout.java", ROOT / "shared/src/com/veloster/vehicle/WhyLog.java",
+               ROOT / "shared/src/com/veloster/vehicle/SettingsLayout.java", ROOT / "shared/src/com/veloster/vehicle/ObdOnly.java", ROOT / "shared/src/com/veloster/vehicle/WhyLog.java",
                ROOT / "shared/src/com/veloster/vehicle/SparkRetard.java",
                ROOT / "shared/src/com/veloster/vehicle/VirtualDyno.java", ROOT / "shared/src/com/veloster/vehicle/Grade.java", ROOT / "shared/src/com/veloster/vehicle/FuelCheck.java",
                ROOT / "shared/src/com/veloster/vehicle/DayPhase.java",

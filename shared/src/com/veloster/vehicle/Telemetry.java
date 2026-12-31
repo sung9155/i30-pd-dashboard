@@ -566,6 +566,14 @@ public final class Telemetry {
             // monitor status, A bit 7 = MIL (SAE J1979). Shown only after two replies in a row agree, so one odd reply
             // neither lights nor clears it; no reply for STALE_MS and it goes unknown (dark), never "on".
             case 0x01: {boolean on=(a&0x80)!=0;if(milSeen&&on==milLast)put(MIL,on?1:0,true,now);milSeen=true;milLast=on;} break;
+            // OBD로 읽기 (ObdOnly): asked on a unit without Blue Link alone, SAE J1979's own formulas
+            case 0x0c: put(0,(a<<8|b)/4f,true,now); break;                // engine speed, (256A+B)/4 rpm
+            case 0x0d: put(7,a,true,now);if(ObdOnly.on)ObdOnly.heard=true; break;   // vehicle speed, A km/h
+            case 0x05: put(2,a-40,true,now); break;                       // coolant, A-40 °C
+            case 0x0f: put(INTAKE,a-40,true,now); break;                  // intake air, A-40 °C
+            case 0x04: put(ENGINE_LOAD,a*100f/255,true,now); break;       // calculated load, A*100/255 %
+            case 0x11: put(THROTTLE_POS,a*100f/255,true,now); break;      // throttle position, A*100/255 %
+            case 0x42: put(BAT_VOLTAGE,(a<<8|b)/1000f,true,now); break;   // control module voltage, (256A+B)/1000 V
             case 0x46: if(!ambientHscan)put(AMBIENT,a-40,true,now); break;                  // ambient air temperature, A-40 °C
             case 0x2f: put(FUEL_LEVEL,a*100f/255,true,now); break;        // fuel tank level, A*100/255 %
             case 0x3c: put(CAT_TEMP,((a<<8|b)/10f)-40,true,now); break;   // catalyst temperature, (256A+B)/10-40 °C
@@ -1163,7 +1171,7 @@ public final class Telemetry {
             case CarModel.B1_TCU1:hType=u[2]>>4;lever(u,now);break;
             case CarModel.B1_TCU2:{int g=u[1]&15;hintGear(g,now);put(8,g,g>=1&&g<=8,now);break;}
             case CarModel.HEV_GEAR:{int g=u[0]>>4;put(8,g,g>=1&&g<=6,now);}   // the Ioniq's TCU sends the gear it is in; falls through
-            case CarModel.HEV_LEVER:lever(u,now);break;   // the LF's only the one it aims at: no gear shown
+            case CarModel.HEV_LEVER:lever(u,now);break;   // the LF's and the Grandeur's only the one it aims at: no gear shown
         }
     }
     /** G_SEL_DISP / CF_Tcu_GarSelDisp, byte1 bits 0-3: the stock names P 0, D 5, N 6, R 7, sports mode 8. A frame of zeros only: nobody sends it (a manual). */

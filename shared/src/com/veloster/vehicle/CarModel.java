@@ -11,7 +11,7 @@ package com.veloster.vehicle;
  *        The LF, the AD facelift and the Grandeur IG as well: their own tables. So the Kona, the Tucson TL facelift, the Venue and the
  *        Santa Fe TM (owner 12-28): each one's table is told from its own image's product features, never guessed. The Grandeur IG
  *        facelift too (owner 12-28). The i40, the Maxcruz and the LF and Ioniq hybrids (owner 12-30, item 554): messages of their own, so only
- *        what the stock parser reads is read (docs/OTHER_CARS_ko.md).
+ *        what the stock parser reads is read (docs/OTHER_CARS_ko.md). The Grandeur IG hybrids, early and facelift (owner 12-31), the same way.
  * RECORD any other product: nothing decoded, every value '—'. The installers still make a 진단 기록 and a 주행 기록.
  *
  * trans, turbo: what the car is taken for until CarSense has recognised its engine and gearbox (CarSpec's rows); trans null =
@@ -50,7 +50,7 @@ public final class CarModel {
     /** The logo: the PD's as before, the AD (early and facelift) "AD", the Veloster 1.6 "JS" (owner 12-22), every other 시험 car its code, else none. */
     private static final String[][] LOGOS = {{"pd_kr", "i30 PD"}, {"ad_kr", "AD"}, {"adpe_kr", "AD"}, {"js_kr", "JS"}, {"lffl_kr", "LF"}, {"ig_kr", "IG"},
         {"os_kr", "OS"}, {"os19_kr", "OS"}, {"tlfl_kr", "TL"}, {"qx_kr", "QX"}, {"tm_kr", "TM"}, {"ig19_kr", "IG"},
-        {"vf_kr", "VF"}, {"vfsd_kr", "VF"}, {"nc18_kr", "NC"}, {"lfflhev_kr", "LF"}, {"lfflphev_kr", "LF"}, {"aehev_kr", "AE"}, {"aephev_kr", "AE"}};
+        {"vf_kr", "VF"}, {"vfsd_kr", "VF"}, {"nc18_kr", "NC"}, {"lfflhev_kr", "LF"}, {"lfflphev_kr", "LF"}, {"aehev_kr", "AE"}, {"aephev_kr", "AE"}, {"ighev_kr", "IG"}, {"ighev19_kr", "IG"}};
     static String logo(String product) { for (String[] l : LOGOS) if (l[0].equals(product)) return l[1]; return ""; }
 
     /** 설정 → 차 · 번호판 → 앱 아이콘 (owner 12-25): the picture that stands for this app in 내 앱 (its 계기판 card) and on the phone's update
@@ -127,6 +127,10 @@ public final class CarModel {
     /** Can2AAEHEVMessage / Can2AAEPHEVMessage, the Ioniq hybrid and plug-in. Its parser reads neither the doors nor the outside temperature: dropped. */
     private static final int[] AEHEV_AT = slots(0x01, 0x00, 0x09, HEV_RPM, 0x0a, HEV_PEDAL, 0x0b, HEV_COOLANT, 0x15, GW_ODO, 0x16, GW_SPEED, 0x17, HEV_RANGE, 0x1f, ABS_LAMP, 0x20, HEV_GEAR);
     private static final int[] AEPHEV_AT = slots(0x01, 0x00, 0x09, HEV_RPM, 0x0a, HEV_PEDAL, 0x0b, HEV_COOLANT, 0x15, GW_ODO, 0x16, GW_SPEED, 0x17, HEV_RANGE, 0x20, ABS_LAMP, 0x21, HEV_GEAR);
+    /** Can2AIGHEVMessage, the Grandeur IG hybrid before and after the facelift (hyundaiD ighev, hyundaiG ighev19, V141: the facelift's file list takes
+     *  com.hkmc.software.vcrm out again, so both are 2A, model "ig" with the hybrid feature). Both micoms copy the same messages, by CAN id. The Ioniq's
+     *  parser with the Ioniq's slots, but on this car it takes only the gear TCU11 aims at, not the one in: no gear shown. */
+    private static final int[] IGHEV_AT = slots(0x01, 0x00, 0x09, HEV_RPM, 0x0a, HEV_PEDAL, 0x0b, HEV_COOLANT, 0x15, GW_ODO, 0x16, GW_SPEED, 0x17, HEV_RANGE, 0x1f, ABS_LAMP, 0x20, HEV_LEVER);
 
     static final CarModel PD = new CarModel("pd_kr", "i30 PD", FULL, null, true, null);
     // the 1.6 GDi 6AT is the common trim (NA)
@@ -137,7 +141,7 @@ public final class CarModel {
     static final CarModel LF = new CarModel("lffl_kr", "쏘나타 뉴 라이즈", TRIAL, VehicleProfile.Trans.AT, false, LF_AT);
     /** 아반떼 AD 후기형 (더 뉴 아반떼, 2018.9 on; owner 12-25): taken for the common 1.6 with the IVT until recognised, so no gear number yet. */
     static final CarModel ADPE = new CarModel("adpe_kr", "아반떼 AD 후기형", TRIAL, VehicleProfile.Trans.IVT, false, ADPE_AT);
-    /** 그랜저 IG before the facelift (2016.11 ~ 2019.10; owner 12-25): 6 or 8 gears, no turbo but the diesel's. The hybrid is another product: RECORD. */
+    /** 그랜저 IG before the facelift (2016.11 ~ 2019.10; owner 12-25): 6 or 8 gears, no turbo but the diesel's. The hybrid is another product: IGH. */
     static final CarModel IG = new CarModel("ig_kr", "그랜저 IG", TRIAL, VehicleProfile.Trans.AT, false, IG_AT);
 
     /** 코나 (owner 12-28): two products, the same car and table. 1.6 turbo or 1.6 diesel, both with the 7DCT. The EV is another product: RECORD. */
@@ -149,7 +153,7 @@ public final class CarModel {
     static final CarModel QX = new CarModel("qx_kr", "베뉴", TRIAL, VehicleProfile.Trans.IVT, false, ADPE_AT);
     /** 싼타페 TM before the facelift (2018.2 ~ 2020.6; owner 12-28): always 8 gears. */
     static final CarModel TM = new CarModel("tm_kr", "싼타페 TM", TRIAL, VehicleProfile.Trans.AT, false, ADPE_AT);
-    /** 그랜저 IG 후기형 (더 뉴 그랜저, 2019.11 ~ 2022; owner 12-28): 2.5, 3.3 or 3.0 LPi, no diesel. The hybrid is another product with the early hybrid's table: RECORD. */
+    /** 그랜저 IG 후기형 (더 뉴 그랜저, 2019.11 ~ 2022; owner 12-28): 2.5, 3.3 or 3.0 LPi, no diesel. The hybrid is another product: IGH19. */
     static final CarModel IG19 = new CarModel("ig19_kr", "그랜저 IG 후기형", TRIAL, VehicleProfile.Trans.AT, false, IG19_AT);
     /** i40, two products of one car (saloon and wagon): 2.0 with the 6AT, 1.7 diesel with the 7DCT. */
     static final CarModel VF = new CarModel("vf_kr", "i40", TRIAL, VehicleProfile.Trans.AT, false, VF_AT);
@@ -160,7 +164,10 @@ public final class CarModel {
     static final CarModel LFP = new CarModel("lfflphev_kr", "쏘나타 PHEV", TRIAL, VehicleProfile.Trans.AT, false, LFHEV_AT);
     static final CarModel AEH = new CarModel("aehev_kr", "아이오닉 HEV", TRIAL, VehicleProfile.Trans.DCT, false, AEHEV_AT);
     static final CarModel AEP = new CarModel("aephev_kr", "아이오닉 PHEV", TRIAL, VehicleProfile.Trans.DCT, false, AEPHEV_AT);
-    private static final CarModel[] CARS = {PD, AD, JS, LF, ADPE, IG, OS, OS19, TL, QX, TM, IG19, VF, VFSD, NC, LFH, LFP, AEH, AEP};
+    /** 그랜저 IG 하이브리드 (2017.3 ~ 2019.10) and 후기형 하이브리드 (2019.11 ~ 2022): the same 2.4 with the 6AT and the same table. */
+    static final CarModel IGH = new CarModel("ighev_kr", "그랜저 IG HEV", TRIAL, VehicleProfile.Trans.AT, false, IGHEV_AT);
+    static final CarModel IGH19 = new CarModel("ighev19_kr", "그랜저 IG 후기형 HEV", TRIAL, VehicleProfile.Trans.AT, false, IGHEV_AT);
+    private static final CarModel[] CARS = {PD, AD, JS, LF, ADPE, IG, OS, OS19, TL, QX, TM, IG19, VF, VFSD, NC, LFH, LFP, AEH, AEP, IGH, IGH19};
 
     public static CarModel of(String product) {
         for (CarModel c : CARS) if (c.product.equals(product)) return c;
@@ -197,7 +204,7 @@ public final class CarModel {
     /** The 1B messages (i40, Maxcruz). */
     boolean old() { return this == VF || this == VFSD || this == NC; }
     /** The engine rests while the car drives: 0 rpm is not the engine switched off (MaintLog). */
-    public boolean hybrid() { return this == LFH || this == LFP || this == AEH || this == AEP; }
+    public boolean hybrid() { return this == LFH || this == LFP || this == AEH || this == AEP || this == IGH || this == IGH19; }
     /** 스마트 크루즈 작동 · 차로 인식 (CruiseLane, owner 12-29) are read: the PD only, no other car's frames were ever looked at. */
     public boolean cruiseLane() { return SettingsLayout.CRUISE_LANE && this == PD; }
     /** What was proven on the PD only goes out: requests to the car's units (trouble codes; not ECU 번호: ids) and a new navigation patch. Not on the

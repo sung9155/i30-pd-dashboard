@@ -1009,6 +1009,7 @@ public final class PitRenderer {
                     else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
                     break;
                 default:if(i==SettingsLayout.DIAG_LINK){int y=WhyLog.SHARED.now();name="연결 상태";sub=y!=0?CarEngine.WHY[y]:CarModel.silent(CarModel.current().product,android.os.Build.DEVICE)?SILENT:"정상";value="기록  ›";}   // '—' 이유 (owner 12-19: here, not in the header)
+                    else if(i==SettingsLayout.DIAG_OBD){String[] o=ObdOnly.said();sel=ObdOnly.on;name="OBD로 읽기 · 시험";sub=UiText.t(o[0])+o[1];value=ObdOnly.on?"켬":"끔";}
                     else if(i==SettingsLayout.DIAG_HUB){name="내 앱";sub="앱 실행 · 내비 설정 바로가기";value="열기  ›";}
                     else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;noSw=true;name="폰 연결";value=(btOutName==null?UiText.t("끔"):btOutName)+"  ›";   // ›: a tap opens the phone list
                         sub=btOutName==null?"첫 페어링은 카플레이 연결 해제 후":btOutState;}

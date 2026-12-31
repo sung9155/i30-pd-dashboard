@@ -25,8 +25,8 @@ public final class QrReportPage {
         for(int i=f.length-1;i>=0;i--)try{String t=com.veloster.diagnostics.Report.read(f[i]);if(QrReport.brief(t)!=null)r.records.add(t);}catch(java.io.IOException e){/* the report without it */}
         return r;
     }
-    static boolean can(Telemetry.Sample[] s){return ok(s,0)||ok(s,7);}
-    static boolean obd(Telemetry.Sample[] s){return ok(s,Telemetry.FUEL_LEVEL)||ok(s,Telemetry.ABS_LOAD)||ok(s,Telemetry.CAT_TEMP);}
+    static boolean can(Telemetry.Sample[] s){return !ObdOnly.on&&(ok(s,0)||ok(s,7));}   // OBD로 읽기: they are the engine's replies
+    static boolean obd(Telemetry.Sample[] s){return ObdOnly.on&&(ok(s,0)||ok(s,7))||ok(s,Telemetry.FUEL_LEVEL)||ok(s,Telemetry.ABS_LOAD)||ok(s,Telemetry.CAT_TEMP);}
     private static boolean ok(Telemetry.Sample[] s,int i){return s!=null&&s[i]!=null&&s[i].valid;}
 
     private final QrReport q;private final Qr z;private final String last,lastDay;

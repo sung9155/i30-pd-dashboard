@@ -36,9 +36,9 @@ ANDROID = {
  public static int i(String t,String m){return add(m);} public static int w(String t,String m){return add(m);} public static int w(String t,String m,Throwable e){return add(m+" "+e);}
  public static int e(String t,String m){return add(m);} public static int e(String t,String m,Throwable e){return add(m+" "+e);} }""",
 "android/content/SharedPreferences.java": "package android.content; public interface SharedPreferences { int getInt(String k,int d); boolean getBoolean(String k,boolean d); }",
-"android/content/Intent.java": """package android.content; public class Intent { private final android.os.Bundle b; public Intent(android.os.Bundle b){this.b=b;} public android.os.Bundle getExtras(){return b;} }""",
+"android/content/Intent.java": """package android.content; public class Intent { private final android.os.Bundle b; public Intent(android.os.Bundle b){this.b=b;} public android.os.Bundle getExtras(){return b;} public String action; public String getAction(){return action;} }""",
 "android/os/Bundle.java": "package android.os; public class Bundle { public final java.util.HashMap<String,Object> m=new java.util.HashMap<String,Object>(); public Object get(String k){return m.get(k);} }",
-"android/content/IntentFilter.java": "package android.content; public class IntentFilter { public final String action; public IntentFilter(String a){action=a;} }",
+"android/content/IntentFilter.java": "package android.content; public class IntentFilter { public String action=String.valueOf(new char[0]); public IntentFilter(){} public IntentFilter(String a){action=a;} public void addAction(String a){action+=a+' ';} }",
 "android/content/BroadcastReceiver.java": "package android.content; public abstract class BroadcastReceiver { public boolean first; public final boolean isInitialStickyBroadcast(){return first;} public abstract void onReceive(Context c,Intent i); }",
 }
 
@@ -56,7 +56,10 @@ SIM = {
  public Context getApplicationContext(){return this;} public SharedPreferences getSharedPreferences(String n,int m){return this;}
  public int getInt(String k,int d){Object v=prefs.get(k);return v==null?d:(Integer)v;} public boolean getBoolean(String k,boolean d){Object v=prefs.get(k);return v==null?d:(Boolean)v;}
  /** The stock broadcast is sticky: returned at once, its own callback seconds later (the main thread is busy at a start). */
- public Intent registerReceiver(final BroadcastReceiver r,IntentFilter f){if(!f.action.equals("com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED"))throw new AssertionError(f.action);
+ public BroadcastReceiver screen;   // OBD로 읽기 listens to it, on its own units alone
+ public void screen(String action){Intent i=new Intent(null);i.action=action;screen.onReceive(this,i);}
+ public Intent registerReceiver(final BroadcastReceiver r,IntentFilter f){if(f.action.contains("SCREEN_OFF")){screen=r;return null;}
+  if(!f.action.equals("com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED"))throw new AssertionError(f.action);
   rx.add(r);final Intent i=sticky;if(i!=null)sim.Clock.in(9000,new Runnable(){public void run(){r.first=true;r.onReceive(Context.this,i);r.first=false;}});return i;}
  public void acc(Object st,long late){android.os.Bundle b=new android.os.Bundle();b.m.put("android.ibox.mode.EXTRA_ACC_STATUS",st);final Intent i=new Intent(b);sticky=i;
   for(final BroadcastReceiver r:rx)sim.Clock.in(late,new Runnable(){public void run(){r.onReceive(Context.this,i);}});} }""",
@@ -79,6 +82,8 @@ public final class Clock {
 public final class Micom extends Binder {
  public static final int EMS=0x27,TCU=0x26,BCM=0x30;public static final long GUARD=7000;
  public boolean diesel,power,locked;public long onAt=Long.MIN_VALUE/2,refuseUntil;
+ public long rtt=45;public boolean mute;   // the engine's reply time, and no reply at all (OBD로 읽기)
+ public int listening(){return listeners.size();}
  public int outside;   // another tester on the engine: 0 none, 1 a HUD (we are answered nine times in ten), 2 one that keeps the engine to itself
  public final Map<String,byte[]> says=new HashMap<String,byte[]>();public int pending;   // ECU 번호: the replies by "ecu request"; how many times 7F xx 78 goes ahead of a CVN
  public final List<long[]> asked=new ArrayList<long[]>();   // {up, ecu, service, identifier}
@@ -93,7 +98,7 @@ public final class Micom extends Binder {
   if(power&&now-onAt<GUARD&&!locked){locked=true;reply(30,0x2f,new byte[]{0,1,(byte)0x96});}   // taken for an outside tester
   if(!power||locked)return;
   StringBuilder k=new StringBuilder(String.format("%X",ecu));for(byte x:q)k.append(String.format(" %02X",x&255));byte[] said=says.get(k.toString());
-  if(said!=null){long t=45;if(q[0]==9&&q[1]==6)for(int i=0;i<pending;i++,t+=4000)reply(t,ecu,new byte[]{0x7f,9,0x78});reply(t,ecu,said);return;}
+  if(mute)return;if(said!=null){long t=rtt;if(q[0]==9&&q[1]==6)for(int i=0;i<pending;i++,t+=4000)reply(t,ecu,new byte[]{0x7f,9,0x78});reply(t,ecu,said);return;}
   if(ecu==EMS&&(outside==2||outside==1&&dice.nextInt(10)==0))return;
   int n=now<refuseUntil&&q[0]!=1?0:bytes(ecu,q[0],id);if(n<0)return;
   byte[] a=new byte[n==0?3:n];if(n==0){a[0]=0x7f;a[1]=q[0];a[2]=0x31;}else{a[0]=(byte)(q[0]+0x40);System.arraycopy(q,1,a,1,q.length-1);}
@@ -318,6 +323,83 @@ public final class Early {
 }
 
 
+# ---- OBD로 읽기 (ObdOnly): a unit without Blue Link, the same micom ------------------------------------------------------
+ONLY = {
+"android/os/Build.java": ANDROID["android/os/Build.java"].replace('"pd_kr"', '"ig_kr"').replace('"daudioplus_pd_kr"', '"daudiopluslow_ig_kr"'),
+"com/veloster/vehicle/Only.java": """package com.veloster.vehicle; import android.content.Context;import android.os.*;import android.util.Log;import java.util.*;import sim.*;
+/** One case a run (args[0]). The values land in a real Telemetry. */
+public final class Only {
+ static final long S=1000,ON=100*S,ASK=ON+12*S;static final Context car=new Context();static final Micom m=new Micom();static final ObdLive live=new ObdLive();static final Telemetry data=new Telemetry();
+ static final int[] ALL={0x04,0x05,0x0c,0x0d,0x0f,0x11,0x20,0x2f,0x40,0x42};
+ static void check(boolean ok,String what){if(!ok)throw new AssertionError(what+"\\n"+Log.all);}
+ static void at(long t,Runnable r){Clock.at(t,r);}
+ static void say(String q,int... a){byte[] b=new byte[a.length];for(int i=0;i<b.length;i++)b[i]=(byte)a[i];m.says.put("27 "+q,b);}
+ /** The engine's lists and a value for each PID it has. */
+ static void engine(int... pids){for(int l=0;l<3;l++){int k=0;for(int p:pids)if(p>l*32&&p<=l*32+32)k|=1<<(32-(p-l*32));
+   say(String.format("01 %02X",l*32),0x41,l*32,k>>>24,k>>>16&255,k>>>8&255,k&255);}
+  for(int p:pids)if(p%32!=0)say(String.format("01 %02X",p),p==0x0c||p==0x42?new int[]{0x41,p,p==0x0c?0x1a:0x36,p==0x0c?0xf8:0xb0}:new int[]{0x41,p,p==0x0d?60:0x80});}
+ static void run(long to){ServiceManager.diag=m;ObdLive.watch(car);
+  at(90*S,new Runnable(){public void run(){poll();}});
+  Clock.end=to;try{Clock.sleep(to);}catch(Clock.Stop e){}catch(InterruptedException e){throw new RuntimeException(e);}}
+ static void poll(){try{java.lang.reflect.Field f=ObdLive.class.getDeclaredField("running");f.setAccessible(true);f.setBoolean(live,true);
+   java.lang.reflect.Method l=ObdLive.class.getDeclaredMethod("loopOnly",ObdLive.Sink.class,ObdLive.Gate.class);l.setAccessible(true);
+   l.invoke(live,new ObdLive.Sink(){public void value(int k,byte[] d){data.obd(k,d,Clock.up());}},new ObdLive.Gate(){public boolean open(){return true;}});
+  }catch(java.lang.reflect.InvocationTargetException e){if(e.getCause() instanceof Error)throw (Error)e.getCause();throw new RuntimeException(e.getCause());}catch(Exception e){throw new RuntimeException(e);}}
+ static void acc(long t,final boolean on){at(t,new Runnable(){public void run(){m.power=on;if(on)m.onAt=Clock.up();car.acc(on?0:6,300);}});}
+ static void on(){car.prefs.put("obd_only",true);acc(ON,true);}
+ static float v(int slot){Telemetry.Sample s=data.sample(slot,Clock.up());return s.valid?s.value:Float.NaN;}
+ /** Service 01 to the engine alone, from the list of eight and the three lists. */
+ static void clean(){for(long[] q:m.asked)check(q[1]==0x27&&q[2]==1&&(q[3]%32==0&&q[3]<=0x40||Arrays.binarySearch(ALL,(int)q[3])>=0),String.format("sent %X: %X %X",q[1],q[2],q[3]));}
+ static int asks(int pid,long from,long to){int n=0;for(long[] q:m.asked)if(q[3]==pid&&q[0]>=from&&q[0]<to)n++;return n;}
+ public static void main(String[] a) throws Exception {ObdOnly.unit(Build.PRODUCT,"daudioplus_ig_kr");check(!ObdOnly.car()&&SettingsLayout.count(SettingsLayout.DIAG)==7,"not with Blue Link: no row either");ObdOnly.unit("pd_kr","daudiopluslow_pd_kr");check(!ObdOnly.car(),"no i30 PD");Only.class.getDeclaredMethod(a[0]).invoke(null);clean();System.out.println("PASS "+a[0]);}
+
+ /** Never turned on: no request and not even a listener, through ignitions. */
+ static void off(){engine(ALL);acc(ON,true);acc(400*S,false);acc(500*S,true);run(1000*S);check(ObdOnly.car()&&SettingsLayout.count(SettingsLayout.DIAG)==8,"the row");check(m.asked.isEmpty()&&m.listening()==0,m.asked.size()+" requests, "+m.listening()+" listeners");}
+ static void values(){on();engine(ALL);final float[] g=new float[8];final int[] k={0,7,2,Telemetry.INTAKE,Telemetry.ENGINE_LOAD,Telemetry.THROTTLE_POS,Telemetry.BAT_VOLTAGE,Telemetry.FUEL_LEVEL};
+  final int[] holes={0};for(long t=ASK+15*S;t<590*S;t+=100)at(t,new Runnable(){public void run(){for(int i=0;i<8;i++){g[i]=v(k[i]);if(Float.isNaN(g[i]))holes[0]++;}}});
+  run(600*S);check(m.first(0)>=ASK&&!m.locked,"first asked "+(m.first(0)-ON)+" ms after ACC on");check(holes[0]==0,holes[0]+" times a value was missing");
+  float[] w={1726,60,88,88,50.2f,50.2f,14f,0};for(int i=0;i<7;i++)check(Math.abs(g[i]-w[i])<.1f,"slot "+k[i]+": "+g[i]);
+  check(asks(0x0c,ASK+15*S,ASK+75*S)>=50&&asks(0x05,ASK+15*S,ASK+75*S)<=7,"pace");for(int i=0;i<3;i++)check(asks(i*32,0,600*S)==1,"a list once");
+  check(ObdOnly.said()[0].equals("응답 중")&&ObdOnly.said()[1].contains("45 ms"),Arrays.toString(ObdOnly.said()));
+  check(Log.all.indexOf("OBD only lists")>0,"in the log");}
+ /** No answer: a handful of requests, further and further apart, then none until the next ignition. */
+ static void silent(){on();m.mute=true;run(3000*S);check(m.asked.size()==6,m.asked.size()+" requests");check(m.count(1000*S,3000*S,-1)==0,"still asking");
+  check(ObdOnly.said()[0].startsWith("답 없음")&&!data.sample(0,Clock.up()).seen&&!ObdOnly.unsure(),ObdOnly.said()[0]);}
+ static void again(){on();m.mute=true;acc(2000*S,false);acc(2100*S,true);run(2200*S);check(m.count(1000*S,2112*S,-1)==0&&m.count(2112*S,2200*S,-1)>=2,"asked anew after the next ignition");}
+ /** Only what the list says. */
+ static void some(){on();engine(0x05,0x0c,0x0d);run(400*S);check(asks(0x20,0,400*S)==0&&asks(0x04,0,400*S)==0&&asks(0x42,0,400*S)==0,"asked what the engine has not");check(v(0)==1726&&Float.isNaN(v(Telemetry.ENGINE_LOAD)),"rpm "+v(0));}
+ /** A reply in 300 ms: slower, and the moving values stay; in 900 ms: over the wait, none of ours, and nothing invented. */
+ static void slow(){on();engine(ALL);m.rtt=300;final int[] holes={0};for(long t=ASK+20*S;t<590*S;t+=100)at(t,new Runnable(){public void run(){for(int s:new int[]{0,7,Telemetry.ENGINE_LOAD,Telemetry.THROTTLE_POS})if(Float.isNaN(v(s)))holes[0]++;}});
+  run(600*S);check(holes[0]==0,holes[0]+" times a moving value was missing");
+  for(int i=1;i<m.asked.size();i++)check(m.asked.get(i)[0]-m.asked.get(i-1)[0]>=400,"asked before the reply and the pause");}
+ static void too_slow(){on();engine(ALL);m.rtt=900;run(3000*S);check(m.count(1000*S,3000*S,-1)==0,"gave up: "+m.asked.size());check(Float.isNaN(v(0)),"no value");}
+ /** Refused: the list (nothing asked beyond it), or one PID (let go, the rest goes on). */
+ static void refused(){on();say("01 00",0x7f,1,0x11);run(3000*S);check(m.asked.size()==6,m.asked.size()+" requests");}
+ static void refused_one(){on();engine(ALL);say("01 0F",0x7f,1,0x12);run(1000*S);check(Float.isNaN(v(Telemetry.INTAKE))&&v(0)==1726,"no intake, rpm goes on");check(asks(0x0f,0,1000*S)<=20,asks(0x0f,0,1000*S)+" asks");}
+ /** The replies stop on the road: the values go within their own age, the car is not taken for a standing one, and they come back. */
+ static void cut(){on();engine(ALL);at(300*S,new Runnable(){public void run(){check(v(7)==60&&ObdOnly.unsure(),"driving");m.mute=true;}});
+  at(303*S,new Runnable(){public void run(){Telemetry.Sample s=data.sample(7,Clock.up());check(!s.valid&&Float.isNaN(v(0)),"an old value is shown");check(ObdOnly.unsure(),"no speed taken for a stop");}});
+  at(320*S,new Runnable(){public void run(){m.mute=false;}});run(400*S);check(v(7)==60&&v(0)==1726,"back");}
+ /** The ignition off for the engine but ACC left on (radio): given up within ten minutes. */
+ static void engine_off(){on();engine(ALL);at(300*S,new Runnable(){public void run(){m.mute=true;}});run(4000*S);check(m.count(900*S,4000*S,-1)==0,"an engine asleep is asked on");check(m.count(300*S,900*S,-1)<=12,m.count(300*S,900*S,-1)+" requests");}
+ static void acc_off(){on();engine(ALL);acc(300*S,false);at(310*S,new Runnable(){public void run(){check(!ObdOnly.unsure(),"ACC off is a stop");}});acc(500*S,true);run(600*S);
+  check(m.count(300*S+400,512*S,-1)==0,"asked with ACC off or within 12 s of on");check(!m.locked&&v(0)==1726,"back");}
+ static void screen(){on();engine(ALL);at(300*S,new Runnable(){public void run(){car.screen("com.mobis.intent.action.SCREEN_OFF");}});at(400*S,new Runnable(){public void run(){car.screen("com.mobis.intent.action.SCREEN_ON");}});run(500*S);
+  check(m.count(300*S+100,400*S,-1)==0,"asked with the screen off");check(v(0)==1726,"back");}
+ /** Turned off: the request in flight is the last, the listener goes; on again: from the list. */
+ static void turn(){on();engine(ALL);at(300*S,new Runnable(){public void run(){ObdOnly.turn(false);}});at(302*S,new Runnable(){public void run(){check(m.listening()==0,"still listening");}});
+  at(400*S,new Runnable(){public void run(){check(Float.isNaN(v(0))&&Float.isNaN(v(7)),"old values");ObdOnly.turn(true);}});run(500*S);
+  check(m.count(300*S+100,400*S,-1)==0,"asked while off");check(v(0)==1726&&asks(0,0,500*S)==2,"on again");}
+ /** Our trouble-code read has the channel to itself. */
+ static void codes(){on();engine(ALL);at(300*S,new Runnable(){public void run(){ObdLive.diagBusy=true;}});at(330*S,new Runnable(){public void run(){ObdLive.diagBusy=false;}});run(400*S);check(m.count(300*S+100,330*S,-1)==0&&v(0)==1726,"beside a code read");}
+ /** Another tester that keeps the engine to itself: rested, 01 00 alone every ten seconds, and back once it goes. */
+ static void tester(){on();engine(ALL);for(long t=300*S;t<400*S;t+=250)at(t,new Runnable(){public void run(){m.heard(0x27,new byte[]{0x41,0x43,0,0x20});}});at(300*S,new Runnable(){public void run(){m.mute=true;}});at(400*S,new Runnable(){public void run(){m.mute=false;}});run(450*S);
+  check(m.count(310*S,400*S,-1)<=20,m.count(310*S,400*S,-1)+" requests beside it");check(v(0)==1726,"back");}
+}
+""",
+}
+
+
 def build(folder, sources, extra=()):
     """javac of generated sources plus the real files; the folder of classes."""
     java, javac = java_tools()
@@ -355,6 +437,27 @@ class ObdStartTests(unittest.TestCase):
                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
         self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
         self.assertIn("PASS " + name, ran.stdout)
+
+
+class ObdOnlyTests(unittest.TestCase):
+    """OBD로 읽기: what it sends, and when it stops."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        real = {"com/veloster/vehicle/" + n + ".java": on_made_up_clock(VEHICLE / (n + ".java")) for n in ("ObdLive", "ObdSchedule", "DtcReader")}
+        sim = {k: v for k, v in SIM.items() if not k.endswith("Start.java")}
+        cls.java, cls.classes = build(cls.tmp.name, {**sim, **ONLY, **real}, [])
+
+    def one(self, name):
+        ran = subprocess.run([self.java, "-XX:TieredStopAtLevel=1", "-cp", self.classes, "com.veloster.vehicle.Only", name],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr[-4000:])
+        self.assertIn("PASS " + name, ran.stdout)
+
+
+for _name in re.findall(r"^ static void (\w+)\(\)\{(?:on\(\);|engine\()", ONLY["com/veloster/vehicle/Only.java"], re.M):
+    setattr(ObdOnlyTests, "test_" + _name, lambda self, name=_name: self.one(name))
 
 
 class EarlyHscanTests(unittest.TestCase):

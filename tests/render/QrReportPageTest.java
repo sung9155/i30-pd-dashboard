@@ -55,9 +55,24 @@ public final class QrReportPageTest {
                     Telemetry.transPick=g;row(m,t,w);Telemetry.transPick=null;}}
             CarModel.use("pd_kr");QrReport r=QrReportPage.report("ABCD-2345","test-1226d-0123abcd",BUILD,null,prof,false,none);save(page(r,null,lang+" first"),lang+(night==1?" night":" day")+" first off",r);
             for(String bad:new String[]{"","x","ABCD-2345","ABCD-2345|x","<b>|1"})page(r,bad,lang+" last "+bad);}
+        obdRow();
         look(was);UiText.configure("ko","ko");
         System.out.println("PASS QrReportPageTest ("+pages+" pages)");
     }
+    /** 설정 → 진단 on a unit without Blue Link: OBD로 읽기 is the last row, inside the pane in both languages, off and on; the values it brings are no CAN. */
+    static void obdRow()throws Exception{
+        ObdOnly.unit("ig_kr","daudiopluslow_ig_kr");CarModel.use("ig_kr");check(SettingsLayout.count(SettingsLayout.DIAG)==SettingsLayout.DIAG_OBD+1,"the row");
+        Telemetry m=new Telemetry();long t=1_000_000;m.obd(0x0c,0x1a,0xf8,t);m.obd(0x0d,60,0,t);
+        for(String lang:new String[]{"ko","en"})for(int k=0;k<3;k++){UiText.configure(lang,"ko");look(false);ObdOnly.turn(k>0);
+            if(k==2){ObdOnly.Run r=ObdOnly.now=new ObdOnly.Run(0);r.done(r.next(1),1,46,new byte[]{0x41,0,0,0x18,0,0},false);check(r.live!=null&&r.has(0x0c)&&!r.has(0x05),"its list");}
+            PitRenderer p=new PitRenderer();p.setSettings(SettingsLayout.DIAG,UiText.language(),-1,new int[]{0,-1,0});p.setPicker(true,true,0);p.appVersion="test-1231f-0123abcd";
+            float top=SettingsLayout.top(SettingsLayout.DIAG,SettingsLayout.DIAG_OBD),h=SettingsLayout.itemH(SettingsLayout.DIAG);final float y0=top;final float y1=top+h;final int[] in=new int[1];
+            BufferedImage s=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);for(int i=0;i<2;i++)p.draw(new Canvas(s.createGraphics()),800,480,false,m,t,0,false,null);
+            final java.util.List<float[]> q=new java.util.ArrayList<float[]>();Canvas.textHook=(x,r)->{if(r[2]>y0&&r[3]<y1&&r[0]>SettingsLayout.PANE_L){q.add(r.clone());check(r[1]<=796,"\""+x+"\" "+Arrays.toString(r));}};
+            try{p.draw(new Canvas(s.createGraphics()),800,480,false,m,t,0,false,null);}finally{Canvas.textHook=null;}
+            save(s,"obd row "+lang+" "+k,null);check(q.size()>=2,"the row's texts: "+q.size()+" at "+y0);
+            Telemetry.Sample[] v=m.snapshot(t);check(QrReportPage.can(v)==(k==0)&&QrReportPage.obd(v)==(k>0),"what the status row says "+k);}
+        ObdOnly.turn(false);ObdOnly.unit("pd_kr","daudioplus_pd_kr");CarModel.use("pd_kr");check(SettingsLayout.count(SettingsLayout.DIAG)==SettingsLayout.DIAG_OBD,"no row on the i30 PD");}
     /** 설정 → 진단: the row's two texts end before [QR 신고]. */
     static void row(Telemetry m,long t,String w)throws Exception{
         PitRenderer p=new PitRenderer();p.setSettings(SettingsLayout.DIAG,UiText.language(),-1,new int[]{0,-1,0});p.setPicker(true,true,0);p.appVersion="test-1226d-0123abcd";

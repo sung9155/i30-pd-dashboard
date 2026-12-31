@@ -50,7 +50,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-30.1";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-31";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -78,7 +78,7 @@ final class Flow {
             "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom",
             "ro.daudio.telematics.features", "ro.product.vcrm.model", "ro.product.vehicleinfo1", "ro.product.vehicleinfo2", "ro.product.name2"};   // other cars (owner 12-22): the stock CAN parser's inputs (CarModel)
     /** Cars the apps go on: the PD, the AD, the Veloster JS, the LF Sonata facelift, the AD facelift, the Grandeur IG, the Kona (two products), the Tucson TL facelift, the Venue, the Santa Fe TM and the Grandeur IG facelift (CarModel 시험; from the JS on only builds with their table, tableIn). Others, the Veloster N (jsn_kr) too: 진단 기록 · 주행 기록 only. */
-    static final String[] CARS = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr", "vf_kr", "vfsd_kr", "nc18_kr", "lfflhev_kr", "lfflphev_kr", "aehev_kr", "aephev_kr"};
+    static final String[] CARS = {"pd_kr", "ad_kr", "js_kr", "lffl_kr", "adpe_kr", "ig_kr", "os_kr", "os19_kr", "tlfl_kr", "qx_kr", "tm_kr", "ig19_kr", "vf_kr", "vfsd_kr", "nc18_kr", "lfflhev_kr", "lfflphev_kr", "aehev_kr", "aephev_kr", "ighev_kr", "ighev19_kr"};
     static final String JS_OLD = "이 앱 파일에는 벨로스터 JS용 신호 표가 없습니다(v1.36.1 이하). 아무것도 설치하지 않았습니다. 인터넷에 연결하고 새 버전을 다시 받으세요.";
     static final String LF_OLD = "이 앱 파일에는 쏘나타 뉴 라이즈용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 새 버전을 다시 받으세요.";
     static final String IG_OLD = "이 앱 파일에는 그랜저 IG용 신호 표가 없습니다. 아무것도 설치하지 않았습니다. 새 버전을 다시 받으세요.";
@@ -92,6 +92,9 @@ final class Flow {
     static boolean tableIn(File apk, String product) throws IOException {
         return new String(Files.readAllBytes(apk.toPath()), StandardCharsets.ISO_8859_1).contains("assets/cars/" + product);
     }
+    /** The unit without Blue Link of these cars is sent no car values (CarModel.NO_TABLE). */
+    static final String SILENT = "이 차의 블루링크 없는 표준형 내비는 RPM · 속도 · 온도 같은 차 값을 앱에 보내지 않습니다. 설치는 되지만 값은 전부 —로 나옵니다. 테스트 버전에는 엔진에 직접 묻는 시험 기능(설정 → 진단 → OBD로 읽기)이 있지만 실차 확인 전이라 답이 없을 수 있습니다.";
+    static boolean silent(String product, String device) { return device.startsWith("daudiopluslow") && Arrays.asList("ig_kr", "ig19_kr", "ighev_kr", "os_kr", "os19_kr", "nc18_kr").contains(product); }
     /** Why this head unit is refused for the mode, or null. Any D-Audio Plus car (device daudioplus*) for the two read-only modes. */
     static String refuse(String product, String device, Mode mode) {
         for (String c : CARS) if (c.equals(product)) return null;
@@ -248,6 +251,7 @@ final class Flow {
             if (!product.equals("pd_kr")) ui.say("다른 차종: " + product + (refuse(product, "", Mode.INSTALL) == null ? " (시험 · 실차에서 확인 전)" : " (기록만)"));
             String board = device.contains("daudiopluslow") ? "D-Audio Plus LOW (블루링크 없음)"
                     : device.contains("daudioplus") ? "D-Audio Plus (블루링크)" : "확인 안 됨 (" + device + ")";
+            if (silent(product, device)) ui.say(SILENT);
             ui.say("차 연결됨: " + board + " / 빌드 " + prop(adb, "ro.build.version.incremental"));
             return adb;
         } catch (Exception e) {

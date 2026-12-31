@@ -3608,6 +3608,7 @@
   "2.2 디젤": "2.2 diesel",
   "2.4 가솔린": "2.4 petrol",
   "2.5 가솔린": "2.5 petrol",
+  "2.4 하이브리드": "2.4 hybrid",
   "2.0 하이브리드": "2.0 hybrid",
   "2.0 플러그인": "2.0 plug-in",
   "1.6 하이브리드": "1.6 hybrid",
@@ -3793,5 +3794,15 @@
   "내 앱 업데이트 완료": "My Apps update complete",
   "내 앱 업데이트 실패": "My Apps update failed",
   "새 버전 있음": "New version available",
-  "폰 앱 블루투스로도 업데이트 가능": "The phone app can update by Bluetooth too"
+  "폰 앱 블루투스로도 업데이트 가능": "The phone app can update by Bluetooth too",
+  "OBD로 읽기 · 시험": "Read over OBD · trial",
+  "시동이 켜진 동안 엔진에 읽기 요청을 보냄 · RPM과 속도는 1~2초마다": "Sends read requests to the engine while the ignition is on · RPM and speed every 1–2 s",
+  "실차 확인 전 · 답이 없을 수 있음 · 외부 진단기와 함께 쓰지 말 것": "Not yet tried in a car · may get no answer · do not use beside a scan tool",
+  "엔진에 읽기 요청만 · 실차 확인 전": "Read requests to the engine only · not yet tried in a car",
+  "화면 꺼짐 · 묻지 않음": "Screen off · not asking",
+  "시동 신호를 기다리는 중": "Waiting for the ignition signal",
+  "읽을 값 없음": "Nothing to read",
+  "답 없음 · 다음 시동에 다시": "No answer · again at the next start",
+  "응답 중": "Answering",
+  "지원 목록 확인 중": "Asking what is supported"
 }

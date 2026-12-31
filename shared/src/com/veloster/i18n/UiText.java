@@ -96,6 +96,7 @@ public final class UiText {
         EN.put("2.0 하이브리드","2.0 hybrid");
         EN.put("2.2 디젤","2.2 diesel");
         EN.put("2.4 가솔린","2.4 petrol");
+        EN.put("2.4 하이브리드","2.4 hybrid");
         EN.put("2.5 가솔린","2.5 petrol");
         EN.put("2.6 직렬 6 터보","2.6 I6 turbo");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
@@ -319,6 +320,7 @@ public final class UiText {
         EN.put("OBD 응답","OBD on");
         EN.put("OBD 응답 없음","No OBD answer");
         EN.put("OBD 응답 있음","OBD answering");
+        EN.put("OBD로 읽기 · 시험","Read over OBD · trial");
         EN.put("P/N 스위치 입력 회로 이상","Park / neutral switch circuit");
         EN.put("PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐","adb mode for a PC or Pi · USB CarPlay dongle off meanwhile · off at engine off");
         EN.put("Pro-1","Pro-1");
@@ -1028,6 +1030,7 @@ public final class UiText {
         EN.put("달리면서 가속","Accelerate");
         EN.put("달성","Progress");
         EN.put("답 없음","No answer");
+        EN.put("답 없음 · 다음 시동에 다시","No answer · again at the next start");
         EN.put("답변","Answer");
         EN.put("답변 대기","No answer yet");
         EN.put("답변 도착","Answered");
@@ -1965,11 +1968,13 @@ public final class UiText {
         EN.put("시동 릴레이 회로 낮음","Starter relay circuit low");
         EN.put("시동 릴레이 회로 높음","Starter relay circuit high");
         EN.put("시동 릴레이 회로 이상","Starter relay circuit");
+        EN.put("시동 신호를 기다리는 중","Waiting for the ignition signal");
         EN.put("시동 안내 화면 건너뛰기","Skip the start-up notice");
         EN.put("시동 안내 화면: ","Start-up notice: ");
         EN.put("시동 전","Before start");
         EN.put("시동 직후","After start");
         EN.put("시동마다 켬 · USB 카플레이 동글 안 됨","On at every start · no USB CarPlay dongle");
+        EN.put("시동이 켜진 동안 엔진에 읽기 요청을 보냄 · RPM과 속도는 1~2초마다","Sends read requests to the engine while the ignition is on · RPM and speed every 1–2 s");
         EN.put("시스템","System");
         EN.put("시스템 남은 공간","System space free");
         EN.put("시스템 이름","System name");
@@ -2017,6 +2022,7 @@ public final class UiText {
         EN.put("실제 속도로 표시","Show the true speed");
         EN.put("실제 크기로 보기","View at real size");
         EN.put("실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로","Traces, CSVs and error logs left by car tests · settings, records and navi backups stay");
+        EN.put("실차 확인 전 · 답이 없을 수 있음 · 외부 진단기와 함께 쓰지 말 것","Not yet tried in a car · may get no answer · do not use beside a scan tool");
         EN.put("실패","Failed");
         EN.put("실행 가능한 기본 앱 없음","No more launchable apps");
         EN.put("실행 바로가기 / Quick entry","Quick entry");
@@ -2213,6 +2219,7 @@ public final class UiText {
         EN.put("엔진 회전 주파수 = RPM ÷ 60","Crank frequency = RPM ÷ 60");
         EN.put("엔진 회전수","Engine speed");
         EN.put("엔진·변속기·제동·조향·에어백·바디 (읽기만)","Engine, transmission, brakes, steering, airbag, body (read only)");
+        EN.put("엔진에 읽기 요청만 · 실차 확인 전","Read requests to the engine only · not yet tried in a car");
         EN.put("엔진오일 · 필터","Engine oil · filter");
         EN.put("엔진음","Engine sound");
         EN.put("엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐","Line on the rpm gauges while the engine is cold · oil first · gone at 80 °C");
@@ -2517,6 +2524,7 @@ public final class UiText {
         EN.put("음원팩 없음","no sound pack");
         EN.put("응답 없음","No reply");
         EN.put("응답 없음 (미장착일 수 있음)","no reply (may not be fitted)");
+        EN.put("응답 중","Answering");
         EN.put("응답이 없습니다.","No answer.");
         EN.put("응답한 제어기 없음 · 시동 켜고 다시","No controller answered · retry with the engine on");
         EN.put("응용 소프트웨어","Application software");
@@ -2615,6 +2623,7 @@ public final class UiText {
         EN.put("읽기 전용 · 삭제는 정비소 진단기로","Read only · clear with a workshop scanner");
         EN.put("읽기만 함 · 차대번호와 일련번호는 읽지 않음","Read only · VIN and serial number are not read");
         EN.put("읽은 제어기에는 없음","None in the units read");
+        EN.put("읽을 값 없음","Nothing to read");
         EN.put("입체","3D");
         EN.put("잎 1개 = 20점","1 leaf = 20 points");
         EN.put("자동","Auto");
@@ -3014,6 +3023,7 @@ public final class UiText {
         EN.put("지우기는 차가 멈춰 있을 때만 됩니다. 고장이 그대로면 코드는 다시 생깁니다. 에어백 코드는 정비소에서 지우세요.","Clearing works only while the car is standing. A fault that is still there sets its code again. Have airbag codes cleared at a workshop.");
         EN.put("지울 시험 기록 없음","No test records to clear");
         EN.put("지움","Cleared");
+        EN.put("지원 목록 확인 중","Asking what is supported");
         EN.put("지원 안 하는 카메라 구성","Camera setup not supported");
         EN.put("지웠습니다. 다시 조회합니다.","Cleared. Reading again.");
         EN.put("지하차도 옆 오른쪽","Right of underpass");
@@ -3714,6 +3724,7 @@ public final class UiText {
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
         EN.put("화면 고르기","Pick a screen");
         EN.put("화면 길게 누르면 HUD 모드 끔","Hold the screen to turn HUD mode off");
+        EN.put("화면 꺼짐 · 묻지 않음","Screen off · not asking");
         EN.put("화면 누르기 · 2.0 MB","Tap the screen · 2.0 MB");
         EN.put("화면 누르기: 경고음 멈춤","Tap the screen: silence the beep");
         EN.put("화면 누르면 다시 찾기","Tap to look again");

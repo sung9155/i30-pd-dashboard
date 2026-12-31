@@ -25,8 +25,8 @@ public final class CarModelTest {
     /** owner 12-30: the i40, the Maxcruz and the LF and Ioniq hybrids. Frames made up from the stock parser's bits, not recorded. */
     static void others() {
         float no = Float.NaN; long at = 1000;
-        for (String p : new String[] {"vf_kr", "vfsd_kr", "nc18_kr", "lfflhev_kr", "lfflphev_kr", "aehev_kr", "aephev_kr"}) {
-            CarModel.use(p); CarModel m = CarModel.current(); boolean old = p.matches("vf.*|nc.*"), lf = p.startsWith("lf"); java.util.Set<Integer> to = new java.util.HashSet<Integer>();
+        for (String p : new String[] {"vf_kr", "vfsd_kr", "nc18_kr", "lfflhev_kr", "lfflphev_kr", "aehev_kr", "aephev_kr", "ighev_kr", "ighev19_kr"}) {
+            CarModel.use(p); CarModel m = CarModel.current(); boolean old = p.matches("vf.*|nc.*"), lf = p.startsWith("lf"), ae = p.startsWith("ae"); java.util.Set<Integer> to = new java.util.HashSet<Integer>();
             check(m.mode == CarModel.TRIAL && !m.logo.isEmpty() && !m.turbo() && !m.asks() && !m.roots() && !m.model3d() && !m.cruiseLane() && m.hybrid() == !old && m.ids() == old, p + ": 시험, no boost, requests, root or 3D");
             for (int f = 0; f < 256; f++) if (m.slot(f) >= 0) check(to.add(m.slot(f)), p + ": one slot for " + m.slot(f));
             Telemetry t = new Telemetry();
@@ -50,11 +50,12 @@ public final class CarModelTest {
                 int ems = lf ? CarModel.B1_EMS1 : CarModel.HEV_RPM; check(to.contains(ems) && to.contains(CarModel.GW_SPEED), p + ": rpm and speed");
                 t.hscanPd(0xc7, ems, b(0, 0, 0, 0, 0, 0, 0, 0), at); t.hscanPd(0xc7, CarModel.GW_SPEED, b(120, 0, 0, 0, 0, 0), at);
                 is(t, 0, at, 0, "rpm on the motor"); is(t, 7, at, 60, "speed on the motor"); is(t, Telemetry.ENGINE_LOAD, at, lf ? 0 : no, "load");
-                t.hscanPd(0xc7, lf ? CarModel.HEV_LEVER : CarModel.HEV_GEAR, b(0x34, 5, 0, 0, 60, 0, 0, 0), at); is(t, 8, at, lf ? no : 3, "gear");
-                check(t.profile().topGear == 6 && t.profile().trans == (lf ? VehicleProfile.Trans.AT : VehicleProfile.Trans.DCT) && t.profile().fuel == VehicleProfile.Fuel.PETROL && t.profile().label.equals(lf ? "PETROL 6AT" : "PETROL 6DCT"), p + ": " + t.profile().label);
+                check(to.contains(ae ? CarModel.HEV_GEAR : CarModel.HEV_LEVER) && !to.contains(ae ? CarModel.HEV_LEVER : CarModel.HEV_GEAR), p + ": the gear it is in is the Ioniq's alone");
+                t.hscanPd(0xc7, ae ? CarModel.HEV_GEAR : CarModel.HEV_LEVER, b(0x34, 5, 0, 0, 60, 0, 0, 0), at); is(t, 8, at, ae ? 3 : no, "gear");
+                check(t.profile().topGear == 6 && t.profile().trans == (ae ? VehicleProfile.Trans.DCT : VehicleProfile.Trans.AT) && t.profile().fuel == VehicleProfile.Fuel.PETROL && t.profile().label.equals(ae ? "PETROL 6DCT" : "PETROL 6AT"), p + ": " + t.profile().label);
             }
-            is(t, Telemetry.AMBIENT, at, p.startsWith("ae") ? no : 25, "outside");
-            int lever = old ? CarModel.B1_TCU1 : lf ? CarModel.HEV_LEVER : CarModel.HEV_GEAR; int[][] sel = {{0, 0}, {7, 1}, {6, 2}, {5, 3}, {8, 4}};
+            is(t, Telemetry.AMBIENT, at, old || lf ? 25 : no, "outside");
+            int lever = old ? CarModel.B1_TCU1 : ae ? CarModel.HEV_GEAR : CarModel.HEV_LEVER; int[][] sel = {{0, 0}, {7, 1}, {6, 2}, {5, 3}, {8, 4}};
             for (int[] s : sel) { t.hscanPd(0xc7, lever, b(1, s[0], 0, 0, 90, 0, 0, 0), at); is(t, Telemetry.GEAR_SELECTOR, at, s[1], "lever " + s[0]); }
             t.hscanPd(0xc7, lever, b(0, 0, 0, 0, 0, 0, 0, 0), at); is(t, Telemetry.GEAR_SELECTOR, at, no, "an empty frame is no P");
             t.hscanPd(0xc7, CarModel.ABS_LAMP, b(0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0), at); is(t, Telemetry.ABS, at, no, "no data, no lamp");
@@ -122,7 +123,7 @@ public final class CarModelTest {
             // the Grandeur IG before its facelift (owner 12-25): Can2AIGMessage's slots; the speed, odometer and range from the gateway's messages
             CarModel ig = CarModel.of("ig_kr"); CarModel.use("ig_kr");
             check("ig_kr trial".equals(ig.tag()) && ig.trans == VehicleProfile.Trans.AT && !ig.turbo() && "IG".equals(ig.logo) && "그랜저 IG".equals(ig.name) && ig.battery() && !ig.asks() && !ig.roots() && !ig.model3d() && "ig".equals(CarModel.icon("ig_kr")), "ig_kr: 시험, an automatic, no turbo, no requests, no 3D");
-            for (String h : new String[] {"ighev_kr", "ighev19_kr", "ig19_kr2", "ig_kr2", "ig", "IG_KR", "ig_us"}) check(CarModel.of(h).mode == CarModel.RECORD && CarModel.of(h).logo.isEmpty() && !CarModel.of(h).decodes(), h + ": 기록만");
+            for (String h : new String[] {"ighev_kr2", "ighev19", "ighev20_kr", "ig19_kr2", "ig_kr2", "ig", "IG_KR", "ig_us"}) check(CarModel.of(h).mode == CarModel.RECORD && CarModel.of(h).logo.isEmpty() && !CarModel.of(h).decodes(), h + ": 기록만");
             int[][] igAt = {{0x00, 0x00}, {0x01, -1}, {0x02, CarModel.GW_ODO}, {0x03, CarModel.GW_SPEED}, {0x04, -1}, {0x05, -1}, {0x06, CarModel.GW_RANGE}, {0x07, 0x01}, {0x09, 0x06}, {0x0a, 0x10}, {0x0b, 0x08}, {0x0c, 0x09}, {0x0d, 0x0a}, {0x0e, 0x0b},
                 {0x0f, 0x0c}, {0x10, 0x0d}, {0x11, 0x0e}, {0x14, 0x12}, {0x15, 0x13}, {0x16, 0x14}, {0x18, 0x19}, {0x1a, 0x1b}, {0x1b, 0x1c}, {0x1c, 0x1d}, {0x1e, 0x1f}, {0x1f, 0x20}, {0x20, -1}, {0x21, 0x21}, {0x23, -1}, {0x25, -1}, {0x27, -1}, {0x40, -1}, {0xff, -1}};
             for (int[] s : igAt) check(ig.slot(s[0]) == s[1], "IG slot " + Integer.toHexString(s[0]));
@@ -145,7 +146,7 @@ public final class CarModelTest {
                 check((l[0] + " trial").equals(m.tag()) && l[1].equals(m.name) && l[2].equals(m.logo) && l[2].toLowerCase().equals(CarModel.icon(l[0])) && m.trans.name().equals(l[4]) && m == CarModel.current(), l[0] + ": 시험, name, logo, gearbox");
                 check(!m.turbo() && m.battery() && !m.asks() && !m.roots() && !m.model3d() && !m.pdGears(m.trans) && !m.pdGears(VehicleProfile.Trans.MT), l[0] + ": no boost until recognised, no requests, no 3D");
                 for (int f = 0; f < 256; f++) { check(m.slot(f) == as.slot(f), l[0] + " slot " + f); for (int n2 = 1; n2 < 9; n2++) check(m.size(f, n2) == (m == tm && f == 0x19 ? 6 : n2), l[0] + " length " + f); } }
-            for (String h : new String[] {"osev_kr", "os_kr2", "os20_kr", "tl_kr", "tlfl", "tmhev_kr", "tm_us", "qx", "vf", "vfsd", "nc_kr", "aeev_kr", "aehev", "ae_kr", "ig19", "ig20_kr", "ighev19_kr"}) check(CarModel.of(h).mode == CarModel.RECORD && CarModel.of(h).logo.isEmpty() && !CarModel.of(h).decodes(), h + ": 기록만");
+            for (String h : new String[] {"osev_kr", "os_kr2", "os20_kr", "tl_kr", "tlfl", "tmhev_kr", "tm_us", "qx", "vf", "vfsd", "nc_kr", "aeev_kr", "aehev", "ae_kr", "ig19", "ig20_kr", "ighev19_us"}) check(CarModel.of(h).mode == CarModel.RECORD && CarModel.of(h).logo.isEmpty() && !CarModel.of(h).decodes(), h + ": 기록만");
             // the Grandeur IG facelift (owner 12-28): Can2B20DH19Message, by CAN id
             { CarModel fl = CarModel.of("ig19_kr"), as = CarModel.of("adpe_kr"); CarModel.use("ig19_kr"); java.util.Set<Integer> to = new java.util.HashSet<Integer>();
               check("ig19_kr trial".equals(fl.tag()) && "그랜저 IG 후기형".equals(fl.name) && "IG".equals(fl.logo) && "ig".equals(CarModel.icon("ig19_kr")) && fl.trans == VehicleProfile.Trans.AT && fl == CarModel.current() && !fl.turbo() && fl.battery() && !fl.asks() && !fl.roots() && !fl.model3d() && !fl.pdGears(VehicleProfile.Trans.MT), "ig19_kr: 시험, an automatic, no turbo, no requests, no 3D");

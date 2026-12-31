@@ -1084,6 +1084,15 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();if(d!=null)d.postInvalidate();
     }
     /** One 진단 row (a ninth would make the rows too short to tap): the two ways, named, in a dialog. */
+    /** 진단 → OBD로 읽기 (ObdOnly): asked once before it goes on; off at once. */
+    private void obdAsk(){
+        if(ObdOnly.on){obdTurn(false);return;}
+        new Win(activity).setTitle(UiText.t("OBD로 읽기 · 시험")).setMessage(UiText.t("시동이 켜진 동안 엔진에 읽기 요청을 보냄 · RPM과 속도는 1~2초마다")+"\n"+UiText.t("실차 확인 전 · 답이 없을 수 있음 · 외부 진단기와 함께 쓰지 말 것"))
+            .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){obdTurn(true);}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
+    private void obdTurn(boolean to){ObdOnly.turn(to);activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean(ObdOnly.KEY,ObdOnly.on).apply();
+        android.util.Log.i("VehicleDash","OBD only "+(ObdOnly.on?"on":"off"));invalidate();}
     private void usbBackupAsk(){
         if(driving()){say(UiText.t("주행 중 불가 · 정차 후"));return;}
         new Win(activity).setTitle(UiText.t("설정 백업 (USB)"))
@@ -1826,7 +1835,7 @@ public final class VehicleDash extends View implements Runnable {
                 LaneOff.rang((mix!=null?"in the engine sound, yield "+EngineSound.yieldMode:"own track")+", "+(shown?"dashboard":d==null?"no view":"behind"));
                 dpfUntil=laneUntil=now+Chimes.MS[LaneOff.FIRST+LaneOff.sound-1];soundLog("lane assist off",st,d,shown);}}}
         if(CarEngine.chimeDue&&now>=dpfUntil&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
-        tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
+        if(!ObdOnly.on)tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
         {String n=taxiKeep==null?null:taxiKeep.note;if(n!=null){taxiKeep.note=null;android.util.Log.i("VehicleDash",n);}}
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);dragOut();naviOut(now);CarOutlet.lane(CarOutlet.clients.get()>0?CruiseLane.marks(st.cruise,st.lane):0,now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
@@ -2435,11 +2444,11 @@ public final class VehicleDash extends View implements Runnable {
     /** 정비's rule (MaintDialogs.parked): 고장코드 asks the car nothing then. */
     static boolean moving(){return !MaintDialogs.parked(DATA.sample(7,SystemClock.elapsedRealtime()));}
     /** ECU 번호: why nothing may be asked now (EcuId.refuse), null = standing. */
-    static String idsRefuse(){Telemetry.Sample s=DATA.sample(7,SystemClock.elapsedRealtime());return EcuId.refuse(s.valid,s.value);}
+    static String idsRefuse(){if(ObdOnly.car())return EcuId.refuse(false,Float.NaN);Telemetry.Sample s=DATA.sample(7,SystemClock.elapsedRealtime());return EcuId.refuse(s.valid,s.value);}
     /** ... and is there a transmission to ask (CarSense.tcu). */
     static int idsTcu(){return CarModel.current().asks()?DATA.profile().trans!=VehicleProfile.Trans.MT?1:0:CarSense.tcu();}
     /** Moving (speed above 3 km/h): no navigation patch install or removal then. */
-    private boolean driving(){Telemetry.Sample sp=DATA.sample(7,SystemClock.elapsedRealtime());return sp.valid&&sp.value>3;}
+    private boolean driving(){Telemetry.Sample sp=DATA.sample(7,SystemClock.elapsedRealtime());return sp.valid?sp.value>3:ObdOnly.unsure();}
     private void naviTap(int i,float x,SharedPreferences.Editor e){
         if(i==SettingsLayout.NAVI_OSD){naviOsd=!naviOsd;e.putBoolean("navi_osd",naviOsd);}
         else if(i==SettingsLayout.NAVI_HUD){naviHud=!naviHud;e.putBoolean("navi_hud",naviHud);}
@@ -3385,6 +3394,7 @@ public final class VehicleDash extends View implements Runnable {
                 case SettingsLayout.DIAG:
                     if(i==SettingsLayout.DIAG_STATUS){if(x>=SettingsLayout.qrBtnL()-6&&downX>=SettingsLayout.qrBtnL()-6){if(driving())say(UiText.t("주행 중 불가 · 정차 후"));else qrShow();}break;}   // the status row: only its button
                     if(i==SettingsLayout.DIAG_DEV){renderer.devOpen=true;break;}
+                    if(i==SettingsLayout.DIAG_OBD){obdAsk();break;}
                     if(i==SettingsLayout.DIAG_LINK){renderer.linkOpen=true;break;}   // 연결 상태: '—' 이유 now and its last drops   // 개발자 항목: the DEV rows in this pane
                     if(i==SettingsLayout.DIAG_BACKUP){usbBackupAsk();break;}
                     if(i==SettingsLayout.DIAG_PHONE){phoneAsk();break;}

@@ -311,6 +311,8 @@ public final class SettingsLayout {
     /** 진단 (12-10): the everyday rows (trouble codes, 폰 연결 = CarBtOut.choose, 설정 백업, 내 앱), the car / app status line
      *  (not a button), then 개발자 항목, which opens the DEV pane in its place. 연결 상태 (12-19) opens the LINK pane. */
     public static final int DIAG_DTC=0,DIAG_PHONE=1,DIAG_BACKUP=2,DIAG_HUB=3,DIAG_LINK=4,DIAG_STATUS=5,DIAG_DEV=6;
+    /** OBD로 읽기 (ObdOnly), the last row and only on a unit it is for. OBD_ONLY false: not there and nothing asked (정식, docs/RELEASE_ko.md). */
+    public static final int DIAG_OBD=7;public static final boolean OBD_ONLY=true;
     /** [QR 신고] (owner 12-26), at the status row's right: QrReportWin. */
     public static final float QR_BTN_W=120;
     public static float qrBtnL(){return PANE_R-QR_BTN_W-6;}
@@ -336,7 +338,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.listed();case THEME:return Theme.IDS.length;
-            case RPM:return RPM_BEEP+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return DEV_CARPLAY+(carplayTest?1:0);case FLOAT:return 0;
+            case RPM:return RPM_BEEP+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+(ObdOnly.car()?2:1);case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return DEV_CARPLAY+(carplayTest?1:0);case FLOAT:return 0;
             case PICK:return ClusterPicker.listed()+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)

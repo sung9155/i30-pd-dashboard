@@ -71,7 +71,7 @@ public final class CarEngine {
     /** WHY_LINK: the phone's own (the car link dropped), only in the phone's WhyLog. */
     public static final int WHY_HSCAN=1,WHY_OBD=2,WHY_LINK=3;
     public static final String[] WHY={"","hscan 끊김","OBD 응답 없음","연결 끊김"};
-    static int why(Telemetry.Sample[] s){Telemetry.Sample v=s[7];return v!=null&&v.seen&&v.stale?WHY_HSCAN:ObdSchedule.deadAt!=0?WHY_OBD:0;}
+    static int why(Telemetry.Sample[] s){Telemetry.Sample v=s[7];boolean cut=v!=null&&v.seen&&v.stale;return cut&&!ObdOnly.on?WHY_HSCAN:cut||ObdSchedule.deadAt!=0?WHY_OBD:0;}
     /** The last published tick (null before the first). */
     public static volatile CarState state;
     private static long seq;   // engine thread
@@ -121,7 +121,7 @@ public final class CarEngine {
         speedCal.update(now,sp.valid&&sp.age(now)<=500?sp.value:Float.NaN,yw.valid?yw.value:Float.NaN,Telemetry.braking(bs.valid?bs.value:Float.NaN,bp.valid?bp.value:Float.NaN),
             GpsFix.seq,GpsFix.fresh()?GpsFix.speedKmh:Float.NaN,GpsFix.accuracy);
         float r=speedCal.ratio();Telemetry.speedScale=speedCalOn&&!Float.isNaN(r)?r:1;
-        stats.dct=profile.trans==VehicleProfile.Trans.DCT&&profile.fuel==VehicleProfile.Fuel.PETROL;stats.at=profile.trans==VehicleProfile.Trans.AT;stats.update(samples,now);
+        stats.dct=profile.trans==VehicleProfile.Trans.DCT&&profile.fuel==VehicleProfile.Fuel.PETROL;stats.at=profile.trans==VehicleProfile.Trans.AT;if(!ObdOnly.on)stats.update(samples,now);   // OBD로 읽기: a speed a second is too few to time a run or to learn a gear by
         // the downshift-sound screens keep the shift beep for the clutch out: a downshift blip often crosses the upshift target
         boolean scoped=SettingsLayout.downScreen(downScope,screen);
         beep=BEEP.fire(ShiftGuide.reached(samples,ShiftGuide.beepTarget(ShiftGuide.beepRpm,st.shiftTarget,profile),profile,now)&&!(scoped&&st.clutchIn),now);   // st.cue.shift, or at its own rpm (설정 → RPM); the lights keep the target

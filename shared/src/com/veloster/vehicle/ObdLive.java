@@ -45,11 +45,21 @@ public final class ObdLive {
     public static void watch(android.content.Context c){
         if(accRx!=null)return;
         android.content.Context app=c.getApplicationContext();prefs=app.getSharedPreferences("pit_vehicle_ui",0);
+        ObdOnly.unit(android.os.Build.PRODUCT,android.os.Build.DEVICE);if(ObdOnly.car())only(app);
         accRx=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
             if(!isInitialStickyBroadcast())acc(accOf(i),false);}};
         try{acc(accOf(app.registerReceiver(accRx,new android.content.IntentFilter(ACC_ACTION))),true);}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","OBD acc: "+e);}
     }
+    /** OBD로 읽기: its switch as kept, and the screen going off and on (the head unit's own broadcast, and Android's). On such a unit alone. */
+    private static void only(android.content.Context app){
+        try{ObdOnly.load(prefs.getBoolean(ObdOnly.KEY,false));}catch(ClassCastException e){ObdOnly.load(false);}
+        android.content.IntentFilter f=new android.content.IntentFilter();for(String s:SCREEN)f.addAction(s);
+        try{app.registerReceiver(new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
+            ObdOnly.dark=String.valueOf(i.getAction()).endsWith("_OFF");}},f);}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","OBD screen: "+e);}
+    }
+    private static final String[] SCREEN={"android.intent.action.SCREEN_OFF","android.intent.action.SCREEN_ON","com.mobis.intent.action.SCREEN_OFF","com.mobis.intent.action.SCREEN_ON"};
     /** first: on already when we began to listen, and since when is not said: if the ignition itself booted the head unit, BOOT_ON_MS
      *  in at the latest, else counted from now. ponytail: for that boot's first BOOT_MS only; ACC off and on again within them, unheard (our process
      *  dead), and asked at once would still lock us out: keep the last ACC change in a file if that is ever seen. */
@@ -118,7 +128,7 @@ public final class ObdLive {
     /** When the requests began to go unanswered (0: answered), for the "replies back" line. */
     private static volatile ObdSchedule current;
     /** The live requests' tally for the diagnostics line; empty before the poller starts (or off the PD). */
-    public static String summary(){ObdSchedule s=current;if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary(SystemClock.elapsedRealtime()));
+    public static String summary(){ObdSchedule s=current;if(ObdOnly.on)return ObdOnly.summary(SystemClock.elapsedRealtime());if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary(SystemClock.elapsedRealtime()));
         if(passive>0)b.append(" | passive ").append(passive);
         if(held())b.append(" | acc hold ").append(ACC.acc());
         if(listening(SystemClock.elapsedRealtime()))b.append(" | listen ").append(sharedHeard).append('/').append(sharedSent);
@@ -181,9 +191,9 @@ public final class ObdLive {
     }
 
     public void start(final Sink sink,final Gate gate){
-        if(running||!"pd_kr".equals(CarModel.product(android.os.Build.PRODUCT)))return;
+        final boolean only=ObdOnly.car();if(running||!only&&!"pd_kr".equals(CarModel.product(android.os.Build.PRODUCT)))return;
         running=true;
-        thread=new Thread(new Runnable(){public void run(){loop(sink,gate);}},"n-obd-poll");
+        thread=new Thread(new Runnable(){public void run(){if(only)loopOnly(sink,gate);else loop(sink,gate);}},"n-obd-poll");
         thread.setDaemon(true);thread.start();
     }
     public void stop(){running=false;Thread t=thread;if(t!=null)t.interrupt();}
@@ -232,6 +242,31 @@ public final class ObdLive {
                 nap(ObdSchedule.gapAfter(r==null?0:r.length));
             }
         }finally{try{call(svc,2,listener,token);}catch(Throwable e){}}
+    }
+    /** OBD로 읽기 (ObdOnly): nothing at all, not even a listener, until its switch is on. Then the same as loop: one request, its reply, the
+     *  pause, behind the same gate; no probe and no burst (those are the PD's own requests). */
+    private void loopOnly(Sink sink,Gate gate){
+        IBinder svc=null;Binder listener=new Listener(),token=new Binder();long lineAt=0;this.sink=sink;
+        try{
+            while(running){
+                if(!ObdOnly.on){if(svc!=null){try{call(svc,2,listener,token);}catch(Throwable e){}svc=null;current=null;ObdSchedule.deadAt=0;}nap(1000);continue;}
+                if(svc==null){try{svc=service(SERVICE);if(svc!=null)call(svc,1,listener,token);}catch(Throwable e){svc=null;}
+                    if(svc==null){android.util.Log.i("VehicleDash","OBD service not ready, again in 30 s");nap(30000);continue;}}
+                if(diagBusy||ObdOnly.dark||gate==null||!gate.open()||held()||ACC.acc()!=0){if(ACC.acc()!=0){ObdOnly.now=null;ObdOnly.heard=false;}nap(500);continue;}   // ACC not said is not on
+                ObdOnly.Run r=ObdOnly.now;if(r==null||r.since!=ACC.on()){ObdOnly.heard=false;ObdOnly.now=r=new ObdOnly.Run(ACC.on());ObdSchedule.deadAt=0;}
+                current=r.live;long now=SystemClock.elapsedRealtime();
+                if(now-lineAt>=60000){lineAt=now;android.util.Log.i("VehicleDash","OBD only "+r.line(now));}
+                ObdSchedule.Poll p=r.next(now);
+                if(p==null){long w=r.untilNext(now);nap(w<0?1000:Math.max(1,Math.min(w,500)));continue;}
+                boolean beside=listening(now);if(beside&&r.live!=null){p=r.live.shared(p,now);if(p==null)continue;}
+                long sentAt=SystemClock.elapsedRealtime();byte[] a=askRaw(svc,p.ecu,p.req,ObdOnly.REPLY_MS);
+                if(!ObdOnly.on||ObdOnly.now!=r)continue;   // turned off (or on again) meanwhile
+                r.done(p,sentAt,SystemClock.elapsedRealtime(),a,beside);current=r.live;
+                if(r.live!=null&&a!=null)ObdSchedule.deadAt=0;else if(r.live==null&&a==null&&ObdSchedule.deadAt==0)ObdSchedule.deadAt=sentAt;
+                if(r.live!=null&&positive(a,p.req)&&p.key%0x20!=0){byte[] d=new byte[a.length-p.req.length];System.arraycopy(a,p.req.length,d,0,d.length);sink.value(p.key,d);}
+                nap(ObdSchedule.gapAfter(a==null?0:a.length));
+            }
+        }finally{if(svc!=null)try{call(svc,2,listener,token);}catch(Throwable e){}}
     }
     /** Raw DPF replies (and the drop) into the log, so a diesel owner's diagnostics record shows what the ECU sends. */
     /** The latest TCU 22 01A5 / 01A6 / 01A7 / 01A9 reply in full hex ("01A7" -> 110 hex digits), ours or another tester's: every

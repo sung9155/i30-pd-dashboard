@@ -14,8 +14,8 @@ import java.util.Locale;
 final class MaintDialogs {
     private MaintDialogs(){}
 
-    /** The car is seen standing (or its speed is not known, e.g. ignition data not in yet). */
-    static boolean parked(Telemetry.Sample sp){return !sp.valid||Float.isNaN(sp.value)||sp.value<1;}
+    /** The car is seen standing (or its speed is not known, e.g. ignition data not in yet; not one that OBD로 읽기 had and lost). */
+    static boolean parked(Telemetry.Sample sp){return !sp.valid||Float.isNaN(sp.value)?!ObdOnly.unsure():sp.value<1;}
     static boolean refuse(Activity a,Telemetry.Sample sp){
         if(parked(sp))return false;
         VehicleDash.say(UiText.t("정차 중에만 입력"));return true;}

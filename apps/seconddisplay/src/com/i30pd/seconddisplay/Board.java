@@ -888,7 +888,7 @@ final class Board extends View {
     /** All 리포트 draws from (ReportPage.In, the shape, the theme and language, the minute for "n분 전"): 0 never. */
     private long reportSig(int w,int h){
         com.veloster.vehicle.ReportPage.In r=report;long s=17;
-        s=s*31+w;s=s*31+h;s=s*31+Float.floatToIntBits(r.scroll);s=s*31+(r.wall/60000);s=s*31+(r.driving?1:0)+(r.clutchOpen?2:0);
+        s=s*31+w;s=s*31+h;s=s*31+Float.floatToIntBits(r.scroll);s=s*31+(r.wall/60000);s=s*31+(r.driving?1:0)+(r.clutchOpen?2:0)+(r.batOpen?4:0);
         s=s*31+System.identityHashCode(r.trips);if(r.trips!=null){int n=r.trips.size();s=s*31+n;
             for(int i=0;i<n;i++){DriveLog.Trip t=r.trips.get(i);s=s*31+System.identityHashCode(t);s=s*31+Double.doubleToLongBits(t.km)+t.ms+t.end;}}   // one in progress grows in place
         s=s*31+System.identityHashCode(r.sel);if(r.sel!=null)s=s*31+(r.sel.kmh==null?-1:r.sel.kmh.length);
@@ -902,6 +902,8 @@ final class Board extends View {
     private boolean reportTap(float x,float y){
         if(onReport()){float[] b=report.clutchBox;float gy=y-bar();   // 차 상태 → DCT 클러치 잔량: its trend in the report's place; any tap closes it
             if(report.clutchOpen){report.clutchOpen=false;return true;}
+            if(report.batOpen){report.batOpen=false;return true;}   // 배터리, or the drive's battery line → its weeks, the same way
+            for(int i=0;i<8;i+=4){float[] q=report.batBox;if(q[i+2]>q[i]&&x>=q[i]&&x<=q[i+2]&&gy>=q[i+1]&&gy<=q[i+3]){report.batOpen=true;return true;}}
             if(b[2]>b[0]&&x>=b[0]&&x<=b[2]&&gy>=b[1]&&gy<=b[3]){report.clutchOpen=true;return true;}}
         DriveLog.Trip t=reportRow(x,y);if(t==null)return false;a.selectTrip(t);return true;}
     /** The drive under (x,y) in the report list, or null. */

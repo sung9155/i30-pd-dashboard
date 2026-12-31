@@ -68,6 +68,7 @@ public final class UiText {
         EN.put("1.6 하이브리드","1.6 hybrid");
         EN.put("1.7 디젤","1.7 diesel");
         EN.put("100에서 급제동","Brake hard");
+        EN.put("12V 배터리 주별","12V battery by week");
         EN.put("12시간","12 h");
         EN.put("1년","1 year");
         EN.put("1단 기어비 불일치","Incorrect 1st gear ratio");
@@ -1974,6 +1975,7 @@ public final class UiText {
         EN.put("시연 주행","Demo lap");
         EN.put("시작","Start");
         EN.put("시작 · 끝에 한 번씩","Once at start · once at end");
+        EN.put("시작 평균","Avg at start");
         EN.put("시험","Test");
         EN.put("시험 · 다른 헤드유닛용","Trial · other head units");
         EN.put("시험 기록 지우기","Clear test files");
@@ -2874,6 +2876,7 @@ public final class UiText {
         EN.put("주변 기기 검색 · 기기를 페어링 모드로","Scan nearby · put the device in pairing mode");
         EN.put("주변 기기 검색 중","Searching for nearby devices");
         EN.put("주변 사람 · 차량 먼저 확인","Check for people and cars first");
+        EN.put("주별","By week");
         EN.put("주소","Address");
         EN.put("주유 · 연료 품질","Refuel · fuel quality");
         EN.put("주유 기록","Refuels");
@@ -3231,6 +3234,7 @@ public final class UiText {
         EN.put("최소","Min");
         EN.put("최신","Up to date");
         EN.put("최신 버전","Up to date");
+        EN.put("최저–최고","Low–high");
         EN.put("최초 등록일","First registration");
         EN.put("추가","Add");
         EN.put("추격","Chase");
@@ -3261,6 +3265,7 @@ public final class UiText {
         EN.put("충북","Chungbuk");
         EN.put("충전 시 실행","Start on charge");
         EN.put("충전 시에도 실행","Also on charge");
+        EN.put("충전율","Charge");
         EN.put("충전율 참고","Charge (ref)");
         EN.put("충전율 참고 표시","Charge is ref");
         EN.put("취소","Cancel");

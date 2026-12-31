@@ -1,6 +1,7 @@
 package com.i30pd.seconddisplay;
 
 import com.veloster.vehicle.SettingsBackup;
+import com.veloster.vehicle.Telemetry;
 import com.veloster.vehicle.TripSummary;
 import java.io.BufferedReader;
 import java.io.File;
@@ -34,6 +35,8 @@ public final class DriveLog {
     public static final class Trip {
         public long start,end,ms;public double km,maxKmh,fuelKm,fuelL,maxBoost=Double.NaN,maxRpm=Double.NaN,maxCool=Double.NaN,maxOil=Double.NaN;
         public int smooth=-1,launches,brakes;
+        /** The 12 V battery (the car's sensor), nothing in it for a car or a car app without it. */
+        public final TripSummary.Battery bat=new TripSummary.Battery();
         /** The car's summary in it (TripSummary, sent at ACC off): its id (the car's start, wall ms), 0 = the phone's alone. */
         public long car;
         /** The graph (null until loaded for a summary from the list): speed km/h and rpm a bucket, -1 where nothing came. */
@@ -47,6 +50,7 @@ public final class DriveLog {
                 .append(",\"boost\":").append(d(maxBoost)).append(",\"rpm\":").append(d(maxRpm)).append(",\"cool\":").append(d(maxCool)).append(",\"oil\":").append(d(maxOil))
                 .append(",\"smooth\":").append(smooth).append(",\"launch\":").append(launches).append(",\"brake\":").append(brakes);
             if(car>0)b.append(",\"car\":").append(car);
+            b.append(bat.json());
             return b.append('}').toString();
         }
         String graph(){StringBuilder b=new StringBuilder("{\"b\":").append(bucket).append(",\"kmh\":");ints(b,kmh);b.append(",\"rpm\":");ints(b,rpm);return b.append('}').toString();}
@@ -55,6 +59,7 @@ public final class DriveLog {
             Trip t=new Trip();t.start=l(m,"start");t.end=l(m,"end");t.ms=l(m,"ms");t.km=x(m,"km");t.maxKmh=x(m,"max_kmh");t.fuelKm=x(m,"fuel_km");t.fuelL=x(m,"fuel_l");
             t.maxBoost=x(m,"boost");t.maxRpm=x(m,"rpm");t.maxCool=x(m,"cool");t.maxOil=x(m,"oil");t.smooth=(int)l(m,"smooth");t.launches=(int)l(m,"launch");t.brakes=(int)l(m,"brake");t.car=l(m,"car");
             if(m.containsKey("smooth")&&!(m.get("smooth") instanceof Number))t.smooth=-1;
+            t.bat.read(m);
             return t;
         }
         void graph(Map<String,Object> m){if(m==null)return;bucket=Math.max(1000,l(m,"b"));kmh=arr(m.get("kmh"));rpm=arr(m.get("rpm"));}
@@ -98,6 +103,7 @@ public final class DriveLog {
         if(!Double.isNaN(kmh)){double dk=kmh*dt/3600000.0;cur.km+=dk;cur.maxKmh=Math.max(cur.maxKmh,kmh);
             double fr=val(v,"순간 연료소모");if(!Double.isNaN(fr)&&fr>=0){cur.fuelL+=fr*dt/3600000.0;cur.fuelKm+=dk;}}
         cur.maxRpm=max(cur.maxRpm,rpm);cur.maxBoost=max(cur.maxBoost,val(v,"부스트 (계산)"));cur.maxCool=max(cur.maxCool,val(v,"냉각수 온도"));cur.maxOil=max(cur.maxOil,oil(v));
+        cur.bat.feed(val(v,Telemetry.LABELS[Telemetry.BAT_SOC]),val(v,Telemetry.LABELS[Telemetry.BAT_VOLTAGE]),val(v,Telemetry.LABELS[Telemetry.BAT_REF])>0);
         sc.feed(wall,kmh,val(v,"횡가속"),val(v,"종가속"),val(v,"브레이크 압력"),val(v,"가속 페달"));
         if(!Double.isNaN(kmh)){int h=harsh.speed(wall,(float)kmh);if(h==TripSummary.Harsh.LAUNCH)cur.launches++;else if(h==TripSummary.Harsh.BRAKE)cur.brakes++;}   // the car's definition (all_dup 4A)
         int b=(int)Math.max(0,(wall-cur.start)/BUCKET_MS);   // the clock set back mid-drive (a time sync): pts.get(-1) threw on the reader thread (12-09)
@@ -215,7 +221,9 @@ public final class DriveLog {
      *  no graph. */
     public synchronized Trip car(Map<String,Object> m){
         Trip c=Trip.of(m);if(c==null||c.car<=0||c.km<MIN_KM)return null;
-        for(Trip t:trips)if(t.car==c.car)return null;
+        for(Trip t:trips)if(t.car==c.car){
+            if(c.bat.any()&&!t.bat.any()){t.bat.read(m);List<Trip> l=new ArrayList<Trip>(trips);Collections.reverse(l);rewrite(l);}   // taken by a phone app without the battery
+            return null;}
         List<long[]> gone=gone();for(long[] g:gone)if(g[2]==c.car)return null;
         Trip mine=null;
         if(cur!=null&&cur.start<=c.end+60000&&lastAt>=c.start)mine=finish();   // the drive under way is this one
@@ -223,7 +231,8 @@ public final class DriveLog {
         if(mine==null)for(long[] g:gone)if(g[2]==0&&g[0]<=c.end&&g[1]>=c.start)return null;   // deleted here before the car's own summary of it came
         List<Trip> keep=new ArrayList<Trip>(trips);
         if(mine!=null){mine.car=c.car;mine.end=Math.max(mine.end,c.end);mine.ms=c.ms;mine.km=c.km;mine.maxKmh=c.maxKmh;mine.fuelKm=c.fuelKm;mine.fuelL=c.fuelL;
-            mine.maxBoost=c.maxBoost;mine.maxRpm=c.maxRpm;mine.maxCool=c.maxCool;mine.maxOil=c.maxOil;mine.launches=c.launches;mine.brakes=c.brakes;}
+            mine.maxBoost=c.maxBoost;mine.maxRpm=c.maxRpm;mine.maxCool=c.maxCool;mine.maxOil=c.maxOil;mine.launches=c.launches;mine.brakes=c.brakes;
+            if(c.bat.any())mine.bat.read(m);}   // an older car app sends none: the phone's own stay
         else{c.kmh=new int[0];c.rpm=new int[0];keep.add(c);}
         Collections.sort(keep,new java.util.Comparator<Trip>(){public int compare(Trip a,Trip b){return a.start<b.start?-1:a.start>b.start?1:0;}});   // oldest first: a late one in its place
         rewrite(keep);
@@ -241,6 +250,18 @@ public final class DriveLog {
     /** km, ms, km with fuel, litres, drives: the drives starting in [from, to). */
     public static double[] total(List<Trip> l,long from,long to){
         double[] s=new double[5];for(Trip t:l)if(t.start>=from&&t.start<to){s[0]+=t.km;s[1]+=t.ms;if(t.fuelL>0){s[2]+=t.fuelKm;s[3]+=t.fuelL;}s[4]++;}return s;
+    }
+    /** A week's 12 V battery: Monday, the average charge its drives started with, the lowest and highest charge and voltage. */
+    public static final class Week{public long start;public double socStart,socMin,socMax,vMin,vMax;public boolean ref;private int n;}
+    /** The weeks with battery values, oldest first (l newest first). */
+    public static List<Week> weeks(List<Trip> l){
+        List<Week> out=new ArrayList<Week>();Week w=null;
+        for(int i=l==null?-1:l.size()-1;i>=0;i--){TripSummary.Battery b=l.get(i).bat;if(!b.any())continue;
+            long s=weekStart(l.get(i).start);double lo=Math.min(b.soc0,b.soc1),hi=Math.max(b.soc0,b.soc1);
+            if(w==null||w.start!=s){out.add(w=new Week());w.start=s;w.socStart=b.soc0;w.socMin=lo;w.socMax=hi;w.vMin=b.vMin;w.vMax=b.vMax;w.ref=b.ref;w.n=1;continue;}
+            w.socStart+=(b.soc0-w.socStart)/++w.n;w.socMin=Math.min(w.socMin,lo);w.socMax=Math.max(w.socMax,hi);w.ref|=b.ref;
+            if(!Double.isNaN(b.vMin))w.vMin=Double.isNaN(w.vMin)?b.vMin:Math.min(w.vMin,b.vMin);w.vMax=max(w.vMax,b.vMax);}
+        return out;
     }
     /** Monday 00:00 of the week of wall (local time). */
     public static long weekStart(long wall){Calendar c=Calendar.getInstance();c.setTimeInMillis(wall);c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);

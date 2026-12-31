@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1231a] 2026-12-31
+주행 요약: 12V 배터리 충전율과 전압 기록, 폰 리포트에 표시 | Drive summary: 12V charge and voltage, shown on the phone
+고침: 오디오를 끄거나 기기를 빼도 이전 곡이 남던 것 | Fixed: last song stayed after audio off or unplugging
+고침: 변속 예상 RPM이 처리 속도에 따라 달라지던 것 | Fixed: predicted shift RPM varied with processing speed
+
 [car test-1230h] 2026-12-30
 차로 보조 해제음: 울렸는지, 못 울린 이유를 기록에 남김 | Lane assist off sound: log says if it rang or why not
 
@@ -85,6 +90,12 @@ ECU 번호 읽기: 다른 시험 차종에서도 · 정차 중 누를 때만 (�
 [car test-1229d] 2026-12-29
 정식 v1.40.0에 들어간 것 포함 · 테스트 기능은 그대로 | Includes stable v1.40.0; test features stay
 설정: NEW 표시가 칸 이름을 가리던 것 고침 | Fixed: a NEW mark covered a setting's name
+
+[phone 2.87] 2026-12-31
+리포트: 운행별 12V 충전율(시작 → 끝), 전압(최저–최고) | Report: each drive's 12V charge and voltage range
+리포트: 배터리를 누르면 주별 변화 그래프 | Report: tap the battery for a by-week graph
+차 앱 test-1231a 이상이면 폰이 없던 운행도 기록 | With car app test-1231a, drives without the phone too
+고침: Android 4.2 · 4.3에서 문제 신고 때 꺼지던 것 | Fixed: problem report crash on Android 4.2 and 4.3
 
 [phone 2.86] 2026-12-30
 N 에이펙스 타이어 탭: 배터리 충전율 · 전류 · 온도 추가 | N Apex tyres: battery charge, current, temperature

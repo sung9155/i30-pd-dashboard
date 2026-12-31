@@ -23,17 +23,20 @@ public final class ReportPage extends ClusterKit {
         /** DCT 클러치 잔량 추이: the log (MainActivity), whether its graph is open (Board), and out: the 차 상태 cell that opens it, px
          *  (all 0 when not drawn). */
         public ClutchLife.Log clutch=ClutchLife.EMPTY;public boolean clutchOpen;public final float[] clutchBox=new float[4];
+        /** 12 V 배터리 주별: open (Board), and out: what opens it, px: the 차 상태 cell, the drive's battery line (0s: not drawn). */
+        public boolean batOpen;public final float[] batBox=new float[8];
     }
     private static final ReportPage P=new ReportPage();
     { themed=true; }
-    private In in;private float W,H,k;
+    private In in;private float W,H,k;private List<DriveLog.Week> weeks;private List<DriveLog.Trip> weeksOf;
     static final int BG=PitRenderer.BG,PANEL=PitRenderer.PANEL,LINE=PitRenderer.LINE,TRACK=RaceRenderer.TRACK,TEXT=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,
         ACC=PitRenderer.BLUE,AMBER=PitRenderer.AMBER,OK=RaceRenderer.GREEN;
     static final float G=8,ROW=74;
 
     public static void draw(Canvas c,int w,int h,In in){
         float k=Math.min(w,h)/480f;
-        synchronized(P){P.in=in;P.k=k;P.W=w/k;P.H=h/k;in.rows.clear();in.rowTrip.clear();in.unit=1/k;java.util.Arrays.fill(in.clutchBox,0);
+        synchronized(P){P.in=in;P.k=k;P.W=w/k;P.H=h/k;in.rows.clear();in.rowTrip.clear();in.unit=1/k;java.util.Arrays.fill(in.clutchBox,0);java.util.Arrays.fill(in.batBox,0);if(P.weeks==null||P.weeksOf!=in.trips){P.weeksOf=in.trips;P.weeks=DriveLog.weeks(in.trips);}   // DriveLog makes a new list on each change
+            
             c.save();c.scale(k,k);P.draw(c);c.restore();}
     }
     /** B (owner 12-19): big numbers (Look.VALUE and up) thin, names (text 2) at normal weight, as PhonePage. */
@@ -93,7 +96,8 @@ public final class ReportPage extends ClusterKit {
                 case 0:stat(c,cl,ct,cr,cb,"주행거리",f("%,.0f",Math.floor(v[LastCar.ODO])),"km",ink);break;
                 case 1:stat(c,cl,ct,cr,cb,"연료",f("%.0f",v[LastCar.FUEL]),"%",warn(v[LastCar.FUEL]<15,old));break;
                 case 2:stat(c,cl,ct,cr,cb,"주행 가능",f("%.0f",v[LastCar.RANGE]),"km",warn(v[LastCar.RANGE]<50,old));break;
-                case 3:stat(c,cl,ct,cr,cb,"배터리",f("%.1f",v[LastCar.BAT]),"V",warn(v[LastCar.BAT]<12.2,old));break;
+                case 3:stat(c,cl,ct,cr,cb,"배터리",f("%.1f",v[LastCar.BAT]),"V",in.batOpen?ACC:warn(v[LastCar.BAT]<12.2,old));
+                    if(!weeks.isEmpty())batBox(0,cl,ct,cr,cb);break;
                 case 4:tyres(c,cl,ct,cr,cb,v,old);break;
                 case 6:stat(c,cl,ct,cr,cb,"클러치 잔량",f("%.1f",v[LastCar.LIFE_ODD])+" · "+f("%.1f",v[LastCar.LIFE_EVEN]),"%",in.clutchOpen?ACC:ink);
                     in.clutchBox[0]=cl*k;in.clutchBox[1]=ct*k;in.clutchBox[2]=cr*k;in.clutchBox[3]=cb*k;break;
@@ -113,6 +117,7 @@ public final class ReportPage extends ClusterKit {
     private static final String[] LONGEST={"888.8","8:88","888","888","88.8","888","8.88","8888","888","888","88","88"};
     private void report(Canvas c,float l,float t,float r,float b){
         if(in.clutchOpen){panel(c,l,t,r,b,null,ACC);ClutchGraph.draw(c,l,t,r,b,in.clutch,false);return;}
+        if(in.batOpen&&!weeks.isEmpty()){weeks(c,l,t,r,b);return;}
         DriveLog.Trip d=in.sel;
         panel(c,l,t,r,b,"주행 리포트",LINE);
         if(in.driving)text(c,t("주행 중"),r-14,t+28,17,OK,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
@@ -123,15 +128,57 @@ public final class ReportPage extends ClusterKit {
         String[] val={f("%.1f",d.km),hm(d.ms),f("%.0f",d.avgKmh()),f("%.0f",d.maxKmh),f("%.1f",d.kmPerL()),d.smooth<0?"—":String.valueOf(d.smooth),
             f("%.2f",d.maxBoost),f("%.0f",d.maxRpm),f("%.0f",d.maxCool),f("%.0f",d.maxOil),String.valueOf(d.launches),String.valueOf(d.brakes)};
         String[] unit={"km","","km/h","km/h","km/L","%","bar","rpm","°C","°C","",""};
-        float y0=t+40,gh=Math.max(90,(b-t)*0.36f);int cols=3;float best=0;   // 3, 4 or 6 a row: the largest size all twelve fit in, the same whatever the drive
+        float y0=t+40,gh=Math.max(90,(b-t)*0.36f),bl=d.bat.any()?Math.max(20,least()*1.7f):0;gh+=bl;int cols=3;float best=0;   // 3, 4 or 6 a row: the largest size all twelve fit in, the same whatever the drive
         for(int n=3;n<=6;n+=n/4+1){float z=MOST;for(int i=0;i<12;i++)z=Math.min(z,fit((r-l-28)/n-10,(b-12-gh-y0)*n/12-6,LONGEST[i],unit[i]));if(z>best){best=z;cols=n;}}
         int rows=12/cols;float cw=(r-l-28)/cols,ch=(b-12-gh-y0)/rows;
         for(int i=0;i<12;i++){float cl=l+14+(i%cols)*cw,ct=y0+(i/cols)*ch;
             int ink=i==5&&d.smooth>=0?(d.smooth>=80?OK:d.smooth>=50?TEXT:AMBER):i>=10&&!val[i].equals("0")?AMBER:TEXT;
             stat(c,cl,ct,cl+cw-10,ct+ch-6,lab[i],val[i],unit[i],ink,best);}
-        float gt=b-12-gh,gm=gt+gh/2;
+        float gt=b-12-gh+bl,gm=gt+(gh-bl)/2;
+        if(bl>0)battery(c,d.bat,l+14,gt-bl,r-14,gt);
         graph(c,l+14,gt,r-14,gm-4,d.kmh,"km/h",ACC,d.bucket);graph(c,l+14,gm+4,r-14,b-12,d.rpm,"rpm",AMBER,d.bucket);
         if(d.kmh!=null&&d.kmh.length<2)text(c,t("그래프 없음"),(l+r)/2,(gt+gm)/2+5,15,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);   // the car's summary alone: the phone was away
+    }
+    private void batBox(int i,float l,float t,float r,float b){in.batBox[i]=l*k;in.batBox[i+1]=t*k;in.batBox[i+2]=r*k;in.batBox[i+3]=b*k;}
+    private String socName(boolean ref){return t(ref?"충전율 참고":"충전율");}
+    /** The drive's 12 V battery on one line over the graphs: the charge at its start → end, the voltage's lowest – highest; › the weeks. */
+    private void battery(Canvas c,TripSummary.Battery d,float l,float t,float r,float b){
+        float s=Math.max(least(),14),y=b-(b-t-s)/2-2;String more=t("주별")+" ›";
+        text(c,more,r,y,s,ACC,Paint.Align.RIGHT,Typeface.DEFAULT);
+        fitText(c,socName(d.ref)+" "+f("%.0f",d.soc0)+" → "+f("%.0f",d.soc1)+" % · "+t("전압")+" "+f("%.1f",d.vMin)+"–"+f("%.1f",d.vMax)+" V",l,y,s,r-l-width(more,s,Typeface.DEFAULT)-12,TEXT,Paint.Align.LEFT,Typeface.DEFAULT);
+        batBox(4,l,t,r,b);
+    }
+    // ---- 12 V 배터리 주별: in the report's place, as the clutch trend ----
+    private void weeks(Canvas c,float l,float t,float r,float b){
+        panel(c,l,t,r,b,"12V 배터리 주별",ACC);
+        text(c,t("닫기"),r-14,t+28,17,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+        boolean ref=false;for(DriveLog.Week w:weeks)ref|=w.ref;
+        float m=(t+40+b-30)/2;
+        weekGraph(c,l+14,t+40,r-14,m-4,true,socName(ref),"%.0f","%");weekGraph(c,l+14,m+4,r-14,b-30,false,t("전압"),"%.1f","V");
+        float s=Math.max(least(),13);int n=weeks.size();   // Mondays
+        String first=when(weeks.get(0).start).substring(0,5),last=when(weeks.get(n-1).start).substring(0,5);
+        if(n==1)text(c,first,(l+r)/2,b-11,s,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
+        else{text(c,first,l+14,b-11,s,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);text(c,last,r-14,b-11,s,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);}
+    }
+    /** A bar a week from its lowest to its highest, in its place by date (a week without a drive stays empty); soc: a dot at the
+     *  average its drives started with. The graph's own highest and lowest at the left (owner: a graph shows its min and max). */
+    private void weekGraph(Canvas c,float l,float t,float r,float b,boolean soc,String name,String fmt,String unit){
+        fill(c,l,t,r,b,TRACK);
+        double mn=Double.NaN,mx=Double.NaN;for(DriveLog.Week w:weeks){double lo=soc?w.socMin:w.vMin,hi=soc?w.socMax:w.vMax;if(!(lo<mn)&&!Double.isNaN(mn))lo=mn;mn=lo;if(!(hi>mx)&&!Double.isNaN(mx))hi=mx;mx=hi;}
+        float s=Math.max(least(),13),pl=l+10+width("88.8",s,Typeface.DEFAULT_BOLD)+8,pr=r-8,top=t+s+14,bot=b-8;
+        text(c,name+" "+unit,l+6,t+s+4,s,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        String key=t("최저–최고")+(soc?" · ● "+t("시작 평균"):"");float kw=r-l-width(name+" "+unit,s,Typeface.DEFAULT)-26;
+        fitText(c,key,r-6,t+s+4,s,kw,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        if(Double.isNaN(mn)){text(c,"—",(l+r)/2,(top+bot)/2,s,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);return;}
+        boolean one=mx-mn<1e-6;double span=one?1:mx-mn;
+        text(c,f(fmt,mx),l+6,top+s,s,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        if(!one&&bot-top>2*s+4)text(c,f(fmt,mn),l+6,bot,s,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        long w0=weeks.get(0).start;int cols=(int)Math.round((weeks.get(weeks.size()-1).start-w0)/(7*86400000.0))+1;   // rounded: a summer-time hour
+        float cw=(pr-pl)/cols,hw=Math.min(9,Math.max(1,cw*.35f));
+        for(DriveLog.Week w:weeks){double lo=soc?w.socMin:w.vMin,hi=soc?w.socMax:w.vMax;if(Double.isNaN(lo))continue;
+            float x=pl+cw*(Math.round((w.start-w0)/(7*86400000.0))+.5f),y1=bot-(float)((bot-top)*(hi-mn)/span),y0=bot-(float)((bot-top)*(lo-mn)/span);
+            p.setStyle(Paint.Style.FILL);p.setColor(col(ACC)&0xffffff|0x80000000);c.drawRect(x-hw,Math.min(y1,y0-2),x+hw,y0,p);   // the dot reads on it
+            if(soc)dot(c,x,bot-(float)((bot-top)*(w.socStart-mn)/span),Math.min(4,hw+1),TEXT);}
     }
     /** A small line graph of a drive's buckets (-1: none, the line breaks) from its lowest to its highest point, both written
      *  at the left (owner: a graph shows its min and max); the right says they are bucket averages, so they can sit under the

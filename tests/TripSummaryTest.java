@@ -21,6 +21,45 @@ public final class TripSummaryTest {
             String l=t.feed(now,wall,rpm,v,now,rpm>3000?1.2f:0.3f,90,rpm>0?98:Float.NaN,6f,12000f+(float)(now/3600000.0*60));if(l!=null)ended=l;}
     }
     static double num(Map<String,Object> m,String k){Object o=m.get(k);return o instanceof Number?((Number)o).doubleValue():Double.NaN;}
+    /** 12 V 배터리 (owner 12-31): the sensor's charge at the start and the end, the voltage's lowest and highest; with a car or a
+     *  phone app that has none of it the rest stays as it was. */
+    static String drive(DriveLog p,boolean sensor,boolean phoneHears)throws Exception{
+        TripSummary c=new TripSummary();com.veloster.vehicle.Telemetry m=new com.veloster.vehicle.Telemetry();int S=com.veloster.vehicle.Telemetry.BAT_SOC,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE;
+        now+=3600000;wall+=3600000;
+        for(int i=-20;i<1200;i++){now+=100;wall+=100;float rpm=i<0||i>=1190?0:2000,kmh=rpm>0?50:0,soc=i<0?99:80+i/200,volt=i<0||i>=1190?11:i==0?12.1f:i==600?14.8f:14;   // 11 V with the engine off: not the drive's
+            m.tm(0,rpm,true,now);m.tm(7,kmh,true,now);m.tm(V,volt,true,now);if(sensor)m.tm(S,soc,true,now);
+            c.feed(m.snapshot(now),now,wall);
+            if(p!=null){Map<String,Double> v=new HashMap<String,Double>();v.put("차량 속도",(double)kmh);v.put("엔진 회전수",(double)rpm);
+                v.put(com.veloster.vehicle.Telemetry.LABELS[V],(double)volt);if(phoneHears)v.put(com.veloster.vehicle.Telemetry.LABELS[S],(double)soc);p.feed(v,wall);}}
+        return c.end(wall);
+    }
+    static boolean is(TripSummary.Battery b,double s0,double s1,double lo,double hi){return b.any()&&b.soc0==s0&&b.soc1==s1&&Math.abs(b.vMin-lo)<.01&&Math.abs(b.vMax-hi)<.01;}
+    static void battery()throws Exception{
+        String l=drive(null,true,false);Map<String,Object> m=SettingsBackup.parseJson(l);
+        check(num(m,"soc0")==80&&num(m,"soc1")==85&&Math.abs(num(m,"v_min")-12.1)<.01&&Math.abs(num(m,"v_max")-14.8)<.01,"the drive's battery: "+l);
+        check(l.indexOf("\"brake\"")<l.indexOf("soc0"),"after every key an older phone app reads");
+        String none=drive(null,false,false);check(!none.contains("soc")&&!none.contains("v_m"),"no battery sensor: nothing, not the ECU's voltage: "+none);
+        // the car's summary alone, kept over a restart; without a sensor: none
+        File dir=Files.createTempDirectory("trips").toFile();DriveLog p=new DriveLog(dir,wall);
+        check(is(p.car(m).bat,80,85,12.1,14.8)&&!p.car(SettingsBackup.parseJson(none)).bat.any(),"the phone reads it");
+        DriveLog r=new DriveLog(dir,wall);check(is(r.trips.get(1).bat,80,85,12.1,14.8)&&!r.trips.get(0).bat.any(),"and keeps it");
+        // an older car app: its summary has none, what the phone heard stays
+        dir=Files.createTempDirectory("trips").toFile();p=new DriveLog(dir,wall);String old=drive(p,false,true);DriveLog.Trip t=p.car(SettingsBackup.parseJson(old));
+        check(t!=null&&t.car>0&&is(t.bat,80,85,12.1,14.8)&&p.trips.size()==1,"an older car app: the phone's own values stay");
+        check(is(new DriveLog(dir,wall).trips.get(0).bat,80,85,12.1,14.8),"kept too");
+        // a drive an older phone app took without them: filled when the car sends its last five again, once
+        dir=Files.createTempDirectory("trips").toFile();p=new DriveLog(dir,wall);String cut=l.replaceAll(",\"soc0.*","}");
+        check(p.car(SettingsBackup.parseJson(cut))!=null&&!p.trips.get(0).bat.any(),"an older app's record");
+        check(p.car(m)==null&&p.trips.size()==1&&is(new DriveLog(dir,wall).trips.get(0).bat,80,85,12.1,14.8),"filled, no second drive");
+        // by week: Monday, the start's average, the lowest and highest; a week without values left out
+        java.util.List<DriveLog.Trip> ts=new java.util.ArrayList<DriveLog.Trip>();long mon=DriveLog.weekStart(wall);
+        double[][] w={{0,1,80,85,12.4,14.6},{0,0,70,74,12.0,14.8},{-1,2,0,0,0,0},{-2,3,60,58,11.9,14.2}};   // newest first
+        for(double[] x:w){DriveLog.Trip d=new DriveLog.Trip();d.start=DriveLog.weekStart(mon+3*86400000L+(long)(x[0]*7*86400000L))+(long)(x[1]*86400000L)+1;
+            if(x[2]>0){d.bat.feed(x[2],x[4],false);d.bat.feed(x[3],x[5],false);}ts.add(d);}
+        java.util.List<DriveLog.Week> k=DriveLog.weeks(ts);check(k.size()==2&&k.get(1).start==mon,"two weeks, oldest first: "+k.size());
+        DriveLog.Week a=k.get(1),b=k.get(0);
+        check(a.socStart==75&&a.socMin==70&&a.socMax==85&&a.vMin==12.0&&a.vMax==14.8&&b.socStart==60&&b.socMin==58&&b.socMax==60&&b.vMin==11.9,"this week's: "+a.socStart+" "+a.socMin+"-"+a.socMax);
+    }
     public static void main(String[] a)throws Exception{
         now=1000;wall=1_800_000_000_000L;long w0=wall;
         TripSummary t=new TripSummary();
@@ -88,6 +127,7 @@ public final class TripSummaryTest {
          for(int i=0;i<3000;i++){now+=100;wall+=100;c.feed(now,wall,2000,40,now,0.4f,88,95,5,Float.NaN);Map<String,Double> v=new HashMap<String,Double>();v.put("차량 속도",40.0);v.put("엔진 회전수",2000.0);p.feed(v,wall);}
          String cl=c.end(wall);check(p.tick(wall+DriveLog.JOIN_MS+1)!=null&&p.trips.size()==1&&p.trips.get(0).car==0,"the phone ended its own first");
          check(p.car(SettingsBackup.parseJson(cl))==p.trips.get(0)&&p.trips.size()==1&&p.trips.get(0).car>0,"then the car's: the same drive");}
+        battery();
         System.out.println("PASS TripSummaryTest");
     }
 }

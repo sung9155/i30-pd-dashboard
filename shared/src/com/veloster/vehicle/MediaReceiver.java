@@ -9,6 +9,8 @@ import android.os.SystemClock;
 /** Passive subscription to the same OEM broadcasts consumed by the home widget. */
 public final class MediaReceiver extends BroadcastReceiver {
     private static final String MODE_CHANGED="com.hkmc.intent.action.MODE_CHANGED";
+    /** The stock audio off by its key, or its playing device gone (ModeManager notifyAVOff / notifyAVOn): no MODE_CHANGED comes with the first. */
+    private static final String AV_OFF="com.hkmc.intent.action.AV_DISABLED",AV_ON="com.hkmc.intent.action.AV_ENABLED";
     private final MediaState state;
     private Context registered;
     // 카세트 화면이 보이는 동안 (from upstream 348d43ee): 들어올 때·돌아올 때·소스가 바뀔 때 지금 곡을 다시 묻고, 1.5초 안에 제목이
@@ -101,7 +103,7 @@ public final class MediaReceiver extends BroadcastReceiver {
         if(registered!=null)return;
         song=null;
         IntentFilter filter=new IntentFilter();for(String action:MediaState.ACTIONS)filter.addAction(action);
-        filter.addAction(MODE_CHANGED);
+        filter.addAction(MODE_CHANGED);filter.addAction(AV_OFF);filter.addAction(AV_ON);
         try{
             context=context.getApplicationContext();   // the floating window keeps it after the activity is gone
             Intent sticky=context.registerReceiver(this,filter);registered=context;
@@ -110,13 +112,23 @@ public final class MediaReceiver extends BroadcastReceiver {
             if(sticky!=null)onReceive(context,sticky);
             for(String action:MediaState.ACTIONS){Intent last=context.registerReceiver(null,new IntentFilter(action));if(last!=null&&last!=sticky)onReceive(context,last);}
             ask(context);askAgainSoon();
-            try{
-                Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
-                Object manager=type.getConstructor(Context.class).newInstance(context);
-                state.mode(((Integer)type.getMethod("getCurrentMode").invoke(manager)).intValue());readPresets(true);
-            }catch(Exception e){android.util.Log.i("VehicleDash","Initial media mode unavailable; waiting for mode broadcast");}
+            if(avOff(context))state.off();else currentMode(context);
         }
         catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver unavailable",e);}
+    }
+    private void currentMode(Context context){
+        try{
+            Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
+            Object manager=type.getConstructor(Context.class).newInstance(context);
+            state.mode(((Integer)type.getMethod("getCurrentMode").invoke(manager)).intValue());readPresets(true);
+        }catch(Exception e){android.util.Log.i("VehicleDash","Initial media mode unavailable; waiting for mode broadcast");}
+    }
+    /** The audio is off now (getCurrentMode goes on naming the last source). Not known: no. */
+    private static boolean avOff(Context context){
+        try{
+            Class<?> type=Class.forName("com.hkmc.power.MicomPowerManager");
+            return Boolean.TRUE.equals(type.getMethod("isAvDisabled").invoke(type.getConstructor(Context.class).newInstance(context)));
+        }catch(Exception e){return false;}
     }
     /** The stock home's own requests to send the track again (Launcher2 WidgetAvView): BTAudio's MusicService answers the
      *  first with its art, the BT, iPod, USB and DiPO apps the second with the track (music_carplay_probe.md A-3 1). Sent when
@@ -148,6 +160,8 @@ public final class MediaReceiver extends BroadcastReceiver {
                 readPresets(true);android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null){ask(context);askAgainSoon();}}
             return;
         }
+        if(AV_OFF.equals(intent.getAction())){state.off();song=null;songDrop();android.util.Log.i("VehicleDash","Media off");return;}
+        if(AV_ON.equals(intent.getAction())){currentMode(context);ask(context);askAgainSoon();return;}
         int source=MediaState.source(intent.getAction());if(source<0)return;
         try{
             if(source==MediaState.RADIO){Object f=intent.getExtras()==null?null:intent.getExtras().get("frq_total");

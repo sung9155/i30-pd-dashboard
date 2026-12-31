@@ -12,7 +12,7 @@ from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
-    'android/content/Context.java': '''package android.content; public class Context {
+    'android/content/Context.java': '''package android.content; public class Context {public static java.util.Set<String> actions=new java.util.HashSet<String>();
  public static android.os.IBinder service=new android.os.IBinder();public static int flags=-1,bound,unbound;
  public Context getApplicationContext(){return this;}public ContentResolver getContentResolver(){return null;}
  public Intent registerReceiver(BroadcastReceiver r,IntentFilter f){return null;}public void unregisterReceiver(BroadcastReceiver r){}public void sendBroadcast(Intent i){}
@@ -30,7 +30,7 @@ STUBS = {
     'android/database/Cursor.java': 'package android.database; public interface Cursor {int getCount();boolean moveToNext();int getInt(int i);String getString(int i);void close();}',
     'android/content/ContentResolver.java': 'package android.content; public class ContentResolver {public android.database.Cursor query(android.net.Uri u,String[] p,String w,String[] a,String o){return null;}}',
     'android/provider/Settings.java': 'package android.provider; public class Settings {public static class System {public static int getInt(android.content.ContentResolver r,String k,int d){return d;}}}',
-    'android/content/IntentFilter.java': 'package android.content; public class IntentFilter {public IntentFilter(){}public IntentFilter(String a){}public void addAction(String a){}}',
+    'android/content/IntentFilter.java': 'package android.content; public class IntentFilter {public IntentFilter(){}public IntentFilter(String a){}public void addAction(String a){Context.actions.add(a);}}',
     'android/content/BroadcastReceiver.java': 'package android.content; public abstract class BroadcastReceiver {public abstract void onReceive(Context c,Intent i);}',
     'android/content/ComponentName.java': 'package android.content; public class ComponentName {}',
     'android/content/ServiceConnection.java': 'package android.content; public interface ServiceConnection {void onServiceConnected(ComponentName n,android.os.IBinder b);void onServiceDisconnected(ComponentName n);}',
@@ -48,6 +48,7 @@ STUBS = {
     'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long elapsedRealtime(){return System.nanoTime()/1000000;}}',
     'android/util/Log.java': 'package android.util; public class Log {public static int i(String t,String m){return 0;}public static int w(String t,String m){return 0;}public static int w(String t,String m,Throwable e){return 0;}public static int e(String t,String m,Throwable e){throw new AssertionError(m,e);}}',
     'com/hkmc/mode/ModeManager.java': 'package com.hkmc.mode; public class ModeManager {public static int mode=0x36;public ModeManager(android.content.Context c){}public int getCurrentMode(){return mode;}}',
+    'com/hkmc/power/MicomPowerManager.java': 'package com.hkmc.power; public class MicomPowerManager {public static boolean off;public MicomPowerManager(android.content.Context c){}public boolean isAvDisabled(){return off;}}',
     'com/veloster/vehicle/BtAlbumProbe.java': '''package com.veloster.vehicle;
 import android.content.*;import android.os.IBinder;
 public class BtAlbumProbe {
@@ -56,7 +57,11 @@ public class BtAlbumProbe {
  static void song(String t){r.onReceive(c,new Intent(MediaState.ACTIONS[1]).putExtra("filename",t).putExtra("artist","Band").putExtra("audio_current_time",(Object)Long.valueOf(0)));}
  static MediaState.Snapshot now(){return s.snapshot(android.os.SystemClock.elapsedRealtime());}
  static void until(int read)throws Exception{for(int i=0;i<3000&&now().tagRead!=read;i++)Thread.sleep(1);check(now().tagRead==read,MediaState.TAG[now().tagRead]+", not "+MediaState.TAG[read]);}
- public static void main(String[] a)throws Exception{
+ static void mode(int m){r.onReceive(c,new Intent("com.hkmc.intent.action.MODE_CHANGED").putExtra("com.hkmc.mode.EXTRA_MODE_TYPE",m));}
+ static void av(boolean on){com.hkmc.power.MicomPowerManager.off=!on;Intent i=new Intent(on?"com.hkmc.intent.action.AV_ENABLED":"com.hkmc.intent.action.AV_DISABLED");if(Context.actions.contains(i.getAction()))r.onReceive(c,i);}
+ static void play(int source,String t){r.onReceive(c,new Intent(MediaState.ACTIONS[source]).putExtra("filename",t).putExtra("artist","Band"));}
+ public static void main(String[] a){try{run();}catch(Throwable e){e.printStackTrace();System.exit(1);}}
+ static void run()throws Exception{
   r.start(c);
   // not in view: nothing asked
   song("Second");Thread.sleep(50);check(IBinder.calls==0&&now().tagRead==MediaState.TAG_UNREAD,"카세트 away: not asked");
@@ -79,6 +84,18 @@ public class BtAlbumProbe {
   // the other sources: never
   n=IBinder.calls;for(int[] m:new int[][]{{0,0x31},{2,0x34},{3,0x73}}){com.hkmc.mode.ModeManager.mode=m[1];s.mode(m[1]);r.onReceive(c,new Intent(MediaState.ACTIONS[m[0]]).putExtra("filename","Second").putExtra("artist","Band"));}
   song("Late BT");Thread.sleep(50);check(IBinder.calls==n&&now().tagRead==MediaState.TAG_UNREAD,"BT alone");
+  // the stock audio off, or the playing phone / iPod / USB gone (ModeManager.setAVOff): AV_DISABLED alone, no MODE_CHANGED (car logs 12-07, 12-19)
+  int[] modes={0x31,0x36,0x34,0x73,0x74};
+  for(int i=0;i<modes.length;i++){
+   com.hkmc.mode.ModeManager.mode=modes[i];mode(modes[i]);play(i,"Left over");check(now().title.equals("Left over"),"playing "+i);
+   if(i!=1&&i!=4){r.onReceive(c,new Intent(MediaState.ACTIONS[i]).putExtra("playstate",0));check(now().title.equals("Left over"),"a paused song stays "+i);}
+   av(false);check(now().title.isEmpty()&&now().source.isEmpty(),"audio off: the song goes "+i+": "+now().title);
+   check(new MediaLine().next(now(),false,1).endsWith(":0}"),"and on the phone");
+   play(5,"My music");check(now().title.isEmpty(),"내 음악 answering the stock home is not playing "+i);
+   av(true);play(i,"Back");check(now().title.equals("Back"),"audio on again, the same source "+i+": "+now().title);
+   // off while nobody listened (the dashboard closed): getCurrentMode still names the last source
+   r.stop();com.hkmc.power.MicomPowerManager.off=true;r.start(c);check(now().title.isEmpty(),"opened with the audio off "+i);av(true);
+  }
   System.out.println("PASS");System.exit(0);
  }}''',
 }
@@ -95,7 +112,7 @@ class BtAlbumTest(unittest.TestCase):
                 p.write_text(text, encoding='utf-8')
             subprocess.run([str(javac), '-encoding', 'UTF-8', '-nowarn', '-proc:none', '-sourcepath',
                             os.pathsep.join((str(tmp / 'src'), str(ROOT / 'shared/src'), str(ROOT / 'i30pd_port/app/preview'))), '-d', str(tmp / 'out'),
-                            str(tmp / 'src/com/hkmc/mode/ModeManager.java'), str(tmp / 'src/com/veloster/vehicle/BtAlbumProbe.java')], check=True)
+                            str(tmp / 'src/com/hkmc/mode/ModeManager.java'), str(tmp / 'src/com/hkmc/power/MicomPowerManager.java'), str(tmp / 'src/com/veloster/vehicle/BtAlbumProbe.java')], check=True)
             out = subprocess.run([str(java), '-cp', str(tmp / 'out'), 'com.veloster.vehicle.BtAlbumProbe'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
             self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 

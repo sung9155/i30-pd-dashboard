@@ -181,13 +181,16 @@ public final class MediaState {
     public static int source(String action){for(int i=0;i<ACTIONS.length;i++)if(ACTIONS[i].equals(action))return i;return -1;}
     public synchronized void mode(int mode){
         int next=mode==0x31?0:mode==0x36?1:mode==0x34?2:mode==0x73?3:mode==0x74?4:mode==0x37||mode==myMode&&myMode>=0?MY_MUSIC:mode==0x2||mode==0x4?RADIO:-1;
-        unknownMode=next<0?mode:-1;
+        unknownMode=next<0&&mode>0?mode:-1;   // 0: no mode at all, never 내 음악's
         if(!modeKnown || active!=next){
             active=next;pendingAt=-1;noticeUntil=0;announced="";
             if(next>=0){tracks[next]=new Track();tracks[next].artworkRevision=++artSerial;}
         }
         modeKnown=true;
     }
+    /** The stock audio is off, or the device that played is gone: no track, whatever the stock apps still send, until the next
+     *  mode. A pause is not this: its track stays. */
+    public void off(){mode(0);}
     private static String clean(String value){
         if(value==null)return "";
         StringBuilder b=new StringBuilder();

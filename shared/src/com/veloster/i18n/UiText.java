@@ -493,6 +493,7 @@ public final class UiText {
         EN.put("강","High");
         EN.put("강원","Gangwon");
         EN.put("강제 재시작","Restart");
+        EN.put("강하게","Strong");
         EN.put("개","");
         EN.put("개 (가득 찬 병)"," full");
         EN.put("개 변경됨 · 눌러서 확인"," changed · tap to see");
@@ -2123,6 +2124,7 @@ public final class UiText {
         EN.put("야간 도로","Night road");
         EN.put("야간 미니멀","Night minimal");
         EN.put("약","Low");
+        EN.put("약하게","Light");
         EN.put("얇은 띠","Thin strip");
         EN.put("어는 비","Freezing rain");
         EN.put("언어","Language");
@@ -2496,6 +2498,7 @@ public final class UiText {
         EN.put("음량","Volume");
         EN.put("음량 +","Volume +");
         EN.put("음량 −","Volume −");
+        EN.put("음색 · 발 뗄 때 소리","Tone · lift-off");
         EN.put("음성 입력","Voice input");
         EN.put("음수 값","Negative value");
         EN.put("음악","Music");
@@ -3555,6 +3558,7 @@ public final class UiText {
         EN.put("페달 50% 이하로 충분합니다","Under 50 % pedal is enough");
         EN.put("페달 90 %↑ · 2초 · 1,500 rpm↑","Pedal 90 %↑ · 2 s · 1,500 rpm↑");
         EN.put("페달 뗀 뒤 팝이 이어지는 시간 · 100 %가 원래","How long pops go on after a lift · 100 % = as before");
+        EN.put("페달 반응","Pedal response");
         EN.put("페달 신호 대기","Waiting for pedals");
         EN.put("페리","Ferry");
         EN.put("페어링","Pair");

@@ -2632,14 +2632,23 @@ public final class VehicleDash extends View implements Runnable {
                             for(int k=0;k<420;k++){int g=1+k/60%6;y.set(k%60<50?2000+k%60*85:3500,k%60<45?1:0,.8,g,true,40+k%60);if(k==40)t=android.os.Debug.threadCpuTimeNanos();y.render(f,0,512,.7);if(k>=40)n+=512;}
                             testLog("TEST synthbench java "+SettingsLayout.engineName(e)+": "+(android.os.Debug.threadCpuTimeNanos()-t)/1000000*EngineSynth.RATE/n+" ms of CPU per s of sound");}
                         testLog("TEST synthbench java done");}},"test-synth").start();return;}
+                if(w.length>1&&w[1].equalsIgnoreCase("pedal")){final int hz=w.length>2&&w[2].equals("22050")?22050:44100;   // 페달 반응: off, 보통, 강하게, the pedal pressed and let go all the time (the most it costs)
+                    new Thread(new Runnable(){public void run(){double[] by={0,1,1.5};testLog("TEST synthbench pedal "+hz+" Hz, ms of CPU per s of sound: off, 보통, 강하게");
+                        for(int k=SynthSet.A;k<=SynthSet.B&&SynthRig.there();k++)for(int e=0;e<SynthSet.engine(k).names.length;e++){StringBuilder s=new StringBuilder();
+                            for(double x:by){double best=9;for(int n=0;n<3;n++){double[] r=SynthRig.bench(k-1,e,hz,1.5,x);if(r==null){testLog("TEST synthbench: not enough memory");return;}best=Math.min(best,r[0]);}s.append(String.format(java.util.Locale.US," %.1f",best*1000));}
+                            testLog("TEST synthbench pedal "+(k==SynthSet.A?"a":"b")+" "+SynthSet.engine(k).names[e]+":"+s);}
+                        try{final android.content.res.AssetManager am=c.getAssets();ExhaustEngine pack=ExhaustEngine.open(new EngineSamplePack.Files(){public java.io.InputStream open(String name)throws java.io.IOException{return am.open(ExhaustEngine.ASSETS+"/"+name);}});StringBuilder s=new StringBuilder();
+                            for(double x:by){double best=9e9;PedalTone.churn(new ExhaustEngine(pack),x,20);for(int n=0;n<3;n++){long t=android.os.Debug.threadCpuTimeNanos();PedalTone.churn(new ExhaustEngine(pack),x,160);best=Math.min(best,(android.os.Debug.threadCpuTimeNanos()-t)*1e-6*EngineSynth.RATE/(160*512));}s.append(String.format(java.util.Locale.US," %.1f",best));}
+                            testLog("TEST synthbench pedal "+SettingsLayout.engineName(SettingsLayout.SOUND_CALM)+":"+s);}catch(java.io.IOException e){testLog("TEST synthbench: "+e);}
+                        testLog("TEST synthbench pedal done");}},"test-synth").start();return;}
                 if(!SynthRig.there()){testLog("TEST synthbench: no library here (the old sounds play)");return;}
                 final String only=w.length>1?w[1].toLowerCase(java.util.Locale.US):"all";final int rate=w.length>2&&w[2].equals("22050")?22050:44100;
-                if(!only.equals("a")&&!only.equals("b")&&!only.equals("all")){testLog("TEST synthbench [a|b|all] [22050]");return;}
+                if(!only.equals("a")&&!only.equals("b")&&!only.equals("all")){testLog("TEST synthbench [a|b|all|pedal] [22050] | synthbench java");return;}
                 new Thread(new Runnable(){public void run(){long t0=SystemClock.uptimeMillis();
                     testLog("TEST synthbench "+rate+" Hz"+(SynthRig.neon()?" neon":" no neon")+", ms of CPU per s of sound, "+android.os.Build.CPU_ABI+", "+Runtime.getRuntime().availableProcessors()+" cores");
                     for(int k=SynthSet.A;k<=SynthSet.B;k++){if(!only.equals("all")&&only.equals("a")!=(k==SynthSet.A))continue;
                         String[] n=k==SynthSet.A?SynthSet.A_ENGINES:SynthSet.B_ENGINES;
-                        for(int e=0;e<n.length;e++){double[] r=SynthRig.bench(k-1,e,rate,1.5);if(r==null){testLog("TEST synthbench: not enough memory");return;}
+                        for(int e=0;e<n.length;e++){double[] r=SynthRig.bench(k-1,e,rate,1.5,-1);if(r==null){testLog("TEST synthbench: not enough memory");return;}
                             testLog("TEST synthbench "+(k==SynthSet.A?"a":"b")+" "+n[e]+": "+Math.round(r[0]*1000)+(k==SynthSet.A?"":" physics, "+Math.round(r[1]*1000)+" loops, "+Math.round(r[2]*1000)+" grains, bake "+Math.round(r[3]*1000)+" / "+Math.round(r[4]*1000)+" ms"));}}
                     testLog("TEST synthbench done in "+(SystemClock.uptimeMillis()-t0)/1000+" s");}},"test-synth").start();return;}
             if(verb.equals("hscan")||verb.equals("bt")){final boolean bt=verb.equals("bt");String how=w.length>1?w[1]:"";

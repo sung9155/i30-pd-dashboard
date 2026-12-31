@@ -45,8 +45,8 @@ public final class SynthSet {
     public static void carShifts(java.util.Map<String,Object> m){for(SoundSettings.Row r:SHIFT_B)if(r!=null&&!m.containsKey(r.key))m.put(r.key,r.def);}
     /** m with no 변속음 where cfg does not name one: the phone's own engine, and a car from before it, never play this car's default. */
     public static void noShifts(java.util.Map<String,Object> m,java.util.Map<String,?> cfg){for(SoundSettings.Row r:SHIFT_B)if(r!=null&&!cfg.containsKey(r.key))m.put(r.key,0);}
-    /** A 변속음 row: only the car plays it. */
-    public static boolean shift(SoundSettings.Row r){return java.util.Arrays.asList(SHIFT_B).contains(r);}
+    /** A 변속음 row, 페달 반응: only the car plays it. */
+    public static boolean shift(SoundSettings.Row r){return r==PEDAL||java.util.Arrays.asList(SHIFT_B).contains(r);}
     static final int LOOP=0,GRAIN=1,PHYS=2;
 
     public static final SoundSettings.Row KIND=c("engine_sound_kind","소리 종류",KINDS,OLD),ENGINE_A=c("engine_sound_a","엔진",A_ENGINES,A_FIRST),ENGINE_B=c("engine_sound_b","엔진",B_ENGINES,B_FIRST);
@@ -63,6 +63,12 @@ public final class SynthSet {
         VIEW_B=c("engine_sound_b_view","듣는 위치",new String[]{"추격","실내","배기구","트랙 옆"},0),SPACE=c("engine_sound_b_space","공간",new String[]{"무향","서킷","터널"},1),
         /** Both families' own 저음 (owner 12-23: the old sounds' 저음 · 저음 더 · 음악 중 크게 were made for them, these play as their pages do). */
         BASS=c("engine_sound_synth_bass","저음",new String[]{"원본","조금 줄임","많이 줄임"},0);
+    /** 페달 반응 (owner 12-31, off at first): brighter with the pedal, a low murmur after a lift, a quicker pedal. One for both synthesizers and 차분한 순정+
+     *  (PedalTone); no other engine has it. PEDAL_BY: how much of what the owner picked (rig.c P_PEDAL), 보통 = all of it. */
+    static final SoundSettings.Row PEDAL=c("engine_sound_pedal","페달 반응",new String[]{"끔","약하게","보통","강하게"},0);
+    static final double[] PEDAL_BY={0,.5,1,1.5};
+    /** The engine that plays (kind, and 기존's number) has 페달 반응. */
+    static boolean pedal(int kind,int old){return kind!=OLD||old==SettingsLayout.SOUND_CALM;}
     /** BASS: what is cut under this many Hz, 0 = nothing. */
     static final int[] BASS_HZ={0,60,150};
     /** Every setting here; Row.at is its place. */
@@ -79,6 +85,7 @@ public final class SynthSet {
         for(int e=0;e<9;e++)l.add(POP_B[e]=r("engine_sound_b_"+B_ID[e]+"_"+AK[4],AN[4],AMIN[4],AMAX[4],1,carPop(e)));
         l.add(FIT_B[RACE]=c("engine_sound_b_r6_fit","회전수",fit,0));l.add(POP_B[RACE]=r("engine_sound_b_r6_pops",AN[4],AMIN[4],AMAX[4],1,carPop(RACE)));for(SoundSettings.Row q:RACE_B)l.add(q);
         for(int e:SHIFTS)l.add(SHIFT_B[e]=r("engine_sound_b_"+B_ID[e]+"_shift","변속음",0,100,5,e==0?100:0));   // at the end: the places before stay
+        l.add(PEDAL);
         ROWS=l.toArray(new SoundSettings.Row[0]);for(int i=0;i<ROWS.length;i++)ROWS[i].at=i;
     }
     private static SoundSettings.Row c(String k,String n,String[] names,int def){return new SoundSettings.Row(k,n,SoundSettings.CHOICE,0,names.length-1,1,def,names,"");}
@@ -135,9 +142,9 @@ public final class SynthSet {
     public static int at(SoundSettings.Row r,float f){return Math.max(r.min,Math.min(r.max,r.min+Math.round(f*(r.max-r.min)/r.step)*r.step));}
 
     /** rig.c's parameter array (synth.h P_*). */
-    static final int P_N=20;
+    static final int P_N=21;
     static double[] params(int[] v){
-        double[] p=new double[P_N];int k=v[KIND.at];p[0]=k==B?1:0;
+        double[] p=new double[P_N];int k=v[KIND.at];p[0]=k==B?1:0;p[20]=PEDAL_BY[v[PEDAL.at]];
         if(k==B){int e=v[ENGINE_B.at];p[1]=e;p[2]=v[FIT_B[e].at];p[3]=v[VIEW_B.at];for(int i=0;i<4;i++)p[4+i]=v[SL_B[i].at]/100.0;
             p[8]=v[SL_B[4].at]/100.0;p[9]=v[SL_B[5].at]/100.0;p[10]=v[SL_B[6].at]/10.0;p[11]=v[MODE.at];p[12]=v[LOOPS.at];p[13]=v[GRAINS.at];p[14]=v[SPACE.at];p[15]=v[POP_B[e].at]/100.0;p[16]=0;for(int i=0;i<2;i++)p[17+i]=v[RACE_B[i].at]/100.0;if(SHIFT_B[e]!=null)p[19]=v[SHIFT_B[e].at]/100.0;}   // 16: P_CRACK
         else{int e=v[ENGINE_A.at];p[1]=e;p[2]=v[FIT_A[e].at];p[3]=v[VIEW_A.at];p[4]=v[SL_A[e][0].at]/10.0;for(int i=1;i<9;i++)p[4+i]=v[SL_A[e][i].at]/100.0;}

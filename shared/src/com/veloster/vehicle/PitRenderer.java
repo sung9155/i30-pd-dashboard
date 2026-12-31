@@ -187,6 +187,7 @@ public final class PitRenderer {
     /** Why a cell does nothing now (greyed, not tapped), null: it works. Never because the sound is off: a preview plays then too. */
     String soundOff(SoundPane.Cell c){
         if(c.type==SoundPane.TAB||c.type==SoundPane.CHIP||c.type==SoundPane.TILE)return null;
+        if(c.row==SettingsLayout.SOUND_SYN+SynthSet.PEDAL.at)return SynthSet.pedal(SettingsLayout.soundKind(),soundEngine)?null:"이 엔진에는 안 쓰임";
         switch(c.row){
             case SettingsLayout.SOUND_PLACE:return soundRoute!=0?"출력 경로 기본일 때":null;
             case SettingsLayout.SOUND_FAST:return EngineSound.onMusic&&onMusic()?"음악 스피커에서는 효과 없음":null;
@@ -1156,7 +1157,7 @@ public final class PitRenderer {
         int ink=dim?0xff566068:WHITE;
         switch(q.type){
             case SoundPane.TAB:{float h=(q.b-q.t)/2;round(c,q.l,q.t,q.r,q.b,h,sel?Look.S3:Look.S1);if(sel)ring(c,q.l,q.t,q.r,q.b,h,2,T(BLUE));
-                line(c,nm,cx,cy+6,16,w-24,sel?WHITE:MUTED,sel,true);return;}
+                line(c,nm,cx,cy+6,16,w-24,sel?WHITE:MUTED,sel,true);if(q.k==3&&!sel&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_PEDAL))NewMarks.draw(c,paint,q.r-8,q.t+3,1);return;}
             case SoundPane.CHIP:{round(c,q.l,q.t,q.r,q.b,Look.R_BTN,sel?T(0xff1c303b):Look.S1);
                 line(c,nm,cx,cy+5,15,w-60,sel?BLUE:MUTED,sel,true);if(q.kind==SynthSet.B&&!sel&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE))NewMarks.draw(c,paint,q.r-8,cy,1);
                 if(q.kind==SoundPane.USER&&!sel&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_USER))NewMarks.draw(c,paint,q.r-8,cy,1);
@@ -1169,6 +1170,7 @@ public final class PitRenderer {
             case SoundPane.WIDE:if(q.in>=0){round(c,q.l,q.t,q.r,q.b,Look.R_CARD,Look.S1);line(c,nm,q.l+14,cy+6,17,q.sl-q.l-26,ink,false,false);}soundSeg(c,q,dim);return;
             case SoundPane.CARD:{round(c,q.l,q.t,q.r,q.b,Look.R_CARD,Look.S1);paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(13);float m=NumText.width(nm,paint);text(c,nm,q.l+12,q.t+19,13,dim?0xff566068:0xffc8d3d8,false);
                 if(note!=null){String s=UiText.t(note);paint.setTextSize(12);float n=NumText.width(s,paint),room=w-m-36,z=n>room?12*room/n:12;text(c,s,q.r-12-Math.min(n,room),q.t+19,z,dim?AMBER:0xff566068,false);}
+                if(q.row==SettingsLayout.SOUND_SYN+SynthSet.PEDAL.at&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_PEDAL))NewMarks.draw(c,paint,q.l+20+m+NewMarks.W,q.t+14,1);
                 soundSeg(c,q,dim);return;}
             case SoundPane.SLIDE:{round(c,q.l,q.t,q.r,q.b,Look.R_CARD,Look.S1);soundKey(c,q.minusL(),q.pmT(),false,dim);soundKey(c,q.plusL(),q.pmT(),true,dim);
                 float l=q.barL(),r=q.barR(),y=q.t+39,x=q.barX(soundAt(q)),d=q.barX(q.def);String v=soundText(cs,i);

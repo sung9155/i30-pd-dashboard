@@ -559,6 +559,7 @@ final class EngineSound implements Runnable {
                     calmPack=ExhaustEngine.open(new EngineSamplePack.Files(){public java.io.InputStream open(String name)throws java.io.IOException{return am.open(ExhaustEngine.ASSETS+"/"+name);}});
                     android.util.Log.i("VehicleDash","Engine loops: "+ExhaustEngine.ID+" read in "+(SystemClock.uptimeMillis()-t0)+" ms");}
                 calm=new ExhaustEngine(calmPack);}
+            PedalTone pedalTone=calm!=null?new PedalTone():null;
             if(rig!=null)android.os.Process.setThreadPriority(SYNTH_NICE);
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             int ses=0;
@@ -651,8 +652,9 @@ final class EngineSound implements Runnable {
                 if(rig!=null){/* below, once the voices' yield is known */}
                 else if(calm!=null){
                     calm.lead=lead;calm.volume=vol*(o.tone!=null&&!loud?CALM_QUIET:1);   // 음악 중 크게: the music's output only, as for the others
-                    calm.set(revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,revOn?rev.gear:gear.valid?(int)gear.value:-1,at,age);
-                    calm.render(f,0,blk);}
+                    pedalTone.to=SynthSet.PEDAL_BY[this.synth[SynthSet.PEDAL.at]];   // 페달 반응
+                    calm.set(revOn?rev.rpm:live?rpm.value:Double.NaN,pedalTone.ahead(revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,at,age),revOn?rev.gear:gear.valid?(int)gear.value:-1,at,age);
+                    calm.render(f,0,blk);pedalTone.run(f,blk,calm.rpmNow(),calm.loadNow(),revOn?rev.boost:boost.valid?boost.value:0);}
                 else if(recorded!=null)recorded.render(f,0,blk,revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,vol);   // pitch = the real rpm
                 else{
                     EngineSynth.Voice next=voice;boolean leave=next.user!=playing.user;   // to or from a 사용자 기여 engine: this one ends within the block, the next starts from silence

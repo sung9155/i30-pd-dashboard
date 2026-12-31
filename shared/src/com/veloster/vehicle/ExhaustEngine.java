@@ -71,6 +71,8 @@ public final class ExhaustEngine {
             out[off+i]=(float)EngineSynth.softclip(s);
         }
     }
+    /** The load (the pedal, smoothed) it plays at right now, 0..1. */
+    double loadNow(){return load;}
     /** The rpm the sound follows right now. */
     public double rpmNow(){return rpm;}
 }

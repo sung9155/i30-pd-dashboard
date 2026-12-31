@@ -19,7 +19,7 @@ final class SynthRig {
     static native void bankFree(long bank);
     static native void bank(long rig,long bank,double[] p);
     static native boolean neon();
-    static native double[] bench(int kind,int engine,int rate,double seconds);
+    static native double[] bench(int kind,int engine,int rate,double seconds,double pedal);
 
     private static int lib;   // 0 not tried, 1 there, -1 not
     static synchronized boolean there(){

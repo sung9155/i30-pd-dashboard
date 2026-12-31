@@ -107,7 +107,7 @@ int ir_make(int kind,double sr,int32_t seed,float **hl,float **hr);       /* its
 /* ---- rig: the car's values in, stereo out ---- */
 typedef struct Rig Rig;
 enum{P_KIND,P_ENGINE,P_FIT,P_VIEW,P_A,          /* A: the 9 sliders from P_A */
-     P_USER=P_A,P_PIPE=P_USER+4,P_MUFF,P_ROUGH,P_MODE,P_LOOPS,P_GRAIN,P_SPACE,P_POPS,P_CRACK,P_WHINE,P_CLACK,P_SHIFT,P_N=P_A+16};
+     P_USER=P_A,P_PIPE=P_USER+4,P_MUFF,P_ROUGH,P_MODE,P_LOOPS,P_GRAIN,P_SPACE,P_POPS,P_CRACK,P_WHINE,P_CLACK,P_SHIFT,P_PEDAL,P_N};   /* P_PEDAL: 페달 반응 of either kind, 0 off, 1 as picked (rig.c PEDAL_*) */
 Rig *rig_open(int kind,double sr,int unit,int full);   /* kind 0: A, 1: B; unit: frames of one reverb block (1024, 2048); full: the reverb at the whole rate as the pages have it (the phone), not at half (the head unit) */
 #define rig_new(kind,sr,unit) rig_open(kind,sr,unit,0)
 void rig_free(Rig*);
@@ -128,5 +128,5 @@ int rig_flames(Rig*);
 /* on: 시연 주행 instead of rig_car's values (1 with the starter motor, 2 already running, 0 off); now: false when it is not on */
 void rig_lap(Rig*,int on);
 int rig_lap_now(Rig*,double *o5);
-int rig_bench(int kind,int engine,double sr,double sec,double *out5);
+int rig_bench(int kind,int engine,double sr,double sec,double pedal,double *out5);   /* pedal < 0: full throttle, no 페달 반응, every mode; else that much of it, on and off the pedal, physics alone */
 #endif

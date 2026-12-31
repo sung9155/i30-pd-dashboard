@@ -120,7 +120,7 @@ public final class SoundPane {
             }else{int i=0;float h=SynthSet.main(v).length>7?54:ROW;   // 2.0 직렬 4기통 and the race car have more: four rows
                 for(SoundSettings.Row q:SynthSet.main(v))if(q.kind==SoundSettings.CHOICE)wide(o,q,q.names.length>3?76:84);else slide(o,q,0,i++,CHIP_T+60,h);
                 int c=0;
-                for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.CHOICE){Cell x=card(o,q,c++,y,1);if(q==SynthSet.BASS)x.note="줄이면 덜 붕붕";}
+                for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.CHOICE){Cell x=card(o,q,c++,y,TUNE,1);if(q==SynthSet.BASS)x.note="줄이면 덜 붕붕";}
                 y+=(c+1)/2*(CARD_H+G);i=0;for(SoundSettings.Row q:SynthSet.fine(v))if(q.kind==SoundSettings.RANGE)slide(o,q,1,i++,y,ROW);
                 y+=i/2*(ROW+G);
             }
@@ -134,7 +134,8 @@ public final class SoundPane {
         cardOf(o,SettingsLayout.SOUND_BOOST,"속도 따라 키우기",SettingsLayout.SOUND_BOOSTS,2,y,PLAY,-1).note="40~110 km/h";
         cardOf(o,SettingsLayout.SOUND_FAST,"반응 속도",SettingsLayout.SOUND_SPEEDS,3,y,PLAY,-1).note="끊기면 보통으로";
         y+=2*(CARD_H+G);
-        range(add(o,new Cell(SLIDE,SettingsLayout.SOUND_LEAD,PLAY,-1,L,y,R,y+ROW,"지연 보정")),5);y+=ROW+G;
+        card(o,SynthSet.PEDAL,0,y,PLAY,-1).note="음색 · 발 뗄 때 소리";
+        range(add(o,new Cell(SLIDE,SettingsLayout.SOUND_LEAD,PLAY,-1,col(2,1),y,R,y+CARD_H,"지연 보정")),5);y+=CARD_H+G;
         add(o,new Cell(CYCLE,SettingsLayout.SOUND_ROUTE,PLAY,-1,L,y,R,y+54,"출력 경로")).note="시험 · 다른 헤드유닛용";
         return o.toArray(new Cell[0]);
     }
@@ -150,7 +151,7 @@ public final class SoundPane {
     private static void loud(List<Cell> o,int sub,int i,float y){add(o,half(SWITCH,SettingsLayout.SOUND_LOUD,sub,i,y,"음악 중 크게")).note="음악 스피커로 나올 때";}
     private static void wide(List<Cell> o,SoundSettings.Row s,float w){wide(o,SettingsLayout.SOUND_SYN+s.at,s.name,s.names,w);}
     private static void wide(List<Cell> o,int row,String name,String[] names,float w){seg(add(o,new Cell(WIDE,row,TUNE,0,L,CHIP_T,R,CHIP_T+54,name)),names,R-9-names.length*w,CHIP_T+7,w,40);}
-    private static Cell card(List<Cell> o,SoundSettings.Row s,int i,float y,int sub){return cardOf(o,SettingsLayout.SOUND_SYN+s.at,s.name,s.names,i,y,TUNE,sub);}
+    private static Cell card(List<Cell> o,SoundSettings.Row s,int i,float y,int in,int sub){return cardOf(o,SettingsLayout.SOUND_SYN+s.at,s.name,s.names,i,y,in,sub);}
     private static Cell cardOf(List<Cell> o,int row,String name,String[] names,int i,float y,int in,int sub){
         float x=col(2,i%2),t=y+(i/2)*(CARD_H+G),w=w(2);return seg(add(o,new Cell(CARD,row,in,sub,x,t,x+w,t+CARD_H,name)),names,x+11,t+27,(w-22)/names.length,36);}
 }

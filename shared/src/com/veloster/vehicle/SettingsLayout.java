@@ -95,7 +95,7 @@ public final class SettingsLayout {
     public static final int SOUND_ADV=SOUND_LOUD+1;
     /** 소리 종류 (owner 12-23): 기존 소리 or one of the two synthesizers (SynthSet); 엔진 and the rows under it are the chosen one's
      *  only. A synthesizer's rows are SOUND_SYN + SynthSet.Row.at (synth()), 기본값으로 puts them back. */
-    public static final int SOUND_KIND=SOUND_ADV+1,SOUND_RESET=SOUND_ADV+2,SOUND_LAUNCH=SOUND_ADV+3,SOUND_USER=SOUND_ADV+4,SOUND_SYN=100;   // SOUND_LAUNCH: 런치 소리, the 사용자 기여 engines' only; SOUND_USER: no row, NewMarks' number for engines added to them
+    public static final int SOUND_KIND=SOUND_ADV+1,SOUND_RESET=SOUND_ADV+2,SOUND_LAUNCH=SOUND_ADV+3,SOUND_USER=SOUND_ADV+4,SOUND_PEDAL=SOUND_ADV+5,SOUND_SYN=100;   // SOUND_LAUNCH: 런치 소리, the 사용자 기여 engines' only; SOUND_USER: no row, NewMarks' number for engines added to them; SOUND_PEDAL: the same for 페달 반응 (its row is SynthSet.PEDAL)
     public static int soundKind(){return SynthSet.vals[SynthSet.KIND.at];}
     /** The synthesizer setting row i shows, or null. */
     public static SoundSettings.Row synth(int cat,int i){return cat==SOUND&&i>=SOUND_SYN&&i-SOUND_SYN<SynthSet.ROWS.length?SynthSet.ROWS[i-SOUND_SYN]:null;}

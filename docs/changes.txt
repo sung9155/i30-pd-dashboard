@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1231c] 2026-12-31
+엔진 사운드 페달 반응 추가, 처음 값 끔 (로드 · 트랙 · 차분한 순정+) | Engine sound: pedal response, off at first
+
 [car test-1231b] 2026-12-31
 폰 가사와 재생 시간이 차와 0.5초 안으로 맞음 (전에는 1초) | Phone lyrics and time within 0.5 s of the car (was 1 s)
 고침: 카플레이 멈춤 · 다시 재생 직후 가사가 튀던 것 | Fixed: CarPlay lyrics jumped after pause and play

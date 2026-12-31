@@ -9,18 +9,31 @@
 #define MAXU 2048
 #define CEIL_SRC .9              /* SourceTone.CEIL */
 typedef struct{double cut;Biquad hp[2];double env;}Tone;
+/* 페달 반응 (owner 12-31, picked by ear on a page): what the pedal does to the sound, over the pages' own output. All of it scales with p[P_PEDAL]; at 0
+ * nothing here runs, so not one sample changes. */
+#define PEDAL_TONE .5            /* brighter with the pedal, duller without: dB below / over 650 Hz are 3 and 11 x this at none, 1 and 5 x at the floor */
+#define PEDAL_LIFT .4            /* the low murmur after a lift */
+#define PEDAL_AHEAD .06          /* s the pedal is carried on past its last value (the rpm has its own, 지연 보정) */
+#define PEDAL_SPLIT 650
+typedef struct{
+    double amt,slope,since;                                                   /* the amount on its way to the setting, the pedal's trend */
+    double tone,peak,lift,liftTo,gate;int armed,hits;                         /* per block */
+    double lo[2],gl,gh,lev,l0,a0,ph,burst,ba,r1[2],r2[2],lp;int32_t rnd;      /* audio */
+    double qt[MAXU/BLOCK],ql[MAXU/BLOCK],qr[MAXU/BLOCK],qp[MAXU/BLOCK];       /* the unit's blocks: tone, lift, rpm, throttle */
+}Pedal;
 struct Rig{
     double sr,p[P_N];int kind,unit,engine;A *a;B *b;
     Conv *cv[2];Comp *cp[2];Biquad f1,f2,f3,f4;double fz[3],gz[6];int fxInit;    /* fz: filter Hz / dB now, gz: gains now */
     double raw,slope,rise,interval,since,at,rpm,erpm,n0,thr,load,boost,bov,fuel,pedal,realBoost,v,redline,lead,shT,shift,hold,blipT,limT,duck,master,held,per[9];
     int on,gear,lastGear,dct,over,limiting,limCut,armed,ev,swapping,hits;double geared,arm;int was;   /* 변속음: how long the last gear number stood, how long an upshift still waits for the rpm to fall, the gear until then */
-    Lap *lap;Tone t,old;int fading,toned;double mean;
+    Lap *lap;Tone t,old;int fading,toned;double mean;Pedal pd;
 };
 int a_hits(A*);int b_hits(B*);
 static double lerpT(double tau,double dt){return 1-exp(-dt/tau);}
+static void pedal_rest(Pedal *w){double s=w->slope,t=w->since;memset(w,0,sizeof*w);w->slope=s;w->since=t;w->gl=w->gh=1;w->lev=.05;w->rnd=0x2a6d39;}
 Rig *rig_open(int kind,double sr,int unit,int full){
     tables_init();Rig *r=calloc(1,sizeof*r);if(!r)return 0;
-    r->sr=sr;r->kind=kind;r->unit=unit;r->engine=-1;r->raw=NAN;r->duck=1;r->armed=1;r->interval=.08;r->redline=6500;
+    pedal_rest(&r->pd);r->sr=sr;r->kind=kind;r->unit=unit;r->engine=-1;r->raw=NAN;r->duck=1;r->armed=1;r->interval=.08;r->redline=6500;
     int ok=1;for(int i=0;i<2;i++){
         float *l=0,*q=0;int n=ir_make(kind==0?(i?IR_ECHO_A:IR_TUNNEL_A):(i?IR_TUNNEL_B:IR_CIRCUIT),sr,0x2545f49+i,&l,&q);
         r->cv[i]=n?conv_new(l,q,n,unit,full?0:sr):0;free(l);free(q);ok=ok&&r->cv[i];}
@@ -35,12 +48,12 @@ static void paramB(Rig *r){
 /* What the app sends is clamped here: a value out of range must never reach an index. */
 void rig_param(Rig *r,const double *q){
     double p[P_N];for(int i=0;i<P_N;i++)p[i]=isfinite(q[i])?q[i]:0;
-    p[P_ENGINE]=clampi((int)p[P_ENGINE],0,(r->kind?B_ENGINES:A_ENGINES)-1);p[P_VIEW]=clampi((int)p[P_VIEW],0,r->kind?3:2);
+    p[P_PEDAL]=clampd(p[P_PEDAL],0,2);p[P_ENGINE]=clampi((int)p[P_ENGINE],0,(r->kind?B_ENGINES:A_ENGINES)-1);p[P_VIEW]=clampi((int)p[P_VIEW],0,r->kind?3:2);
     if(r->kind==0){static const double LO[A_N]={.4},HI[A_N]={5,1,1.5,2,2,1.5,1.5,2,2};for(int i=0;i<A_N;i++)p[P_A+i]=clampd(p[P_A+i],LO[i],HI[i]);}
     else{for(int i=0;i<4;i++)p[P_USER+i]=clampd(p[P_USER+i],0,1.6);p[P_PIPE]=clampd(p[P_PIPE],.6,1.7);p[P_MUFF]=clampd(p[P_MUFF],0,.9);p[P_ROUGH]=clampd(p[P_ROUGH],0,3);p[P_POPS]=clampd(p[P_POPS],0,2);for(int i=P_CRACK;i<=P_SHIFT;i++)p[i]=clampd(p[i],0,1);
         p[P_MODE]=clampi((int)p[P_MODE],0,2);p[P_LOOPS]=clampi((int)p[P_LOOPS],2,12);p[P_GRAIN]=clampi((int)p[P_GRAIN],1,12);p[P_SPACE]=clampi((int)p[P_SPACE],0,2);}
     if(!memcmp(p,r->p,sizeof p)&&r->engine>=0)return;
-    memcpy(r->p,p,sizeof p);
+    int same=!memcmp(p,r->p,P_PEDAL*sizeof*p)&&r->engine>=0;memcpy(r->p,p,sizeof p);if(same)return;   /* 페달 반응 alone: nothing for the cores */
     if(r->kind){paramB(r);r->engine=(int)p[P_ENGINE];}
     else if(r->engine<0||r->engine==(int)p[P_ENGINE]){a_load(r->a,(int)p[P_ENGINE],p+P_A);r->engine=(int)p[P_ENGINE];r->swapping=0;}
     else r->swapping=1;                    /* another engine: down first (the page cut it off, a click), as the racing one does */
@@ -63,6 +76,7 @@ void rig_car(Rig *r,const Car *c){
     int up=0,down=0;if(run&&g&&r->lastGear){up=g>r->lastGear;down=g<r->lastGear;}
     int turn=up||down;if(!run||down)r->arm=0;else if(up&&shifts(r)&&c->dct&&g<=r->lastGear+2&&(r->arm>0||r->geared>=SHIFT_STOOD)){if(r->arm<=0)r->was=r->lastGear;r->arm=SHIFT_WAIT;up=0;}
     if(g?g!=r->lastGear:!run)r->geared=0;if(g||!run)r->lastGear=g;
+    if(isnan(r->raw)||c->rpm!=r->raw||(c->at>0&&c->at!=r->at)){double el=r->at>0&&c->at>0?(c->at-r->at)*.001:0;r->pd.slope=el>0&&el<.2?(pd-r->pedal)/el:0;r->pd.since=c->age;}
     r->redline=c->redline>2000?c->redline:6500;r->lead=clampd(isnan(c->lead)?0:c->lead,0,.5);r->v=isnan(c->speed)?0:fmax(0,c->speed)/3.6;r->realBoost=c->boost;r->dct=c->dct;
     /* rpm for each km/h in each gear, learned while it pulls in one (for a race car's upshifts) */
     if(g!=r->gear)r->held=0;
@@ -109,8 +123,9 @@ static Frame step(Rig *r,Spec s,double dt){
     int cut=r->on&&r->shT<s.shift*1.15&&!shifts(r),lim=0;f.ev=r->ev;r->ev=0;
     if(r->limiting){double c=LIMIT_CUT+LIMIT_RUN;lim=fmod(r->limT,c)<LIMIT_CUT;if(lim&&!r->limCut)f.ev|=EV_LIM;r->limT+=dt;}else r->limT=0;
     r->limCut=lim;
-    double want=r->on?r->pedal:0;if(cut)want*=.4;else if(r->blipT>0&&r->rise>500&&r->pedal<.3)want=1;   /* the car's own rev-match */
-    r->thr+=(want-r->thr)*fmin(1,dt/(want>r->thr?.035:.028));double th=r->thr;if(th<1e-6)th=r->thr=0;
+    double want=r->on?r->pedal:0;int quick=r->p[P_PEDAL]>0;if(quick&&r->on)want=clampd(want+clampd(r->pd.slope*fmin(r->pd.since+PEDAL_AHEAD,PEDAL_AHEAD+.08),-.35,.35),0,1);r->pd.since+=dt;
+    if(cut)want*=.4;else if(r->blipT>0&&r->rise>500&&r->pedal<.3)want=1;   /* the car's own rev-match */
+    r->thr+=(want-r->thr)*fmin(1,dt/(quick?.015:want>r->thr?.035:.028));double th=r->thr;if(th<1e-6)th=r->thr=0;
     r->over=r->on&&th<.02&&r->rpm>CAR_IDLE*(r->over?1.45:1.9);
     f.fired=r->on&&!cut&&!lim&&!r->over;
     /* spool: the car's own boost, or the pages' models where it has none */
@@ -177,6 +192,41 @@ static void unftz(unsigned f){
     (void)f;
 #endif
 }
+/* 페달 반응, block b of the unit: after the core made it (hits: its pops so far, which keep their own brightness) */
+static void pedal_step(Pedal *w,double to,int b,double rpm,double thr,int hits,double dt){
+    w->amt+=(to-w->amt)*lerpT(.05,dt);if(fabs(to-w->amt)<1e-3)w->amt=to;
+    double x=thr<.33?(thr/.33-1)*clampd((rpm-1000)/800,0,1):pow((thr-.33)/.67,.8);   /* 0 at a third of the pedal; idling is left alone */
+    w->gate=w->gate*exp(-dt/.16);if(x<0)x*=1-w->gate;
+    w->tone+=(x-w->tone)*lerpT(x>w->tone?.012:.045,dt);
+    w->peak=fmax(thr,w->peak*exp(-dt/.45));
+    if(thr<.05&&w->peak>.22&&rpm>1700&&w->liftTo<=0&&w->armed){w->liftTo=clampd((w->peak-.1)/.6,.25,1)*clampd((rpm-1500)/2000,.3,1);w->armed=0;}
+    if(thr>.2)w->armed=1;
+    if(thr>.08||rpm<1300)w->liftTo=0;
+    w->lift+=(w->liftTo-w->lift)*lerpT(.05,dt);w->liftTo*=exp(-dt/.75);if(w->liftTo<.01)w->liftTo=0;
+    w->qt[b]=w->tone*w->amt*PEDAL_TONE;w->ql[b]=w->lift;w->qr[b]=rpm;w->qp[b]=thr;
+    if(hits!=w->hits){w->hits=hits;w->gate=1;}
+}
+static void pedal_run(Pedal *w,double sr,float *L,float *R,int n){
+    double ks=1-exp(-2*PI*PEDAL_SPLIT/sr),kv=1-exp(-BLOCK/sr/.35),hz=44100/sr,rise=1/(.005*sr),kl=1-exp(-2*PI*900/sr),
+        c1=2*exp(-PI*70/sr)*cos(2*PI*165/sr),g1=-exp(-2*PI*70/sr),c2=2*exp(-PI*160/sr)*cos(2*PI*390/sr),g2=-exp(-2*PI*160/sr);
+    for(int b=0;b<n/BLOCK;b++){
+        float *l=L+b*BLOCK,*r=R+b*BLOCK;double e=0,t=w->qt[b],u=1./BLOCK;
+        for(int i=0;i<BLOCK;i++)e+=l[i]*l[i]+r[i]*r[i];
+        e=sqrt(e/(2*BLOCK));if(w->qp[b]>.12&&e>1e-4)w->lev+=(e-w->lev)*kv;    /* the engine under load: the murmur goes by it */
+        double gl=pow(10,(t<0?3*t:t)/20),gh=pow(10,(t<0?11*t:5*t)/20),x=w->gl,y=w->gh,dx=(gl-x)*u,dy=(gh-y)*u,p=w->lo[0],q=w->lo[1];
+        for(int i=0;i<BLOCK;i++){double v=l[i],z=r[i];x+=dx;y+=dy;p+=ks*(v-p);q+=ks*(z-q);l[i]=(float)(p*x+(v-p)*y);r[i]=(float)(q*x+(z-q)*y);}
+        w->gl=gl;w->gh=gh;w->lo[0]=p;w->lo[1]=q;
+        double A=w->amt*PEDAL_LIFT*w->lev*.063*hz,to=w->ql[b],inc=w->qr[b]/30/sr;
+        if(to>1e-3||w->l0>1e-3||fabs(w->r1[0])+fabs(w->r2[0])>1e-6)for(int i=0;i<BLOCK;i++){   /* uneven, in time with the engine; every bump 5 ms round, no edge */
+            w->ph+=inc;if(w->ph>=1){w->ph-=1;double k=rnd01(&w->rnd);w->ba=k<.3?.12:.35+.65*k*k;w->burst=1e-9;}
+            double s=0,f=(i+1)*u;if(w->burst>0){w->burst+=rise;if(w->burst>=1)w->burst=0;else{s=sin_(PI*w->burst);s*=s*w->ba;}}
+            s*=(1+.5*rnd1(&w->rnd))*(w->l0+(to-w->l0)*f)*hz*.5;
+            double a=c1*w->r1[0]+g1*w->r1[1]+s*.030,d=c2*w->r2[0]+g2*w->r2[1]+s*.040;w->r1[1]=w->r1[0];w->r1[0]=a;w->r2[1]=w->r2[0];w->r2[0]=d;
+            w->lp+=kl*(a+d-w->lp);double o=w->lp*(w->a0+(A-w->a0)*f);l[i]=(float)(l[i]+o);r[i]=(float)(r[i]+o);
+        }
+        w->l0=to;w->a0=A;
+    }
+}
 /* The pages' graph after the core, one unit, in place: the result in L, R. */
 static void mix(Rig *r,double vol,float *L,float *R,float *PL,float *PR){
     int n=r->unit;double sr=r->sr;float wl[MAXU],wr[MAXU];
@@ -213,7 +263,7 @@ static void mix(Rig *r,double vol,float *L,float *R,float *PL,float *PR){
 static void unit(Rig *r,const Out *o,int at,int total,const float *beep,float *L,float *R){
     int n=r->unit;double sr=r->sr,dt=BLOCK/sr;
     float PL[MAXU],PR[MAXU];Spec s=spec(r);double vol=clampd(o->volume,0,2);
-    double z0[MAXU/BLOCK+1];z0[0]=r->master;
+    double z0[MAXU/BLOCK+1];z0[0]=r->master;int pedal=r->p[P_PEDAL]>0||r->pd.amt>0;
     for(int i=0,b=0;i<n;i+=BLOCK,b++){
         if(r->swapping){r->duck-=dt/.05;if(r->duck<=0){r->duck=0;a_load(r->a,(int)r->p[P_ENGINE],r->p+P_A);r->engine=(int)r->p[P_ENGINE];r->swapping=0;s=spec(r);}}
         else if(r->duck<1)r->duck=fmin(1,r->duck+dt/.09);
@@ -221,9 +271,11 @@ static void unit(Rig *r,const Out *o,int at,int total,const float *beep,float *L
         if(!b)z0[0]=r->mean;
         if(r->kind)b_render(r->b,&f,vol,L+i,R+i),r->lap?lap_fuel(r->lap,f.fuel):(void)(r->fuel=f.fuel);
         else{a_render(r->a,&f,L+i,R+i,PL+i,PR+i);filtersA(r,L+i,R+i,PL+i,PR+i);}
+        if(pedal)pedal_step(&r->pd,r->p[P_PEDAL],b,r->rpm,f.thr,r->kind?b_hits(r->b):a_hits(r->a),dt);
     }
     r->mean=z0[n/BLOCK];
     mix(r,vol,L,R,PL,PR);
+    if(pedal){pedal_run(&r->pd,sr,L,R,n);if(r->pd.amt<=0)pedal_rest(&r->pd);}
 #ifdef PAGE_OUT
     PAGE_OUT(L,R,n);         /* tests/native/cli.c: the pages' own output */
 #endif
@@ -258,16 +310,17 @@ int rig_flames(Rig *r){return r->hits;}
 #include <time.h>
 static double cpu(void){struct timespec t;clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t);return t.tv_sec+t.tv_nsec*1e-9;}
 /* out: physics, loops, grains (B only), seconds to bake the loops and the ramps */
-int rig_bench(int kind,int engine,double sr,double sec,double *out){
+int rig_bench(int kind,int engine,double sr,double sec,double pedal,double *out){
     int u=2048,n=(int)(sec*sr/u);if(n<1)n=1;for(int i=0;i<5;i++)out[i]=0;
     Rig *r=rig_new(kind,sr,u);float *L=malloc(u*sizeof(float)),*R=malloc(u*sizeof(float));if(!r||!L||!R){rig_free(r);free(L);free(R);return 0;}
     double p[P_N]={0};p[P_ENGINE]=engine;p[P_FIT]=1;
     if(!kind)a_default(engine,p+P_A);else{for(int i=0;i<4;i++)p[P_USER+i]=1;p[P_PIPE]=1;p[P_MUFF]=.35;p[P_ROUGH]=1;p[P_MODE]=M_PHYS;p[P_LOOPS]=6;p[P_GRAIN]=4;p[P_SPACE]=1;p[P_POPS]=b_pops(engine);p[P_CRACK]=p[P_WHINE]=p[P_CLACK]=.65;}
+    int foot=pedal>=0;if(foot)p[P_PEDAL]=pedal;
     Car c={6100,1,1.2,80,6500,.08,3,1};Out o={1,1,1,150,1,1,1};
-    for(int m=0;m<(kind?3:1);m++){
+    for(int m=0;m<(kind&&!foot?3:1);m++){
         if(m){double t=cpu();Bank *b=bank_make(engine,sr,.35,1,m,1,0,0);out[2+m]=cpu()-t;if(!b)break;p[P_MODE]=m-1;rig_param(r,p);rig_bank(r,b,p);}else rig_param(r,p);
         for(int i=0;i<8;i++){rig_car(r,&c);rig_render(r,u,&o,0,L,R);}
-        double t=cpu();for(int i=0;i<n;i++){c.rpm=6000+(i&7)*20;rig_car(r,&c);rig_render(r,u,&o,0,L,R);}out[m]=(cpu()-t)*sr/((double)n*u);
+        double t=cpu();for(int i=0;i<n;i++){c.rpm=6000+(i&7)*20;if(foot)c.pedal=(i&31)<20;rig_car(r,&c);rig_render(r,u,&o,0,L,R);}out[m]=(cpu()-t)*sr/((double)n*u);
     }
     rig_free(r);free(L);free(R);return 1;
 }

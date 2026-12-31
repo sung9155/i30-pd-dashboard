@@ -27,4 +27,4 @@ F(void,bakeStop)(JNIEnv *e,jclass c){(void)e;(void)c;stop=1;}
 F(void,bankFree)(JNIEnv *e,jclass c,jlong b){(void)e;(void)c;bank_free((Bank*)(intptr_t)b);}
 F(void,bank)(JNIEnv *e,jclass c,jlong p,jlong b,jdoubleArray a){(void)c;double q[P_N]={0};(*e)->GetDoubleArrayRegion(e,a,0,P_N,q);rig_bank(h(p)->r,(Bank*)(intptr_t)b,q);}
 F(jboolean,neon)(JNIEnv *e,jclass c){(void)e;(void)c;return fx_neon()!=0;}
-F(jdoubleArray,bench)(JNIEnv *e,jclass c,jint kind,jint engine,jint sr,jdouble sec){(void)c;double o[5];if(!rig_bench(kind,engine,sr,sec,o))return 0;jdoubleArray a=(*e)->NewDoubleArray(e,5);if(a)(*e)->SetDoubleArrayRegion(e,a,0,5,o);return a;}
+F(jdoubleArray,bench)(JNIEnv *e,jclass c,jint kind,jint engine,jint sr,jdouble sec,jdouble pedal){(void)c;double o[5];if(!rig_bench(kind,engine,sr,sec,pedal,o))return 0;jdoubleArray a=(*e)->NewDoubleArray(e,5);if(a)(*e)->SetDoubleArrayRegion(e,a,0,5,o);return a;}

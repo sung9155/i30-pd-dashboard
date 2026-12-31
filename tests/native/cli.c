@@ -26,7 +26,7 @@ static float *tapL,*tapR;static int tapN;   /* page: the graph's output before t
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+t.tv_nsec*1e-9;}
 /* bench <sr> [seconds] [a|b]: rig_bench for every engine */
 static void bench(double sr,double sec,const char *only){
-    for(int k=0;k<2;k++)for(int e=0;(!only||*only==(k?'b':'a'))&&e<(k?B_ENGINES:A_ENGINES);e++){double o[5];if(!rig_bench(k,e,sr,sec,o))continue;
+    for(int k=0;k<2;k++)for(int e=0;(!only||*only==(k?'b':'a'))&&e<(k?B_ENGINES:A_ENGINES);e++){double o[5];if(!rig_bench(k,e,sr,sec,-1,o))continue;
         printf("%c%d phys %.4f",k?'B':'A',e,o[0]);if(k)printf(" loop %.4f grain %.4f bake %.2f %.2f",o[1],o[2],o[3],o[4]);printf("\n");fflush(stdout);}
 }
 static int graph(char **v){
@@ -70,6 +70,30 @@ static double rms(double a,double b){double s=0;int i=a*44100,j=b*44100,n=j-i;fo
 /* the sharpest corner: the third difference's largest value */
 static double corner(double a,double b){double m=0;for(int i=a*44100+3;i<b*44100;i++)m=fmax(m,fabs(SL[i]-3*SL[i-1]+3*SL[i-2]-SL[i-3]));return m;}
 static double quiet(double a,double b){double m=9;for(double t=a;t+.05<=b;t+=.05)m=fmin(m,rms(t,t+.05));return m;}
+/* 페달 반응: half, all and 1.5 x of it for every engine on the made-up drive; its cost: pedal <sr> [seconds] [a|b] (a PC's CPU clock steps 16 ms: 100 s or more there) */
+static int pedal_check(void){
+    Out o={1,1,1,0,1,1,1};double p[P_N],q[P_N];static float ZL[NF],ZR[NF];static const double BY[3]={.5,1,1.5};
+    for(int kind=0;kind<2;kind++)for(int e=0;e<(kind?B_ENGINES:A_ENGINES);e++){
+        char n[8];sprintf(n,"%c%d",kind?'B':'A',e);defaults(kind,e,p);if(kind&&b_shifts(e))p[P_SHIFT]=1;memcpy(q,p,sizeof q);
+        run(kind,p,0,0,.7,o,-1);memcpy(ZL,SL,sizeof SL);memcpy(ZR,SR_,sizeof SR_);double pull=rms(3,4.9),base=corner(2,10.9);
+        q[P_PEDAL]=1;run(kind,p,q,12.95,.7,o,-1);CHECK(!memcmp(ZL,SL,12*44100*sizeof(float))&&!memcmp(ZR,SR_,12*44100*sizeof(float)),"%s: off is the sound without it",n);
+        double was=0;for(int k=0;k<3;k++){
+            q[P_PEDAL]=BY[k];run(kind,q,0,0,.7,o,-1);double pk=0;for(int i=0;i<NF;i++)pk=fmax(pk,fmax(fabs(SL[i]),fabs(SR_[i])));
+            double up=20*log10(rms(3,4.9)/pull),c=corner(2,10.9)/base,off=rms(12.5,12.9),full=0;run(kind,q,0,0,1,o,-1);for(int i=0;i<NF;i++)full=fmax(full,fmax(fabs(SL[i]),fabs(SR_[i])));   /* 70 % is the volume at first; at 100 % 로드 is at the ceiling by itself */
+            printf("%s x%.1f pull %+.1f dB peak %.3f, at 100 %% %.3f, corner %.2f\n",n,BY[k],up,pk,full,c);
+            CHECK(fmax(pk,full)<=.9001&&off==0&&up>was-.05&&up<6&&c<2.2,"%s x%.1f",n,BY[k]);was=up;}
+        q[P_PEDAL]=1.5;double w=0;
+        for(int m=0;m<4;m++){double hold=m&1?8.5:4;run(kind,m<2?p:q,m<2?q:p,5.99,1,o,hold);w=fmax(w,corner(5.95,6.4)/fmax(corner(3,5.9),corner(7,10)));}
+        printf("%s switched on and off: click %.2f\n",n,w);CHECK(w<1.3,"%s click",n);
+    }
+    printf(fails?"FAILED %d\n":"PEDAL OK\n",fails);return fails?1:0;
+}
+static void pedal_bench(double sr,double sec,const char *only){
+    static const double BY[3]={0,1,1.5};
+    for(int k=0;k<2;k++)for(int e=0;(!only||*only==(k?'b':'a'))&&e<(k?B_ENGINES:A_ENGINES);e++){printf("%c%d",k?'B':'A',e);double z=0,b[3]={9,9,9};
+        for(int j=0;j<3;j++)for(int i=0;i<3;i++){double o[5];rig_bench(k,e,sr,sec,BY[i],o);b[i]=fmin(b[i],o[0]);}
+        z=b[0];for(int i=0;i<3;i++){printf(" %.5f",b[i]);if(i)printf(" (%+.1f %%)",(b[i]/z-1)*100);}printf("\n");fflush(stdout);}
+}
 static int rig_check(void){
     static const char *AN[]={"pipe","muffler","uneven","rough","pops","turbo","exhaust","intake","mech"},*BN[]={"exhaust","intake","mech","turbo+gear","pipe","muffler","rough","mode","loops","grain","space","pops","crack","whine","clack","shift"};
     static const double ALO[]={.4,0,0,0,0,0,0,0,0},AHI[]={5,1,1.5,2,2,1.5,1.5,2,2},BLO[]={0,0,0,0,.6,0,0,0,2,1,0,0,0,0,0,0},BHI[]={1.6,1.6,1.6,1.6,1.7,.9,3,2,12,12,2,2,1,1,1,1};
@@ -269,6 +293,7 @@ int main(int argc,char **v){
     if(argc>3&&!strcmp(v[1],"pages"))return pages(v[2],v[3]);
     if(argc>5&&!strcmp(v[1],"page"))return page(argc,v);
     if(argc>1&&!strcmp(v[1],"fall"))return fall();
+    if(argc>1&&!strcmp(v[1],"pedal")){if(argc>2){pedal_bench(atof(v[2]),argc>3?atof(v[3]):3,argc>4?v[4]:0);return 0;}return pedal_check();}
     if(argc>1&&!strcmp(v[1],"rig")){report=argc>2;return rig_check();}
     if(argc>8&&!strcmp(v[1],"fx"))return graph(v);
     if(argc>2&&!strcmp(v[1],"bench")){bench(atof(v[2]),argc>3?atof(v[3]):1,argc>4?v[4]:0);return 0;}

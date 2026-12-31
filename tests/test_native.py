@@ -55,6 +55,10 @@ class Native(unittest.TestCase):
             r = subprocess.run([str(exe), "ahead"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout)
 
+            # 페달 반응: off is the sound without it, louder and brighter with the pedal, under the ceiling, no click when it is switched
+            r = subprocess.run([str(exe), "pedal"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout)
+
             # 변속음 (12-26): the owner's pick on the listening page; none on a downshift, a gentle shift, a gear number misread
             r = subprocess.run([str(exe), "shift", str(ROOT / "tests/native/shift_levels.txt"), tmp], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout)

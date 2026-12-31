@@ -70,6 +70,12 @@ public final class CarModelTest {
             check(js.mode == CarModel.TRIAL && js.decodes() && js.turbo() && js.trans == null, "js_kr: 시험, 1.6 T, detected gearbox");
             check(none.mode == CarModel.RECORD && !none.decodes(), "others: 기록만");
             check(CarModel.current() == pd, "host default: the PD");
+            // the unit without Blue Link: six cars' micom has no table to hand on; every other car's unit, and theirs with Blue Link, is as before
+            String none6 = " ig_kr ig19_kr ighev_kr os_kr os19_kr nc18_kr ";
+            for (String p : "pd_kr ad_kr adpe_kr js_kr jsn_kr os_kr os19_kr lffl_kr lfflhev_kr lfflphev_kr ig_kr ighev_kr ig19_kr ighev19_kr tlfl_kr qx_kr tm_kr osev_kr aeev_kr aehev_kr aephev_kr vf_kr vfsd_kr nc18_kr".split(" ")) {
+                check(CarModel.silent(p, "daudiopluslow_" + p) == none6.contains(" " + p + " "), p + ": the unit without Blue Link");
+                check(!CarModel.silent(p, "daudioplus_" + p) && !CarModel.silent(p, null) && !CarModel.silent(p, ""), p + ": with Blue Link, or not known");
+            }
             check("ad_kr trial".equals(ad.tag()) && "js_kr trial".equals(js.tag()), "log tags");
             check("i30 PD".equals(pd.logo) && "AD".equals(ad.logo) && "JS".equals(js.logo) && "".equals(CarModel.of("jsn_kr").logo), "logo: the code only, AD / JS (owner 12-22)");
             check("".equals(none.logo) && "".equals(CarModel.of("osev_kr").logo) && "코나 EV".equals(CarModel.of("osev_kr").name) && "zz_kr".equals(CarModel.of("zz_kr").name), "logo: any other car leaves it empty, 진단 shows an unknown product as it is");

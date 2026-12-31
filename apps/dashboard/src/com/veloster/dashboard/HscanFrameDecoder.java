@@ -9,6 +9,9 @@ final class HscanFrameDecoder {
     private int used;
     /** The last length each of the car's own slots came with, 0 = never (table). */
     private final byte[] seen = new byte[256];
+    /** For the diagnostic log's link(), written by the decoder thread alone: whole blocks with a good checksum, those with a bad one, the good
+     *  ones dropped whole for their shape (batch), the values handed on. */
+    volatile int blocks, badSums, dropped, records;
     HscanFrameDecoder(Sink sink) { this.sink = sink; }
     void reset() { used = 0; }
 
@@ -22,10 +25,10 @@ final class HscanFrameDecoder {
             int checksum = 0;
             for (byte b : frame) checksum ^= b & 255;
             if (checksum == 0) {
-                batch(receivedAt);
+                blocks++; if (!batch(receivedAt)) dropped++;
                 used = 0;
             } else {
-                discardFirst();
+                badSums++; discardFirst();
                 while (used > 0 && !prefix()) discardFirst();
             }
         }
@@ -81,19 +84,19 @@ final class HscanFrameDecoder {
     }
     private void discardFirst() { used--; System.arraycopy(frame, 1, frame, 0, used); }
 
-    private void batch(long receivedAt) {
-        if ((frame[8] & 255) != 0xc7) return;
+    private boolean batch(long receivedAt) {
+        if ((frame[8] & 255) != 0xc7) return false;
         int count = (frame[9] & 255) | ((frame[10] & 255) << 8);
-        if (count > 84) return;
+        if (count > 84) return false;
         int offset = 11;
         // Validate the complete batch before publishing any values.
         for (int i = 0; i < count; i++) {
-            if (offset + 2 > 263) return;
+            if (offset + 2 > 263) return false;
             int size = frame[offset + 1] & 255;
-            if (size < 1 || size > 8 || offset + 2 + size > 263) return;
+            if (size < 1 || size > 8 || offset + 2 + size > 263) return false;
             offset += 2 + size;
         }
-        for (int i = offset; i < 263; i++) if (frame[i] != 0) return;
+        for (int i = offset; i < 263; i++) if (frame[i] != 0) return false;
         offset = 11;
         com.veloster.vehicle.CarModel car = com.veloster.vehicle.CarModel.current();   // another car's slot numbers become the PD's here, once
         for (int i = 0; i < count; i++) {
@@ -102,10 +105,21 @@ final class HscanFrameDecoder {
             int full = read(car, function);
             if (full > 0 && (size == full || size == car.size(function, full))) {   // another car's frame of another length: the PD's length, the rest 0 or cut
                 byte[] value = new byte[full]; System.arraycopy(frame, offset, value, 0, Math.min(size, full));
-                sink.record(function, value, receivedAt);
+                sink.record(function, value, receivedAt); records++;
             }
             offset += size;
         }
+        return true;
+    }
+
+    /** For the diagnostic log only (2026-12-31): how far the car's data gets, so a log of any half minute tells "nothing is sent" from "sent, not
+     *  understood" and "sent, not let in". link: how the connection stands; state: the ignition as the app knows it and the stock speed events.
+     *  "HSCAN ig_kr: nothing came, connected, 0 reads 0 B, blocks 0 bad 0 dropped 0, values 0, ign unknown, ..." Counts only, no value of the car. */
+    String link(boolean up, String link, int reads, long bytes, boolean open, String state) {
+        String how = !up ? "not connected" : bytes == 0 ? "nothing came" : blocks == 0 ? "came, no whole block" : records == 0 ? dropped == blocks ? "blocks, all dropped" : "blocks, no slot of the table"
+            : !open ? "values, not let in" : "values";
+        return "HSCAN " + com.veloster.vehicle.CarModel.current().product + ": " + how + ", " + link + ", " + reads + " reads " + bytes + " B, blocks " + blocks + " bad " + badSums
+            + " dropped " + dropped + ", values " + records + ", " + state;
     }
 
     /** For the diagnostic log only (owner 12-28): the chosen car's table against the slots and lengths that came since the start.

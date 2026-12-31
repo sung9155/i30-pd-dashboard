@@ -57,6 +57,15 @@ public final class HscanFrameDecoderTest {
         decoder.accept(good, 0, 100, 1); decoder.reset();
         decoder.accept(good, 100, 164, 1);
         check(count[0] == before, "reset cannot join old fragments");
+        // the HSCAN log line: each way of having no values reads differently, and the counts are the decoder's own
+        HscanFrameDecoder k = new HscanFrameDecoder(new HscanFrameDecoder.Sink() { public void record(int f, byte[] d, long at) { } });
+        check(k.link(false, "Connection refused", 0, 0, true, "s").equals("HSCAN pd_kr: not connected, Connection refused, 0 reads 0 B, blocks 0 bad 0 dropped 0, values 0, s"), k.link(false, "Connection refused", 0, 0, true, "s"));
+        check(k.link(true, "connected", 0, 0, true, "s").startsWith("HSCAN pd_kr: nothing came, connected,"), "nothing sent");
+        k.accept(good, 0, 12, 1); check(k.link(true, "connected", 1, 12, true, "s").contains(": came, no whole block,"), "short messages only");
+        k.reset(); bad = good.clone(); bad[200] = 1; checksum(bad); k.accept(bad, 0, 264, 1); check(k.link(true, "connected", 1, 264, true, "s").contains(": blocks, all dropped,") && k.dropped == 1, "dropped for its shape");
+        k.accept(frame(0x30, new byte[8]), 0, 264, 1); check(k.link(true, "connected", 2, 528, true, "s").contains(": blocks, no slot of the table,") && k.blocks == 2, "another car's table");
+        k.accept(good, 0, 264, 1); check(k.link(true, "connected", 3, 792, false, "s").contains(": values, not let in,") && k.link(true, "connected", 3, 792, true, "s").contains(": values, connected, 3 reads 792 B, blocks 3 bad 0 dropped 1, values 1, s"), "ignition off, then values");
+        bad = good.clone(); bad[30] ^= 1; k.accept(bad, 0, 264, 1); check(k.badSums == 1 && k.records == 1, "bad checksum counted");
         decoder.accept(good, 0, 264, 2);
         check(count[0] == ++before, "fresh frame after reset");
         decoder.accept(frame(0x68, new byte[8]), 0, 264, 2);

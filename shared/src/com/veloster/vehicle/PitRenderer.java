@@ -14,6 +14,8 @@ import java.util.Locale;
 
 /** Original N/PIT drawing geometry, with only received vehicle samples as values. */
 public final class PitRenderer {
+    /** 진단, on a unit that is sent no car values (CarModel.silent): why every value reads '—'. */
+    private static final String SILENT="차 값이 오지 않는 표준형 내비";
     /** Every colour goes through the selected theme (identity for N). */
     private static int T(int c){return bOn&&!info?Look.map(c):Theme.current().map(c);}
     private static int D(){return Theme.current().danger;}
@@ -1006,7 +1008,7 @@ public final class PitRenderer {
                     else if(SettingsLayout.carplayTest&&i==SettingsLayout.DEV_CARPLAY){name="카플레이 목적지 시험";sub="정차 중 · 카플레이 연결 때";value="열기  ›";}
                     else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
                     break;
-                default:if(i==SettingsLayout.DIAG_LINK){int y=WhyLog.SHARED.now();name="연결 상태";sub=y==0?"정상":CarEngine.WHY[y];value="기록  ›";}   // '—' 이유 (owner 12-19: here, not in the header)
+                default:if(i==SettingsLayout.DIAG_LINK){int y=WhyLog.SHARED.now();name="연결 상태";sub=y!=0?CarEngine.WHY[y]:CarModel.silent(CarModel.current().product,android.os.Build.DEVICE)?SILENT:"정상";value="기록  ›";}   // '—' 이유 (owner 12-19: here, not in the header)
                     else if(i==SettingsLayout.DIAG_HUB){name="내 앱";sub="앱 실행 · 내비 설정 바로가기";value="열기  ›";}
                     else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;noSw=true;name="폰 연결";value=(btOutName==null?UiText.t("끔"):btOutName)+"  ›";   // ›: a tap opens the phone list
                         sub=btOutName==null?"첫 페어링은 카플레이 연결 해제 후":btOutState;}
@@ -1016,7 +1018,7 @@ public final class PitRenderer {
                         boolean can=QrReportPage.can(samples),obd=QrReportPage.obd(samples);
                         name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":VehicleProfile.transName(profile.trans))
                             +(CarModel.current().mode==CarModel.FULL?"":" · "+UiText.t(CarModel.current().name)+" · "+UiText.t(CarModel.current().mode==CarModel.TRIAL?"시험":"기록만"));
-                        sub=UiText.t(can?"CAN 수신 중":"CAN 수신 없음")+" · "+UiText.t(obd?"OBD 응답 있음":"OBD 응답 없음")+" · "+UiText.t("내비 빌드")+" "+android.os.Build.VERSION.INCREMENTAL;dim=!can;info=true;}
+                        sub=UiText.t(can?"CAN 수신 중":CarModel.silent(CarModel.current().product,android.os.Build.DEVICE)?SILENT:"CAN 수신 없음")+" · "+UiText.t(obd?"OBD 응답 있음":"OBD 응답 없음")+" · "+UiText.t("내비 빌드")+" "+android.os.Build.VERSION.INCREMENTAL;dim=!can;info=true;}
                     else{name="고장코드 읽기";sub="엔진·변속기·제동·조향·에어백·바디 (읽기만)";value="열기  ›";}   // DIAG_DTC
             }
             if(sw<0&&!noSw&&(grid==null||SettingsLayout.ends(cat,i)==0)&&("켬".equals(value)||"끔".equals(value))){sw="켬".equals(value)?1:0;value=null;}   // 켬 / 끔: a switch (12-10)

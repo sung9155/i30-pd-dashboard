@@ -23,6 +23,8 @@ final class VehicleDataClient implements Runnable {
     // hscan subscriber is read-only, so an unknown ignition state is treated as on.
     private volatile boolean ignitionUnknown;
     private volatile int generation;
+    /** The stock head unit's own speed events, for the HSCAN log line: how many, the highest raw number (the unit is not known on every car). */
+    private volatile int speeds,speedMax;
     private volatile HscanDataClient hscan;
     private volatile com.veloster.vehicle.ObdLive obd;
     private volatile com.veloster.vehicle.TmHscan tm;
@@ -57,7 +59,8 @@ final class VehicleDataClient implements Runnable {
      *  its values. Its decoding yields to the stock start-up meanwhile. Main thread. */
     static void early(Context c){VehicleDataClient v=shared(c);synchronized(v){if(v.active||v.hscan!=null)return;HscanDataClient.yields=true;v.makeHscan();if(v.hscan!=null)v.hscan.start();}}
     private void makeHscan(){
-        try{hscan=new HscanDataClient(new HscanDataClient.Gate(){public boolean accepts(){return !active||ignition||ignitionUnknown;}});}   // not active: early's (a stopped client's is closed)
+        try{hscan=new HscanDataClient(new HscanDataClient.Gate(){public boolean accepts(){return !active||ignition||ignitionUnknown;}
+            public String state(){return "ign "+(ignitionUnknown?"unknown":ignition?"on":"off")+", stock speed "+speeds+"x max "+speedMax+", "+android.os.Build.DEVICE;}});}   // not active: early's (a stopped client's is closed)
         catch(RuntimeException e){hscan=null;log("HSCAN",e);}catch(LinkageError e){hscan=null;log("HSCAN",e);}
     }
     synchronized void start(){
@@ -107,7 +110,7 @@ final class VehicleDataClient implements Runnable {
         }catch(RuntimeException e){releaseNmode();log("NMode",e);}catch(LinkageError e){releaseNmode();log("NMode",e);}
         if(vehicle==null)try{
             vehicle=new VehicleInfoManager(context);
-            vlistener=new VehicleInfoListener(){public void onVehicleSpeedChanged(int speed){if(vlistener==this&&accepts(token))VehicleDash.speed(speed);}
+            vlistener=new VehicleInfoListener(){public void onVehicleSpeedChanged(int speed){speeds++;speedMax=Math.max(speedMax,speed);if(vlistener==this&&accepts(token))VehicleDash.speed(speed);}
                 public void onGearStatus(int gear){if(vlistener==this)RearPip.gear(gear);}};   // 후방 보기 gives the camera back at R
             vehicle.addListener(vlistener);
         }catch(RuntimeException e){releaseVehicle();log("speed",e);}catch(LinkageError e){releaseVehicle();log("speed",e);}

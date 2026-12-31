@@ -1563,6 +1563,7 @@
   "수동 6단": "6MT",
   "CAN 수신 중": "CAN receiving",
   "CAN 수신 없음": "No CAN data",
+  "차 값이 오지 않는 표준형 내비": "Standard unit: gets no car data",
   "OBD 응답 있음": "OBD answering",
   "OBD 응답 없음": "No OBD answer",
   "hscan 끊김": "hscan lost",

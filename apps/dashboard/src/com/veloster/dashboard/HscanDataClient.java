@@ -11,13 +11,14 @@ import java.util.ArrayDeque;
 
 /** Additional read-only subscriber to captured hscand fanout; no OEM startup or handshake. */
 final class HscanDataClient {
-    interface Gate { boolean accepts(); }
+    interface Gate { boolean accepts(); /** For the log: ignition and stock speed. */ String state(); }
     private final Gate gate;
     private Session session;
     /** The boot rush (VehicleDataClient.early): the decoding runs at background priority until it is over. The reading does not:
      *  hscand writes to every subscriber in turn, the stock ones too. Set by the decoder itself, on its next block: API17's
      *  Thread.setPriority moves the caller, not the thread it is called on, into the background group. */
     static volatile boolean yields;
+    private static final long LINK_MS = 20000;   // a 진단 기록 can hold less than a minute of log
     private static com.veloster.vehicle.CarModel carLogged;
     HscanDataClient(Gate gate) { this.gate = gate; }
 
@@ -63,9 +64,17 @@ final class HscanDataClient {
         private volatile boolean active = true;
         private LocalSocket socket;
         private long sequence;
+        private final HscanFrameDecoder parser;
         final Thread reader, decoder;
 
         Session() {
+            parser = new HscanFrameDecoder(new HscanFrameDecoder.Sink() {
+                public void record(int function, byte[] data, long receivedAt) {
+                    synchronized (delivery) {
+                        if (active && gate.accepts()) { VehicleDash.hscanPd(0xc7, function, data, receivedAt); delivered = true; }
+                    }
+                }
+            });
             reader = new Thread(new Runnable() { public void run() { receive(); } }, "n-hscan-read");
             decoder = new Thread(new Runnable() { public void run() { decode(); } }, "n-hscan-decode");
             reader.setDaemon(true); decoder.setDaemon(true);
@@ -77,6 +86,18 @@ final class HscanDataClient {
             synchronized (queue) { queue.clear(); queue.notifyAll(); }
             synchronized (socketLock) { closeSocket(socket); socket = null; }
             reader.interrupt(); decoder.interrupt();
+        }
+
+        // reader thread, for the diagnostic log (link)
+        private int reads, logged; private long bytes, linkAt = SystemClock.elapsedRealtime() + LINK_MS; private String failure = ""; private boolean flowing;
+        /** One line when the values start, then one every LINK_MS for as long as none come: no timer, a quiet link wakes the reader twice a second. */
+        private void link(boolean up) {
+            int n = parser.records; boolean open = gate.accepts(), now = n != logged && open;
+            if (now && !flowing) linkAt = 0;
+            long at = SystemClock.elapsedRealtime(); if (at < linkAt) return;
+            linkAt = at + LINK_MS; logged = n; if (now && flowing) return;
+            flowing = now;
+            android.util.Log.i("VehicleDash", parser.link(up, up ? "connected" : failure, reads, bytes, open, gate.state()));
         }
 
         private void receive() {
@@ -97,9 +118,10 @@ final class HscanDataClient {
                         while (active) {
                             int n;
                             try { n = input.read(buffer); }
-                            catch (IOException failure) { if (idle(failure)) continue; throw failure; }
-                            if (n < 0) break;
+                            catch (IOException failure) { if (idle(failure)) { link(true); continue; } throw failure; }
+                            if (n < 0) { failure = "closed"; break; }
                             if (n == 0) continue;
+                            reads++; bytes += n; link(true);
                             Chunk chunk = new Chunk(buffer, n, SystemClock.elapsedRealtime(), ++sequence);
                             synchronized (queue) {
                                 if (!active) break;
@@ -109,13 +131,14 @@ final class HscanDataClient {
                             }
                         }
                     } catch (IOException unavailable) {
-                        // No diagnostic/handshake fallback; readings expire normally.
+                        failure = String.valueOf(unavailable.getMessage());   // no diagnostic/handshake fallback; readings expire normally
                     } finally {
                         synchronized (socketLock) {
                             closeSocket(current);
                             if (socket == current) socket = null;
                         }
                     }
+                    if (active) link(false);
                     if (active) try { Thread.sleep(2000); }
                     catch (InterruptedException stopped) { break; }
                 }
@@ -133,13 +156,6 @@ final class HscanDataClient {
 
         private boolean delivered;   // decoder thread: a record of the chunk being parsed reached the model
         private void decode() {
-            HscanFrameDecoder parser = new HscanFrameDecoder(new HscanFrameDecoder.Sink() {
-                public void record(int function, byte[] data, long receivedAt) {
-                    synchronized (delivery) {
-                        if (active && gate.accepts()) { VehicleDash.hscanPd(0xc7, function, data, receivedAt); delivered = true; }
-                    }
-                }
-            });
             long previous = -1, tableAt = 0;
             boolean yielding = false;
             try {

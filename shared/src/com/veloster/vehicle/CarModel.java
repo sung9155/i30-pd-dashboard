@@ -154,7 +154,7 @@ public final class CarModel {
     /** i40, two products of one car (saloon and wagon): 2.0 with the 6AT, 1.7 diesel with the 7DCT. */
     static final CarModel VF = new CarModel("vf_kr", "i40", TRIAL, VehicleProfile.Trans.AT, false, VF_AT);
     static final CarModel VFSD = new CarModel("vfsd_kr", "i40", TRIAL, VehicleProfile.Trans.AT, false, VF_AT);
-    /** 맥스크루즈: the Blue Link unit only sends hscan; the standard one is the same product and shows "—" throughout. */
+    /** 맥스크루즈: the Blue Link unit only sends hscan; the standard one is the same product and shows "—" throughout (silent). */
     static final CarModel NC = new CarModel("nc18_kr", "맥스크루즈", TRIAL, VehicleProfile.Trans.AT, false, NC_AT);
     static final CarModel LFH = new CarModel("lfflhev_kr", "쏘나타 HEV", TRIAL, VehicleProfile.Trans.AT, false, LFHEV_AT);
     static final CarModel LFP = new CarModel("lfflphev_kr", "쏘나타 PHEV", TRIAL, VehicleProfile.Trans.AT, false, LFHEV_AT);
@@ -227,6 +227,16 @@ public final class CarModel {
     public boolean i30() { return this == PD; }
     /** That model is not in the app: a download of its own (ModelPack, owner 2026-12-28; CC BY-NC-SA). */
     public boolean pack3d() { return this != PD && model3d(); }
+
+    /** Cars whose unit without Blue Link (ro.product.device "daudiopluslow_...") is sent no car values at all: the raw-copy table of CAN messages
+     *  (0x8BC7, 264 bytes) every value here comes from is not in its micom's software. Read out of the official V141 micom files 2026-12-31; the
+     *  units without Blue Link of the i30 PD, AD, i40 and LF have the same table as those with it (docs/OTHER_CARS_ko.md). */
+    private static final String[] NO_TABLE = {"ig_kr", "ig19_kr", "ighev_kr", "os_kr", "os19_kr", "nc18_kr"};
+    public static boolean silent(String product, String device) {
+        if (device == null || !device.startsWith("daudiopluslow")) return false;
+        for (String p : NO_TABLE) if (p.equals(product)) return true;
+        return false;
+    }
 
     /** hscan values are read and shown (FULL, TRIAL). */
     public boolean decodes() { return mode != RECORD; }

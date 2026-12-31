@@ -119,6 +119,9 @@ printf 'assets/cars/adpe_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run 
 export FAKE_PRODUCT=ig_kr; reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" != 0 ] && grep -q '그랜저 IG용 신호 표가 없습니다' $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4m the Grandeur IG: no app without its table"
 printf 'assets/cars/ig_kr' >> "$SRV/dashboard-i30pd-platform.apk"; reset; run "${A[@]}" $CH test
 [ "$(cat $F/rc)" = 0 ] && grep -q '다른 차종: ig_kr (시험 · 실차에서 확인 전)' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4n the Grandeur IG (시험) installs a test build"
+grep -q '표준형 내비는' $F/out.txt && fail "4n2 the Grandeur IG with Blue Link: no word about a unit without values"
+export FAKE_DEVICE=daudiopluslow_ig_kr; reset; run "${A[@]}" $CH test; unset FAKE_DEVICE
+[ "$(cat $F/rc)" = 0 ] && grep -q '표준형 내비는 RPM' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4n3 the Grandeur IG without Blue Link: told that no values come, installed all the same"
 reset; run "${A[@]}" $CH stable; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "4o the Grandeur IG: a 정식 build with its table"
 # the Kona, the Venue and the Grandeur IG facelift (시험, owner 12-28; the Tucson and the Santa Fe go the same way, FlowTest and the name list): one text for the cars opened later
 for FAKE_PRODUCT in os19_kr qx_kr ig19_kr vf_kr vfsd_kr nc18_kr lfflhev_kr lfflphev_kr aehev_kr aephev_kr; do reset; run "${A[@]}" $CH test; [ "$(cat $F/rc)" != 0 ] && grep -q "이 차($FAKE_PRODUCT)용 신호 표가 없습니다" $F/out.txt && ! grep -qE 'pm install|push' $F/calls.log || fail "4p $FAKE_PRODUCT: no app without its table"

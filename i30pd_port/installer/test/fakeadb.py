@@ -17,7 +17,7 @@ if a and a[0]=='-s':a=a[2:]
 star=open(st).read().strip() if os.path.exists(st) else ''
 PKG=lambda p:'com.android.systemui' if 'SystemUI' in p else 'com.veloster.dashboard' if 'dashboard' in p else 'com.veloster.carplayhub'
 SUI=os.path.join(inst,'com.android.systemui.apk')
-CAR=os.environ.get('FAKE_PRODUCT','pd_kr');DEV='daudioplus_kr' if CAR=='pd_kr' else 'daudioplus_'+CAR   # FAKE_PRODUCT: another car (CarModel)
+CAR=os.environ.get('FAKE_PRODUCT','pd_kr');DEV=os.environ.get('FAKE_DEVICE') or ('daudioplus_kr' if CAR=='pd_kr' else 'daudioplus_'+CAR)   # FAKE_PRODUCT: another car (CarModel)
 if not a:sys.exit(0)
 if os.environ.get('FAKE_GONE')=='1' and (a[0]=='uninstall' or a[:3]==['shell','pm','path']):print("error: device 'FAKE123' not found");sys.exit(1)
 if a[0]=='version':print('Android Debug Bridge version 1.0.41')

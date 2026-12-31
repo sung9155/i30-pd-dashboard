@@ -3055,6 +3055,7 @@ public final class UiText {
         EN.put("차 값 없음","No car values");
         EN.put("차 값 유지","Car value kept");
         EN.put("차 값 유지 · 차 수정이 최신","Car's value kept · its edit is newer");
+        EN.put("차 값이 오지 않는 표준형 내비","Standard unit: gets no car data");
         EN.put("차 대시보드","Car Dashboard");
         EN.put("차 등록 먼저","Pair the car first");
         EN.put("차 블루투스 오디오 끊김","The car's Bluetooth audio dropped");

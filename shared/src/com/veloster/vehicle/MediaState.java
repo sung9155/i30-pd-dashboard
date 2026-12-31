@@ -156,7 +156,8 @@ public final class MediaState {
         if(tracks[source].playState!=state)moved++;
         tracks[source].playState=state;
     }
-    /** A play flag that is right (Android Auto's "state", the phone's copy of the car's): a pause stops the clock at once where
+    /** A play flag that is right (Android Auto's "state", the phone's copy of the car's, and from 12-31 every stock player's but BT's:
+     *  CarPlay sends it without a position): on again runs from where it stood, not on by the time it was paused; a pause stops the clock at once where
      *  it had run to, not on for up to 3 s by the climbing-position guess (advancing, for BT's stuck flag) and then back
      *  (issue #11, 12-12). */
     public synchronized void playbackSure(int source,int state,long now){
@@ -167,7 +168,7 @@ public final class MediaState {
             if(ran&&t.position>=0&&t.timeAt>=0&&now>t.timeAt){t.position+=now-t.timeAt;if(t.duration>0)t.position=Math.min(t.position,t.duration);}
             if(t.timeAt>=0)t.timeAt=now;
             if(t.advancing)moved++;t.advancing=false;
-        }
+        }else if(state==1&&t.playState==0&&!t.advancing&&t.timeAt>=0)t.timeAt=now;
         playback(source,state);
     }
     /** Counts the position reports and play changes: the outlet sends a seek, a pause or a stall at once (VehicleDash.mediaOut). */

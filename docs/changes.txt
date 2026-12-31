@@ -15,6 +15,7 @@
 
 [car test-1231b] 2026-12-31
 폰 가사와 재생 시간이 차와 0.5초 안으로 맞음 (전에는 1초) | Phone lyrics and time within 0.5 s of the car (was 1 s)
+고침: 카플레이 멈춤 · 다시 재생 직후 가사가 튀던 것 | Fixed: CarPlay lyrics jumped after pause and play
 재생 위치를 기록 파일에 남김, 곡 이름과 가사는 제외 | Play position kept in a log, no song names or lyrics
 
 [car test-1231a] 2026-12-31

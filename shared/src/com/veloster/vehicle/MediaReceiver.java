@@ -186,7 +186,7 @@ public final class MediaReceiver extends BroadcastReceiver {
                 int status=intent.getIntExtra("state",0);state.playbackSure(source,status==2?1:status==1?0:-1,now);   // AA's flag is right: a pause stops the clock at once
             }else if(source!=1&&source!=4&&intent.hasExtra("playstate")){
                 // OEM partial widget broadcasts use -1 for an omitted field.
-                int status=intent.getIntExtra("playstate",-1);if(status==0||status==1)state.playback(source,status);
+                int status=intent.getIntExtra("playstate",-1);if(status==0||status==1)state.playbackSure(source,status,now);
             }
             if(was!=null)MediaLog.note(source,was,state.snapshot(now),intent.hasExtra(position),intent.getLongExtra(position,-1),intent.getIntExtra("update_key",-1),now);
             if(source==1){readTag();songSeen(intent);}

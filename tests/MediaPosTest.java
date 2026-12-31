@@ -65,6 +65,20 @@ public final class MediaPosTest {
         int mv=s.moved;s.update(AA,false,null,false,null,true,19500,false,0,false,21000);check(s.moved!=mv,"a report is counted");
         String l=ml.next(s.snapshot(21000),true,21000);check(l!=null&&l.contains("\"pos\":19500"),"a 1.5 s stall sent: "+l);
         s.playbackSure(AA,0,21300);l=ml.next(s.snapshot(21300),true,21300);check(l!=null&&l.contains("\"play\":0")&&l.contains("\"pos\":19800"),"the pause sent: "+l);
+        // CarPlay (12-31): the pause and the play each come alone, with no position. It ran up to 3 s past the pause, then on again it
+        // stood ahead by the whole pause until the next report
+        final int CP=3;MediaState q=new MediaState();q.mode(0x73);MediaLine ql=new MediaLine();
+        q.update(CP,true,"Song",true,"Me",true,10000,true,200000,false,0);q.playbackSure(CP,1,0);
+        for(int t=1000;t<=3000;t+=1000)q.update(CP,false,null,false,null,true,10000+t,false,0,false,t);ql.next(q.snapshot(3000),true,3000);
+        q.playbackSure(CP,0,3400);l=ql.next(q.snapshot(3400),true,3400);
+        check(l!=null&&l.contains("\"play\":0")&&l.contains("\"pos\":13400"),"CarPlay's pause to the phone: "+l);
+        check(q.snapshot(5000).playState==0&&q.snapshot(5000).nowMs()==13400,"held at once: "+q.snapshot(5000).nowMs());
+        q.playbackSure(CP,1,63400);l=ql.next(q.snapshot(63400),true,63400);
+        check(l!=null&&l.contains("\"play\":1")&&l.contains("\"pos\":13400"),"a minute on, from there: "+l);
+        check(q.snapshot(63900).nowMs()==13900,"and runs: "+q.snapshot(63900).nowMs());
+        // a flag that says paused while the position climbs still plays (as before)
+        q.playbackSure(CP,0,64000);q.update(CP,false,null,false,null,true,15000,false,0,false,65000);q.update(CP,false,null,false,null,true,16000,false,0,false,66000);
+        check(q.snapshot(66500).playState==1&&q.snapshot(66500).nowMs()==16500,"climbing wins: "+q.snapshot(66500).nowMs());
         System.out.println("PASS MediaPosTest: pause stops at once (AA, phone), BT runs on, BT paused holds, steady sends 0, stall and pause sent");
     }
 }

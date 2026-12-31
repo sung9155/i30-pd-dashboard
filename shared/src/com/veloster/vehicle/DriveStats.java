@@ -105,7 +105,7 @@ public final class DriveStats {
         if(ColdRpm.on)warmUp=ColdRpm.warming(s);   // one warm-up judgement: the cold limit's (oil first, to 80 °C); coolant under 70 only with it off
         Telemetry.Sample cl=s[Telemetry.CLUTCH];float gear=s[8].valid?s[8].value:Float.NaN;boolean in=cl.valid&&cl.value>0;
         if(dct)coach.updateAuto(now,f(s,0,now),f(s,7,now),gear,f(s,12,now),ratios);else coach.update(now,f(s,0,now),f(s,7,now),gear,in,f(s,10,now),f(s,9,now),f(s,12,now),ratios);
-        if(at)ratios.updateAt(now,gear,f(s,0,now),f(s,7,now));else ratios.update(now,gear,f(s,0,now),f(s,7,now),in);
+        if(at)ratios.updateAt(now,gear,f(s,0,now),f(s,7,now),at(s,0,now),at(s,7,now));else ratios.update(now,gear,f(s,0,now),f(s,7,now),in,at(s,0,now),at(s,7,now));
         for(int k=0;k<2;k++){Telemetry.Sample x=s[Telemetry.CLUTCH_ODD+k];if(!x.valid||x.age(now)>5000)continue;
             if(k==0)maxClutchOdd=max(maxClutchOdd,x.value);else maxClutchEven=max(maxClutchEven,x.value);}
     }

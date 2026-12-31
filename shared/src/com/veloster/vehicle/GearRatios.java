@@ -21,17 +21,24 @@ public final class GearRatios {
     private float lo,hi;
 
     /** An automatic (AT): only locked, or as good as. */
-    public void updateAt(long now,float gearValue,float rpm,float kmh){
+    public void updateAt(long now,float gearValue,float rpm,float kmh){updateAt(now,gearValue,rpm,kmh,rpmAt+1,kmhAt+1);}
+    /** rpmAt, kmhAt: when the two values came (update). */
+    void updateAt(long now,float gearValue,float rpm,float kmh,long rpmAt,long kmhAt){
         float x=kmh>=MIN_KMH&&rpm>=MIN_RPM?rpm/kmh:Float.NaN;int g=Float.isNaN(gearValue)?-1:(int)gearValue;
         if(g!=gear||Float.isNaN(x)||x>lo*STEADY||x*STEADY<hi){gear=g;since=now;lo=hi=x;return;}
-        lo=Math.min(lo,x);hi=Math.max(hi,x);update(now,gearValue,rpm,kmh,false);
+        lo=Math.min(lo,x);hi=Math.max(hi,x);update(now,gearValue,rpm,kmh,false,rpmAt,kmhAt);
     }
 
     /** Every frame; clutch: a 6MT clutch pedal in (a DCT passes false). */
-    public void update(long now,float gearValue,float rpm,float kmh,boolean clutch){
+    public void update(long now,float gearValue,float rpm,float kmh,boolean clutch){update(now,gearValue,rpm,kmh,clutch,rpmAt+1,kmhAt+1);}
+    private long rpmAt=-1,kmhAt=-1;   // the values last learned from
+    /** rpmAt, kmhAt: when the two values came. The engine ticks over the same ones two or three times: each is learned from once,
+     *  so how fast a gear follows is the car's rate, not the ticks'. */
+    void update(long now,float gearValue,float rpm,float kmh,boolean clutch,long rpmAt,long kmhAt){
         int g=Float.isNaN(gearValue)?-1:(int)gearValue;
         if(g!=gear){gear=g;since=now;return;}
-        if(g<1||g>8||clutch||!(kmh>=MIN_KMH)||!(rpm>=MIN_RPM)||now-since<HOLD_MS)return;
+        if(g<1||g>8||clutch||!(kmh>=MIN_KMH)||!(rpm>=MIN_RPM)||now-since<HOLD_MS||rpmAt==this.rpmAt||kmhAt==this.kmhAt)return;
+        this.rpmAt=rpmAt;this.kmhAt=kmhAt;
         float x=rpm/kmh;perKmh[g]=perKmh[g]==0?x:perKmh[g]+(x-perKmh[g])*0.05f;driven[g]=true;changes++;
     }
     /** Counts learned updates: save when it moved since the last save. */

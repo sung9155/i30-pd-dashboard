@@ -5,6 +5,8 @@ import android.net.LocalSocketAddress;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 /**
  * hscan_mux 수신 전용 덤퍼 — i30 PD에서 실제로 오는 function/payload를 확인한다.
@@ -35,20 +37,22 @@ public final class HscanDump {
         }
         System.out.println("[hscandump] connected. IGN ON + 주행 중이어야 값이 흐른다.");
 
-        InputStream in = s.getInputStream();
-        byte[] buf = new byte[4096];
         byte[] frame = new byte[264];
         int used = 0;
         long end = System.currentTimeMillis() + seconds * 1000L;
+        ArrayBlockingQueue<byte[]> queue = new ArrayBlockingQueue<byte[]>(QUEUE);
+        read(s, queue, end);
         long frames = 0, nextT = 0;   // raw mode: a "T <epoch ms>" line each second, so long drive logs carry time
         // function -> [count, lastSize, lastPayloadHex]
         Map<Integer, long[]> counts = new LinkedHashMap<Integer, long[]>();
         Map<Integer, String> sample = new LinkedHashMap<Integer, String>();
 
         while (System.currentTimeMillis() < end) {
-            int n = in.read(buf);
-            if (n < 0) break;
-            for (int i = 0; i < n; i++) {
+            byte[] buf = queue.poll(500, TimeUnit.MILLISECONDS);
+            if (buf == null) continue;
+            if (buf.length == 0) break;
+            if (buf == LOST) { used = 0; System.out.println("# LOST: 출력이 밀려 그동안의 값을 버림"); continue; }
+            for (int i = 0; i < buf.length; i++) {
                 frame[used++] = buf[i];
                 while (used > 0 && !prefix(frame, used)) shift(frame, used--);
                 if (used != frame.length) continue;
@@ -69,7 +73,7 @@ public final class HscanDump {
                 }
             }
         }
-        in.close(); s.close();
+        s.close();
 
         System.out.println("\n[hscandump] frames=" + frames + "  functions seen:");
         System.out.println(String.format("  %-6s %-6s %-5s %s", "func", "count", "size", "last payload (hex)"));
@@ -84,6 +88,30 @@ public final class HscanDump {
         System.out.println("  0x1d b1&7=기어 셀렉터(P0 D5 N6 R7)  0x1f b2>>4=현재 단수  0x0a b3*0.1=전압  0x0b b2=수온");
         System.out.println("  0x01=램프(b2.3 좌시그널 b7.6 우시그널 b3.7/b4 전조등)  0x09 b1=도어락  WHL_SPD11 없음");
         System.out.println("  PD는 function 0x00~0x22 연속 35슬롯. 벨N 상수(0x07/0x23/0x53/0x5a/0x6e)는 그대로 안 맞음.");
+    }
+
+    private static final int QUEUE = 128;
+    private static final byte[] LOST = new byte[1];
+    /** hscand는 구독자마다 차례로 쓰고 끝날 때까지 기다린다(시간 제한 없음): 여기서 읽기를 멈추면 약 20초 뒤 다른 구독자(순정 블루링크,
+     *  계기판)의 값까지 모두 멈춘다. 그래서 읽기는 따로 하고, 출력(adb, 잠든 휴대폰)이 밀리면 값을 버린다. 끝날 시각에는 출력이 막혀 있어도 닫는다. */
+    static void read(final LocalSocket s, final ArrayBlockingQueue<byte[]> queue, final long end) {
+        Thread t = new Thread("hscan-read") { public void run() {
+            byte[] buf = new byte[4096];
+            boolean lost = false;
+            try {
+                InputStream in = s.getInputStream();
+                for (int n; System.currentTimeMillis() < end && (n = in.read(buf)) >= 0; ) {
+                    if (lost) lost = !queue.offer(LOST);
+                    if (!lost) lost = !queue.offer(java.util.Arrays.copyOf(buf, n));
+                }
+            } catch (java.io.IOException closed) {
+            } finally {
+                try { s.close(); } catch (java.io.IOException ignored) { }
+                queue.offer(new byte[0]);
+            }
+        } };
+        t.setDaemon(true);
+        t.start();
     }
 
     private static boolean prefix(byte[] f, int used) {

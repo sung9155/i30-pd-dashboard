@@ -292,7 +292,8 @@ EARLY = {
 "com/veloster/vehicle/TmHscan.java": "package com.veloster.vehicle; public class TmHscan { public interface Sink{void value(int s,float v,boolean ok);} public interface Gate{boolean open();} public void start(Sink s,Gate g){} public void stop(){} }",
 "com/veloster/dashboard/RearPip.java": "package com.veloster.dashboard; final class RearPip { static void lookBack(android.content.Context c){} static void gear(int g){} static void stock(boolean on){} }",
 "com/veloster/vehicle/VehicleDash.java": """package com.veloster.vehicle; public class VehicleDash { public static volatile int records,clears;public static String engine="";
- public static void hscanPd(int c,int f,byte[] d,long at){records++;} public static void hscanArrived(){} public static void ignition(boolean on){clears++;} public static void engine(android.content.Context c,boolean on){engine+=on?"on ":"off ";}
+ public static final Object LOCK=new Object();
+ public static void hscanPd(int c,int f,byte[] d,long at){synchronized(LOCK){records++;}} public static void hscanArrived(){} public static void ignition(boolean on){clears++;} public static void engine(android.content.Context c,boolean on){engine+=on?"on ":"off ";}
  public static void rpm(byte[] b){} public static void gforce(byte[] b){} public static void temperatures(byte[] b){} public static void units(byte[] b){} public static void additional(byte[] b){} public static void wheels(byte[] b){}
  public static void speed(int v){} public static void rearView(int v){} public static void calculateObserved(){} public static void obd(int k,byte[] d){} public static void tm(int s,float v,boolean ok){} }""",
 "com/veloster/dashboard/BootReceiver.java": "package com.veloster.dashboard; public class BootReceiver { static void watchStarts(android.content.Context c){} }",
@@ -317,7 +318,15 @@ public final class Early {
   VehicleDataClient.early(car);check(arrives()&&LocalSocket.connects==2,"early again");VehicleDataClient.hold(car,"float",false);
   int n=VehicleDash.records;LocalSocket.feed.add(block());Thread.sleep(200);check(LocalSocket.open==0&&VehicleDash.records==n,"the window went during the rush: closed too, nothing more arrives");
   VehicleDataClient.hold(car,"dash",true);check(VehicleDash.clears==1&&arrives(),"a start without it: from blank, as ever");
-  System.out.println("PASS early");System.exit(0);}
+  reads_on();System.out.println("PASS early");System.exit(0);}
+ /** hscand writes to its subscribers in turn and waits for each without a limit (2027-01-01): a main thread that hangs with the client's and the
+  *  model's locks must not stop the reading. Called with values coming. */
+ static void reads_on() throws Exception {
+  final Object client;java.lang.reflect.Method m=VehicleDataClient.class.getDeclaredMethod("shared",android.content.Context.class);m.setAccessible(true);client=m.invoke(null,car);int n;
+  synchronized(client){synchronized(VehicleDash.LOCK){n=VehicleDash.records;
+   for(int i=0;i<100;i++){LocalSocket.feed.add(block());long t=System.nanoTime();while(!LocalSocket.feed.isEmpty()){check(System.nanoTime()-t<1000000000L,"block "+i+" is left unread while the main thread hangs");Thread.sleep(1);}}
+   check(VehicleDash.records<=n+1,"the model was held: "+(VehicleDash.records-n));}}
+  check(arrives(),"values again after it");}
 }
 """,
 }

@@ -28,7 +28,7 @@ cd "$(dirname "$0")"
 rm -rf out && mkdir -p out
 javac -encoding UTF-8 -source 7 -target 7 -bootclasspath "$ANDROID_JAR" \
   -d out src/com/i30/diag/HscanDump.java
-"$D8" --min-api 17 --output hscandump.jar out/com/i30/diag/HscanDump.class
+"$D8" --min-api 17 --output hscandump.jar out/com/i30/diag/HscanDump*.class
 echo "빌드 완료: $(pwd)/hscandump.jar"
 echo "실행:"
 echo "  adb push hscandump.jar /data/local/tmp/"

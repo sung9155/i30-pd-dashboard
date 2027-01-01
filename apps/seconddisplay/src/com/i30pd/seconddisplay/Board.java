@@ -903,6 +903,7 @@ final class Board extends View {
         if(onReport()){float[] b=report.clutchBox;float gy=y-bar();   // 차 상태 → DCT 클러치 잔량: its trend in the report's place; any tap closes it
             if(report.clutchOpen){report.clutchOpen=false;return true;}
             if(report.batOpen){report.batOpen=false;return true;}   // 배터리, or the drive's battery line → its weeks, the same way
+            float[] ai=report.aiBox;if(ai[2]>ai[0]&&x>=ai[0]&&x<=ai[2]&&gy>=ai[1]&&gy<=ai[3]){a.askAi(report);return true;}
             for(int i=0;i<8;i+=4){float[] q=report.batBox;if(q[i+2]>q[i]&&x>=q[i]&&x<=q[i+2]&&gy>=q[i+1]&&gy<=q[i+3]){report.batOpen=true;return true;}}
             if(b[2]>b[0]&&x>=b[0]&&x<=b[2]&&gy>=b[1]&&gy<=b[3]){report.clutchOpen=true;return true;}}
         DriveLog.Trip t=reportRow(x,y);if(t==null)return false;a.selectTrip(t);return true;}
@@ -1092,6 +1093,7 @@ final class Board extends View {
                     float kx=o[6]/o[2],ky=o[7]/o[3];t.add(e.id,e.label,e.state,o[4]+(Math.max(e.l,o[0])-o[0])*kx,cutTop+o[5]+(Math.max(e.t,o[1])-o[1])*ky,
                         o[4]+(Math.min(e.r,o[0]+o[2])-o[0])*kx,cutTop+o[5]+(Math.min(e.b,o[1]+o[3])-o[1])*ky,A);break;}}
             if(PitRenderer.lookKey(pg.screen)!=null&&pg.screen!=ClusterPicker.MAINT&&pg.screen!=ClusterPicker.CIRCUIT&&pg.screen!=ClusterPicker.CASSETTE){t.add("look.prev","previous look","",0,b,w/2,h,A);t.add("look.next","next look","",w/2,b,w,h,A);}}   // lookTap · powerTap: the phone's halves
+        {float[] q=report.aiBox;if(onReport()&&q[2]>q[0])t.add("report.ai",com.veloster.vehicle.PhoneText.tr("AI 질문"),"",q[0],q[1]+b,q[2],q[3]+b,A);}
         t.add("body",pageName(),"left = next page, right = previous, hold = menu",0,b,w,h,A|H|com.veloster.vehicle.Taps.SWIPE);
         return t;
     }

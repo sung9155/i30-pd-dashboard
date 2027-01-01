@@ -452,6 +452,13 @@ public final class MainActivity extends Activity {
         r.trips=l;r.sel=driveLog.graph(s);r.car=lastCar;r.live=link!=null&&fresh()&&replayFile==null&&!test;r.driving=driveLog.driving();r.wall=System.currentTimeMillis();
     }
     void selectTrip(DriveLog.Trip t){selTrip=t;}
+    /** 리포트 → AI 질문: about the drive the page shows. */
+    void askAi(com.veloster.vehicle.ReportPage.In r){
+        if(driving()||r.driving&&r.live){toast("주행 중 · 정차 후 사용");return;}
+        com.veloster.vehicle.CarSpec s=com.veloster.vehicle.CarSpec.current();   // no car's settings kept: none was ever connected, so none is named
+        String car=prefs.getString("car_cfg",null)==null?null:com.veloster.i18n.UiText.t("현대")+" "+com.veloster.i18n.UiText.t(com.veloster.vehicle.CarModel.current().name)+(s==null?"":" · "+s.name());
+        AskAi.open(this,car,r.sel,r.trips,r.car);
+    }
     /** DCT 클러치 잔량 추이 (ClutchLife, prefs CLUTCH): the car's odd / even values, looked at once a minute, a point a day at most. */
     static final String CLUTCH="clutch_life_2";   // _2: ClutchLife.KEY
     private final com.veloster.vehicle.ClutchLife.Recorder clutchRec=new com.veloster.vehicle.ClutchLife.Recorder();private long clutchAt;

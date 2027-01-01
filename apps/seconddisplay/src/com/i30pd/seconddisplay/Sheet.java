@@ -100,7 +100,7 @@ public final class Sheet {
         // buttons cut off (문제 신고 opened in landscape, 12-12); sized again on each change of the screen's width
         final View top=a.getWindow().getDecorView();final LinearLayout r=root;
         final View.OnLayoutChangeListener turn=new View.OnLayoutChangeListener(){public void onLayoutChange(View v,int l,int t,int rt,int b,int ol,int ot,int orr,int ob){
-            if(rt-l!=orr-ol&&d.isShowing())fit(d,r);}};
+            if(rt-l!=orr-ol&&d.isShowing())fit(d,r,rt-l,b-t);}};   // the size as laid out: on Android 7 the resources still have the old one here (2027-01-01)
         top.addOnLayoutChangeListener(turn);
         d.getWindow().getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){   // not the dismiss listener: callers set their own
             public void onViewAttachedToWindow(View v){}
@@ -108,10 +108,11 @@ public final class Sheet {
         return d;
     }
     /** The screen's width less a margin (at most 560 dp); tall lists at most 90 % of the screen, the list scrolls inside. */
-    private void fit(Dialog d,View root){
-        android.util.DisplayMetrics m=a.getResources().getDisplayMetrics();int wd=Math.min(m.widthPixels-px(24),px(560));
+    private void fit(Dialog d,View root){android.util.DisplayMetrics m=a.getResources().getDisplayMetrics();fit(d,root,m.widthPixels,m.heightPixels);}
+    private void fit(Dialog d,View root,int w,int h){
+        int wd=Math.min(w-px(24),px(560));
         root.measure(View.MeasureSpec.makeMeasureSpec(wd,View.MeasureSpec.EXACTLY),View.MeasureSpec.UNSPECIFIED);
-        d.getWindow().setLayout(wd,root.getMeasuredHeight()>m.heightPixels*0.9f?Math.round(m.heightPixels*0.9f):-2);
+        d.getWindow().setLayout(wd,root.getMeasuredHeight()>h*0.9f?Math.round(h*0.9f):-2);
     }
     /** A note line (ⓘ · ): no button of its own, unless the caller gives it one (설정's 'ⓘ 부족' asks again). */
     static boolean note(String s){return s.startsWith("ⓘ ")||s.startsWith("· ");}

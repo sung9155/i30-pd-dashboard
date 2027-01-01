@@ -40,6 +40,7 @@ public final class TripCardRenderTest {
                 String name=g==0?"car_only":g==1?"merged":g==2?"battery":"battery_weeks";
                 if(out!=null&&s==PhoneCardsRenderTest.SHAPES[2])ImageIO.write(img,"png",new File(out,"trip_"+name+"_"+(turn==0?"port":"land")+"_"+lang+".png"));
                 check((in.batBox[2]>0)==(g>1)&&(in.batBox[6]>0)==(g==2),w+"x"+h+": what opens the weeks, only with battery values (the drive's line, not over its own graph)");
+                {float[] q=in.aiBox;check(g==3?q[2]==0:q[0]>=0&&q[1]>=0&&q[2]<=w&&q[3]<=h&&q[3]-q[1]>=Math.min(w,h)/480f*60&&q[2]-q[0]>=Math.min(w,h)/480f*60,w+"x"+h+": AI 질문's box, in the page, a finger's size, none under the weeks");}
                 if(g>1)in.trips=new java.util.ArrayList<DriveLog.Trip>(l.subList(0,1));   // the long list's cut rows are the scroll's, not a fault
                 {String f=SecondDisplayFillTest.own(w,h,d,c->ReportPage.draw(c,w,h,in));check(f.isEmpty(),w+"x"+h+" "+lang+" "+name+":"+f);}
                 if(g==3)continue;

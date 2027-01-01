@@ -113,6 +113,13 @@ ECU 번호 읽기: 다른 시험 차종에서도 · 정차 중 누를 때만 (�
 정식 v1.40.0에 들어간 것 포함 · 테스트 기능은 그대로 | Includes stable v1.40.0; test features stay
 설정: NEW 표시가 칸 이름을 가리던 것 고침 | Fixed: a NEW mark covered a setting's name
 
+[phone 2.88] 2027-01-01
+리포트: AI 질문 버튼 — 증상과 차 기록을 글로 정리 | Report: Ask AI turns symptom and car data into text
+고장 코드를 적으면 설명이 붙음 · 둘 다 선택 입력 | Typed trouble codes get a description; both optional
+복사 · 공유만, 앱이 직접 보내지 않음 | Copy or share only; the app sends nothing itself
+위치 · 시각 · 차대번호 제외, 인터넷 없이 사용 | No location, time or VIN; works offline
+고침: 창을 연 채 돌리면 잘리던 것 (Android 7) | Fixed: a window cut off after turning (Android 7)
+
 [phone 2.87] 2026-12-31
 리포트: 운행별 12V 충전율(시작 → 끝), 전압(최저–최고) | Report: each drive's 12V charge and voltage range
 리포트: 배터리를 누르면 주별 변화 그래프 | Report: tap the battery for a by-week graph

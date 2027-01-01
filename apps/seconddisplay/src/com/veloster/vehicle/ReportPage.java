@@ -25,6 +25,8 @@ public final class ReportPage extends ClusterKit {
         public ClutchLife.Log clutch=ClutchLife.EMPTY;public boolean clutchOpen;public final float[] clutchBox=new float[4];
         /** 12 V 배터리 주별: open (Board), and out: what opens it, px: the 차 상태 cell, the drive's battery line (0s: not drawn). */
         public boolean batOpen;public final float[] batBox=new float[8];
+        /** Out: where a tap opens AI 질문 (AskAi), px, larger than its pill; 0s: not drawn. */
+        public final float[] aiBox=new float[4];
     }
     private static final ReportPage P=new ReportPage();
     { themed=true; }
@@ -35,7 +37,7 @@ public final class ReportPage extends ClusterKit {
 
     public static void draw(Canvas c,int w,int h,In in){
         float k=Math.min(w,h)/480f;
-        synchronized(P){P.in=in;P.k=k;P.W=w/k;P.H=h/k;in.rows.clear();in.rowTrip.clear();in.unit=1/k;java.util.Arrays.fill(in.clutchBox,0);java.util.Arrays.fill(in.batBox,0);if(P.weeks==null||P.weeksOf!=in.trips){P.weeksOf=in.trips;P.weeks=DriveLog.weeks(in.trips);}   // DriveLog makes a new list on each change
+        synchronized(P){P.in=in;P.k=k;P.W=w/k;P.H=h/k;in.rows.clear();in.rowTrip.clear();in.unit=1/k;java.util.Arrays.fill(in.clutchBox,0);java.util.Arrays.fill(in.batBox,0);java.util.Arrays.fill(in.aiBox,0);if(P.weeks==null||P.weeksOf!=in.trips){P.weeksOf=in.trips;P.weeks=DriveLog.weeks(in.trips);}   // DriveLog makes a new list on each change
             
             c.save();c.scale(k,k);P.draw(c);c.restore();}
     }
@@ -119,11 +121,12 @@ public final class ReportPage extends ClusterKit {
         if(in.clutchOpen){panel(c,l,t,r,b,null,ACC);ClutchGraph.draw(c,l,t,r,b,in.clutch,false);return;}
         if(in.batOpen&&!weeks.isEmpty()){weeks(c,l,t,r,b);return;}
         DriveLog.Trip d=in.sel;
-        panel(c,l,t,r,b,"주행 리포트",LINE);
+        panel(c,l,t,r,b,"주행 리포트",LINE);float ai=ai(c,l+14+width(t("주행 리포트"),19,Typeface.DEFAULT)+12,t);
         if(in.driving)text(c,t("주행 중"),r-14,t+28,17,OK,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
         if(d==null){text(c,t("기록 없음"),(l+r)/2,(t+b)/2,22,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             text(c,t("연결 후 주행 시 자동 생성"),(l+r)/2,(t+b)/2+28,16,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);return;}
-        if(!in.driving)fitText(c,(d.car>0?t("차 요약")+" · ":"")+when(d.start),r-14,t+28,17,r-l-38-width(t("주행 리포트"),19,Typeface.DEFAULT),ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // 차 요약: the car's own sums (TripSummary, ACC off)
+        String at=when(d.start),own=t("차 요약")+" · "+at;if(d.car>0&&width(own,13,Typeface.DEFAULT_BOLD)<=r-26-ai)at=own;   // a narrow column: the time alone, not too small to read
+        if(!in.driving)fitText(c,at,r-14,t+28,17,r-26-ai,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // 차 요약: the car's own sums (TripSummary, ACC off)
         String[] lab={"거리","주행 시간","평균","최고","연비","승차감","부스트","RPM","냉각수","유온","급가속","급제동"};
         String[] val={f("%.1f",d.km),hm(d.ms),f("%.0f",d.avgKmh()),f("%.0f",d.maxKmh),f("%.1f",d.kmPerL()),d.smooth<0?"—":String.valueOf(d.smooth),
             f("%.2f",d.maxBoost),f("%.0f",d.maxRpm),f("%.0f",d.maxCool),f("%.0f",d.maxOil),String.valueOf(d.launches),String.valueOf(d.brakes)};
@@ -138,6 +141,13 @@ public final class ReportPage extends ClusterKit {
         if(bl>0)battery(c,d.bat,l+14,gt-bl,r-14,gt);
         graph(c,l+14,gt,r-14,gm-4,d.kmh,"km/h",ACC,d.bucket);graph(c,l+14,gm+4,r-14,b-12,d.rpm,"rpm",AMBER,d.bucket);
         if(d.kmh!=null&&d.kmh.length<2)text(c,t("그래프 없음"),(l+r)/2,(gt+gm)/2+5,15,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);   // the car's summary alone: the phone was away
+    }
+    /** AI 질문 beside the title, an accent pill; its right edge. The tap's box: 64 units (48 dp on a phone) high. */
+    private float ai(Canvas c,float x,float t){
+        String s=t("AI 질문");float e=x+width(s,16,Typeface.DEFAULT_BOLD)+26;
+        this.r.set(x,t+7,e,t+36);p.setStyle(Paint.Style.FILL);p.setColor(Look.accentBg());c.drawRoundRect(this.r,14.5f,14.5f,p);
+        text(c,s,(x+e)/2,t+27,16,ACC,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        in.aiBox[0]=(x-8)*k;in.aiBox[1]=Math.max(0,t-8)*k;in.aiBox[2]=(e+8)*k;in.aiBox[3]=(t+56)*k;return e;
     }
     private void batBox(int i,float l,float t,float r,float b){in.batBox[i]=l*k;in.batBox[i+1]=t*k;in.batBox[i+2]=r*k;in.batBox[i+3]=b*k;}
     private String socName(boolean ref){return t(ref?"충전율 참고":"충전율");}

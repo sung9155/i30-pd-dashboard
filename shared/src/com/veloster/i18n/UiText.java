@@ -37,11 +37,14 @@ public final class UiText {
         EN.put("%d분","%d min");
         EN.put("%d시간 %d분","%d h %d min");
         EN.put("%d일 %d시간","%d d %d h");
+        EN.put("%s km 남음","%s km left");
+        EN.put("%s km 지남","%s km overdue");
         EN.put("%s · 서울 요금","%s · Seoul fare");
         EN.put("%s 남음","%s left");
         EN.put("%s 방면","toward %s");
         EN.put("%s 요금","%s fare");
         EN.put("%s 지남","%s over");
+        EN.put("%s분","%s min");
         EN.put("'내 앱' → 강제 재시작으로 재부팅","Reboot with 'My Apps' → force restart");
         EN.put("'내 앱' 미설치","'My Apps' not installed");
         EN.put("'내 앱' 열기","Open 'My Apps'");
@@ -189,6 +192,11 @@ public final class UiText {
         EN.put("8비트 하늘","8-bit sky");
         EN.put("8비트 화면 하늘","8-bit screen sky");
         EN.put("90일","90 days");
+        EN.put("<기기번호>","<device number>");
+        EN.put("<메일>","<mail>");
+        EN.put("<전화번호>","<phone number>");
+        EN.put("<차대번호>","<VIN>");
+        EN.put("<차량 번호>","<number plate>");
         EN.put("A = Factory Test 줄 · B = setSystem(5/6) · 누른 뒤 30초 기록","A = Factory Test lines · B = setSystem(5/6) · 30 s log after a press");
         EN.put("A 끄기","A off");
         EN.put("A 켜기","A on");
@@ -198,6 +206,8 @@ public final class UiText {
         EN.put("ABS 펌프 모터 고장","ABS pump motor failure");
         EN.put("ABS/TCS/ESC 밸브 이상","ABS/TCS/ESC valve malfunction");
         EN.put("AE86 킨콘","AE86 ding-dong");
+        EN.put("AI 질문","Ask AI");
+        EN.put("AI 질문 글","Question for AI");
         EN.put("AMG 스피드웨이","AMG Speedway");
         EN.put("AP 상태 13 확인 · 다음: IP 주소, iPhone에서 SSID 보이는지","AP state 13 · next: the IP address, the SSID on the iPhone");
         EN.put("AP 설정 · Wi-Fi 꺼짐 복구됨 · AP 드라이버 실패 상태14 남아 백업 유지 · 다음 시작 뒤 다시 확인","AP settings, Wi-Fi off restored · AP driver failure state 14 left, backup kept · check again after the next start");
@@ -235,6 +245,7 @@ public final class UiText {
         EN.put("DCT 클러치 온도 (홀·짝 묶음)","DCT clutch temperatures (odd · even)");
         EN.put("DCT 클러치 잔량","DCT clutch life");
         EN.put("DCT 클러치 잔량 추이","DCT clutch life trend");
+        EN.put("DCT 클러치 잔량 홀수단 %s %% · 짝수단 %s %%","DCT clutch life left: odd gears %s %% · even gears %s %%");
         EN.put("DCT 클러치 홀 · 짝","DCT clutch odd · even");
         EN.put("DCT 클러치1 슬립","DCT clutch 1 slip");
         EN.put("DCT 클러치2 슬립","DCT clutch 2 slip");
@@ -380,7 +391,16 @@ public final class UiText {
         EN.put("Wi-Fi·AP 상태 불안정 · 바꾼 것 없음","Wi-Fi/AP state unsettled · nothing changed");
         EN.put("Wi-Fi에서 자동 받기","downloads by itself on Wi-Fi");
         EN.put("XY · 잔상 3 s","XY · 3 s afterglow");
+        EN.put("[12V 배터리]","[12 V battery]");
+        EN.put("[고른 주행]","[An earlier drive]");
+        EN.put("[고장 코드]","[Trouble codes]");
         EN.put("[다시 설치]를 눌러야 적용","Press [Reinstall] to apply");
+        EN.put("[답하는 방법]","[How to answer]");
+        EN.put("[이 글에 없는 것]","[Not in this text]");
+        EN.put("[이번 주행]","[Latest drive]");
+        EN.put("[증상]","[Symptom]");
+        EN.put("[차 상태]","[Car status]");
+        EN.put("[차]","[Car]");
         EN.put("[패치 설치] 때 함께 적용 · CPU 더 씀","Applied with [Install patch] · more CPU");
         EN.put("e-LSD 수치","e-LSD value");
         EN.put("hscan 끊김","hscan lost");
@@ -491,6 +511,7 @@ public final class UiText {
         EN.put("값 선택","Pick a value");
         EN.put("값·그래프 바꾸기","Change reading and graph");
         EN.put("값을 기다리는 중","Waiting for a value");
+        EN.put("값이 모자라면 짐작하지 말고 무엇을 더 확인할지 말해 줘","If values are missing, do not guess; tell me what else to check");
         EN.put("값이 오면 하루 한 번 저장","Saved once a day when values arrive");
         EN.put("강","High");
         EN.put("강원","Gangwon");
@@ -506,6 +527,7 @@ public final class UiText {
         EN.put("거리","Distance");
         EN.put("거리  ","Dist  ");
         EN.put("거리 %d m × ","Distance %d m × ");
+        EN.put("거리 %s km","Distance %s km");
         EN.put("거부","Refused");
         EN.put("거부 ·","Refused ·");
         EN.put("건너뛰기","Skip");
@@ -592,6 +614,7 @@ public final class UiText {
         EN.put("고속","High speed");
         EN.put("고속 CAN 통신 버스 이상","High-speed CAN communication bus fault");
         EN.put("고속 CAN 통신 성능 이상","High speed CAN bus performance");
+        EN.put("고장 코드 · 예: P0299","Code · e.g. P0299");
         EN.put("고장코드","Trouble codes");
         EN.put("고장코드 · 경고등","Trouble codes · lamp");
         EN.put("고장코드 읽기","Read trouble codes");
@@ -638,6 +661,7 @@ public final class UiText {
         EN.put("과속 차임","Speed chime");
         EN.put("과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로","Speed cameras and other alerts in the dashboard's look · needs the patch · off = factory");
         EN.put("과열","Overheated");
+        EN.put("괄호는 이전 %s회 범위","in brackets: the range of the %s drives before it");
         EN.put("광장","Square");
         EN.put("광주","Gwangju");
         EN.put("교체","Replaced");
@@ -698,8 +722,10 @@ public final class UiText {
         EN.put("글래스","Glass");
         EN.put("글자","Text");
         EN.put("급가속","Hard acceleration");
+        EN.put("급가속 %s회","Hard accelerations %s");
         EN.put("급우회전","Sharp right");
         EN.put("급제동","Hard braking");
+        EN.put("급제동 %s회","hard brakings %s");
         EN.put("급좌회전","Sharp left");
         EN.put("급출발","Hard start");
         EN.put("급페달","Hard pedal");
@@ -850,8 +876,10 @@ public final class UiText {
         EN.put("내 차 3D · 네온 드라이브 화면에","On My car 3D · Neon Drive");
         EN.put("내 차 · 네온 드라이브","My Car · Neon Drive");
         EN.put("내 차 녹음","My car recording");
+        EN.put("내 차 상태를 보고 원인을 찾아 줘.","Look at my car's condition and help me find the cause.");
         EN.put("내 차 주행","My car");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
+        EN.put("내가 적은 코드, 지금도 고장인지는 모름","Typed by me; unknown whether the fault is still present");
         EN.put("내기","Recirc");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
         EN.put("내보내기","Export");
@@ -897,6 +925,7 @@ public final class UiText {
         EN.put("냉각수 온도","Coolant temperature");
         EN.put("냉각수 온도 늦게 오름 (연료 제어 진입 지연)","Coolant slow to warm up for fuel control");
         EN.put("냉각수 온도가 서모스탯 정상 온도보다 낮음 (서모스탯 열림 고착 의심)","Coolant temperature below thermostat regulating temperature (thermostat may be stuck open)");
+        EN.put("냉각수 최고 %s °C","Peak coolant %s °C");
         EN.put("냉각수온 센서 범위·성능 이상","Coolant temperature sensor range/performance");
         EN.put("냉각수온 센서 회로 간헐 불량","Coolant temperature sensor intermittent");
         EN.put("냉각수온 센서 회로 낮음","Coolant temperature sensor circuit low");
@@ -939,6 +968,7 @@ public final class UiText {
         EN.put("녹음 V8","Rec V8");
         EN.put("녹음 엔진음 음원팩","Recorded engine sound pack");
         EN.put("녹음 음원팩","Recorded sound pack");
+        EN.put("높을수록 부드러운 앱 점수","the app's own score, higher is smoother");
         EN.put("높음","High");
         EN.put("누구 소리","Whose sound");
         EN.put("누르고 0.75초 뒤, 떼기 전에 열림","Opens 0.75 s into the press, before release");
@@ -1066,6 +1096,7 @@ public final class UiText {
         EN.put("도착","Arrived");
         EN.put("도착 %s","Arrive %s");
         EN.put("도트 드라이브 화면","Pixel night drive");
+        EN.put("돈 안 드는 점검부터, 부품 교환은 마지막에","Free checks first, replacing parts last");
         EN.put("돌아가기","Back");
         EN.put("돌아오면 이어서 설치","Installs when you come back");
         EN.put("동승석 벨트 버클 스위치 고장","Passenger seat belt buckle switch failure");
@@ -1131,6 +1162,7 @@ public final class UiText {
         EN.put("되돌림","Restored");
         EN.put("두 번 · 길고 짧게","Long then short");
         EN.put("두 음 차임","Two-tone chime");
+        EN.put("둘 다 선택 입력","Both optional");
         EN.put("둥근 두 음","Two round");
         EN.put("둥근 라디오","Round radio");
         EN.put("둥글게","Round");
@@ -1229,9 +1261,12 @@ public final class UiText {
         EN.put("마지막 연결","last connection");
         EN.put("마지막 적용","Last applied");
         EN.put("마지막 적용 되돌리기","Undo the last apply");
+        EN.put("마지막 전압 %s V","Last voltage %s V");
         EN.put("마지막 조회","Last read");
         EN.put("마지막 차","Last car");
         EN.put("마지막 확인","last check");
+        EN.put("마지막으로 받은 값, %s일 전","last values received, %s days ago");
+        EN.put("마지막으로 받은 값, 하루 안","last values received, within a day");
         EN.put("마찰 토크","Friction torque");
         EN.put("마찰원","Friction circle");
         EN.put("막대","Bar");
@@ -1548,8 +1583,10 @@ public final class UiText {
         EN.put("복구 뒤 AP 꺼짐 재확인 실패 · 백업 남김","AP off not reconfirmed after restore · backup kept");
         EN.put("복구 화면 열기","Open the restore screen");
         EN.put("복구할 시험 백업 없음 · 바꾼 것 없음","No test backup to restore · nothing changed");
+        EN.put("복사","Copy");
         EN.put("복사 실패","Copy failed");
         EN.put("복사됨","Copied");
+        EN.put("복사됨 · AI 앱에 붙여넣기","Copied · paste it in an AI app");
         EN.put("복사한 글꼴 파일이 원본과 다름: ","The copied font file differs from the original: ");
         EN.put("복원","Reset");
         EN.put("복원한 AP 설정 확인 실패 · 백업 남김","Restored AP settings not verified · backup kept");
@@ -1565,6 +1602,7 @@ public final class UiText {
         EN.put("부스트 · RPM","Boost · RPM");
         EN.put("부스트 →","Boost →");
         EN.put("부스트 바늘·그래프","Boost dial, graph");
+        EN.put("부스트 최고 %s bar","Peak boost %s bar");
         EN.put("부스트·RPM","Boost·RPM");
         EN.put("부정 출발","Red light");
         EN.put("부족","Missing");
@@ -1906,6 +1944,7 @@ public final class UiText {
         EN.put("숫자","Number");
         EN.put("숫자만","Number only");
         EN.put("숫자만 입력","Digits only");
+        EN.put("쉬운 말로, 가능성 높은 원인부터","Plain words, the likeliest cause first");
         EN.put("쉼","Resting");
         EN.put("스로틀","Throttle");
         EN.put("스로틀 %","Throttle %");
@@ -1945,6 +1984,7 @@ public final class UiText {
         EN.put("스피커 자동일 때","With speaker on Auto");
         EN.put("슬립","Slip");
         EN.put("승차감","Ride comfort");
+        EN.put("승차감 %s %%","Ride comfort %s %%");
         EN.put("시간","time");
         EN.put("시간  ","Time  ");
         EN.put("시간 %d초 × ","Time %d s × ");
@@ -2191,6 +2231,7 @@ public final class UiText {
         EN.put("엔진 경고등","Engine warning lamp");
         EN.put("엔진 경고등 꺼짐","Engine warning lamp off");
         EN.put("엔진 경고등 켜짐","Engine warning lamp on");
+        EN.put("엔진 경고등, 고장 순간의 값, 변속기 온도, 소리와 진동","Engine warning lamp, values at the moment of the fault, gearbox temperature, sounds and vibration");
         EN.put("엔진 고유","Engine's own");
         EN.put("엔진 과열","Engine overheating");
         EN.put("엔진 과회전","Engine overspeed");
@@ -2218,9 +2259,11 @@ public final class UiText {
         EN.put("엔진 코드를 지우면 배출가스 점검 준비 상태도 초기화돼, 몇 번 주행하기 전까지 정기검사 전산 점검에서 '미완료'로 나옵니다.","Clearing engine codes also resets the emissions readiness monitors: an inspection reads them as incomplete until the car has been driven a few times.");
         EN.put("엔진 회전 주파수 = RPM ÷ 60","Crank frequency = RPM ÷ 60");
         EN.put("엔진 회전수","Engine speed");
+        EN.put("엔진 회전수 최고 %s rpm","Peak engine speed %s rpm");
         EN.put("엔진·변속기·제동·조향·에어백·바디 (읽기만)","Engine, transmission, brakes, steering, airbag, body (read only)");
         EN.put("엔진에 읽기 요청만 · 실차 확인 전","Read requests to the engine only · not yet tried in a car");
         EN.put("엔진오일 · 필터","Engine oil · filter");
+        EN.put("엔진오일 최고 %s °C","Peak engine oil %s °C");
         EN.put("엔진음","Engine sound");
         EN.put("엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐","Line on the rpm gauges while the engine is cold · oil first · gone at 80 °C");
         EN.put("여는 중…","Opening…");
@@ -2248,6 +2291,7 @@ public final class UiText {
         EN.put("연결 후 주행 시 자동 생성","Appears after a connected drive");
         EN.put("연결됨","Connected");
         EN.put("연료","Fuel");
+        EN.put("연료 %s %%","Fuel %s %%");
         EN.put("연료 15 %↑ 오르면 자동","auto when fuel rises 15 %↑");
         EN.put("연료 L/h","Fuel L/h");
         EN.put("연료 게이지 센서 간헐 불량","Fuel level sensor intermittent");
@@ -2288,6 +2332,7 @@ public final class UiText {
         EN.put("연료에 물 섞임","Water in fuel");
         EN.put("연료필터","Fuel filter");
         EN.put("연비","Economy");
+        EN.put("연비 %s km/L","Fuel economy %s km/L");
         EN.put("연비·연료비","Economy · fuel cost");
         EN.put("연소 불규칙","Rough firing");
         EN.put("연속 커브 (오른쪽)","Curves ahead (right)");
@@ -2459,6 +2504,7 @@ public final class UiText {
         EN.put("운전석 쪽 커튼 에어백 저항 높음","Driver-side curtain airbag resistance high");
         EN.put("운전석 쪽 커튼 에어백 회로 전원 단락","Driver-side curtain airbag circuit short to power");
         EN.put("운전석 쪽 커튼 에어백 회로 접지 단락","Driver-side curtain airbag circuit short to ground");
+        EN.put("운전하면 위험한 상태면 맨 앞에 말해 줘","If it is unsafe to drive, say so first");
         EN.put("운행 마치면 영수증","The receipt appears when the trip ends");
         EN.put("운행 시작","Start trip");
         EN.put("운행 종료","Trip ended");
@@ -2478,6 +2524,7 @@ public final class UiText {
         EN.put("원래대로 되돌림","Restored");
         EN.put("원본","Original");
         EN.put("원상복구 확인 · AP 설정 · Wi-Fi 상태","Restore verified · AP settings, Wi-Fi state");
+        EN.put("원인마다 근거로 쓴 값을 함께","With each cause, the values it is based on");
         EN.put("원작","Original");
         EN.put("원형","Dial");
         EN.put("원형 RPM·다운시프트","Round rpm, downshift");
@@ -2489,6 +2536,7 @@ public final class UiText {
         EN.put("위 줄에 다음 회전 · 300 m 앞부터 크게","Next turn in the top bar · bigger from 300 m");
         EN.put("위 항목을 눌러","Tap an item above");
         EN.put("위로","Up");
+        EN.put("위치 · 시각 · 차대번호 제외","No location, time or VIN");
         EN.put("위치 꺼짐 · 검색 결과가 없을 수 있음","Location off · the search may find nothing");
         EN.put("위치를 바꿀 칸","Choose a slot to swap");
         EN.put("유량(오일) 부족","Low fluid (oil) level");
@@ -2730,6 +2778,8 @@ public final class UiText {
         EN.put("적용됨 · 폰 값","Applied · the phone's value");
         EN.put("적용할 수 없는 글꼴","This font cannot be applied");
         EN.put("적음","Less");
+        EN.put("적지 않음","Not given");
+        EN.put("적지 않음 (조회했는지 모름)","Not given (unknown whether they were read)");
         EN.put("전기 계통 고장","Electrical failure");
         EN.put("전기·차체","Electrics · body");
         EN.put("전남","Jeonnam");
@@ -2753,6 +2803,7 @@ public final class UiText {
         EN.put("전송됨 · 기록 삭제","Sent · records cleared");
         EN.put("전송됨 · 정차 시 적용","Sent · applied when stopped");
         EN.put("전압","Volt");
+        EN.put("전압 %s V","voltage %s V");
         EN.put("전압 낮음","Voltage low");
         EN.put("전압 높음","Voltage high");
         EN.put("전압 범위 벗어남","Voltage out of range");
@@ -2925,10 +2976,13 @@ public final class UiText {
         EN.put("주행 시간","Trip time");
         EN.put("주행 요약","Trip summary");
         EN.put("주행 중","Driving");
+        EN.put("주행 중 · 정차 후 사용","Driving · use when stopped");
         EN.put("주행 중 불가 · 정차 후","Not while driving · stop first");
         EN.put("주행 중 설치 불가","No install while driving");
         EN.put("주행 중 연료 계통 농후","Fuel system rich off idle");
         EN.put("주행 중 연료 계통 희박","Fuel system lean off idle");
+        EN.put("주행 중 충전율 %s","Charge over the drive %s");
+        EN.put("주행 중 충전율(참고) %s","Charge over the drive (reference only) %s");
         EN.put("주행 중에는 설치할 수 없음 · 정차 후","Not while driving · stop first");
         EN.put("주행 중이라 미룸","moving, postponed");
         EN.put("주행 최고","This drive");
@@ -2936,6 +2990,7 @@ public final class UiText {
         EN.put("주행가능 ","Range ");
         EN.put("주행가능거리","Range");
         EN.put("주행거리","Odometer");
+        EN.put("주행거리 약 %s km","Odometer about %s km");
         EN.put("주행거리나 날짜 중 하나 필요","Distance or date needed");
         EN.put("주황 LCD","Orange LCD");
         EN.put("주황 화살표","Orange Arrows");
@@ -2979,6 +3034,7 @@ public final class UiText {
         EN.put("증발가스(EVAP) 계통 이상","EVAP system fault");
         EN.put("증발가스(EVAP) 계통 큰 누설 (주유구 캡 확인)","Evaporative emission (EVAP) system large leak (check the fuel filler cap)");
         EN.put("증발가스(EVAP) 퍼지 유량 이상","Evaporative emission (EVAP) purge flow incorrect");
+        EN.put("증상 · 예: 떨림","Symptom · e.g. shaking");
         EN.put("지각 (추정)","Retard (est.)");
         EN.put("지각 추정","Est. retard");
         EN.put("지금","Now");
@@ -3230,6 +3286,7 @@ public final class UiText {
         EN.put("최고값 지우기","Clear peaks");
         EN.put("최고값 지움","Peaks cleared");
         EN.put("최고값 지움 · 차 포함","Peaks cleared, car too");
+        EN.put("최고값은 주행 전체에서 가장 높은 값이고 언제인지는 모름","Peaks are the highest of the whole drive; when they came is unknown");
         EN.put("최근","Recent");
         EN.put("최근 10초","Last 10 s");
         EN.put("최근 2분","Last 2 min");
@@ -3376,6 +3433,7 @@ public final class UiText {
         EN.put("코너·엔진·타이어","Corner, engine, tyres");
         EN.put("코드 없음","No codes");
         EN.put("코드 지운 뒤","Since codes cleared");
+        EN.put("코드 형식 오류 · 예: P0299","Not a code · e.g. P0299");
         EN.put("코리아 인터내셔널 서킷","Korea International Circuit");
         EN.put("코스","Course");
         EN.put("코스 끝까지","To the end");
@@ -3448,6 +3506,7 @@ public final class UiText {
         EN.put("타이어 공기압 낮음","Low tyre pressure");
         EN.put("타이어 교체","Tyre change");
         EN.put("타이어 기록","Tyre records");
+        EN.put("타이어 앞 %s·%s / 뒤 %s·%s psi","Tyres front %s·%s / rear %s·%s psi");
         EN.put("타이어 옆면 DOT 끝 4자리 (비워도 됨)","Last 4 digits of the DOT on the sidewall (optional)");
         EN.put("타이어 온도","Tyre temp");
         EN.put("타이어 위치 교환","Tyre rotation");
@@ -3600,6 +3659,7 @@ public final class UiText {
         EN.put("편안하게 달리는 중이에요","Cruising comfortably");
         EN.put("편집","Edit");
         EN.put("평균","Avg");
+        EN.put("평균 %s km/h","average %s km/h");
         EN.put("평균 대비","Vs avg");
         EN.put("평균 연비","Avg economy");
         EN.put("평균 연비 대기","Waiting for average");
@@ -3705,6 +3765,7 @@ public final class UiText {
         EN.put("핸들","Steering");
         EN.put("허용","Allow");
         EN.put("헤더 길이 편차","Header skew");
+        EN.put("현대","Hyundai");
         EN.put("현대 식별 문자","Hyundai ID text");
         EN.put("현대 전용 코드","Hyundai-specific code");
         EN.put("현재 ","Now ");

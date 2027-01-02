@@ -14,7 +14,8 @@ public final class CruiseMarkTest {
     private static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
     static final int N=CruiseLane.NONE,OFF=CruiseLane.OFF,ON=CruiseLane.ON,W=CruiseLane.WAIT,L=CruiseLane.LOST,B=CruiseLane.BOTH,A=CruiseLane.ASSIST;
     static final Telemetry MODEL=new Telemetry();static long now=5_000_000;
-    static void car(int cruise,int lane){CarEngine.state=new CarEngine.CarState(now,1,MODEL.snapshot(now),MODEL.profile(),0,0,cruise,lane,0);}
+    static void car(int cruise,int lane){car(cruise,lane,false);}
+    static void car(int cruise,int lane,boolean left){CarEngine.state=new CarEngine.CarState(now,1,MODEL.snapshot(now),MODEL.profile(),0,0,cruise,lane,0,left,LaneOff.NEVER);}
     static int[] strip(PitRenderer p){Bitmap s=p.headerStrip(800,480,false,now+=100);int[] px=new int[800*52];s.getPixels(px,0,800,0,0,800,52);return px;}
     /** The same from x to the bar's right end. */
     static boolean same(int[] a,int[] b,float from){for(int y=0;y<52;y++)for(int x=(int)Math.ceil(from);x<800;x++)if(a[y*800+x]!=b[y*800+x])return false;return true;}
@@ -34,8 +35,8 @@ public final class CruiseMarkTest {
             car(OFF,W);int[] base=strip(p);float chip=HeaderTabs.CHIP_L,right=HeaderTabs.RIGHT;
             check(right==chip,at+": nothing to show takes no room");
             for(int[] q:new int[][]{{N,N},{OFF,L},{N,W},{OFF,N}}){car(q[0],q[1]);check(Arrays.equals(strip(p),base),at+": no mark for "+q[0]+" "+q[1]);}
-            int[][] st={{ON,N},{ON,W},{OFF,B},{ON,B},{OFF,A},{ON,A}};int[][] px=new int[st.length][];
-            for(int i=0;i<st.length;i++){car(st[i][0],st[i][1]);px[i]=strip(p);
+            int[][] st={{ON,N},{ON,W},{OFF,B},{ON,B},{OFF,A},{ON,A},{ON,L,1},{OFF,L,1}};int[][] px=new int[st.length][];
+            for(int i=0;i<st.length;i++){car(st[i][0],st[i][1],st[i].length>2);px[i]=strip(p);
                 check(HeaderTabs.CHIP_L==chip&&same(px[i],base,chip),at+": the chip, the clock and the buttons as they were");
                 float w=style==0?HeaderTabs.CRUISE_PIC:HeaderTabs.CRUISE_TEXT;
                 if(HeaderTabs.RIGHT==chip){check(chip-HeaderTabs.LEFT-PitRenderer.TABS_MIN<w&&Arrays.equals(px[i],base),at+": left out only without room");none++;continue;}
@@ -46,7 +47,8 @@ public final class CruiseMarkTest {
                 for(int j=0;j<i;j++)check(!Arrays.equals(px[i],px[j]),at+": state "+i+" looks other than "+j);
                 if(out!=null){BufferedImage im=new BufferedImage(800,52,BufferedImage.TYPE_INT_RGB);im.setRGB(0,0,800,52,px[i],0,800);
                     javax.imageio.ImageIO.write(im,"png",new java.io.File(out,(at+" "+i).replaceAll("[ ,+]+","_")+".png"));}}
-            car(ON,A);PitRenderer.cruiseMark=PitRenderer.CRUISE_OFF;int[] off=strip(p);check(HeaderTabs.RIGHT==HeaderTabs.CHIP_L&&same(off,base,HeaderTabs.CHIP_L)||c>1,at+": 끔 = gone at once");
+            car(N,N,true);check(HeaderTabs.RIGHT==HeaderTabs.CHIP_L||!Arrays.equals(strip(p),base),at+": 꺼짐 by itself too");   // 꺼짐 (owner 2027-01-02) is the last two
+            car(ON,A,true);PitRenderer.cruiseMark=PitRenderer.CRUISE_OFF;int[] off=strip(p);check(HeaderTabs.RIGHT==HeaderTabs.CHIP_L&&same(off,base,HeaderTabs.CHIP_L)||c>1,at+": 끔 = gone at once");
         }
         check(shown>none*3,"shown in most layouts: "+shown+", left out "+none);
         PitRenderer.headerLogo=PitRenderer.headerLogoN=HeaderTabs.rearOn=false;PitRenderer.cruiseMark=0;PitRenderer.naviLanes=null;PitRenderer.naviLimit=0;Wx.temp="";CarEngine.state=null;Tbt.set(Tbt.NONE,now);

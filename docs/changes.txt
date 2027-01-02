@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-0102f] 2027-01-02
+차로 보조가 풀리면 화면 양옆에 주황 선 2.5초 | Lane assist let go: amber lines at both sides for 2.5 s
+다시 작동하거나 정차할 때까지 상단 바에 꺼짐 | Off in the top bar until it steers again or you stop
+플로팅 창 양옆에도 · 크루즈 · 차로 표시를 따름 | On the floating window too · follows the Cruise · lane mark
+
 [car test-0102e] 2027-01-02
 고침: 설정 백업 (USB)에서 USB 메모리를 찾지 못하던 것 | Fixed: settings backup did not find the USB stick
 고침: 에코 동전 소리가 차로 보조 해제음을 끊던 것 | Fixed: an eco coin cut off the lane assist off sound

@@ -845,7 +845,14 @@ public final class Telemetry {
     synchronized void cruiseTick(long now){if(CarModel.current().cruiseLane())cruiseLane.tick(now);}
     /** The two values said from outside until then: the phone's, from the car's line (CarOutlet.lane), and a bench unit's (TEST cruise). */
     private int toldCruise=CruiseLane.NONE,toldLane=CruiseLane.NONE;private long toldUntil=Long.MIN_VALUE;
-    synchronized void cruiseTold(int cruise,int lane,long until){toldCruise=cruise;toldLane=lane;toldUntil=until;}
+    synchronized void cruiseTold(int cruise,int lane,long until){toldCruise=cruise;toldLane=lane;toldUntil=until;goneUntil=Long.MIN_VALUE;}
+    /** 풀림 표시 as if let go at `at` (TEST cruise gone), with the lane not found: the screens only, the 해제음 hears nothing. */
+    synchronized void laneGone(long at,long until){cruiseTold(CruiseLane.ON,CruiseLane.LOST,until);goneAt=at;goneUntil=until;}
+    private long goneAt,goneUntil=Long.MIN_VALUE;
+    /** LaneOff.left and lineAt; false and NEVER on every car but the PD. */
+    synchronized boolean laneLeft(long now){return now<goneUntil||CarModel.current().cruiseLane()&&cruiseLane.off.left;}
+    synchronized long laneLine(long now){return now<goneUntil?goneAt:CarModel.current().cruiseLane()?cruiseLane.off.lineAt:LaneOff.NEVER;}
+    synchronized String laneEnded(){return cruiseLane.off.ended;}
     /** The same from the car's bits (CruiseLane.marks). */
     public void cruiseTold(int marks,long until){cruiseTold((marks&CruiseLane.CRUISING)!=0?CruiseLane.ON:CruiseLane.NONE,
         (marks&CruiseLane.STEERING)!=0?CruiseLane.ASSIST:(marks&CruiseLane.BOTH_SIDES)!=0?CruiseLane.BOTH:CruiseLane.NONE,until);}
@@ -858,6 +865,7 @@ public final class Telemetry {
     /** Releases by the car so far (LaneOff.count): CarState carries it to the main thread. */
     synchronized int laneOffs(){return cruiseLane.off.count;}
     synchronized void cruiseSay(String what,long now){if(CarModel.current().cruiseLane())cruiseLane.say(what,now);}
+    synchronized void markSay(String what,long now){if(CarModel.current().cruiseLane())cruiseLane.say("mark",what,now);}
     synchronized java.util.List<String> cruiseLines(long now,long wall){return cruiseLane.take(now,wall);}
     public synchronized void hscanPd(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||b==null)return;

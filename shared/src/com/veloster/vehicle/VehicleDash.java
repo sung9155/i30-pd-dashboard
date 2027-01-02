@@ -483,7 +483,7 @@ public final class VehicleDash extends View implements Runnable {
         boolean was=clocked;clocked=clockRuns();if(was||clocked)return false;   // was: the frame that shows where it stopped
         CarEngine.CarState st=CarEngine.state;
         return st!=null&&st.look==drawnLook&&now-drawnAt<IDLE_MS&&!Glide.anyMoving(now)&&!fade.running(now)&&!GearRpm.fading(now)
-            &&!(st.cue!=null&&st.cue.shift)&&!renderer.entering()&&!header.flinging()&&!touching&&!(introStart>0&&now-introStart<1500)&&!mediaState.notice(now)&&(PitRenderer.maintBanner==null||PitRenderer.maintBannerUntil!=0&&now>=PitRenderer.maintBannerUntil);
+            &&!(st.cue!=null&&st.cue.shift)&&PitRenderer.laneSides(st,now)==renderer.sidesDrawn&&!renderer.entering()&&!header.flinging()&&!touching&&!(introStart>0&&now-introStart<1500)&&!mediaState.notice(now)&&(PitRenderer.maintBanner==null||PitRenderer.maintBannerUntil!=0&&now>=PitRenderer.maintBannerUntil);
     }
     /** engineMain, a new state: a sleeping screen (its last tick skipped) draws it now. */
     private void dataWake(){CarEngine.CarState st=CarEngine.state;if(asleep&&st!=null&&st.look!=drawnLook&&getVisibility()==VISIBLE){asleep=false;removeCallbacks(this);run();}}
@@ -1035,11 +1035,12 @@ public final class VehicleDash extends View implements Runnable {
         try{PitRenderer.screenFx=p.getBoolean("screen_fx",false);}catch(ClassCastException e){PitRenderer.screenFx=false;}   // 화면 전환 효과 (owner 12-18): read with these, at start and from the phone
         try{PitRenderer.openAtStart=p.getBoolean(com.veloster.dashboard.OpenAtStart.KEY,false);}catch(ClassCastException e){PitRenderer.openAtStart=false;}   // 시동 때 계기판 열기 (owner 12-25)
         try{HeaderTabs.rearOn=SettingsLayout.REAR_VIEW&&p.getBoolean("rear_view",false);}catch(ClassCastException e){HeaderTabs.rearOn=false;}   // 후방 보기
-        try{int v=p.getInt("cruise_mark",0);PitRenderer.cruiseMark=v<0||v>2?0:v;}catch(ClassCastException e){PitRenderer.cruiseMark=0;}   // 상단 바의 크루즈 · 차로 (owner 12-29)
+        cruiseLoad(p);
         try{CarModel.iconPick=p.getString(CarModel.ICON_KEY,"");}catch(ClassCastException e){CarModel.iconPick="";}   // 앱 아이콘 (owner 12-25)
         try{CassetteCluster.tapeMotion=p.getBoolean("tape_motion",true);}catch(ClassCastException e){CassetteCluster.tapeMotion=true;}   // 테이프 교체 움직임 (owner 12-23)
         try{TaxiCluster.launchStart=p.getBoolean("taxi_launch",false);}catch(ClassCastException e){TaxiCluster.launchStart=false;}   // 택시 미터 바로 시작 (upstream 89edaab9)
     }
+    static void cruiseLoad(SharedPreferences p){try{int v=p.getInt("cruise_mark",0);PitRenderer.cruiseMark=v<0||v>2?0:v;}catch(ClassCastException e){PitRenderer.cruiseMark=0;}}   // 상단 바의 크루즈 · 차로 (owner 12-29), 풀림 표시
     static void coldLoad(SharedPreferences p){
         try{ColdRpm.on=p.getBoolean("shift_cold",true);}catch(ClassCastException e){ColdRpm.on=true;}
         try{ColdRpm.rpm=ColdRpm.clamp(p.getInt("shift_cold_rpm",ColdRpm.DEFAULT));}catch(ClassCastException e){ColdRpm.rpm=ColdRpm.DEFAULT;}
@@ -1494,7 +1495,7 @@ public final class VehicleDash extends View implements Runnable {
             FloatPanel.skin=skn<0||skn>=FloatPanel.skinCount()?FloatPanel.AUTO:0;   // -1 = 계기판 따라, 0 = the day / night looks
             FloatPanel.count=FloatPanel.fitCount(FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape,FloatPanel.count);
             int scr=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);FloatPanel.screen=ClusterPicker.has(scr)?scr:ClusterPicker.OVERVIEW;FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
-            FloatPanel.shiftTarget=p.getInt("shift_target",0);coldLoad(p);   // the edge flashes at 설정 → RPM's shift point
+            FloatPanel.shiftTarget=p.getInt("shift_target",0);coldLoad(p);cruiseLoad(p);   // the edge flashes at 설정 → RPM's shift point
             {beepOn=p.getBoolean("shift_beep",false);SettingsLayout.floatBeep=beepOn&&p.getBoolean("float_beep",false);   // the engine tick's sounds without the dashboard view (the same fields the view reads)
              beepSound=Math.max(0,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("shift_beep_sound",0)));beepVol=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL,p.getInt("shift_beep_vol",70)));
              downScope=Math.max(0,Math.min(SettingsLayout.DOWN_SCOPES.length-1,p.getInt("downshift_scope",0)));shiftTarget=p.getInt("shift_target",0);
@@ -1852,7 +1853,7 @@ public final class VehicleDash extends View implements Runnable {
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);dragOut();naviOut(now);CarOutlet.lane(CarOutlet.clients.get()>0?CruiseLane.marks(st.cruise,st.lane):0,now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림
-        laneLog(now);cruiseLog();   // 크루즈 · 차로 기록
+        laneLog(now);laneMarkLog(st,shown);cruiseLog();   // 크루즈 · 차로 기록
         mediaLog(false);
         {int was=WhyLog.SHARED.now();long len=WhyLog.SHARED.note(st.why,System.currentTimeMillis());   // '—' 이유 기록 (설정 → 진단 → 연결 상태)
          if(was!=st.why)android.util.Log.i("VehicleDash","WHY "+WHY_LOG[st.why]+(was!=0?" (was "+WHY_LOG[was]+", "+len/1000+" s)":""));}
@@ -1883,6 +1884,13 @@ public final class VehicleDash extends View implements Runnable {
         if(k!=laneSet){laneSet=k;DATA.cruiseSay("set "+LaneOff.sound+" vol "+LaneOff.vol+", "+com.veloster.diagnostics.ErrorLog.version+(engineOffAt>0?", "+(SystemClock.elapsedRealtime()-engineOffAt)/1000+" s without the engine":""),now);engineOffAt=0;}
         String s=LaneOff.out();if(s!=null)DATA.cruiseSay(s,now);
         s=ShiftBeep.fault;if(s!=null&&now<laneUntil+1000){ShiftBeep.fault=null;DATA.cruiseSay("own track: "+s,now);}
+    }
+    private static int laneShown;
+    /** 풀림 표시 came or went, in scc_lane.log ("| mark "): lines and 꺼짐, and where the screen was; what ended 꺼짐. */
+    private static void laneMarkLog(CarEngine.CarState st,boolean shown){
+        int k=(PitRenderer.laneSides(st,st.at)>0?1:0)|(PitRenderer.laneLeft(st)?2:0);if(k==laneShown)return;
+        DATA.markSay((k==0?"none":k==1?"lines":k==2?"off":"lines + off")+((laneShown&~k&2)==0?"":PitRenderer.cruiseMark==PitRenderer.CRUISE_OFF?", option off":", "+DATA.laneEnded())
+            +(shown?", dashboard":FloatPanel.shape!=FloatPanel.OFF?", float":", no view"),st.at);laneShown=k;
     }
     private static long cruiseAt;private static boolean cruiseSaid;
     /** CruiseLane's lines to its file, every 2 s at most and only when a value changed; written off this thread. */
@@ -2630,7 +2638,8 @@ public final class VehicleDash extends View implements Runnable {
                 java.util.List<String> cv=java.util.Arrays.asList("none","off","on"),lv=java.util.Arrays.asList("none","","wait","lost","both","assist");
                 int cr=w.length>2?cv.indexOf(w[1]):-1,ln=w.length>2?lv.indexOf(w[2]):-1,secs=w.length>3?Integer.parseInt(w[3]):120;
                 if(w.length==2&&w[1].equals("stop"))DATA.cruiseTold(CruiseLane.NONE,CruiseLane.NONE,0);
-                else if(cr<0||ln<0){testLog("TEST cruise on|off|none both|assist|wait|lost|none [S] | cruise stop");return;}
+                else if(w.length>1&&w[1].equals("gone")){long at=SystemClock.elapsedRealtime();DATA.laneGone(at,at+(w.length>2?Integer.parseInt(w[2]):120)*1000L);}   // 풀림 표시
+                else if(cr<0||ln<0){testLog("TEST cruise on|off|none both|assist|wait|lost|none [S] | cruise gone [S] | cruise stop");return;}
                 else DATA.cruiseTold(cr-1,ln-1,SystemClock.elapsedRealtime()+secs*1000L);
                 testLog("TEST "+cmd.trim());return;}
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}

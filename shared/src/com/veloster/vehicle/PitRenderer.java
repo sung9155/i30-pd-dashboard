@@ -527,6 +527,7 @@ public final class PitRenderer {
         }
         if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown()&&!(tbtBig&&tbtShown))drawArtworkToggle(c);   // not over the big guidance view (12-17: it hid 누르면 닫기; the view takes the taps there anyway)
         if(ovEdit&&overviewShown())drawOvEdit(c);
+        sidesDrawn=laneSides(st,now);if(sidesDrawn>0&&!picker&&!ownView(page)&&!model.rearCamera())drawSides(c,sidesDrawn);
         if(!blank){String mb=maintBanner;boolean mt=bannerMaint;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
          boolean seen=!model.rearCamera()&&!ownView(page)&&(!picker||!mt);   // a short notice (VehicleDash.say, was a toast): 4 s, over the list too
          if(mb!=null&&maintBannerUntil==0&&seen)maintBannerUntil=frameTime+(mt?6000:4000);
@@ -720,7 +721,7 @@ public final class PitRenderer {
         boolean listOn=picker&&!editing;   // the list open: 묶음 | 내 순서 in the chip's place
         String chip=blank||listOn?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(listOn?HeaderTabs.VIEW_ROOM:chip==null?0:chipWx>0?wxChipW(chip):chipW);   // the next turn at the strip's end: the tabs give way to it too
         CarEngine.CarState cs=CarEngine.state;int cm=blank||cruiseMark==CRUISE_OFF||cs==null?0:CruiseLane.marks(cs.cruise,cs.lane);   // 크루즈 · 차로, left of the chip: the guidance keeps its place
-        if((cm&CruiseLane.SHOW)==0)cm=0;float mw=cruiseMark==CRUISE_TEXT?HeaderTabs.CRUISE_TEXT:HeaderTabs.CRUISE_PIC;
+        if((cm&CruiseLane.SHOW)==0)cm=0;if(!blank&&laneLeft(cs)&&!ownView(page))cm|=CruiseLane.LEFT;float mw=cruiseMark==CRUISE_TEXT?HeaderTabs.CRUISE_TEXT:HeaderTabs.CRUISE_PIC;
         if(header.mark(cruiseMark==CRUISE_OFF||HeaderTabs.CHIP_L-HeaderTabs.LEFT-TABS_MIN<mw?-1:cm!=0?mw:0,frameTime)!=mw)cm=0;
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
@@ -729,7 +730,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(HeaderTabs.rearOn?rearOpen?2:1:0);k=k*31+(gearOn?1:0)+(listOn?ClusterPicker.groups?6:2:0);if(listOn)k=k*31+UiText.t(HeaderTabs.VIEWS[1]).hashCode();k=k*31+time.hashCode();k=k*31+curTab;k=k*31+(cm==0?0:cm+16*(cruiseMark+1));k=k*31+NewMarks.version;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(HeaderTabs.rearOn?rearOpen?2:1:0);k=k*31+(gearOn?1:0)+(listOn?ClusterPicker.groups?6:2:0);if(listOn)k=k*31+UiText.t(HeaderTabs.VIEWS[1]).hashCode();k=k*31+time.hashCode();k=k*31+curTab;k=k*31+(cm==0?0:cm+32*(cruiseMark+1));k=k*31+NewMarks.version;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -1914,12 +1915,25 @@ public final class PitRenderer {
     /** 상단 바의 크루즈 · 차로 (owner 12-29; cruise_mark): a picture or the words, one place, in CruiseLane.marks' states only. */
     static final int CRUISE_ICON=0,CRUISE_TEXT=1,CRUISE_OFF=2;public static int cruiseMark=CRUISE_ICON;
     private final Path cruisePath=new Path();
+    /** 풀림 표시 (LaneOff, owner 2027-01-02), with the 크루즈 · 차로 mark's own choice: 꺼짐 in its place in the bar ... */
+    static boolean laneLeft(CarEngine.CarState s){return s!=null&&s.laneLeft&&cruiseMark!=CRUISE_OFF;}
+    /** ... and the lines at both sides now, 0..1; a shift warning goes first. */
+    static float laneSides(CarEngine.CarState s,long now){return s==null||cruiseMark==CRUISE_OFF||s.cue!=null&&s.cue.shift?0:LaneOff.line(s.laneLine,now);}
+    /** As bright as in the last frame (VehicleDash.sameFrame). */
+    float sidesDrawn;
+    static int sidesColor(float a){return Math.round(255*a*(DayNight.HOLD.night?.6f:1))<<24|T(AMBER)&0xffffff;}
+    private void drawSides(Canvas c,float a){
+        paint.setStyle(Paint.Style.FILL);paint.setColor(sidesColor(a));
+        for(int x=0;x<800;x+=794){rr.set(x,60,x+6,472);c.drawRoundRect(rr,3,3,paint);}
+    }
     private void drawCruise(Canvas c,int m,float w){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.RIGHT+w,t=HeaderTabs.TOP,b=t+HeaderTabs.H,cx=(l+r)/2,cy=(t+b)/2;
-        round(c,l,t,r,b,(b-t)/2,chipFace(false,false));
-        boolean on=(m&CruiseLane.CRUISING)!=0,steer=(m&CruiseLane.STEERING)!=0,solid=steer||(m&CruiseLane.BOTH_SIDES)!=0,text=cruiseMark==CRUISE_TEXT;
-        int line=steer?BLUE:solid?WHITE:MUTED;float h=text?18:22,top=text?(r-l)/2-18:h*.30f,foot=text?top+4:h*.62f;
-        if(solid||(m&CruiseLane.DOTTED)!=0)for(int s=-1;s<=1;s+=2)for(int k=0;k<(solid?1:3);k++){
+        boolean left=(m&CruiseLane.LEFT)!=0;round(c,l,t,r,b,(b-t)/2,chipFace(false,left));
+        boolean on=(m&CruiseLane.CRUISING)!=0,steer=(m&CruiseLane.STEERING)!=0,solid=steer||(m&CruiseLane.BOTH_SIDES)!=0,text=cruiseMark==CRUISE_TEXT&&!left;
+        int line=steer?BLUE:solid?WHITE:MUTED;float h=left?17:text?18:22,top=text?(r-l)/2-18:h*.30f,foot=text?top+4:h*.62f;
+        if(left){cy=t+12.5f;centered(c,UiText.t("꺼짐"),cx,b-5,12,AMBER,true);   // the picture (the words' place too) small over 꺼짐: both sides broken in two
+            for(int s=-1;s<=1;s+=2)for(float a=0;a<1;a+=.6f)stroke(c,cx+s*h*(.32f+.34f*a),cy-h/2+h*a,cx+s*h*(.32f+.34f*(a+.4f)),cy-h/2+h*(a+.4f),AMBER,2.1f);}
+        else if(solid||(m&CruiseLane.DOTTED)!=0)for(int s=-1;s<=1;s+=2)for(int k=0;k<(solid?1:3);k++){
             float a=solid?0:k/2.6f,e=solid?1:a+.23f;   // the lane's two sides: whole when seen, three dashes when not
             stroke(c,cx+s*(top+(foot-top)*a),cy-h/2+h*a,cx+s*(top+(foot-top)*e),cy-h/2+h*e,line,solid?3:2);}
         paint.setStyle(Paint.Style.FILL);int ink=on?BLUE:MUTED;

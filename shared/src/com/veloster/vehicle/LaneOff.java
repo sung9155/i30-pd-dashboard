@@ -23,7 +23,7 @@ final class LaneOff {
     /** The driver's torque, N·m, that is a hand turning the wheel (2.4 and more at their releases, up to 0.6 at the car's), within FORCE_MS. */
     static final float FORCE = 1.5f;
     static final long FORCE_MS = 400;
-    private static final long NEVER = Long.MIN_VALUE / 2;
+    static final long NEVER = Long.MIN_VALUE / 2;
 
     private long acted, last = NEVER, pendingAt = NEVER, rangAt = NEVER;
     private int was = -1;
@@ -56,6 +56,25 @@ final class LaneOff {
     }
     private static String quiet(int state, boolean turn) {
         return state < 0 ? "novalue" : state == 0 ? "switch?" : state != 1 && state != 2 && (state < 4 || state > 6) ? "state" : turn ? "turn" : null;
+    }
+
+    // ---- 풀림 표시 (owner 2027-01-02): the two lines beside the page for LINE_MS at a release that rings, and 꺼짐 in the top bar's mark
+    // from any release told (one within GAP_MS too, without the lines) until the car steers again, stands still, is not heard, or
+    // state 0. Whether the sound is on has no say here, and nothing here has a say in feed's count.
+    static final long LINE_IN_MS = 200, LINE_MS = 2500, LINE_OUT_MS = 800;
+    /** 꺼짐 is to be seen; when the lines began; what ended 꺼짐 last, for the log. */
+    boolean left; long lineAt = NEVER; String ended = "";
+    /** After feed, with what it said. Steering again is ActToi in 3: in the other states the bit is the last steering fading out. */
+    void mark(String said, int state, boolean assist, boolean stopped, long now) {
+        String end = state < 0 ? "novalue" : state == 0 ? "switch?" : stopped ? "stopped" : state == 3 && assist ? "assist" : null;
+        if (end != null) { if (left) ended = end; left = false; return; }
+        boolean ring = said != null && said.endsWith(" ring");
+        if (ring || said != null && said.endsWith(" again")) left = true;
+        if (ring) lineAt = now;
+    }
+    /** How bright the lines that began at `at` are now, 0..1: 0.2 s in, 1.5 s as they are, 0.8 s out. */
+    static float line(long at, long now) {
+        long t = now - at; return t < 0 || t >= LINE_MS ? 0 : Math.min(1, Math.min((t + 1f) / LINE_IN_MS, (LINE_MS - t) / (float) LINE_OUT_MS));
     }
 
     /** The choice: 0 off, else NAMES' place + 1; the volume in percent (lane_off_vol). */

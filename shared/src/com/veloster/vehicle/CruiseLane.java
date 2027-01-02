@@ -30,6 +30,8 @@ final class CruiseLane {
     /** What the screens may draw, as bits (marks): 크루즈 작동, 양쪽 인식, 조향 보조 중 (SHOW: any of them), and DOTTED = the lane is
      *  looked for but not seen on both sides (대기 · 못 찾음), drawn only beside a working cruise. An unsettled value has no bit. */
     static final int CRUISING = 1, BOTH_SIDES = 2, STEERING = 4, SHOW = 7, DOTTED = 8;
+    /** The top bar's own, never in marks(): the steering was let go by the car (LaneOff.left). */
+    static final int LEFT = 16;
     static int marks(int cruise, int lane) {
         return (cruise == ON ? CRUISING : 0) | (lane == BOTH ? BOTH_SIDES : lane == ASSIST ? STEERING : lane == WAIT || lane == LOST ? DOTTED : 0);
     }
@@ -53,7 +55,7 @@ final class CruiseLane {
     private int optLine, ldwsSwitch, act = -1, req = -1, brake, still, over, equip, aebEquip, button, main, limiter;
     private long actAt = NEVER, reqAt = NEVER, leftAt = NEVER, rightAt = NEVER, apartAt = NEVER;
     // MDPS11, CLU11: the driver's torque, last over LaneOff.FORCE at forceAt; 60 km/h or more (the speed itself is not kept)
-    private float torque; private long forceAt = NEVER; private int over60;
+    private float torque; private long forceAt = NEVER, stoodAt = NEVER; private int over60;
     /** 차로 보조 해제음: judged here once a tick, its decision a line in the log. */
     final LaneOff off = new LaneOff(); private String note = "";
 
@@ -91,7 +93,8 @@ final class CruiseLane {
                 req = zero(b) ? -1 : bits(b, 54, 1); reqAt = now; over = bits(b, 45, 2); still = bits(b, 47, 1); equip = bits(b, 52, 1); aebEquip = bits(b, 63, 1); break;
             case 0x02:   // CLU11: the wheel's cruise buttons while pressed (1 RES+, 2 SET-, 3 gap, 4 cancel), MAIN, the limiter's
                 if (b.length != 4) return;
-                button = bits(b, 0, 3); main = bits(b, 3, 1); limiter = bits(b, 4, 1); over60 = bits(b, 8, 9) >= 120 && bits(b, 8, 9) < 511 ? 1 : 0; break;
+                button = bits(b, 0, 3); main = bits(b, 3, 1); limiter = bits(b, 4, 1); over60 = bits(b, 8, 9) >= 120 && bits(b, 8, 9) < 511 ? 1 : 0;
+                stoodAt = bits(b, 6, 11) == 0 ? now : NEVER; break;   // the speed with its two decimal bits
             case 0x01:   // CGW1: the turn signals
                 if (b.length != 8) return;
                 if (bits(b, 19, 1) == 1) leftAt = now; if (bits(b, 62, 1) == 1) rightAt = now; break;
@@ -125,13 +128,16 @@ final class CruiseLane {
     void tick(long now) {
         if (now == dirtyAt) return;   // mid-block
         String said = off.feed(alive(laneAt, now) ? sys : -1, toi == 1, now - Math.max(leftAt, rightAt) <= LaneOff.TURN_MS, now - forceAt <= LaneOff.FORCE_MS, now);
+        off.mark(said, alive(laneAt, now) ? sys : -1, toi == 1, alive(stoodAt, now), now);
         flush();
         if (said != null) { note = " | off " + said; add(now); note = ""; }
         if (key != -1 && (cruise(now) != saidCruise || lane(now) != saidLane)) add(now);
     }
 
     /** A line of its own for what the main thread did about the 해제음 (VehicleDash.laneLog). */
-    void say(String what, long now) { flush(); note = " | snd " + what; add(now); note = ""; }
+    void say(String what, long now) { say("snd", what, now); }
+    /** kind "mark": 풀림 표시 came or went on the screen (VehicleDash.laneMarkLog). */
+    void say(String kind, String what, long now) { flush(); note = " | " + kind + " " + what; add(now); note = ""; }
 
     private static boolean alive(long at, long now) { return now - at <= Telemetry.FAST_STALE_MS; }
     private static boolean zero(byte[] b) { for (byte x : b) if (x != 0) return false; return true; }

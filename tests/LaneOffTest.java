@@ -9,7 +9,7 @@ public final class LaneOffTest {
     static void check(boolean ok,String m){checks++;if(!ok)throw new AssertionError(m);}
     /** Blocks 80 ms apart, as the car sends them: `rang` counts what the main thread would ring, `at` when. */
     static final class Car{
-        final Telemetry t=new Telemetry();long now=1000000;int count,sys,toi,left,right,brake=1;float torque=.3f;boolean cut;int offs,rang;long at;String log="";
+        final Telemetry t=new Telemetry();long now=1000000;int count,sys,toi,left,right,brake=1,kmh=100;float torque=.3f;boolean cut;int offs,rang;long at,lines=LaneOff.NEVER;boolean shown;int lined;String log="",marks="";
         Car s(int sys,int toi){this.sys=sys;this.toi=toi;return this;}
         Car run(long ms){for(long end=now+ms;now<end;)block();return this;}
         void block(){
@@ -17,13 +17,18 @@ public final class LaneOffTest {
             if(!cut){int raw=Math.round((torque+20.48f)*100);
                 t.hscanPd(0xc7,0x01,CruiseLaneTest.set(CruiseLaneTest.set(new byte[8],19,1,left),62,1,right),now);
                 t.hscanPd(0xc7,0x09,CruiseLaneTest.ems(0,brake),now);t.hscanPd(0xc7,0x15,CruiseLaneTest.lane(sys,toi,count),now);
+                t.hscanPd(0xc7,0x02,CruiseLaneTest.set(new byte[4],8,9,kmh*2),now);
                 t.hscanPd(0xc7,0x17,CruiseLaneTest.set(new byte[8],11,12,raw),now);}
             CarEngine.CarState s=CarEngine.tick(t,now+5,0);
             if(s.laneOffs!=offs){offs=s.laneOffs;rang++;at=now;}
+            if(s.laneLine!=lines){lines=s.laneLine;lined++;check(now+5-lines<=80&&LaneOff.line(lines,now+5)>0,"the lines begin at the release");}
+            if(s.laneLeft!=shown){shown=s.laneLeft;marks+=shown?"on,":t.laneEnded()+",";}
             List<String> l=t.cruiseLines(now+5,1000000000000L);if(l!=null)for(String x:l)if(x.contains("| off "))log+=x.substring(x.indexOf("| off ")+6)+",";
         }
         /** Assisting for ten seconds. */
         Car assist(){return s(3,0).run(1000).s(3,1).run(10000);}
+        /** 풀림 표시: 꺼짐 as it came and what ended it, how often the lines began; they begin with every ring and only then. */
+        void marks(int lined,String marks,String what){check(this.lined==lined&&lined==rang&&this.marks.equals(marks),what+": lines "+this.lined+", rang "+rang+", marks "+this.marks);}
         void is(int want,String log,String what){check(rang==want&&this.log.equals(log),what+": rang "+rang+", log "+this.log);}
     }
     static Car car(){return new Car();}
@@ -62,6 +67,24 @@ public final class LaneOffTest {
         c=car().s(3,1).run(1200).s(1,1).run(5000);c.is(0,"","only just started, or the app was: under 3 s of assist seen");
         c=car().s(3,0).run(30000).s(1,0).run(5000);c.is(0,"","on but never steering");
         for(String p:new String[]{"ad_kr","js_kr","tm_kr"}){CarModel.use(p);c=car().assist();c.s(1,1).run(5000);c.is(0,"",p+": not read");}CarModel.use("pd_kr");
+
+        // 풀림 표시: 꺼짐 from a release told until the car steers again, stands, is not heard or reads as switched off
+        for(int k=0;k<2;k++){LaneOff.sound=k;String at=k==0?"sound off: ":"sound on: ";
+            for(int s:new int[]{1,2,4,5,6}){c=car().assist();c.s(s,1).run(1600).s(s,0).run(60000);c.marks(1,"on,",at+"state "+s+", stays");check(LaneOff.line(c.lines,c.now)==0,"the lines do not");
+                c.s(3,0).run(5000);c.marks(1,"on,",at+"the lanes seen, not steering yet");c.s(3,1).run(1000);c.marks(1,"on,assist,",at+"steering again");}
+            c=car().assist();c.s(2,1).run(1000).s(3,1).run(4000).s(2,1).run(3000);c.is(1,"lost ring,lost again,","again within 10 s");c.marks(1,"on,assist,on,",at+"꺼짐 back, no second lines");
+            c=car().assist();c.s(1,1).run(3000);c.kmh=0;c.run(3000);c.marks(1,"on,stopped,",at+"standing");c.kmh=30;c.run(5000);c.marks(1,"on,stopped,",at+"and off again: gone for good");
+            c=car().assist();c.s(1,1).run(3000);c.cut=true;c.run(2000);c.marks(1,"on,",at+"a short gap");c.run(3000);c.marks(1,"on,novalue,",at+"not heard");c.cut=false;c.run(3000);c.marks(1,"on,novalue,",at+"heard again, not steering");
+            c=car().assist();c.s(2,1).run(3000).s(0,0).run(1000);c.marks(1,"on,switch?,",at+"switched off afterwards");
+            c=car().assist();c.s(0,0).run(5000);c.marks(0,"",at+"switched off");
+            c=car().assist();c.left=1;c.run(400);c.left=0;c.run(800);c.s(2,1).run(5000);c.marks(0,"",at+"a turn signal before");c=car().assist();c.s(2,1).run(3000);c.right=1;c.run(5000);c.marks(1,"on,",at+"a turn signal afterwards");
+            c=car().assist();c.torque=-2.6f;c.run(80);c.s(4,1).run(5000);c.marks(0,"",at+"the driver");
+            c=car().assist();c.cut=true;c.run(9000);c.marks(0,"",at+"cut off while steering");c=car().assist();c.s(15,0).run(5000);c.marks(0,"",at+"a state nobody has seen");}
+        LaneOff.sound=0;c=car().assist();c.kmh=0;c.s(2,1).run(5000);check(c.rang==1&&c.marks.equals("")&&c.lined==0,"let go while standing: rings as before, nothing to see");
+        for(String p:new String[]{"ad_kr","js_kr","tm_kr"}){CarModel.use(p);c=car().assist();c.s(1,1).run(5000);c.marks(0,"",p);}CarModel.use("pd_kr");
+        check(LaneOff.line(1000,999)==0&&LaneOff.line(1000,1000)>0&&LaneOff.line(1000,1100)>.4f&&LaneOff.line(1000,1200)==1&&LaneOff.line(1000,2700)==1&&LaneOff.line(1000,3100)==.5f&&LaneOff.line(1000,3499)>0&&LaneOff.line(1000,3500)==0&&LaneOff.line(LaneOff.NEVER,5)==0,"0.2 s in, 1.5 s, 0.8 s out");
+        c=car();c.t.laneGone(c.now,c.now+5000);check(c.t.laneLeft(c.now)&&c.t.laneLine(c.now)==c.now&&c.t.laneOffs()==0&&!c.t.laneLeft(c.now+5000),"TEST cruise gone: no release counted");c.t.cruiseTold(-1,-1,0);check(!c.t.laneLeft(c.now),"stopped");
+        c=car().assist();c.t.markSay("lines + off, dashboard",c.now);check(c.t.cruiseLines(c.now,1000000000000L).get(0).endsWith("| mark lines + off, dashboard"),"a line in the file");
 
         // the main thread's half: the option, a sound still playing, the screen off
         check(LaneOff.sound==0&&LaneOff.cleanSound(0)==0&&LaneOff.cleanSound(99)==0&&LaneOff.cleanSound(-1)==0&&LaneOff.cleanSound(6)==0&&LaneOff.cleanSound(10)==0&&LaneOff.cleanSound(15)==0,"off by default, and for a value of no sound");

@@ -305,6 +305,7 @@ public final class FloatPanel {
             if(quad(sig)){quadTexts(q,sig);for(int w=0;w<4;w++)h=h*31+QV[w].hashCode()+QL[w]+QT[w].hashCode()*7;}}
         int s=shape==OFF?lastShape:shape;
         h=h*31+shiftStep(q,prof,now);   // the shift light on the window's edge
+        h=h*31+Math.round(sides(q,prof,now)*8);   // 풀림 표시
         if(s==PILL||s==GEARBOX||s==SHIFT||s==WEDGE||s==TOWER||s==VRPM||s==VCAP){Telemetry.Sample rm=q[0],gm=q[8];float rf=rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN;
             h=h*31+(Float.isNaN(rf)?-1:Math.round(Math.max(0,Math.min(1,rf))*120));h=h*31+(gm!=null&&gm.valid?key(8,gm.value):0);
             Telemetry.Sample sm=q.length>Telemetry.GEAR_SELECTOR?q[Telemetry.GEAR_SELECTOR]:null;h=h*31+(sm!=null&&sm.valid?(int)sm.value+1:0);}   // P / R / N come from the selector
@@ -440,7 +441,7 @@ public final class FloatPanel {
         int col;float a;
         boolean fl=f>=1;if(fl){if(!flashOn(now))return;col=SHIFT_FLASH;a=1;}
         else{float t=Math.max(0,Math.min(1,f));col=mix(SHIFT_YEL,SHIFT_RED,t);a=.3f+.7f*t;}
-        float sw=(fl?4:3)*k,rad=shape==PILL?h/2:shape==VCAP?w/2:Math.min(Look.R_CARD*k,Math.min(w,h)/2);
+        float sw=(fl?4:3)*k,rad=radius(shape,w,h,k);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(sw);p.setColor(withAlpha(col,a));r.set(sw/2,sw/2,w-sw/2,h-sw/2);c.drawRoundRect(r,rad,rad,p);
         final int GLOW=6;float rw=2*k;p.setStrokeWidth(rw);
@@ -546,7 +547,15 @@ public final class FloatPanel {
         draw(c,shape,n,size,q,SIG,G,0,true,now);
         float sl=shape>OFF?shiftLevel(q,prof):Float.NaN;
         if(!Float.isNaN(sl))shiftEdge(c,shape,width(shape,n,size),bodyH(shape,n,size),kOf(size),sl,now);
+        else if(shape>OFF)sideLines(c,shape,width(shape,n,size),bodyH(shape,n,size),kOf(size),sides(q,prof,now));
     }
+    // ---- 풀림 표시 (LaneOff, owner 2027-01-02): the page's two lines on the window's sides, with the 크루즈 · 차로 mark on; the shift light goes first
+    static float sides(Telemetry.Sample[] q,VehicleProfile prof,long now){return Float.isNaN(shiftLevel(q,prof))?PitRenderer.laneSides(CarEngine.state,now):0;}
+    private static void sideLines(Canvas c,int shape,float w,float h,float k,float a){
+        if(a<=0)return;boolean day=carDay();float in=Math.max(radius(shape,w,h,k),8*k),t=4*k;if(h-2*in<h*.4f)in=h*.3f;
+        p.setStyle(Paint.Style.FILL);p.setColor(withAlpha(day?0xffe07b00:Theme.current().map(PitRenderer.AMBER),day?a:a*.8f));
+        r.set(0,in,t,h-in);c.drawRoundRect(r,t/2,t/2,p);r.set(w-t,in,w,h-in);c.drawRoundRect(r,t/2,t/2,p);}
+    private static float radius(int shape,float w,float h,float k){return shape==PILL?h/2:shape==VCAP?w/2:Math.min(Look.R_CARD*k,Math.min(w,h)/2);}
     // ---- 계산 값 (owner 12-10, FloatSettings.CALC): the 에코 screen's trip (EcoCluster, ClusterRenderer.meters on the main
     // thread whatever is on screen) and the drive's records (CarEngine.stats, onMain). Read here on the main thread, as the
     // dashboard's own screens read them; the settings' example readings get example values. --------------------------------

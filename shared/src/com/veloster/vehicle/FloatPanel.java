@@ -311,6 +311,7 @@ public final class FloatPanel {
         if(pstrip(s)){Telemetry.Sample rm=q[0],pm=q.length>Telemetry.POWER?q[Telemetry.POWER]:null;h=h*31+(rm!=null&&rm.valid?Math.round(rm.value/60):-1)+PowerCurve.shared().version*7+PowerCurve.shared().confVersion*5+(pm!=null&&pm.valid?Math.round(pm.value):-1)*13;}   // the tick on the band and the PS
         if(s==LYRICS){int sig=lyricBar;float v=value(q,sig),f=frac(sig,v);   // the 가사 bar: its text, colour and end to the pixel
             h=h*31+sig;h=h*31+key(sig,v);h=h*31+level(sig,v);h=h*31+lyricSize;h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*FloatMusic.LW*kOf(size)));}
+        if(s==MUSIC)h=h*31+gear(q).hashCode();   // its gear letter: no cell of its own
         if(musical(s)||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line is FloatMusic.due's (its own vsyncs)
         if((s==VRPM||s==VCAP)&&musicStrip)h=h*31+(vrMusic(s)?FloatMusic.key(now):7);
         h=h*31+s;boolean changed=h!=lastLook;lastLook=h;return changed;

@@ -21,6 +21,10 @@ public final class FloatLayerTest {
             java.util.Arrays.fill(FloatPanel.cells,2);for(int rpm:new int[]{5000,5000,5000,5000,5000,5000,5000,900}){now+=100;m.tm(0,rpm,true,now);Telemetry.Sample[] q=m.snapshot(now);FloatPanel.tick(n,1,q,VehicleProfile.PETROL_DCT,now);
                 int d=differ(draw(shape,n,q,now,true),draw(shape,n,q,now,false));check(d==0,FloatPanel.SHAPE_NAMES[shape]+" at "+rpm+" rpm: "+d+" px unlike the window drawn whole");}
         }
+        // 음악: its gear is no cell, and with no song playing nothing else need change
+        FloatPanel.shape=FloatPanel.MUSIC;FloatPanel.count=1;m.tm(8,3,true,now);FloatPanel.tick(1,1,m.snapshot(now),VehicleProfile.PETROL_DCT,now);
+        check(!FloatPanel.tick(1,1,m.snapshot(now),VehicleProfile.PETROL_DCT,now),"음악: the same again is not drawn again");
+        m.tm(8,4,true,now);check(FloatPanel.tick(1,1,m.snapshot(now),VehicleProfile.PETROL_DCT,now),"음악: another gear is drawn");
         System.out.println("PASS FloatLayerTest");
     }
 }

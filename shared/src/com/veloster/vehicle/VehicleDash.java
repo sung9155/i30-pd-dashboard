@@ -1761,7 +1761,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** 데이터 엔진 6단계: CarOutlet on the local socket "i30pd_engine" while /sdcard/i30pd_engine_out exists (looked at when the
      *  tick starts; off by default). The Pi or a phone reads it through `adb forward tcp:7310 localabstract:i30pd_engine`. */
-    private static android.net.LocalServerSocket outletServer;private static final java.util.concurrent.atomic.AtomicInteger outletClients=new java.util.concurrent.atomic.AtomicInteger();   // ++/-- from several client threads
+    private static volatile android.net.LocalServerSocket outletServer;private static final java.util.concurrent.atomic.AtomicInteger outletClients=new java.util.concurrent.atomic.AtomicInteger();   // ++/-- from several client threads
     private static void outlet(boolean on){
         boolean want=on&&new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_engine_out").exists();
         if(want==(outletServer!=null))return;
@@ -1770,11 +1770,11 @@ public final class VehicleDash extends View implements Runnable {
             try{ss.close();}catch(java.io.IOException e){}android.util.Log.i("VehicleDash","ENGINE outlet off");return;}
         try{final android.net.LocalServerSocket ss=new android.net.LocalServerSocket(CarOutlet.NAME);outletServer=ss;CarOutlet.open=true;
             new Thread("car-outlet"){public void run(){
-                while(CarOutlet.open){
+                while(outletServer==ss){   // its own socket: turned off and on again, the old thread spun on its closed one
                     try{final android.net.LocalSocket c=ss.accept();
-                        if(!CarOutlet.open||outletClients.get()>=CarOutlet.MAX_CLIENTS){c.close();continue;}
+                        if(outletServer!=ss||outletClients.get()>=CarOutlet.MAX_CLIENTS){c.close();continue;}
                         outletClients.incrementAndGet();new Thread("car-outlet-client"){public void run(){try{CarOutlet.stream(c.getInputStream(),c.getOutputStream(),false);}catch(java.io.IOException e){/* gone */}finally{outletClients.decrementAndGet();try{c.close();}catch(java.io.IOException e){}}}}.start();}
-                    catch(java.io.IOException e){if(!CarOutlet.open)return;}}
+                    catch(java.io.IOException e){if(outletServer!=ss)return;}}
             }}.start();
             android.util.Log.i("VehicleDash","ENGINE outlet on: localabstract:"+CarOutlet.NAME);}
         catch(java.io.IOException e){outletServer=null;CarOutlet.open=false;android.util.Log.w("VehicleDash","ENGINE outlet: "+e);}

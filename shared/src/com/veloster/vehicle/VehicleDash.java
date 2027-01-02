@@ -2091,8 +2091,9 @@ public final class VehicleDash extends View implements Runnable {
     private static android.graphics.Typeface rawFont(android.content.Context c,String name){
         try{int id=c.getResources().getIdentifier(name,"raw",c.getPackageName());if(id==0)return null;
             java.io.File f=new java.io.File(c.getCacheDir(),name+".ttf");
-            if(!f.isFile()||f.length()==0){java.io.InputStream in=c.getResources().openRawResource(id);java.io.FileOutputStream out=new java.io.FileOutputStream(f);
-                try{byte[] b=new byte[8192];for(int n;(n=in.read(b))>0;)out.write(b,0,n);}finally{in.close();out.close();}}
+            java.io.InputStream in=c.getResources().openRawResource(id);
+            try{if(f.length()!=in.available()){java.io.FileOutputStream out=new java.io.FileOutputStream(f);   // its whole length: a copy cut short was taken for the font at every later start
+                try{byte[] b=new byte[8192];for(int n;(n=in.read(b))>0;)out.write(b,0,n);}finally{out.close();}}}finally{in.close();}
             return android.graphics.Typeface.createFromFile(f);
         }catch(Throwable e){android.util.Log.w("VehicleDash","font "+name+": "+e);return null;}
     }

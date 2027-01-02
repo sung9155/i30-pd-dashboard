@@ -106,6 +106,16 @@ public class TapeProbe {
    check(S.size()==s0&&E.size()==e0,"refused "+f+": nothing of another's closed "+S+E);
    check(b.play(null,0,1),"alerts as ever");wait(m+2);check(last().stream==12,"on the alarm path");quiet();
    b.playCassette(null,1,1);wait(m+3);check(last().playing,"the next key plays");quiet();}
+  // 차로 보조 해제음 (beside): our channel, never the alarm path; no voice and no engine channel is closed for it; over a key, under an alert
+  {int m=n(),s0=S.size();b.playCassette(null,1,1);wait(m+1);check(b.playChime(null,8,1,true),"over a key");wait(m+2);check(last().stream==5&&!b.playChime(null,8,1,true),"beside the music, one at a time");
+   ServiceManager.event(0xf,3);Thread.sleep(60);check(!last().stopped,"guidance starting does not stop it");ServiceManager.event(0x10,3);
+   tick(2);b.playCassette(null,1,1);Thread.sleep(40);check(n()==m+2,"no tape, no key over it");
+   EngineAudioRoute engine=EngineAudioRoute.prepare(C,EngineAudioRoute.FRONT);check(engine!=null&&engine.start(),"the engine's own beside it");
+   idle();check(!S.subList(s0,S.size()).contains(0x41)&&E.get(E.size()-1)==MIX&&!E.subList(s0,E.size()).contains(engine.type()),"closed only its own "+S+E);engine.close();quiet();S.remove((Integer)engine.type());E.remove((Integer)engine.type());
+   b.playChime(null,8,1,true);wait(m+3);check(b.play(null,0,1),"a shift beep takes over");wait(m+4);check(last().stream==12&&AudioTrack.tracks.get(m+2).stopped,"on the alarm path");quiet();
+   check(b.playChime(null,8,1),"the way before");wait(m+5);check(last().stream==12,"the alarm path by choice");quiet();
+   MicomAudioManager.denyGroup=true;b.playChime(null,8,1,true);wait(m+6);check(last().stream==12&&last().playing,"no channel: not lost, the alarm path");quiet();MicomAudioManager.denyGroup=false;
+   check(S.size()==E.size(),"each closed once "+S+E);SystemClock.now+=2000;}
   // the micom gives the channel to another meanwhile: not ours to close
   {int e0=E.size(),m=n();b.playCassette(null,1,1);wait(m+1);Thread.sleep(20);SystemClock.now+=SoundYield.Channel.ACK_MS+1;MicomAudioManager.event(false,MIX);Thread.sleep(400);check(last().released&&E.size()==e0,"taken back: not closed again");S.remove(S.size()-1);}
   // the engine sound's channel, opened while a tape sound still plays, is another one

@@ -2566,6 +2566,7 @@ public final class UiText {
         EN.put("음악 띠","Music strip");
         EN.put("음악 스피커로 나올 때","On the music speakers");
         EN.put("음악 스피커에서는 효과 없음","No effect on music speakers");
+        EN.put("음악 유지 · 시험","Mix · trial");
         EN.put("음악 제어 요청 실패","Music control failed");
         EN.put("음악 중 크게","Louder over music");
         EN.put("음악 화면","Music screen");

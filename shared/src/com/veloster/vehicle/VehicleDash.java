@@ -427,8 +427,9 @@ public final class VehicleDash extends View implements Runnable {
         else if(t==SettingsLayout.SPK_LANE){   // 차로 보조 해제음: each touch is its sample, 음량 too
             if(i==SettingsLayout.LANE_QUIETER||i==SettingsLayout.LANE_LOUDER){if(LaneOff.sound==0)return;
                 LaneOff.vol=LaneOff.cleanVol(LaneOff.vol+(i==SettingsLayout.LANE_LOUDER?LaneOff.VOL_STEP:-LaneOff.VOL_STEP));e.putInt("lane_off_vol",LaneOff.vol);}
+            else if(i==SettingsLayout.LANE_BESIDE){if(LaneOff.sound==0)return;LaneOff.beside=!LaneOff.beside;e.putBoolean("lane_off_beside",LaneOff.beside);}
             else{LaneOff.sound=i;e.putInt("lane_off_sound",LaneOff.saved(i));}
-            if(LaneOff.sound>0)beep.playChime(mixPath(this),LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f);}
+            if(LaneOff.sound>0)beep.playChime(mixPath(this),LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f,LaneOff.beside);}
         else if(t==SettingsLayout.SPK_GEAR){int w=GearVoice.D;   // 기어 음성: a sample of the language, or of a gear
             if(i<SettingsLayout.GEAR_LANGS.length){GearVoice.lang=i;e.putInt("gear_voice_lang",i).remove("gear_voice");}
             else{if(GearVoice.lang==GearVoice.OFF)return;GearVoice.gears=!GearVoice.gears;e.putBoolean("gear_voice_gears",GearVoice.gears);if(!GearVoice.gears)return;w=GearVoice.M+2;}
@@ -1500,7 +1501,7 @@ public final class VehicleDash extends View implements Runnable {
              for(int k=0;k<3;k++)downSounds[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));
              SettingsLayout.floatSound=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false)&&p.getBoolean("float_sound",false);   // 엔진 사운드 = 항상 (soundTick)
              soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));floatSoundDirty=true;speedCalLoad(p);
-             LaneOff.sound=LaneOff.cleanSound(p.getInt("lane_off_sound",0));LaneOff.vol=LaneOff.cleanVol(p.getInt("lane_off_vol",LaneOff.VOL_DEFAULT));   // 차로 보조 해제음
+             LaneOff.sound=LaneOff.cleanSound(p.getInt("lane_off_sound",0));LaneOff.vol=LaneOff.cleanVol(p.getInt("lane_off_vol",LaneOff.VOL_DEFAULT));LaneOff.beside=p.getBoolean("lane_off_beside",false);   // 차로 보조 해제음
              SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);loadGearVoice(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.color=FloatPanel.COLOR_THEME;   // the 색 row is gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
@@ -1837,8 +1838,8 @@ public final class VehicleDash extends View implements Runnable {
              CarEngine.dpf.rang(System.currentTimeMillis());dpfUntil=now+Chimes.MS[DpfChime.START_SOUND];soundLog("dpf "+(k==DpfChime.START?"start":"end"),st,d,shown);}}
         if(LaneOff.due(st.laneOffs,now)){   // 차로 보조 해제음: as the DPF chime
             EngineSound mix=mixPath(d);LaneOff.no=now<dpfUntil?"another chime":!(shown||away)?"view hidden":CarEngine.beep||CarEngine.downSound>=0?"shift sound":"track busy";
-            if(now>=dpfUntil&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0){ShiftBeep.fault=null;if(beeper(engineCtx,d).playChime(mix,LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f)){
-                LaneOff.rang((mix!=null?"in the engine sound, yield "+EngineSound.yieldMode:"own track")+", "+(shown?"dashboard":d==null?"no view":"behind"));
+            if(now>=dpfUntil&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0){ShiftBeep.fault=null;if(beeper(engineCtx,d).playChime(mix,LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f,LaneOff.beside)){
+                LaneOff.rang((mix!=null?"in the engine sound, yield "+EngineSound.yieldMode:LaneOff.beside?"beside the music":"own track")+", "+(shown?"dashboard":d==null?"no view":"behind"));
                 dpfUntil=laneUntil=now+Chimes.MS[LaneOff.FIRST+LaneOff.sound-1];soundLog("lane assist off",st,d,shown);}}}
         {int g=CarEngine.gear.due();   // 기어 음성: as the DPF chime, after it and the 해제음
          if(g>=0&&now>=dpfUntil&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0){int ms=beeper(engineCtx,d).playGear(mixPath(d),GearVoice.lang,g,SettingsLayout.fxVol/100f);

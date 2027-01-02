@@ -927,7 +927,8 @@ public final class PitRenderer {
                     if(t2==SettingsLayout.SPK_CRUISE){name=SettingsLayout.CRUISE_MARKS[i];sel=i==cruiseMark;break;}
                     if(t2==SettingsLayout.SPK_GEAR){boolean g=i==SettingsLayout.GEAR_LANGS.length;name=g?"수동 단수 읽기":SettingsLayout.GEAR_LANGS[i];sel=i==GearVoice.lang;
                         if(g){dim=GearVoice.lang==GearVoice.OFF;value=GearVoice.gears?"켬":"끔";}break;}
-                    if(t2==SettingsLayout.SPK_LANE){name=i==0?"끔":i==SettingsLayout.LANE_QUIETER?"음량 −":i==SettingsLayout.LANE_LOUDER?"음량 +":LaneOff.NAMES[i-1];
+                    if(t2==SettingsLayout.SPK_LANE){name=i==0?"끔":i==SettingsLayout.LANE_QUIETER?"음량 −":i==SettingsLayout.LANE_LOUDER?"음량 +":i==SettingsLayout.LANE_BESIDE?"음악 유지 · 시험":LaneOff.NAMES[i-1];
+                        if(i==SettingsLayout.LANE_BESIDE){dim=LaneOff.sound==0;value=LaneOff.beside?"켬":"끔";break;}
                         sel=i==LaneOff.sound;dim=i>=SettingsLayout.LANE_QUIETER&&(LaneOff.sound==0||LaneOff.vol==(i==SettingsLayout.LANE_QUIETER?LaneOff.VOL_STEP:LaneOff.VOL_MAX));break;}
                     int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_SCOPE?downScope:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
                     name=t2==SettingsLayout.SPK_SCOPE?SettingsLayout.DOWN_SCOPES[i]:t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];

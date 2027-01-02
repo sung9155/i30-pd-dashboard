@@ -60,6 +60,10 @@ final class LaneOff {
 
     /** The choice: 0 off, else NAMES' place + 1; the volume in percent (lane_off_vol). */
     public static volatile int sound = 0, vol = 100;
+    /** 음악 유지 (lane_off_beside), a trial, off by default: mixed beside the music (ShiftBeep's own channel, as 카세트's sounds) rather
+     *  than on the alarm path, which the head unit may turn the music down for. Such a channel was not always heard in the car
+     *  (EngineSound's places), and a chime not heard is worse than music turned down. */
+    public static volatile boolean beside = false;
     static final int VOL_DEFAULT = 100, VOL_MAX = 200, VOL_STEP = 20;
     static final String[] NAMES = {"둥근 두 음", "짧게 툭", "깊은 여운", "툭 스르르"};
     /** Their places in Chimes.SOUNDS: FIRST + k. */

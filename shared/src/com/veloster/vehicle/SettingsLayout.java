@@ -35,10 +35,10 @@ public final class SettingsLayout {
     /** The list the sheet shows (-1 none): 알림음 종류, 1·2·3단 아래 맞춤 소리 (끔 first), 차임 소리, 엔진. Set by VehicleDash. */
     public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_SCOPE=5,SPK_CRUISE=6,SPK_LANE=7,SPK_GEAR=8;   // 크루즈 · 차로's three marks; 차로 보조 해제음: 끔, its sounds, then 음량 − and +; 기어 음성: GEAR_LANGS, then 수동 단수 읽기
     /** The 음량 − and + tiles of SPK_LANE. */
-    public static final int LANE_QUIETER=LaneOff.NAMES.length+1,LANE_LOUDER=LANE_QUIETER+1;
+    public static final int LANE_QUIETER=LaneOff.NAMES.length+1,LANE_LOUDER=LANE_QUIETER+1,LANE_BESIDE=LANE_LOUDER+1;   // LANE_BESIDE: 음악 유지 (LaneOff.beside)
     public static volatile int spick=-1;
     /** Sounds in list t, without 완료. */
-    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_SCOPE?DOWN_SCOPES.length:t==SPK_CRUISE?CRUISE_MARKS.length:t==SPK_LANE?LANE_LOUDER+1:t==SPK_GEAR?GEAR_LANGS.length+1:0;}
+    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_SCOPE?DOWN_SCOPES.length:t==SPK_CRUISE?CRUISE_MARKS.length:t==SPK_LANE?LANE_BESIDE+1:t==SPK_GEAR?GEAR_LANGS.length+1:0;}
     public static final String[] GEAR_LANGS={"끔","한국어","영어"};
     /** RPM pane rows (the numbers, 12-10): 변속 목표, 변속 알림음 RPM (ShiftGuide.beepRpm) and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
@@ -346,7 +346,7 @@ public final class SettingsLayout {
             case RPM:return RPM_BEEP+1;case SOUND:return ENGINE_SOUND?0:1;case SPICK:return spickCount(spick)+1;case MODE:case FX:case NAVI:case PAINT:return grid(cat).id.length;case LANG:return INFO+1;case DIAG:return DIAG_DEV+(ObdOnly.car()?2:1);case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return DEV_CARPLAY+(carplayTest?1:0);case FLOAT:return 0;
             case PICK:return ClusterPicker.listed()+1;default:return 0;}
     }
-    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:spick==SPK_GEAR?3:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
+    public static int cols(int cat){return cat==SCREENS?5:cat==PICK?6:cat==SPICK?spick==SPK_SCOPE?1:spick==SPK_GEAR||spick==SPK_LANE?3:4:cat==THEME?7:cat==PAINT?2:1;}   // PICK 6 since 카오디오 (41 choices: 9 rows of 5 were too short to tap); SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)
     private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H+THEME_PREV_H:TOP;}
     /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
     public static final float THEME_BAR_H=46;

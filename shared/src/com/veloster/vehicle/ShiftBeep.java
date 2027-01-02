@@ -11,6 +11,7 @@ import android.media.AudioTrack;
  * opens the path for the beep and closes it after. ShiftGuide.Beep decides when.
  * 카세트's keys and tape are the exception (from upstream 6e165dac): the alarm path can turn the music down or off, so they play on a
  * channel mixed beside it (EngineAudioRoute.prepareCassette), or not at all. Every alert still takes over from them.
+ * 차로 보조 해제음 plays there too by choice (LaneOff.beside), and on the alarm path when that channel cannot be had.
  */
 final class ShiftBeep implements Runnable {
     static final int RATE=22050;
@@ -47,10 +48,10 @@ final class ShiftBeep implements Runnable {
     private static final short[][] PCM=new short[SOUNDS.length][];
     private static final short[][] PCM_MIX=new short[SOUNDS.length][];
     private final Context context;
-    /** One own-track sound at a time, guarded by path: busy (a thread plays), rank (what: TAPE < KEY < ALERT, a higher one takes over,
+    /** One own-track sound at a time, guarded by path: busy (a thread plays), rank (what: TAPE < KEY < BESIDE < ALERT, a higher one takes over,
      *  and a tape sound from the one before it), more (the next one waits in own · vol for that thread), cut (the tape sound is to stop). */
     private final Object path=new Object();
-    private static final int TAPE=1,KEY=2,ALERT=3;
+    private static final int TAPE=1,KEY=2,BESIDE=3,ALERT=4;
     private boolean busy,more,cut;private int rank;private float vol=1;private short[] own;
     /** Set by TapeSound: the head unit's voices, told of the alarm path's own opening and closing (else it takes them for a voice). */
     static volatile SoundYield voices;
@@ -156,10 +157,12 @@ final class ShiftBeep implements Runnable {
 
     /** One ring of 과속 차임 sound `sound` on the same paths as playCoin(); false (not played) while the last own-track
      *  sound still plays, so the caller can try again on the next frame. */
-    boolean playChime(EngineSound onPath,int sound,final float vol){
+    boolean playChime(EngineSound onPath,int sound,float vol){return playChime(onPath,sound,vol,false);}
+    /** beside: on our own channel mixed with the music, not the alarm path; any other alert takes over from it. */
+    boolean playChime(EngineSound onPath,int sound,final float vol,final boolean beside){
         final int s=Math.max(0,Math.min(Chimes.SOUNDS.length-1,sound));
-        if(onPath!=null){onPath.mixBeep(Chimes.pcm(s,true),vol,new EngineSound.Own(){public boolean ring(){return playChime(null,s,vol);}});return true;}
-        return send(Chimes.pcm(s,false),vol,"speed-chime");
+        if(onPath!=null){onPath.mixBeep(Chimes.pcm(s,true),vol,new EngineSound.Own(){public boolean ring(){return playChime(null,s,vol,beside);}});return true;}
+        return send(Chimes.pcm(s,false),vol,"speed-chime",beside?BESIDE:ALERT);
     }
     /** 기어 음성 (GearVoice.WORDS in both languages; res/raw gear_ko_*.pcm · gear_en_*.pcm, 16-bit mono 22.05 kHz little-endian, NOTICE.md), read when first said. */
     private static final short[][] GEAR=new short[26][],GEAR_MIX=new short[GEAR.length][];
@@ -265,11 +268,12 @@ final class ShiftBeep implements Runnable {
     /** Why the last own-track sound may not have been heard, for scc_lane.log (VehicleDash.laneLog). */
     static volatile String fault;
     private Object once(Object router){
-        AudioTrack track=null;short[] pcm;float v;boolean deck;
-        synchronized(path){pcm=own;v=vol;deck=rank<ALERT;more=false;}
+        AudioTrack track=null;short[] pcm;float v;boolean deck,alert;
+        synchronized(path){pcm=own;v=vol;deck=rank<ALERT;alert=rank==BESIDE;more=false;}
         if(v>1){short[] c=new short[pcm.length];   // AudioTrack gain stops at 1: scale a copy (the PCM is shared) through the soft limiter
             for(int i=0;i<c.length;i++)c[i]=(short)Math.round(ShiftGuide.Beep.soft(pcm[i]/32767f*v)*32767);pcm=c;v=1;}
         try{
+            if(alert&&!openMix()){deck=false;fault="no mix, alarm path";}   // an alert is not left out for want of the channel
             if(!deck)closeMix();   // 카세트 made way: its track is gone, now its channel, then the alarm path
             track=new AudioTrack(deck?EngineAudioRoute.PCM_STREAM:STREAM_NAVI,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);
             if(track.write(pcm,0,pcm.length)!=pcm.length||track.getState()!=AudioTrack.STATE_INITIALIZED){

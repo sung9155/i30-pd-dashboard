@@ -73,7 +73,7 @@ public final class NeonRenderer {
     private boolean panelOpen, demoOn;
     private int paint;
     private float viewScale = 1, viewOffX, viewOffY;
-    private final boolean korean = "ko".equals(com.veloster.i18n.UiText.language());   // the dashboard's language setting
+    private boolean korean;   // the dashboard's language setting, read as the panel is drawn: it changes while this page is kept
     public static final int HIT_NONE = 0, HIT_GEAR = 1, HIT_HUD = 2, HIT_DEMO = 3, HIT_CLOSE = 4, HIT_OUTSIDE = 5, HIT_PANEL = 6, HIT_CLOCK = 7, HIT_MEDIA = 8, HIT_TRIP = 9, HIT_EXIT = 10, HIT_IDLE = 11, HIT_MODE = 12, HIT_MODE_TRY = 13, HIT_THEME = 200, HIT_GEARMODE = 300;
     static final float PX0 = 170, PY0 = 24, PX1 = 630, PY1 = 454, GEAR_X = 766, GEAR_Y = 30, SWATCH_Y = 374;
     private final Typeface retro = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD_ITALIC);
@@ -1187,6 +1187,7 @@ public final class NeonRenderer {
         if (!panelOpen && gearAlpha > 0.01f) drawGear(c, GEAR_X, gearY(), gearAlpha);
         if (exitButton && !panelOpen && gearAlpha > 0.01f) drawExit(c, EXIT_X, gearY() + EXIT_DY, gearAlpha);
         if (!panelOpen) return;
+        korean = "ko".equals(com.veloster.i18n.UiText.language());
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x66000000);
         c.drawRect(0, 0, W, H, p);

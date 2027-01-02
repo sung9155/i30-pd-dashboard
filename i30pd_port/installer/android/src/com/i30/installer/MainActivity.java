@@ -559,10 +559,10 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 Files.move(part.toPath(), apk.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 PackageManager pm = getPackageManager();
                 PackageInfo got = pm.getPackageArchiveInfo(apk.getPath(), 0);
-                long mine = pm.getPackageInfo(getPackageName(), 0).getLongVersionCode();
+                long mine = pm.getPackageInfo(getPackageName(), 0).versionCode;   // not getLongVersionCode(): Android 9+, and this app runs from 8.0
                 if (got == null || !getPackageName().equals(got.packageName)) throw new Flow.Stop("다운로드한 파일이 이 설치 앱이 아닙니다.");
                 // the source says newer, but the release may still carry the old APK for a few minutes
-                if (got.getLongVersionCode() <= mine) throw new Flow.Stop("아직 새 APK가 올라오지 않았습니다 (다운로드된 버전 " + got.versionName + "). 잠시 뒤 다시 눌러 보세요.");
+                if (got.versionCode <= mine) throw new Flow.Stop("아직 새 APK가 올라오지 않았습니다 (다운로드된 버전 " + got.versionName + "). 잠시 뒤 다시 눌러 보세요.");
                 say(got.versionName + " 확인. 뜨는 설치 화면에서 [업데이트](또는 [설치])를 누르세요. 끝나면 앱을 다시 여세요.");
                 Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(DiagProvider.uri(apk), "application/vnd.android.package-archive")
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -594,7 +594,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             try {
                 say("■ i30 보조화면" + (test ? " (테스트)" : ""));
                 long code = -1; String name = null;
-                try { PackageInfo p = getPackageManager().getPackageInfo(Flow.PHONE_PKG, 0); code = p.getLongVersionCode(); name = p.versionName; }
+                try { PackageInfo p = getPackageManager().getPackageInfo(Flow.PHONE_PKG, 0); code = p.versionCode; name = p.versionName; }
                 catch (PackageManager.NameNotFoundException ignored) { /* not installed */ }
                 File apk = Flow.phoneApp(Flow.phoneBase(test), code, name, getFilesDir(), this);
                 if (apk != null && !getPackageManager().canRequestPackageInstalls()) {

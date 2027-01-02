@@ -651,7 +651,9 @@ final class CarView extends FrameLayout implements Runnable {
                 }
                 lastX = e.getX(); lastY = e.getY();
                 return true;
-            case MotionEvent.ACTION_POINTER_UP:
+            case MotionEvent.ACTION_POINTER_UP:   // a pinch's finger lifted: a drag goes on from where the other one is
+                int left = e.getActionIndex() == 0 ? 1 : 0;
+                lastX = downX = e.getX(left); lastY = downY = e.getY(left);
                 return true;
             case MotionEvent.ACTION_UP:
                 touchDown = false;

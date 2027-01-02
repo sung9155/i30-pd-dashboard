@@ -954,6 +954,7 @@ public final class PitRenderer {
                         value=d<0?"끔":BEEP_CELL[d];}
                     else if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리 / Cell";sub="카세트 화면 건반";value=CassetteCluster.clickSound?"켬":"끔";}
                     else if(i==SettingsLayout.FX_TAPE){sel=CassetteCluster.tapeSound;name="테이프 소리";sub="앨범 바뀔 때";value=CassetteCluster.tapeSound?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_GEAR){boolean mt=profile.trans==VehicleProfile.Trans.MT;sel=GearVoice.on;dim=mt;name="기어 음성";sub=mt?"수동변속기 제외":"P · R · N · D";value=GearVoice.on?"켬":"끔";}
                     else if(i==SettingsLayout.FX_DRAG){sel=DragCluster.soundEnabled;name="드래그 출발음 / Cell";sub="드래그 화면 신호등";value=DragCluster.soundEnabled?"켬":"끔";}
                     else if(i==SettingsLayout.FX_COIN){sel=EcoCluster.coinSound;name="에코 동전 소리";sub="에코 화면 동전";value=EcoCluster.coinSound?"켬":"끔";}
                     else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";}

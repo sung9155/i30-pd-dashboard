@@ -784,7 +784,7 @@ public final class VehicleDash extends View implements Runnable {
             EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
             soundTrials(p);
-            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);CassetteCluster.tapeSound=p.getBoolean("tape_sound",false);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
+            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);GearVoice.on=SettingsLayout.GEAR_VOICE&&p.getBoolean("gear_voice",false);loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);CassetteCluster.tapeSound=p.getBoolean("tape_sound",false);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
             for(int k=0;k<soundVals.length;k++)soundVals[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));}
         catch(ClassCastException e){/* Sound off for an incompatible saved value. */}
     }
@@ -1495,7 +1495,7 @@ public final class VehicleDash extends View implements Runnable {
              SettingsLayout.floatSound=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false)&&p.getBoolean("float_sound",false);   // 엔진 사운드 = 항상 (soundTick)
              soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));floatSoundDirty=true;speedCalLoad(p);
              LaneOff.sound=LaneOff.cleanSound(p.getInt("lane_off_sound",0));LaneOff.vol=LaneOff.cleanVol(p.getInt("lane_off_vol",LaneOff.VOL_DEFAULT));   // 차로 보조 해제음
-             SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
+             SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);GearVoice.on=SettingsLayout.GEAR_VOICE&&p.getBoolean("gear_voice",false);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.color=FloatPanel.COLOR_THEME;   // the 색 row is gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
             {int cs=p.getInt("float_cam_slot",FloatSettings.CAM_LAST);FloatPanel.camSlot=cs>=-1&&cs<=FloatSettings.CAM_LAST?cs:FloatSettings.CAM_LAST;}wxLoad(p);
@@ -1834,6 +1834,9 @@ public final class VehicleDash extends View implements Runnable {
             if(now>=dpfUntil&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0){ShiftBeep.fault=null;if(beeper(engineCtx,d).playChime(mix,LaneOff.FIRST+LaneOff.sound-1,LaneOff.vol/100f)){
                 LaneOff.rang((mix!=null?"in the engine sound, yield "+EngineSound.yieldMode:"own track")+", "+(shown?"dashboard":d==null?"no view":"behind"));
                 dpfUntil=laneUntil=now+Chimes.MS[LaneOff.FIRST+LaneOff.sound-1];soundLog("lane assist off",st,d,shown);}}}
+        {int g=CarEngine.gear.due();   // 기어 음성: as the DPF chime, after it and the 해제음
+         if(g>=0&&now>=dpfUntil&&(shown||away)&&!CarEngine.beep&&CarEngine.downSound<0){int ms=beeper(engineCtx,d).playGear(mixPath(d),g,SettingsLayout.fxVol/100f);
+             if(ms>0){CarEngine.gear.said();dpfUntil=now+ms;soundLog("gear voice "+GearVoice.PLACES.charAt(g),st,d,shown);}}}
         if(CarEngine.chimeDue&&now>=dpfUntil&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         if(!ObdOnly.on)tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
         {String n=taxiKeep==null?null:taxiKeep.note;if(n!=null){taxiKeep.note=null;android.util.Log.i("VehicleDash",n);}}
@@ -3385,6 +3388,8 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.FX_CHIME_SOUND){if(SpeedChime.kmh>0)soundCell(SettingsLayout.SPK_CHIME,cz,e);break;}   // the sheet
                     if(i==SettingsLayout.FX_DPF){DpfChime.on=!DpfChime.on;e.putBoolean("dpf_chime",DpfChime.on);
                         if(DpfChime.on)beep.playChime(mixPath(this),DpfChime.START_SOUND,SettingsLayout.fxVol/100f);break;}   // a sample ring
+                    if(i==SettingsLayout.FX_GEAR){GearVoice.on=!GearVoice.on;e.putBoolean("gear_voice",GearVoice.on);
+                        if(GearVoice.on)beep.playGear(mixPath(this),3,SettingsLayout.fxVol/100f);break;}   // a sample: D
                     if(i==SettingsLayout.FX_DRAG){DragCluster.soundEnabled=!DragCluster.soundEnabled;e.putBoolean("drag_sound",DragCluster.soundEnabled);
                         if(DragCluster.soundEnabled)beep.playDrag(mixPath(this),DragCluster.AMBER,SettingsLayout.fxVol/100f);break;}   // a sample amber tone
                     if(i==SettingsLayout.FX_TAPE){CassetteCluster.tapeSound=!CassetteCluster.tapeSound;e.putBoolean("tape_sound",CassetteCluster.tapeSound);break;}   // no sample: it sounds only where the voices are listened for

@@ -194,7 +194,7 @@
 ## 5. 정식 · test
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
-**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND`·`TRIAL_SOUNDS`·`SYNTHS`·`TRACK`·`VOLUME_KNOB`·`TAPE_SOUND`·`MAP_PACE`·`REAR_VIEW`·`CRUISE_LANE`·`OBD_ONLY`, 폰 `CarUpdateUi.SPEED_PROBE` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1). `SYNTHS`(로드·트랙 합성기, 정식은 v1.40.0부터 켬. 트랙만 끄기는 `TRACK`)와 `TRIAL_SOUNDS`(녹음·물리 모델·내 차 녹음·폰 엔진음, owner 12-24, 정식은 끔)는 build.py도 읽어 꺼져 있으면 음원과 .so를 APK에서 뺀다. 저장 값은 그대로 두고 정식에 있는 소리로 낸다(`TrialSoundsTest`). 예외: 카플레이 목적지 시험(`SettingsLayout.carplayTest`)은 버전 이름에 `test-`가 있을 때만 켜져, 정식에서 끌 것이 없다.
+**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND`·`TRIAL_SOUNDS`·`SYNTHS`·`TRACK`·`VOLUME_KNOB`·`TAPE_SOUND`·`GEAR_VOICE`·`MAP_PACE`·`REAR_VIEW`·`CRUISE_LANE`·`OBD_ONLY`, 폰 `CarUpdateUi.SPEED_PROBE` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1). `SYNTHS`(로드·트랙 합성기, 정식은 v1.40.0부터 켬. 트랙만 끄기는 `TRACK`)와 `TRIAL_SOUNDS`(녹음·물리 모델·내 차 녹음·폰 엔진음, owner 12-24, 정식은 끔)는 build.py도 읽어 꺼져 있으면 음원과 .so를 APK에서 뺀다. 저장 값은 그대로 두고 정식에 있는 소리로 낸다(`TrialSoundsTest`). 예외: 카플레이 목적지 시험(`SettingsLayout.carplayTest`)은 버전 이름에 `test-`가 있을 때만 켜져, 정식에서 끌 것이 없다.
 **5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·novsync·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작. 부팅·시동 직후에 읽는 것은 그때 `/sdcard`가 아직 안 붙어 있을 수 있어 앱 설정의 숨은 값으로(`obd_acc_wait`·`boot_hscan`, `TEST set …`).
 **5-4. 버전을 올릴 때 [`docs/changes.txt`](changes.txt)에 그 버전의 업데이트 내역을 같이 쓴다**(owner 12-09). 차 test·정식은 `[car …]`, 폰 앱은 `[phone …]` 묶음을 맨 위에, 1~5줄 `한국어 | English` 짧은 명사구, 사용자가 보는 것만. 형식은 그 파일 머리말.
 - 왜: 앱이 업데이트 뒤 한 번(차는 정차 때 계기판을 열 때, 폰은 첫 실행), 설정에서 최근 5개 버전을 이 파일로 보여 준다(APK 안 `assets/changes.txt`, 인터넷 없음).
@@ -230,7 +230,7 @@
 | `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ... scale=` | FloatService 1 s | 플로팅 fps·다시 그림 비율, `scale` = 실제로 그린 배율 가로/세로 % (12-09, 크기와 별개, 100이 예전과 같음, 12-28부터 1 % 단위·두 값) | 평균 17 fps, draw 8~12 ms |
 | `ENGINE tick_ms=avg/max ticks= main_ms=avg/max runs= errors=a/b sounds=x/y/z` | VehicleDash 1분 | 엔진 비용·오류·소리 횟수 | tick 평균 0.7~2.4 ms, 최대 ≤460 ms, errors 0/0 |
 | `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |
-| `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임·`dpf start`/`dpf end` | — |
+| `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임·`dpf start`/`dpf end`·`gear voice P`(`R`·`N`·`D`, 기어 음성) | — |
 | `... \| dpf HH:mm:ss 0>1 soot G, HH:mm:ss rang start ...` (`\| obd` 앞, 디젤만, item 419) | 5 s status·1분 진단 줄 | DPF 재생 비트가 바뀐 때와 포집량, 알림을 울렸는지(`rang start`/`rang end`, 끔이면 `chime off`, 못 본 끝 `end unwatched`). 최근 8개, 앱 실행 동안 | 재생이 끝날 때 `1>0` 줄의 포집량 |
 | `... \| obd <항목별 ok/sent [마지막 나쁜 답] [retry Ns]>` | 5 s status·1분 진단 줄 | OBD 실제 주기·무응답, `retry Ns` = 쉬는 중인 값과 다음 재시도까지 남은 초 | 0x43·01A4 ≈ 1 s |
 | `... \| pair mil O/H fuel O/H` (obd 요약 맨 끝, 12-20) | 5 s status·1분 진단 줄 | OBD 값과 같은 신호일 수 있는 hscan 바이트 나란히: MIL = 01 01 A bit7 / EMS14(0x0a) b0 bit1(opendbc L_MIL), 연료 = 01 2F A / 슬롯 0x0f b5(정체 미확정). 기록으로 같다고 확인되기 전엔 화면은 OBD 그대로(`Telemetry.pair*`). -1 = 아직 없음 | 주행 기록에서 두 값이 늘 같은지(MIL 켜짐 포함) |

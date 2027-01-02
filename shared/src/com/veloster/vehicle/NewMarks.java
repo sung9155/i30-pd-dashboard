@@ -35,6 +35,7 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
+        {ROW ,SettingsLayout.FX,SettingsLayout.FX_GEAR,             "0102a",null},   // 기어 음성
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_PEDAL,      "1231c",null},   // 페달 반응
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_LANE_OFF,     "1230a",null},   // 차로 보조 해제음
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_CRUISE,       "1229k",null},   // 크루즈 · 차로
@@ -50,7 +51,6 @@ public final class NewMarks {
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_ENGINE,     "1225t",null},   // 트랙 → 레이스카 6기통
         {ROW ,PHONE+4,1,                                            null,"2.58"},    // the same on the phone: 소리 → 엔진음
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_OPEN,         "1225q",null},   // 시동 때 계기판 열기
-        {ROW ,SettingsLayout.PAINT,SettingsLayout.PAINT_TRANS,      "1225n",null},   // 엔진 · 변속기: 구성 목록
         {VIEW,0,0,                                                  "1225d",null},   // 화면 목록: 묶음 | 내 순서
         {SCREEN,ClusterPicker.CARAUDIO,0,                           "1225c",null},
         {LOOK,ClusterPicker.CLASSIC,4,                              "1223v","2.24"}, // 입체

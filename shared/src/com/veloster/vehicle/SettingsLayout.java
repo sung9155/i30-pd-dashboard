@@ -50,7 +50,7 @@ public final class SettingsLayout {
      *  beep (ShiftBeep) 끔 → 계기판 → 항상, FX_BEEP_SOUND its sound, FX_BEEP_VOL the beep volume in percent (the downshift
      *  sounds too), FX_DOWN_SCOPE cycles DOWN_SCOPES (the screens with the downshift sounds and the shift beep held while the
      *  clutch is in), FX_DOWN1..+2 the sound for a blip matched one, two or three gears down (끔 or BEEP_SOUNDS). */
-    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_DRAG=11,FX_VOL=12,FX_DPF=13,FX_TAPE=14;   // FX_DRAG: 드래그 출발음 (upstream 7839d225)
+    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_DRAG=11,FX_VOL=12,FX_DPF=13,FX_TAPE=14,FX_GEAR=15;   // FX_DRAG: 드래그 출발음 (upstream 7839d225)
     /** FX_DPF (DPF 재생 알림, DpfChime) sits under the 차임 rows on a diesel only: set from the engine's profile (VehicleDash.engineMain). */
     public static volatile boolean diesel;
     /** 변속 알림음's third step, 항상 (pref float_beep): the beep and the downshift sounds also while only the floating
@@ -210,6 +210,9 @@ public final class SettingsLayout {
     /** 카세트 테이프 소리 (TapeSound, FX_TAPE): 차에서 음악이 작아지는지 확인하기 전이라 정식(main)은 false — 알림음 줄이 빠지고, 저장된
      *  켬도 무시. beta·test는 true. */
     public static final boolean TAPE_SOUND=true;
+    /** 알림음 → 기어 음성 (GearVoice, FX_GEAR): 후진 때 주차센서 경고음과 겹치는지 차에서 듣기 전이라 정식(main)은 false — 줄이 빠지고, 저장된 켬도
+     *  무시. beta·test는 true, 그래도 처음은 끔. */
+    public static final boolean GEAR_VOICE=true;
     /** 내비 → 지도 자주 그리기 (NAVI_MAP, NaviMapPatch): 차에서 CPU·끊김을 재기 전이라 정식(main)은 false — 줄이 빠지고, 저장된 켬도 무시되어
      *  패치는 전과 같음. beta·test는 true, 그래도 처음은 끔. */
     public static final boolean MAP_PACE=true;
@@ -252,9 +255,10 @@ public final class SettingsLayout {
             return new Grid(BOTTOM,TunnelAlert.ENABLED?r:java.util.Arrays.copyOf(r,r.length-1));}   // 터널 내기 알림: 보류 (owner 12-16)
         /** The shift beep, the matched sounds, the chime; the three volumes and speeds with the effects' switches beside them. */
         private static Grid fx(boolean diesel){
-            int[] top=diesel?new int[]{FX_BEEP,4,FX_DPF,2}:TAPE_SOUND?new int[]{FX_BEEP,4,FX_TAPE,2}:new int[]{FX_BEEP,6},a={FX_BEEP_SOUND,3,FX_DOWN_SCOPE,3},b={FX_DOWN1,3,FX_DOWN1+1,3},c={FX_DOWN1+2,3,FX_CHIME_SOUND,3};
-            // a diesel with the tape sound has 15 cells: its two volumes share a row (without 기본값), rows under 48 px have no room for buttons
-            int[][] r=diesel&&TAPE_SOUND?new int[][]{top,a,b,c,{FX_BEEP_VOL,3,FX_VOL,3},{FX_CHIME,4,FX_TAPE,2},{FX_DRAG,2,FX_CLICK,2,FX_COIN,2}}:
+            int side=diesel?FX_DPF:GEAR_VOICE?FX_GEAR:TAPE_SOUND?FX_TAPE:-1,more=diesel?TAPE_SOUND?FX_TAPE:GEAR_VOICE?FX_GEAR:-1:GEAR_VOICE&&TAPE_SOUND?FX_TAPE:-1;   // more: a switch without a place beside 변속 알림음
+            int[] top=side<0?new int[]{FX_BEEP,6}:new int[]{FX_BEEP,4,side,2},a={FX_BEEP_SOUND,3,FX_DOWN_SCOPE,3},b={FX_DOWN1,3,FX_DOWN1+1,3},c={FX_DOWN1+2,3,FX_CHIME_SOUND,3};
+            // 15 cells or 16: the two volumes share a row (without 기본값), rows under 48 px have no room for buttons
+            int[][] r=more>=0?new int[][]{top,a,b,c,{FX_BEEP_VOL,3,FX_VOL,3},diesel&&TAPE_SOUND&&GEAR_VOICE?new int[]{FX_CHIME,25,FX_TAPE,17,FX_GEAR,17}:new int[]{FX_CHIME,4,more,2},{FX_DRAG,2,FX_CLICK,2,FX_COIN,2}}:
                 new int[][]{top,a,b,c,{FX_BEEP_VOL,4,FX_DRAG,2},{FX_CHIME,4,FX_CLICK,2},{FX_VOL,4,FX_COIN,2}};
             return new Grid(BOTTOM,r);}
     }

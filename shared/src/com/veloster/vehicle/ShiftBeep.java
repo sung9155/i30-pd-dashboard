@@ -161,6 +161,18 @@ final class ShiftBeep implements Runnable {
         if(onPath!=null){onPath.mixBeep(Chimes.pcm(s,true),vol,new EngineSound.Own(){public boolean ring(){return playChime(null,s,vol);}});return true;}
         return send(Chimes.pcm(s,false),vol,"speed-chime");
     }
+    /** 기어 음성 (GearVoice.PLACES; res/raw gear_*.pcm, 16-bit mono 22.05 kHz little-endian, NOTICE.md), read when first said. */
+    private static final short[][] GEAR=new short[4][],GEAR_MIX=new short[4][];
+    /** Says place k on the same paths as playChime(); how long it sounds in ms, 0 when it was not played. */
+    int playGear(EngineSound onPath,final int k,final float vol){
+        synchronized(GEAR){if(GEAR[k]==null){
+            short[] d=raw(context,"gear_"+"prnd".charAt(k));if(d==null)return 0;
+            int lead=Math.round(RATE*0.06f);short[] o=new short[lead+d.length];System.arraycopy(d,0,o,lead,d.length);
+            GEAR_MIX[k]=half(o,lead);GEAR[k]=o;}}
+        int ms=GEAR[k].length*1000/RATE;
+        if(onPath!=null){onPath.mixBeep(GEAR_MIX[k],vol,new EngineSound.Own(){public boolean ring(){return playGear(null,k,vol)>0;}});return ms;}
+        return send(GEAR[k],vol,"gear-voice")?ms:0;
+    }
     /** Inharmonic partials (Hz, amplitude, decay ms) per coin, one strike per contact: the small
      *  10 won rings high and short, the 500 won lower, longer and with a thud. */
     private static final double[][][] COIN={

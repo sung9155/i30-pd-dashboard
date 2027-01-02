@@ -106,6 +106,8 @@ public final class CarEngine {
     public static final SpeedChime chime=new SpeedChime();
     /** DPF 재생 알림: what it waits to ring is dpf.due(). */
     public static final DpfChime dpf=new DpfChime();
+    /** 기어 음성: what it waits to say is gear.due(). */
+    static final GearVoice gear=new GearVoice();
     public static final SpeedCal speedCal=new SpeedCal();public static volatile boolean speedCalOn;
     /** The sounds the last onMain decided: the shift beep's edge, the downshift sound (-1 none), the speed chime due. */
     public static boolean beep,chimeDue;public static int downSound=-1,downGear;
@@ -132,6 +134,7 @@ public final class CarEngine {
         chimeDue=chime.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now);   // rang() once it played
         {Telemetry.Sample g=samples[Telemetry.DPF_REGEN],r0=samples[0],so=samples[Telemetry.DPF_SOOT];
             dpf.feed(g.valid?g.value:Float.NaN,now-g.age(now),r0.valid?r0.value:Float.NaN,so.valid?so.value:Float.NaN,now,System.currentTimeMillis());}
+        gear.feed(samples,profile,now);
         return true;
     }
     /** Both halves on one thread (host tests, InputLog.replay). */

@@ -778,6 +778,7 @@ public final class UiText {
         EN.put("기어 선택 위치 제어 오류","Gear shift position control error");
         EN.put("기어 선택 위치 회로 이상","Gear shift position circuit");
         EN.put("기어 울음","Gear whine");
+        EN.put("기어 음성","Gear voice");
         EN.put("기어 체결음","Gear clunk");
         EN.put("기어비","Ratio");
         EN.put("기어비 불일치","Incorrect gear ratio");
@@ -1903,6 +1904,7 @@ public final class UiText {
         EN.put("수동 6단","6MT");
         EN.put("수동 변속(+/−) 스위치 회로 이상","Up / down shift switch circuit");
         EN.put("수동(6MT) 전용 화면","For the 6-speed manual only");
+        EN.put("수동변속기 제외","Not on a manual");
         EN.put("수신 간격","Data gaps");
         EN.put("수신 전","not received yet");
         EN.put("수온","Coolant");

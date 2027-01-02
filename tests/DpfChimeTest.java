@@ -101,7 +101,7 @@ public final class DpfChimeTest {
     }
     /** 설정 → 알림음: its cell on a diesel beside 변속 알림음, not there on a petrol; every other row once on both. */
     private static void row(){
-        int F=SettingsLayout.FX,n=SettingsLayout.FX_VOL+1+(SettingsLayout.TAPE_SOUND?1:0);
+        int F=SettingsLayout.FX,n=SettingsLayout.FX_VOL+1+(SettingsLayout.TAPE_SOUND?1:0)+(SettingsLayout.GEAR_VOICE?1:0);
         java.util.TreeSet<Integer> s=new java.util.TreeSet<Integer>();for(int p=0;p<SettingsLayout.count(F);p++)s.add(SettingsLayout.row(F,p));
         check(SettingsLayout.count(F)==n&&s.size()==n&&s.contains(SettingsLayout.FX_TAPE)==SettingsLayout.TAPE_SOUND&&!s.contains(SettingsLayout.FX_DPF),"petrol: every row once, no DPF row");
         SettingsLayout.diesel=true;

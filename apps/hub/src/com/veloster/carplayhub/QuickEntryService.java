@@ -70,7 +70,7 @@ public final class QuickEntryService extends Service {
     private final BroadcastReceiver floatWindow=new BroadcastReceiver(){public void onReceive(Context context,Intent intent){
         boolean dash="dashboard".equals(intent.getStringExtra("from"));if(dash&&!hideOnDash(context)){dashUntil=0;refreshOverlay();return;}   // the dashboard's own request only with 계기판에서 숨김 on
         if(intent.getBooleanExtra("hide",false)){long until=SystemClockNow()+HIDE_FOR;if(dash)dashUntil=until;else hiddenUntil=until;removeOverlay();later.removeCallbacks(unhide);later.postDelayed(unhide,HIDE_FOR+500);}
-        else{if(dash)dashUntil=0;else hiddenUntil=0;later.removeCallbacks(unhide);refreshOverlay();}
+        else{if(dash)dashUntil=0;else hiddenUntil=0;refreshOverlay();}   // unhide stays: the other one may still hide the button, and be killed before its next word
     }};
     private boolean floatRegistered;
     private static SharedPreferences prefs(Context context){return context.getSharedPreferences(PREFS,Context.MODE_PRIVATE);}

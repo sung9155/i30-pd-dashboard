@@ -99,7 +99,7 @@ i40·맥스크루즈·쏘나타 뉴 라이즈 하이브리드·아이오닉 하�
 
 ## 기어 음성
 
-기어 음성 네 마디(`apps/dashboard/res/raw/gear_p.pcm`·`gear_r.pcm`·`gear_n.pcm`·`gear_d.pcm`, "피단·알단·엔단·디단")는 사람의 녹음이 아니라 음성 합성 모델 [Qwen3-TTS-12Hz-0.6B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice)(리비전 `85e237c1`, Copyright 2026 Alibaba Cloud, [Apache License 2.0](https://github.com/QwenLM/Qwen3-TTS/blob/main/LICENSE))에 들어 있는 한국어 기본 목소리 Sohee로 이 프로젝트가 만든 것입니다. 다른 사람의 목소리를 본뜨지 않았습니다. 모델과 그 코드는 이 레포와 APK에 들어 있지 않습니다. 만든 방법은 `scripts/gear_voice.py`에 있고, 만든 소리 파일은 이 레포의 코드와 같은 GPL-3.0-only로 배포합니다.
+기어 음성 낱말 24개(`apps/dashboard/res/raw/gear_ko_*.pcm`의 "주차·후진·중립·전진·수동·일단~칠단", `gear_en_*.pcm`의 "Park·Reverse·Neutral·Drive·Manual·First~Seventh")는 사람의 녹음이 아니라 음성 합성 모델 [Qwen3-TTS-12Hz-0.6B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice)(리비전 `85e237c1`, Copyright 2026 Alibaba Cloud, [Apache License 2.0](https://github.com/QwenLM/Qwen3-TTS/blob/main/LICENSE))에 들어 있는 한국어 기본 목소리 Sohee로 이 프로젝트가 만든 것입니다. 다른 사람의 목소리를 본뜨지 않았습니다. 모델과 그 코드는 이 레포와 APK에 들어 있지 않습니다. 만든 방법은 `scripts/gear_voice.py`에 있고, 만든 소리 파일은 이 레포의 코드와 같은 GPL-3.0-only로 배포합니다.
 
 ## 카세트 덱
 

@@ -1902,6 +1902,7 @@ public final class UiText {
         EN.put("쇼 화면","Show screen");
         EN.put("수동","Manual");
         EN.put("수동 6단","6MT");
+        EN.put("수동 단수 읽기","Manual gears");
         EN.put("수동 변속(+/−) 스위치 회로 이상","Up / down shift switch circuit");
         EN.put("수동(6MT) 전용 화면","For the 6-speed manual only");
         EN.put("수동변속기 제외","Not on a manual");
@@ -2350,6 +2351,7 @@ public final class UiText {
         EN.put("영문·숫자·공백·- 만 · 도트 번호판 폭까지 (숫자 5개 정도)","Letters, digits, space and - only · as wide as the pixel plate (about 5 digits)");
         EN.put("영상 신호 없음","No video signal");
         EN.put("영상 재생기","Video player");
+        EN.put("영어","English");
         EN.put("영점","Zero");
         EN.put("영점 · 정차 값 확인 중","Zero · checking while stopped");
         EN.put("영점 · 평지에 정차 후","Zero · once stopped on level ground");

@@ -68,6 +68,11 @@ public final class GridPaneTest {
             for(int d=0;d<2;d++){SettingsLayout.diesel=d==1;String y=(d==1?"_diesel":"")+x;pane(SettingsLayout.FX);
                 p.setBeep(false,0,100,new int[]{-1,-1,-1},0);SpeedChime.kmh=0;draw("fx"+y);
                 for(int s=0;s<beeps;s++){p.setBeep(true,s,100,new int[]{s,(s+1)%beeps,(s+2)%beeps},s%3);SpeedChime.kmh=105;SpeedChime.sound=s%SpeedChime.NAMES.length;SettingsLayout.fxVol=100;draw("fx_on"+y);}}
+            // 기어 음성: every choice on both, its sheet, a manual
+            for(int k=0;k<6;k++){GearVoice.lang=k%3;GearVoice.gears=k>2;
+                for(int d=0;d<2;d++){SettingsLayout.diesel=d==1;draw("fx_gear"+k+(d==1?"_diesel":"")+x);}
+                SettingsLayout.spick=SettingsLayout.SPK_GEAR;int was=cat;cat=-1;draw("gear_sheet"+k+x);SettingsLayout.spick=-1;cat=was;}
+            GearVoice.lang=0;GearVoice.gears=false;
             SettingsLayout.diesel=false;SpeedChime.kmh=0;SpeedChime.sound=0;
             // 내비: every state, 안내 카드 on
             pane(SettingsLayout.NAVI);for(int s=0;s<6;s++){p.navi.state=s;p.navi.hud=s%2==0;draw("navi"+s+x);}p.navi.state=1;p.navi.hud=false;

@@ -35,7 +35,7 @@ public final class NewMarks {
     /** One line per new thing: what, its two numbers, and the first build that has it, on the car (test-MMDDx) and on the phone;
      *  null: not in that app. The numbers are saved, so a line's never change. Take lines out from the bottom past MAX. */
     static final Object[][] TABLE={
-        {ROW ,SettingsLayout.FX,SettingsLayout.FX_GEAR,             "0102a",null},   // 기어 음성
+        {ROW ,SettingsLayout.FX,SettingsLayout.FX_GEAR_WORDS,       "0102b",null},   // 기어 음성: 한국어 · 영어, 수동 단수 (0102a: a switch)
         {ROW ,SettingsLayout.SOUND,SettingsLayout.SOUND_PEDAL,      "1231c",null},   // 페달 반응
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_LANE_OFF,     "1230a",null},   // 차로 보조 해제음
         {ROW ,SettingsLayout.MODE,SettingsLayout.MODE_CRUISE,       "1229k",null},   // 크루즈 · 차로

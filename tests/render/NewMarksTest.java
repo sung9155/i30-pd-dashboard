@@ -32,8 +32,9 @@ public final class NewMarksTest {
         SettingsLayout.TRIAL_SOUNDS=SettingsLayout.SYNTHS=false;NewMarks.load(null,true,"2.03",null,1000,DAY,true);check(left()==lines(true)-1&&!NewMarks.cat(NewMarks.PHONE+4),"정식 without 폰 소리: no mark for it");
         String st=NewMarks.state();SettingsLayout.TRIAL_SOUNDS=SettingsLayout.SYNTHS=true;NewMarks.load(st,true,"2.03",null,1000,DAY,true);check(NewMarks.cat(NewMarks.PHONE+4),"its first build with it: marked then");
         car(null,true,"test-1223q",ClusterPicker.defaultOrder());
-        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==17&&NewMarks.view(),"a test user on 1223q: only what came after it (1225c, 1225d, 1225q, 1225t, 1226a, 1226e x2, 1227c, 1227e, 1227f, 1227h, 1228e, 1229c, 1229k, 1230a, 1231c, 0102a), "+left());
-        car(null,true,"test-0102a",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
+        check(NewMarks.look(CL,4)&&NewMarks.cat(SettingsLayout.SOUND)&&NewMarks.tile(ClusterPicker.MUSIC)&&left()==17&&NewMarks.view(),"a test user on 1223q: only what came after it (1225c, 1225d, 1225q, 1225t, 1226a, 1226e x2, 1227c, 1227e, 1227f, 1227h, 1228e, 1229c, 1229k, 1230a, 1231c, 0102b), "+left());
+        car(null,true,"test-0102b",ClusterPicker.defaultOrder());check(!any(),"a test user on the newest build: none");
+        car(null,true,"test-0102a",ClusterPicker.defaultOrder());check(left()==1&&NewMarks.row(SettingsLayout.FX,SettingsLayout.FX_GEAR_WORDS),"from 0102a: 기어 음성 again, now with words");
         NewMarks.load(null,true,"2.18",null,1000,DAY,true);check(left()==3,"phone 2.18: 2.24, 2.58 and 2.69 only, "+left());
         NewMarks.load(null,true,"9.99",null,1000,DAY,true);check(!any(),"the newest phone build: none");
         check(NewMarks.after("0105a","test-1230b",false)&&!NewMarks.after("1230b","test-0105a",false),"over new year");
@@ -45,7 +46,7 @@ public final class NewMarksTest {
         car(known,true,"test-1223p",ClusterPicker.defaultOrder());check(!NewMarks.tab(TR),"(in the saved order already: no)");
         car(known,true,"test-1223p",OLD);check(NewMarks.tab(TR)&&left()==1,"a line it did not know, later than the build it ran: marked");
 
-        car(null,true,"test-1227g",ClusterPicker.defaultOrder());check(left()==7&&NewMarks.row(SettingsLayout.FX,SettingsLayout.FX_GEAR)&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_PEDAL)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_LANE_OFF)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_CRUISE)&&NewMarks.row(SettingsLayout.FLOAT,SettingsLayout.F_REAL)&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_USER)&&NewMarks.row(SettingsLayout.RPM,SettingsLayout.RPM_BEEP),"from 1227g: the two engines after its three, 변속 알림음 RPM and 플로팅 실제 크기로 보기");
+        car(null,true,"test-1227g",ClusterPicker.defaultOrder());check(left()==7&&NewMarks.row(SettingsLayout.FX,SettingsLayout.FX_GEAR_WORDS)&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_PEDAL)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_LANE_OFF)&&NewMarks.row(SettingsLayout.MODE,SettingsLayout.MODE_CRUISE)&&NewMarks.row(SettingsLayout.FLOAT,SettingsLayout.F_REAL)&&NewMarks.row(SettingsLayout.SOUND,SettingsLayout.SOUND_USER)&&NewMarks.row(SettingsLayout.RPM,SettingsLayout.RPM_BEEP),"from 1227g: the two engines after its three, 변속 알림음 RPM and 플로팅 실제 크기로 보기");
         // ---- the list's own buttons (묶음 | 내 순서): ☷ until the list opens, the buttons while it is open that once
         car(null,true,"test-1225b",ClusterPicker.defaultOrder());check(left()==16&&NewMarks.list()&&NewMarks.view()&&NewMarks.cat(SettingsLayout.PAINT)&&NewMarks.cat(SettingsLayout.MODE)&&NewMarks.cat(SettingsLayout.SOUND),"an update to it: ☷ and the buttons, and the settings rows of 1225q, 1225t, 1226a and 1226e, and the 카세트 decks, and 1227c, 1227e, 1227f and 1227h");
         page(OV);check(NewMarks.view(),"a page: stays");NewMarks.tick(OV,0,true,false,-1,0);check(!NewMarks.list()&&NewMarks.view(),"the list open: on the buttons");
@@ -107,12 +108,12 @@ public final class NewMarksTest {
             check(t[4]==null||((String)t[4]).matches("[0-9]+\\.[0-9]{2}"),k+": the phone's version is 2.18");
             if(kind==NewMarks.SCREEN||kind==NewMarks.PART||kind==NewMarks.LOOK)check(ClusterPicker.has(x),k+": no such screen");
             if(kind==NewMarks.LOOK){int was=PitRenderer.look(x);PitRenderer.look(x,b);check(PitRenderer.look(x)==b,k+": no such look");PitRenderer.look(x,was);}
-            if(kind==NewMarks.ROW&&x<NewMarks.PHONE){boolean f=x==SettingsLayout.SOUND&&(b==SettingsLayout.SOUND_USER||b==SettingsLayout.SOUND_PEDAL);if(x==SettingsLayout.SOUND)for(SoundPane.Cell c:SoundPane.cells(SynthSet.vals,0))f|=c.row==b;for(int p=0;p<SettingsLayout.count(x);p++)f|=SettingsLayout.row(x,p)==b;if(x==SettingsLayout.FLOAT){float[] q=SettingsLayout.floatBox(b);f=q!=null&&SettingsLayout.floatHit((q[0]+q[2])/2,(q[1]+q[3])/2,2,2,124,64)==b;}check(f,k+": no such row in "+SettingsLayout.CATS[x]);}}
+            if(kind==NewMarks.ROW&&x<NewMarks.PHONE){boolean f=x==SettingsLayout.SOUND&&(b==SettingsLayout.SOUND_USER||b==SettingsLayout.SOUND_PEDAL);if(x==SettingsLayout.SOUND)for(SoundPane.Cell c:SoundPane.cells(SynthSet.vals,0))f|=c.row==b;for(int p=0;p<SettingsLayout.count(x);p++)f|=SettingsLayout.row(x,p)==(x==SettingsLayout.FX&&b==SettingsLayout.FX_GEAR_WORDS?SettingsLayout.FX_GEAR:b);if(x==SettingsLayout.FLOAT){float[] q=SettingsLayout.floatBox(b);f=q!=null&&SettingsLayout.floatHit((q[0]+q[2])/2,(q[1]+q[3])/2,2,2,124,64)==b;}check(f,k+": no such row in "+SettingsLayout.CATS[x]);}}
         for(int s:ClusterPicker.defaultOrder())if(s>ClusterPicker.NAMP)check(line(NewMarks.SCREEN,s,0),"screen "+s+" "+ClusterPicker.NAMES[s]+ADD);
         for(int s:PitRenderer.LOOK_SCREENS){if(s==ClusterPicker.ANALOG)continue;   // its style is any number, wrapped when drawn
             int base=-1;for(int[] l:LOOKS)if(l[0]==s)base=l[1];check(base>=0,"screen "+s+" got looks: add its count to LOOKS here");
             int was=PitRenderer.look(s),n=0;for(int v=0;v<(s==ClusterPicker.NAMP||s==ClusterPicker.CARAUDIO?8:100);v++){PitRenderer.look(s,v);if(PitRenderer.look(s)==v&&(n++)>=base)check(line(NewMarks.LOOK,s,v),"look "+v+" of "+ClusterPicker.NAMES[s]+ADD);}
             PitRenderer.look(s,was);}
-        for(int[] r:ROWS)for(int p=0;p<SettingsLayout.count(r[0]);p++){int i=SettingsLayout.row(r[0],p);check(i<r[1]||line(NewMarks.ROW,r[0],i),"row "+i+" of settings "+SettingsLayout.CATS[r[0]]+ADD);}
+        for(int[] r:ROWS)for(int p=0;p<SettingsLayout.count(r[0]);p++){int i=SettingsLayout.row(r[0],p);check(i<r[1]||line(NewMarks.ROW,r[0],r[0]==SettingsLayout.FX&&i==SettingsLayout.FX_GEAR?SettingsLayout.FX_GEAR_WORDS:i),"row "+i+" of settings "+SettingsLayout.CATS[r[0]]+ADD);}
     }
 }

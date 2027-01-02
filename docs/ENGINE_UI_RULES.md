@@ -230,7 +230,7 @@
 | `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ... scale=` | FloatService 1 s | 플로팅 fps·다시 그림 비율, `scale` = 실제로 그린 배율 가로/세로 % (12-09, 크기와 별개, 100이 예전과 같음, 12-28부터 1 % 단위·두 값) | 평균 17 fps, draw 8~12 ms |
 | `ENGINE tick_ms=avg/max ticks= main_ms=avg/max runs= errors=a/b sounds=x/y/z` | VehicleDash 1분 | 엔진 비용·오류·소리 횟수 | tick 평균 0.7~2.4 ms, 최대 ≤460 ms, errors 0/0 |
 | `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |
-| `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임·`dpf start`/`dpf end`·`gear voice P`(`R`·`N`·`D`, 기어 음성) | — |
+| `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임·`dpf start`/`dpf end`·`gear voice P`(`R`·`N`·`D`·`M` 수동·`1`~`7` 수동 단수, 기어 음성) | — |
 | `... \| dpf HH:mm:ss 0>1 soot G, HH:mm:ss rang start ...` (`\| obd` 앞, 디젤만, item 419) | 5 s status·1분 진단 줄 | DPF 재생 비트가 바뀐 때와 포집량, 알림을 울렸는지(`rang start`/`rang end`, 끔이면 `chime off`, 못 본 끝 `end unwatched`). 최근 8개, 앱 실행 동안 | 재생이 끝날 때 `1>0` 줄의 포집량 |
 | `... \| obd <항목별 ok/sent [마지막 나쁜 답] [retry Ns]>` | 5 s status·1분 진단 줄 | OBD 실제 주기·무응답, `retry Ns` = 쉬는 중인 값과 다음 재시도까지 남은 초 | 0x43·01A4 ≈ 1 s |
 | `... \| pair mil O/H fuel O/H` (obd 요약 맨 끝, 12-20) | 5 s status·1분 진단 줄 | OBD 값과 같은 신호일 수 있는 hscan 바이트 나란히: MIL = 01 01 A bit7 / EMS14(0x0a) b0 bit1(opendbc L_MIL), 연료 = 01 2F A / 슬롯 0x0f b5(정체 미확정). 기록으로 같다고 확인되기 전엔 화면은 OBD 그대로(`Telemetry.pair*`). -1 = 아직 없음 | 주행 기록에서 두 값이 늘 같은지(MIL 켜짐 포함) |

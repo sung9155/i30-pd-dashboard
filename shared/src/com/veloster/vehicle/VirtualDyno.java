@@ -163,6 +163,8 @@ public final class VirtualDyno {
             while(list.size()>KEEP){Result o=list.get(0);if(o.wall==pinned&&list.size()>1)o=list.get(1);list.remove(o);}version++;}
         public Result latest(){return list.isEmpty()?null:list.get(list.size()-1);}
         public Result pinned(){for(Result r:list)if(r.wall==pinned)return r;return null;}
+        /** The saved list, read elsewhere, unless results came meanwhile (an import). */
+        void take(Saved o){if(!list.isEmpty())return;list.addAll(o.list);pinned=o.pinned;version++;}
         /** Another list's results (encode) beside these, the newest KEEP; its 기준 only when there is none here. */
         void merge(String other){
             Saved o=new Saved();if(other==null||!o.decode(other))return;

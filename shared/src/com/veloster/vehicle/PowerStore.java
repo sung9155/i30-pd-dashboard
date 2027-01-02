@@ -16,7 +16,7 @@ final class PowerStore {
     private static long lastAt=Long.MIN_VALUE/2;
     private PowerStore(){}
 
-    /** Once per process (the dashboard and the floating window both call it). */
+    /** Once per process, off the main thread (VehicleDash.powerLoad). */
     static synchronized void load(SharedPreferences p){
         if(loaded)return;loaded=true;
         String s=null;try{s=p.getString(KEY,null);}catch(ClassCastException e){}
@@ -33,6 +33,7 @@ final class PowerStore {
         p.edit().putString(KEY,c.encode()).apply();
     }
     static synchronized void clear(SharedPreferences p){
+        loaded=true;   // cleared before the load came round: nothing to read any more
         PowerCurve c=PowerCurve.shared();c.reset();savedVersion=c.version;savedBest=c.bestVersion;savedConf=c.confVersion;lastAt=Long.MIN_VALUE/2;
         p.edit().remove(KEY).apply();
     }

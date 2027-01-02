@@ -2332,17 +2332,31 @@ public final class VehicleDash extends View implements Runnable {
         for(java.util.Map.Entry<String,?> e:p.getAll().entrySet())if(CarOutlet.synced(e.getKey())&&e.getValue()!=null)syncVals.put(e.getKey(),e.getValue());
         p.registerOnSharedPreferenceChangeListener(syncStamp);
         String n=at.getString(NOTICE,null);if(n!=null){say(n);at.edit().remove(NOTICE).apply();}
-        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;powerOut(PowerCurve.shared());   // 정식: no learning, a saved curve is left alone
-            VirtualDyno.Saved sv=VirtualDyno.saved();synchronized(sv){if(sv.list.isEmpty())sv.decode(p.getString(DYNO_KEY,"1|0|"));}dynoLoad(p);CarOutlet.dyno(sv.encode());
-            VirtualDyno.changed=new Runnable(){public void run(){dynoSaved();}};}
+        if(SettingsLayout.POWER_ON)powerLoad(p);   // 정식: no learning, a saved curve is left alone
         FuelCheck.shared().decode(maintStore.get(FuelCheck.KEY));
     }
     // ---- 출력·토크: the learning runs on CarEngine's tick (the screen, the race page's line and the floating strip read the one PowerCurve) ----
+    /** The saved curve and 휠 다이노 results, read and parsed on BEHIND (thousands of numbers: seconds of a start on the main thread in
+     *  the car), then taken on the main thread. Nothing learns, adds or saves before that (powerReady), so nothing newer is written over. */
+    private static void powerLoad(final SharedPreferences p){
+        powerPrefs=p;   // 지우기 works at once: PowerStore.clear keeps a load still to come from bringing the curve back
+        BEHIND.execute(new Runnable(){public void run(){
+            final VirtualDyno.Saved kept=new VirtualDyno.Saved();
+            try{PowerStore.load(p);kept.decode(p.getString(DYNO_KEY,"1|0|"));}
+            catch(RuntimeException e){android.util.Log.w("VehicleDash","power curve not read",e);}
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){
+                VirtualDyno.Saved sv=VirtualDyno.saved();synchronized(sv){sv.take(kept);}dynoLoad(p);
+                VirtualDyno.changed=new Runnable(){public void run(){dynoSaved();}};powerReady=true;powerOut(PowerCurve.shared());
+                BEHIND.execute(new Runnable(){public void run(){VirtualDyno.Saved s=VirtualDyno.saved();String enc;synchronized(s){enc=s.encode();}CarOutlet.dyno(enc);}});
+            }});
+        }});
+    }
+    private static boolean powerReady;   // main thread
     private static int powerSent;private static long powerSentAt=Long.MIN_VALUE/2;
     private static volatile SharedPreferences powerPrefs;private static long powerAt=Long.MIN_VALUE/2;   // /2: now-powerAt stays positive (MIN_VALUE wrapped: <25 held for ever, the learning never ran)
     private static float pv(Telemetry.Sample[] s,int i){Telemetry.Sample q=s[i];return q!=null&&q.valid?q.value:Float.NaN;}   // the tick's snapshot
     private static void powerTick(Telemetry.Sample[] s,long now){
-        SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
+        SharedPreferences p=powerPrefs;if(p==null||!powerReady||now>=powerAt&&now-powerAt<25)return;powerAt=now;
         PowerCluster.learn(pv(s,0),pv(s,Telemetry.TORQUE),pv(s,Telemetry.POWER),pv(s,9),pv(s,Telemetry.ENGINE_LOAD),pv(s,7),now);
         PowerCurve.shared().launch(CarEngine.stats.launchAt,CarEngine.stats.launch100);   // 풀가속 0-100 = 기록 · 드래그's (owner 12-18)
         if(!CarEngine.stats.running[3])PowerCurve.shared().rolling(CarEngine.stats.runStart[3],CarEngine.stats.last[3]);   // and 60-120 (all_dup 10A)

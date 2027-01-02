@@ -145,7 +145,8 @@ public class StreamTypeParameter {
  public static class Sample {public boolean valid=true;public float value;public long ageMs;Sample(float f){value=f;}
   public Sample(float v,boolean ok,boolean diff,boolean seen,boolean old,long age){value=v;valid=ok;ageMs=age;}public long age(long at){return ageMs;}}
  private final VehicleProfile p=new VehicleProfile();public VehicleProfile profile(){return p;}
- public Sample sample(int i,long now){return new Sample(i==0?2500:i==9?40:i==7?60:i==BOOST?.5f:3);}
+ public static volatile boolean rpmOn=true;public static volatile float rpm=2500,kph=60;
+ public Sample sample(int i,long now){if(i==0&&!rpmOn)return new Sample(0,false,false,false,true,Long.MAX_VALUE);return new Sample(i==0?rpm:i==9?40:i==7?kph:i==BOOST?.5f:3);}
 }''',
 }
 
@@ -368,7 +369,7 @@ public class EngineMixRuntime {
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();
   AudioTrack s2=track(2);block(s2);
-  check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==0&&s2.stream==12&&!t.released&&!EngineSound.ringRefused&&MicomAudioManager.starts.get(0)==0x41,"a ring that never moved: route 0, the silent ring kept to see the output wake");
+  next(s2,50);check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==0&&s2.stream==12&&!t.released&&!EngineSound.ringRefused&&MicomAudioManager.starts.get(0)==0x41,"a ring that never moved: route 0, the silent ring kept to see the output wake");
   SystemClock.now+=60000;for(int k=0;k<4;k++)next(s2,50);
   check(!s2.released&&!EngineSound.onMusic,"and it stays there while the output sleeps");
   closed(sound,s2);
@@ -704,9 +705,38 @@ public class EngineMixRuntime {
   check(AudioTrack.tracks.isEmpty()&&MicomAudioManager.starts.isEmpty()&&sound.route()==-1,"nothing opened without the pack");
   sound.play(-1);cases++;
  }
+ static void run(AudioTrack t,long ms)throws Exception{for(long k=0;k<ms;k+=50)next(t,50);}
+ static void path(int starts,int ends,String s){check(MicomAudioManager.starts.size()==starts&&MicomAudioManager.ends.size()==ends,s+": opened "+MicomAudioManager.starts.size()+", closed "+MicomAudioManager.ends.size());}
+ /** 양보 끔 on the alarm path: open only while the rpm comes (or a beep, 미리듣기 needs it), so a car without rpm never has its music lowered. */
+ static void quietPath()throws Exception{
+  // rpm from the start: opened once; a short cut, 0 rpm (idle stop) and reverse keep it; gone for good: closed once; back: open on the next block
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_FRONT;EngineSound s=sound();s.play(0);AudioTrack t=track(1);block(t);check(audible(heard(t)),"plays");path(1,0,"rpm");
+  for(int k=0;k<5;k++){Telemetry.rpmOn=false;run(t,5000);Telemetry.rpmOn=true;run(t,1000);}path(1,0,"cuts of 5 s");
+  Telemetry.rpm=0;run(t,120000);path(1,0,"0 rpm for two minutes");Telemetry.rpm=2500;
+  Telemetry.rpmOn=false;run(t,EngineSound.RPM_GONE_MS+1000);path(1,0,"not yet");run(t,2000);path(1,1,"rpm gone: let go");check(EngineSound.pathType==-1&&s.route()==0,"no path held, still the way for a beep");
+  run(t,60000);path(1,1,"stays closed");
+  Telemetry.rpmOn=true;next(t,50);next(t,50);path(2,1,"back at once");check(EngineSound.pathType==0x41&&audible(next(t,50)),"heard again");
+  closed(s,t);path(2,2,"closed at the end");
+  // no rpm at all: never opened, nothing closed; a beep opens it, is heard whole, and it goes again
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_FRONT;Telemetry.rpmOn=false;s=sound();s.play(0);t=track(1);block(t);run(t,60000);path(0,0,"no rpm");
+  short[] beep=new short[3000];java.util.Arrays.fill(beep,(short)12000);s.mixBeep(beep,1);int n=0;
+  for(int k=0;k<20;k++)for(short v:next(t,50))if(v>11000)n++;
+  check(n==3000,"the beep whole: "+n);path(1,0,"for the beep");run(t,2500);path(1,1,"after the beep");
+  // refused: the beep is dropped, not late; tried again
+  MicomAudioManager.allow=false;s.mixBeep(beep,1);run(t,200);check(s.beep.get()==null,"no path: the beep is dropped");MicomAudioManager.allow=true;
+  for(int k=0;k<60;k++)check(!audible(next(t,50)),"never late");path(2,1,"refused once");
+  Telemetry.kph=0;run(t,200);RevPreview.held=true;run(t,1000);path(3,1,"a preview opens it");check(audible(next(t,50)),"the preview is heard");
+  RevPreview.held=false;for(int k=0;k<400&&MicomAudioManager.ends.size()<2;k++)next(t,50);path(3,2,"after the preview");
+  Telemetry.kph=60;s.play(-1);pump(t);check(t.released,"track closed");path(3,2,"nothing to close at the end");cases++;
+  // the music's output: no path before, none now; our own channel (2 s of silence, as before)
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;s=sound();s.play(0);t=track(1);block(t);run(t,500);
+  check(t.stream==3&&t.session==13,"bluetooth");path(0,0,"the music's output without rpm");closed(s,t);path(0,0,"and at its end");
+  reset();EngineSound.yieldMode=SoundYield.OFF;Telemetry.rpmOn=true;s=sound();s.play(EngineSound.MIX);t=track(1);block(t);heard(t);path(1,0,"our channel");Telemetry.rpmOn=false;run(t,2500);path(1,1,"our channel: 2 s, as before");
+  Telemetry.rpmOn=true;closed(s,t);
+ }
  public static void main(String[] args)throws Exception{
   EngineSound.SOURCE_POLL_MS=20;
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();launch();userAsMade();process();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();quietPath();places();auto();recordingWithoutPack();fades();tape();reopen();clicks();ring44();smooth();late();noAlloc();calm();launch();userAsMade();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -737,7 +767,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-Dvn.assets=' + str(ROOT / 'apps/dashboard/assets'), '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 64 engine mix cases', result.stdout)
+            self.assertIn('PASS 68 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

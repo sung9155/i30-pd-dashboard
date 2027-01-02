@@ -32,7 +32,7 @@ final class EngineSound implements Runnable {
      *  it is a switch; read when the thread starts, so changing it restarts the thread. */
     static volatile boolean fast;
     /** 안내·통화 양보 (SoundYield.OFF / DUCK / STOP) and 속도 따라 키우기 level (0..3). The mode is read when the thread
-     *  starts (OFF keeps the old path: startAudio once, endAudio at the end), so changing it restarts the thread. */
+     *  starts (OFF: no voice is followed, the path is open while the rpm comes, RPM_GONE_MS), so changing it restarts the thread. */
     static volatile int yieldMode,boostLevel;
     /** 소리 위치 (SettingsLayout.SOUND_PLACES). 앞: route 0, the alarm channel (the firmware's front). 자동 (소스 따라, owner 12-21,
      *  default): the source's own session on the music output (SRC) while the source is one the Android main output carries, else
@@ -187,6 +187,10 @@ final class EngineSound implements Runnable {
     private volatile boolean dead;private volatile long diedAt;private static final long RETRY_MS=3000;
     /** The micom path this stream holds open (-1 = none): ShiftBeep's own track must not close it under us when its beep ends. */
     static volatile int pathType=-1;
+    /** 양보 끔: the micom path lowers the music for as long as it is open, so it opens with the first rpm (0 rpm too), a beep or
+     *  미리듣기, and goes SoundYield.SILENCE_CLOSE_MS after none came for this long: 10 s in all, so hscan's short cuts never
+     *  let the music up and down (2027-01-02: a car without rpm had its music lowered by a silent engine). */
+    static final long RPM_GONE_MS=8000;
     EngineSound(Context context,final Telemetry data){this.context=context;this.data=data;
         src=new Source(){public void sample(int i,long now,Val o){Telemetry.Sample x=data.sample(i,now);o.value=x.value;o.valid=x.valid;o.ageMs=x.age(now);}public VehicleProfile profile(){return data.profile();}};}
     /** The :sound process's: values from the app (SoundLink.Fed), never a link of its own. */
@@ -295,7 +299,7 @@ final class EngineSound implements Runnable {
     /** One output: the track and the micom path it holds (route 0..3, MIX or SRC). 자동 swaps it while the sound plays. */
     private static final class Out{
         int r,micom=-1,stream,blk,bytes,session;long aheadMs;
-        AudioTrack track;Object router;EngineAudioRoute mix;SoundYield yield;MicomListener ears;boolean open;double lastGain;
+        AudioTrack track;Object router;EngineAudioRoute mix;SoundYield yield;MicomListener ears;boolean open,byRpm,refused;double lastGain;   // byRpm: 양보 끔, the path follows the rpm alone (RPM_GONE_MS); refused: its last startAudio
         long frames,endDue;int fadeOut=-1;   // frames written since it opened (START_SILENCE, FADE_IN); frames of the fade-out left (-1 = playing); when a yield's endAudio is due (0 = none)
         int ch=1,mul=1;   // channels, and track samples per synth frame (11.025 kHz mono: 1; SynthRig: 8 at 44.1 kHz stereo)
         Ring ring;SourceTone tone;Up4 up4;long moved,still,reopened;boolean ran;int reopens;   // SRC: the static ring, its tone (SourceTone), when its position last moved (still: since when it stands, 0 = moving), whether it ever did
@@ -325,8 +329,8 @@ final class EngineSound implements Runnable {
         if(o.mix!=null)o.router=o.mix.router();
         else{
             if(o.yield!=null){o.ears=MicomListener.register(o.yield,o.micom);if(o.ears==null)o.yield=null;}   // no listener: as with 양보 off
-            if(o.yield==null){if(o.micom>=0){o.router=startMicom(context,o.micom);if(o.router!=null)pathType=o.micom;}}
-            else{o.router=o.micom>=0?newRouter(context):null;if(o.router==null)o.open=true;}}   // no path to manage (SRC too): only the gain follows the voices
+            if(o.yield==null&&o.micom>=0){o.yield=new SoundYield(SoundYield.OFF);o.byRpm=true;}   // no listener here: nobody else's sound closes or mutes it
+            if(o.yield!=null){o.router=o.micom>=0?newRouter(context):null;if(o.router==null)o.open=true;}}   // no path to manage (SRC too): only the gain follows the voices
         o.track.play();o.moved=SystemClock.uptimeMillis();
         if(log)android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+o.stream+" micom 0x"+Integer.toHexString(o.micom)+" min buffer "+min+" block "+o.blk+" buffer "+o.bytes+" B ahead "+o.aheadMs+" ms"
             +(o.mix!=null?" position "+PLACE_POSITION[pl]+" 0x207 mode "+EngineAudioRoute.mode(PLACE_POSITION[pl]):o.micom==0x41?" position 3 (firmware) 0x207 mode 3":r==SRC?" session "+session+" (source's) "+(o.ring!=null?"ring "+o.ring.pcm.length/o.ch+(o.ring.up>1?" at "+EngineSynth.RATE*o.ring.up/o.ch+" Hz":"")+(o.ch>1?" stereo":"")+" lead "+ringLead:"stream")+" tone":""));
@@ -578,6 +582,7 @@ final class EngineSound implements Runnable {
             RevPreview rev=new RevPreview();boolean revOn=false;double revAt=0;
             long cost=0,ringCost=0,lateLogged=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             short[] hi=null,hiBeep=null;Up4 beepUp=null;long slow=0;int slowMade=0;   // the rig's: a block of the output, the beep at its rate, its CPU for SLOW_CPU
+            long rpmAt=Long.MIN_VALUE/2;   // the last block with an rpm, 0 too
             int swapR=-1,swapS=0;   // 자동's next output, once this one faded out (-1 = none)
             while(true){
                 boolean stop=thread!=Thread.currentThread();
@@ -621,7 +626,7 @@ final class EngineSound implements Runnable {
                 long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0&&calm==null;
                 src.sample(0,now,rpm);src.sample(9,now,pedal);src.sample(Telemetry.BOOST,now,boost);src.sample(Telemetry.GEAR_SELECTOR,now,selector);src.sample(8,now,gear);
                 boolean reverse=selector.valid&&(int)selector.value==1||gear.valid&&(int)gear.value==14;   // DCT lever R, or 6MT reverse
-                boolean live=rpm.valid&&rpm.ageMs<=1000&&!reverse;
+                boolean live=rpm.valid&&rpm.ageMs<=1000&&!reverse;if(rpm.valid)rpmAt=now;
                 src.sample(7,now,speed);
                 VehicleProfile prof=src.profile();
                 // 미리듣기: only standing still on the car's own speed; moving, or switched off and the virtual engine back at
@@ -667,13 +672,13 @@ final class EngineSound implements Runnable {
                 double y0=1,y1=1;int micom=o.micom;SoundYield yield=o.yield;Object router=o.router;EngineAudioRoute mix=o.mix;
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
                     long up=SystemClock.uptimeMillis();
-                    if(router!=null){int act=yield.tick(up,(live||revOn)&&volume>0||beep.get()!=null,o.lastGain);
+                    if(router!=null){int act=yield.tick(up,(o.byRpm?now-rpmAt<=RPM_GONE_MS||revOn:(live||revOn)&&volume>0)||beep.get()!=null,o.lastGain);
                         if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){if(o.endDue>0)endNow(o,up);yield.ownStartCalled(up);boolean ok=mix!=null?mix.start():micomStart(router,micom);
-                            if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);o.open=ok;if(ok)pathType=micom;
+                            if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);o.open=ok;o.refused=!ok;if(ok)pathType=micom;
                             android.util.Log.i("VehicleDash","Engine sound: "+(act==SoundYield.ACT_OPEN?"open":"regrab")+" "+ok);}
                         else if(act==SoundYield.ACT_CLOSE){
                             if(o.open&&!yield.skipEnd(up))o.endDue=up+o.aheadMs+blk*1000L/EngineSynth.RATE;else pathType=-1;   // endAudio once the faded sound has left the track (the gain reached 0 only in what we write)
-                            if(o.open)android.util.Log.i("VehicleDash","Engine sound: closed, voices "+yield.activeSources(up));
+                            if(o.open)android.util.Log.i("VehicleDash","Engine sound: closed, "+(o.byRpm?"no rpm":"voices "+yield.activeSources(up)));
                             o.open=false;}
                         if(o.endDue>0&&up>=o.endDue)endNow(o,up);}
                     double g=o.open?yield.gain(up):0,g0=o.lastGain;o.lastGain=g;y0=g0;y1=g;   // closed: silent, so nothing leaks into a voice's channel
@@ -685,7 +690,7 @@ final class EngineSound implements Runnable {
                 Beep bm=beep.get();   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
                 if(bm!=null&&bm.cut){Beep e=bm.end(blk);bm=beep.compareAndSet(bm,e)?e:beep.get();}
                 if(o.frames<START_SILENCE+FADE_IN)bm=null;   // after the start's silence and fade-in, so it is heard whole
-                if(bm!=null&&yield!=null&&!o.open){if(yield.yielding(SystemClock.uptimeMillis()))beep.compareAndSet(bm,null);bm=null;}
+                if(bm!=null&&yield!=null&&!o.open){if(yield.yielding(SystemClock.uptimeMillis())||o.byRpm&&o.refused)beep.compareAndSet(bm,null);bm=null;}
                 if(rig!=null){
                     if(hi==null){hi=new short[o.blk*o.mul];hiBeep=new short[BLOCK*UP44];beepUp=new Up4();}
                     boolean beeping=bm!=null;
@@ -750,11 +755,6 @@ final class EngineSound implements Runnable {
     /** The output's own gain i synth frames into the next block: START_SILENCE, FADE_IN, a stop's FADE_OUT. */
     private static double edge(Out o,int i){long m=o.frames+i;double g=m<START_SILENCE?0:Math.min(1,(m-START_SILENCE)/(double)FADE_IN);return o.fadeOut>=0?g*Math.max(0,o.fadeOut-i)/FADE_OUT:g;}
     /** MicomAudioManager lives in the head unit's automotive library; anywhere else this logs and plays unrouted. */
-    static Object startMicom(Context context,int type){
-        Object m=newRouter(context);
-        if(m!=null)micomStart(m,type);
-        return m;
-    }
     static Object newRouter(Context context){
         try{return new com.hkmc.media.MicomAudioManager(context);}
         catch(LinkageError|RuntimeException e){android.util.Log.w("VehicleDash","Engine sound: no micom audio router",e);return null;}

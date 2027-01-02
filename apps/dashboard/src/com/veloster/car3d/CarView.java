@@ -76,6 +76,8 @@ final class CarView extends FrameLayout implements Runnable {
     private volatile boolean running;   // read on the GL thread too
     private boolean feedAvailable;
     private volatile String failure;
+    /** The GPU failed (Safe): nothing is drawn in this view any more. */
+    private volatile boolean broken;
     /** The car's model is a download that is not here (ModelPack): the HUD says how to get it and covers the 3D view. */
     private volatile boolean absent;
     /** The car shows once its first whole frame is on screen (from upstream 7839d225): until then the HUD covers the GL
@@ -204,6 +206,7 @@ final class CarView extends FrameLayout implements Runnable {
         CarKind k = CarKind.of(CarProbe.product());
         if (k == kind && !(absent && ModelPack.ready)) return;   // or its download arrived (the phone sent it)
         absent = false; kind = k; useKind(); plateShown = null; tests = 0;
+        if (!broken) failure = null;   // the model before could not be read: not this one's message
         load(getContext().getApplicationContext());
         hud.invalidate();
     }
@@ -235,7 +238,7 @@ final class CarView extends FrameLayout implements Runnable {
                 renderer.setModel(k, m, base, glow);
                 android.util.Log.i("Car3D", "mesh " + m.chunks.length + " chunks, " + m.triangles + " triangles");
             } catch (Throwable e) {   // an OutOfMemoryError too: the message, not a dead app
-                failure = UiText.t("3D 모델 불러오기 실패");
+                if (k == kind) failure = UiText.t("3D 모델 불러오기 실패");
                 com.veloster.diagnostics.ErrorLog.record("car3d_load", e);
                 android.util.Log.e("Car3D", "model load failed", e);
             }
@@ -375,7 +378,6 @@ final class CarView extends FrameLayout implements Runnable {
 
     /** The renderer behind a guard: a GPU or shader failure shows a message instead of taking the dashboard down. */
     private final class Safe implements GLSurfaceView.Renderer {
-        private boolean broken;
         @Override public void onSurfaceCreated(GL10 g, EGLConfig c) {
             frameGate.surfaceCreated(); hud.postInvalidate();
             if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (Throwable e) { fail(e); }

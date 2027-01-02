@@ -18,7 +18,7 @@ public class Startup {
     static class Looper { static Looper getMainLooper() { return new Looper(); } }
     static class Handler { Handler(Looper l) { assert l != null; } boolean post(Runnable r) { return main.offer(r); } }
     boolean post(Runnable r) { throw new AssertionError("View.post before the window is up"); }
-    static class Context { final File root; Context(File f) { root = f; } Context getAssets() { return this; }
+    static class Context { final File root; Context(File f) { root = f; } Context getAssets() { return this; } Context getApplicationContext() { return this; }
         InputStream open(String p) throws IOException { return new FileInputStream(new File(root, p)); } }
     static class Bitmap { int w = 1024; int getWidth() { return w; } int getHeight() { return w / 4; }
         static Bitmap createScaledBitmap(Bitmap b, int w, int h, boolean f) { Bitmap r = new Bitmap(); r.w = w; return r; } }
@@ -44,12 +44,27 @@ public class Startup {
     }
     public static void main(String[] a) throws Exception { Context app = new Context(new File(a[0])); go(app, true, CarKind.I30); go(app, false, CarKind.JS);
         ModelPack.here = false; Startup s = new Startup(); s.running = true; s.kind = CarKind.JS; s.load(app); Runnable r = main.poll(10, TimeUnit.SECONDS); r.run();
-        assert s.absent && !s.model && s.failure == null && s.redraws == 1 : "no download: how to get it, no error, no other car"; }
+        assert s.absent && !s.model && s.failure == null && s.redraws == 1 : "no download: how to get it, no error, no other car"; another(app); }
+
+    // another car than the one shown (the phone, linked to another one): applyKind
+    static class CarProbe { static String product; static String product() { return product; } }
+    boolean broken; String plateShown; int tests; static Context ctx;
+    void useKind() { } Context getContext() { return ctx; }
+    static void another(Context app) throws Exception {
+        ModelPack.here = true; ctx = app;
+        for (int gl = 0; gl < 2; gl++) {
+            Startup s = new Startup(); s.running = true; s.kind = CarKind.JS; s.failure = "the model before could not be read"; s.broken = gl == 1;
+            CarProbe.product = ""; s.applyKind(); main.poll(10, TimeUnit.SECONDS).run();
+            assert s.kind == CarKind.I30 && s.model;
+            assert (s.failure == null) == (gl == 0) : gl == 0 ? "the other car is up: no message of the one before" : "a GPU failure stays";
+        }
+    }
+    // KIND
 }
 """
 STUBS = {
     "Log": "package android.util; public class Log { public static void i(String t, String m) {} public static void e(String t, String m, Throwable e) {} }",
-    "ModelPack": "package com.veloster.vehicle; public class ModelPack { public static boolean here = true; public static boolean find() { return here; } public static java.io.InputStream open(String n) throws java.io.IOException { return new java.io.FileInputStream(System.getProperty(\"pack\") + \"/\" + n); } }",
+    "ModelPack": "package com.veloster.vehicle; public class ModelPack { public static boolean here = true, ready; public static boolean find() { return here; } public static java.io.InputStream open(String n) throws java.io.IOException { return new java.io.FileInputStream(System.getProperty(\"pack\") + \"/\" + n); } }",
     "ErrorLog": "package com.veloster.diagnostics; public class ErrorLog { public static void record(String t, Throwable e) { throw new AssertionError(e); } }",
 }
 
@@ -60,9 +75,10 @@ class CarStartupTests(unittest.TestCase):
         source = (CAR / "CarView.java").read_text(encoding="utf-8")
         field = next(line for line in source.splitlines() if "Handler ui = " in line)
         loaders = source[source.index("    /** Reads the mesh and lamp atlas"):source.index("    private static Bitmap bitmap(")]
+        kind = source[source.index("    private void applyKind()"):source.index("    /** 번호판: the")]
         with tempfile.TemporaryDirectory() as tmp:
             files = [ROOT / "shared/src/com/veloster/car3d/CarModel.java", CAR / "CarScene.java", CAR / "CarKind.java", CAR / "CarCamera.java"]
-            for name, text in {"Startup": HARNESS.replace("// LOADER", field + "\n" + loaders), **STUBS}.items():
+            for name, text in {"Startup": HARNESS.replace("// LOADER", field + "\n" + loaders).replace("// KIND", kind), **STUBS}.items():
                 path = Path(tmp, name + ".java")
                 path.write_text(text, encoding="utf-8")
                 files.append(path)

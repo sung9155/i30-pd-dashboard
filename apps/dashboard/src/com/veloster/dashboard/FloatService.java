@@ -332,7 +332,7 @@ public final class FloatService extends Service implements Runnable {
     private void foreground(boolean on){
         if(on==fg)return;fg=on;
         try{if(on){android.app.Notification n=new android.app.Notification.Builder(this).setSmallIcon(getApplicationInfo().icon)
-                .setContentTitle(getString(getApplicationInfo().labelRes)).setContentText("플로팅 창").setOngoing(true).build();
+                .setContentTitle(getString(getApplicationInfo().labelRes)).setContentText(com.veloster.i18n.UiText.t("플로팅 창")).setOngoing(true).build();
                 startForeground(7101,n);}
             else stopForeground(true);}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Foreground service refused",e);}

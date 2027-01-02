@@ -134,6 +134,7 @@ for n in 1 2 5 6 8; do ! c $n | grep -q 'sdcard' || fail "$n no font pack unless
 grep -q 'ASK 글꼴 팩도 넣을까요?' "$T/out1.txt" || fail "1 asks about the font pack"
 [ "$(c 15 | grep -c '^push /sdcard/i30dashboard/fonts/')" = 3 ] && c 15 | grep -q '^push /sdcard/i30dashboard/fonts/VN-Test.ttf 3004$' \
   && ! c 15 | grep -q evil && grep -q '새로 3 · 이미 있음 0' "$T/out15.txt" || fail "15 font pack pushed (3 files, nothing outside the folder)"
+[ "$(grep '^PROGRESS' "$T/out15.txt" | tail -1)" = "PROGRESS 0 null" ] || fail "15 the progress bar is gone when the run ends"
 ! c 16 | grep -q '^push /sdcard' && grep -q '새로 0 · 이미 있음 3' "$T/out16.txt" || fail "16 font pack already there: skipped"
 ! c 17 | grep -q '^push /sdcard' && grep -q '글꼴 팩: 다운로드한 파일이 릴리스 정보와 달라 건너뜁니다' "$T/out17.txt" && grep -q '설치 완료\|건너뜀' "$T/out17.txt" || fail "17 tampered font pack skipped, install goes on"
 echo "OK: phone installer flow (16 scenarios + phone app + download resume + offline + no USB host)"

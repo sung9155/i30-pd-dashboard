@@ -19,7 +19,7 @@ public class FlowTest {
             public void say(String m) { System.out.println(m); }
             public boolean ask(String q) {   // yes to all, but the font pack only with -Dfonts=y (its default is no)
                 System.out.println("ASK " + q); return !q.equals(Flow.FONT_ASK) || "y".equals(System.getProperty("fonts")); }
-            public void progress(String l, int p) { if (p == 100 || p == -1) System.out.println("PROGRESS " + p + " " + l); }
+            public void progress(String l, int p) { if (l == null || p == 100 || p == -1) System.out.println("PROGRESS " + p + " " + l); }
         };
         try {
             File diag = Flow.run(a[1], Flow.Mode.valueOf(a[3].toUpperCase()), new File(a[2]), u -> tcp(port), ui);

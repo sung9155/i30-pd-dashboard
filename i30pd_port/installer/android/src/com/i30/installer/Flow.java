@@ -236,6 +236,7 @@ final class Flow {
             }
             ui.say("USB 디버깅은 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02");
         } finally {
+            ui.progress(null, 0);   // a push that failed, or the font pack's last one, left its bar on the screen
             adb.close();
         }
         return null;

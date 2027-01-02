@@ -17,6 +17,8 @@ public final class PhoneBugSweepTest {
         // 바로가기 버튼: one window's "show" must not take away the timer that brings the button back after the other was killed.
         String qe=src("apps/hub/src/com/veloster/carplayhub/QuickEntryService.java");int on=qe.indexOf("if(dash)dashUntil=0;else hiddenUntil=0;");
         check(on>0&&!qe.substring(on,qe.indexOf('\n',on)).contains("removeCallbacks"),"show keeps the come-back timer");
+        // 설치 앱: unfolding or split screen changes smallestScreenSize; undeclared, the screen was made again mid-install.
+        check(src("i30pd_port/installer/android/AndroidManifest.xml").contains("|smallestScreenSize|"),"the installer's screen stays through a fold");
         System.out.println("PASS PhoneBugSweepTest");
     }
 }

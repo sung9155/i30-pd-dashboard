@@ -39,6 +39,9 @@ public final class LearnedKeepTest {
         // one more gear: added to the saved ones
         {Prefs p=with("PETROL_DCT:"+FOUR);GearRatios r=restart(p,DCT,1000);drive(r,p,DCT,5,33,100000);
          check(p.get(GearRatios.KEY).startsWith("PETROL_DCT:133.0,80.0,56.0,43.0,33.0,"),"5th added: "+p.get(GearRatios.KEY));}
+        // a backup put back while the app runs on: what is learned after it does not write over its gears
+        {Prefs p=new Prefs();GearRatios r=restart(p,DCT,1000);drive(r,p,DCT,5,33,100000);p.put(GearRatios.KEY,"PETROL_DCT:"+FOUR);drive(r,p,DCT,6,27,300000);r.keep(p,DCT,400000);
+         GearRatios n=restart(p,DCT,1000);check(near(n.perKmh(2),80)&&near(n.perKmh(5),33)&&near(n.perKmh(6),27),"restored under a running app: "+p.get(GearRatios.KEY));}
         // a text of zeros (written by the versions before): nothing learned, learned again
         {Prefs p=with("PETROL_DCT:0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0");GearRatios r=restart(p,DCT,1000);check(Float.isNaN(r.perKmh(3)),"zeros are not ratios");
          drive(r,p,DCT,3,56,100000);check(near(restart(p,DCT,1000).perKmh(3),56),"learned again and kept");}

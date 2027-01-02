@@ -74,12 +74,24 @@ public final class GearRatios {
         String t=tag(p);float[] k=read(s.get(KEY),t);if(k==null)k=read(s.get(WAS),t);
         for(int g=1;g<=8;g++)if(!driven[g])perKmh[g]=k==null?0:k[g];
     }
+    /** A backup put back (BackupRecords), {KEY's text, WAS's}: this car's own ratios stay, the gears it has not learned come from the
+     *  file; the file's of another gearbox are kept beside them (WAS). */
+    static String[] merged(String key,String was,String fileKey,String fileWas){
+        float[] a=any(key),b=any(fileKey);
+        if(a==null)return new String[]{fileKey==null?key:fileKey,any(was)!=null?was:fileWas};
+        if(b!=null){String t=key.substring(0,key.indexOf(':'));
+            if(fileKey.startsWith(t+":")){StringBuilder o=new StringBuilder(t).append(':');for(int g=1;g<=8;g++)o.append(g>1?",":"").append(a[g]==0?b[g]:a[g]);key=o.toString();}
+            else fileWas=fileKey;}
+        return new String[]{key,any(was)!=null?was:fileWas};
+    }
+    private static float[] any(String text){int c=text==null?-1:text.indexOf(':');return c<1?null:read(text,text.substring(0,c));}
     /** Each state: saved once a minute when a gear was learned on. */
     public void keep(MaintItems.Store s,VehicleProfile p,long now){
         load(s,p);
         if(changes==savedN||now-savedAt<=KEEP_MS)return;   // nothing learned: nothing written
         savedAt=now;savedN=changes;
         String t=tag(p),old=s.get(KEY);int c=old==null?-1:old.indexOf(':');
+        float[] had=read(old,t);if(had!=null)for(int g=1;g<=8;g++)if(perKmh[g]==0)perKmh[g]=had[g];   // a backup put back while the app ran on (the phone's, no dashboard up): its gears stay
         if(c>0&&!old.startsWith(t+":")&&read(old,old.substring(0,c))!=null)s.put(WAS,old);
         s.put(KEY,encode(t));
     }

@@ -39,6 +39,13 @@ public final class CarBackupTest {
         m=back(new HashMap<String,Object>(),"fuel_log",oldFuel,"dyno_results",oldDyno,"dyno_pin","100");
         check(oldFuel.equals(m.get("fuel_log"))&&oldDyno.equals(m.get("dyno_results"))&&"100".equals(m.get("dyno_pin")),"a reset or new car: the file's as they are");
         m=back(mine,"fuel_log","broken","dyno_results","broken");check(mine.get("fuel_log").equals(m.get("fuel_log"))&&((String)m.get("dyno_results")).contains("300,3,"),"broken ones in the file: the car's stay");
+        // 배운 기어비: the car's own stay, the gears it lacks come from the file; a file from before them takes nothing away
+        String four="PETROL_DCT:133.0,80.0,56.0,43.0,0.0,0.0,0.0,0.0",own="PETROL_DCT:0.0,0.0,55.0,0.0,33.0,0.0,0.0,0.0",mt="PETROL_MT:130.0,70.0,0.0,0.0,0.0,0.0,0.0,0.0";
+        mine.put("gear_ratios",own);check(own.equals(back(mine,"theme","basic").get("gear_ratios")),"a file without ratios: the learned ones stay");
+        check("PETROL_DCT:133.0,80.0,55.0,43.0,33.0,0.0,0.0,0.0".equals(back(mine,"gear_ratios",four).get("gear_ratios")),"both: "+back(mine,"gear_ratios",four));
+        check(own.equals(back(mine,"gear_ratios","broken").get("gear_ratios")),"broken ratios in the file: the car's stay");
+        m=back(mine,"gear_ratios",mt);check(own.equals(m.get("gear_ratios"))&&mt.equals(m.get("gear_ratios_was")),"another gearbox's: beside them");
+        mine.put("gear_ratios","");check(four.equals(back(mine,"gear_ratios",four).get("gear_ratios"))&&four.equals(back(new HashMap<String,Object>(),"gear_ratios",four).get("gear_ratios")),"none learned here: the file's");
         StringBuilder many=new StringBuilder("1|0|");for(int i=1;i<=10;i++)many.append(i>1?";":"").append(pull(1000+i));
         m=back(mine,"dyno_results",many.toString());v.decode((String)m.get("dyno_results"));check(v.list.size()==10&&v.pinned()!=null&&v.pinned==300,"ten at most, the 기준 among them");
     }

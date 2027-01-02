@@ -168,7 +168,7 @@ function Finish([bool]$ok, [string]$msg){
   $status.Text = ''; $script:waitMsg = $null; $bar.Visible = $false
   $banner.BackColor = $(if($ok){ [System.Drawing.Color]::FromArgb(210, 245, 220) } else { [System.Drawing.Color]::FromArgb(250, 215, 210) })
   $launch = $script:mode -like 'launch*'   # 앱 띄우기: 짧게(설치 안 됨은 고장이 아니라 보낼 것 없음, USB 디버깅은 계속 쓸 수 있게 둔다)
-  $banner.Text = $(if($ok){ "완료했습니다. $msg" } elseif($launch -and $msg -like '설치 안 됨*'){ $msg } else { "중단했습니다: $msg`n$(if($script:file){ '[파일 보기]의 기록 파일을' } else { '기록 칸 내용을' }) 보내 주시면 원인을 볼 수 있습니다." }) +
+  $banner.Text = $(if($ok){ "완료했습니다. $msg" } elseif(($launch -and $msg -like '설치 안 됨*') -or $msg -like '* 연결 안 됨 · *'){ $msg } else { "중단했습니다: $msg`n$(if($script:file){ '[파일 보기]의 기록 파일을' } else { '기록 칸 내용을' }) 보내 주시면 원인을 볼 수 있습니다." }) +
     $(if($script:mode -ne 'update' -and $script:mode -ne 'usb' -and -not $launch){ "`n$UsbOff" } else { '' })
   $banner.Visible = $true
   Idle $true
@@ -266,6 +266,7 @@ $timer.Add_Tick({
   if($script:chk -and $script:chk.HasExited){
     $o = ''; try { $o = $script:chkOut.Result } catch {}
     $script:chk = $null
+    if($o -match '@@NET ([^\r\n]+)'){ Say $Matches[1] }
     if($o -match '@@UPDATE (\S+)'){ $script:newVersion = $Matches[1]; $updateBtn.Text = "업데이트 $($Matches[1])"; $updateBtn.Visible = $true
       Say "새 설치기 $($Matches[1])이(가) 나왔습니다. [업데이트 $($Matches[1])]를 누르면 다운로드해 확인한 뒤 새 창 설치기를 엽니다." }
   }

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30.installer">
     <uses-feature android:name="android.hardware.usb.host" android:required="true" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 인터넷 연결 안 됨 / GitHub 연결 안 됨, and back again by itself -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- [업데이트]: hands the downloaded new version of this app to the system installer -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- [폰 앱 설치]: reads the phone app's installed version (package visibility, API 30+) -->

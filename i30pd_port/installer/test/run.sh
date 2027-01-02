@@ -327,6 +327,19 @@ ver(){ grep -aE "^.?(InstallerVersion|INSTALLER_VERSION) *= *'" "$SCRIPT" | head
 kit orig; CUR="$(ver)"; echo keep > "$F/kit/platform-tools.txt"
 run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기' $F/out.txt || fail "6 same version: no prompt"
 I30PD_API=http://127.0.0.1:9 run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기' $F/out.txt && grep -q '삭제 완료' $F/out.txt || fail "7 offline carries on"
+# --- the network's fault (2027-01-02): short text and [다시 시도], never "send the record"; anything else as before
+NO=http://127.0.0.1:9; if [ $WHO = win ]; then NB=-ApkBase; CU1=-CheckUpdate; else NB=--apk-base; CU1=--check-update; fi
+PLEA='기록 파일을 함께 보내'; WHY=' 연결 안 됨 · '
+run $NB $NO; [ "$(cat $F/rc)" != 0 ] && grep -q "중단: .*$WHY" $F/out.txt && grep -q '다른 곳에서 다운로드한 APK' $F/out.txt && ! grep -q "$PLEA" $F/out.txt || fail "O1 no network: says so, and the APKs beside the installer, asks for no record"
+printf 'y\nn\n' | rungui $NB $NO; [ "$(cat $F/rc)" != 0 ] && [ "$(grep -c '^@@ASK 다시 시도할까요?' $F/out.txt)" = 2 ] && last | grep -q "^@@DONE fail .*$WHY" && ! grep -q "$PLEA" $F/out.txt || fail "O2 no network: 다시 시도 asked again, then the short reason"
+run $NB "$I30PD_API/none"; [ "$(cat $F/rc)" != 0 ] && grep -q "$PLEA" $F/out.txt && ! grep -q "$WHY" $F/out.txt || fail "O3 a 404 is not the network: as before"
+I30PD_API=$NO run $CU1; [ "$(cat $F/rc)" = 0 ] && grep -q "^@@NET .*$WHY" $F/out.txt || fail "O4 the window's check says there is no network"
+P2="$(python -c "import socket; s=socket.socket(); s.bind(('127.0.0.1',0)); print(s.getsockname()[1])")"; reset; apks
+(sleep 6; cd "$SRV"; exec python -m http.server "$P2" --bind 127.0.0.1 > /dev/null 2>&1) & WEB=$!
+yes y 2>/dev/null | head -60 | rungui $NB "http://127.0.0.1:$P2"; { kill $WEB; wait $WEB; } 2>/dev/null
+[ "$(cat $F/rc)" = 0 ] && grep -q '^@@ASK 다시 시도할까요?' $F/out.txt && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "O5 the network is back: 다시 시도 goes on to the install"
+echo "OK[$WHO]: no network (reason, ask again, 404 as before, back again)"
+# --- end
 kit test; cp "$R/new/$ZIP" "$R/stable/$ZIP"   # newer stable only: a test-channel installer looks at 'test'
 run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기' $F/out.txt && [ "$(ver)" = "$CUR" ] || fail "8 the other channel's newer installer is not offered"
 kit orig; echo keep > "$F/kit/platform-tools.txt"; touch "$R/stable/$ZIP.bad"

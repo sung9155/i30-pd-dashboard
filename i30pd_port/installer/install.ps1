@@ -127,7 +127,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-31.1'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2027-01-02'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -185,7 +185,34 @@ function MaskPc([string]$t){
 function Log($m){ Add-Content -LiteralPath $Log -Value (MaskPc $m) -Encoding UTF8 }   # 기록 파일에만 (문제 제보용)
 function Note($m,[string]$c='Gray'){ Write-Host $m -ForegroundColor $c; Log $m }
 function Head($m){ $t = Get-Date -Format HH:mm:ss; Write-Host ''; if($Gui){ Write-Host "@@STEP $m" }; Write-Host "$m   [$t]" -ForegroundColor Cyan; Log "== $m == $t" }
+# --- 인터넷 탓인 실패 (2027-01-02): 기록을 보내 달라고 하지 않고 [다시 시도]를 묻는다. 자세한 오류는 기록 파일에만 ---
+# 답을 받지 못한 실패(이름 풀이 · 연결 · 시간 초과 · 끊김 · TLS)의 짧은 안내. 그 밖(404 등 HTTP 오류, 파일, 디스크)은 $null.
+# 인터넷이 되는지는 Windows가 이미 아는 상태(NLM)를 읽는다: 따로 접속해 보지 않는다. 실패한 뒤 안내 글을 고를 때만 쓴다.
+function NetText($err,[string]$url){
+  $net = $false
+  for($x = $err.Exception; $x; $x = $x.InnerException){
+    if($x -is [IO.FileNotFoundException] -or $x -is [IO.DirectoryNotFoundException]){ return $null }
+    if($x -is [Net.WebException]){ if($x.Response -or $x.Status -eq 'ProtocolError'){ return $null }; $net = $true }
+    if($x -is [Net.Sockets.SocketException]){ $net = $true }
+  }
+  if(-not $net){ return $null }
+  $on = $true; try { $on = [Activator]::CreateInstance([Type]::GetTypeFromCLSID([Guid]'DCB00C01-570F-4A9B-8D69-199FDBA5723B')).IsConnectedToInternet } catch {}
+  if(-not $on){ return '인터넷 연결 안 됨 · Wi-Fi나 랜선 확인' }
+  return "$(if($url -match '//([^/]*(?:google|bitbucket)[^/]*)'){ $Matches[1] } else { 'GitHub' }) 연결 안 됨 · 다른 인터넷으로 변경"
+}
+# 받기($get)를 하고 인터넷 탓으로 실패하면 묻고 다시 한다. 그만두면 그 오류를 그대로 던지고, 부른 쪽의 Die가 짧은 안내로 끝낸다.
+$script:NetMsg = $null
+function Net([string]$url,[scriptblock]$get,[string]$hint = ''){
+  while($true){
+    try { return (& $get) } catch {
+      $netm = NetText $_ $url; if(-not $netm){ throw }
+      Log "다운로드 실패: $url $($_.Exception.Message)"; Note $netm Yellow; if($hint){ Note $hint Gray }
+      if($Yes -or -not (Ask '다시 시도할까요?')){ $script:NetMsg = $netm; throw }
+    }
+  }
+}
 function Die($m,$code){
+  if($script:NetMsg){ Log "ERROR: $m"; Write-Host ''; Write-Host "중단: $($script:NetMsg)" -ForegroundColor Red; if($Gui){ Write-Host "@@DONE fail $($script:NetMsg)" }; exit $code }
   Write-Host ''; Write-Host $m -ForegroundColor Red; Log "ERROR: $m"
   Write-Host "기록 파일: $Log" -ForegroundColor Yellow
   Write-Host '문제를 알릴 때 이 기록 파일을 함께 보내 주세요.' -ForegroundColor Yellow
@@ -314,7 +341,8 @@ function SelfUpdate(){
     Remove-Item -Recurse -Force -LiteralPath $up -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $up | Out-Null
     Invoke-WebRequest -Uri $a.browser_download_url -OutFile $zip -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop
-  } catch { Log "새 설치기 확인 못 함: $($_.Exception.Message)"; Skip "새 설치기를 다운로드하지 못했습니다(인터넷 확인): $($_.Exception.Message)"; return }
+  } catch { Log "새 설치기 확인 못 함: $($_.Exception.Message)"; $m = NetText $_ $Api
+    if($m -and $CheckUpdate){ Write-Host "@@NET $m" }; if($Update){ $script:NetMsg = $m }; Skip "새 설치기를 다운로드하지 못했습니다(인터넷 확인): $($_.Exception.Message)"; return }
   $v = $null; $bad = $null
   try {
     $len = (Get-Item -LiteralPath $zip).Length; $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
@@ -390,10 +418,10 @@ function ReleaseInfo([string]$which,[bool]$test){
     $d = $(if($d -is [datetime]){ $d.ToString('yyyy-MM-dd') } else { ([string]$d).Substring(0, 10) })
     $t = $(if($test){ ([string]$j.name -replace '^테스트\s*[—-]\s*', '') + " · 갱신 $d" } else { "$($j.tag_name) · $d" })
     return [pscustomobject]@{ title = $t; lines = (NotesSummary ([string]$j.body)) }
-  } catch { Log "릴리스 정보 실패($which): $($_.Exception.Message)"; return $null }
+  } catch { Log "릴리스 정보 실패($which): $($_.Exception.Message)"; $script:RelNet = NetText $_ $Api; return $null }
 }
 function ShowNotes($rel,[string]$url){
-  if(-not $rel){ Note "버전 정보를 다운로드하지 못했습니다(인터넷 확인). 설치는 그대로 계속합니다. 전체 설명: $url" DarkGray; return }
+  if(-not $rel){ if($script:RelNet){ Note $script:RelNet Yellow }; Note "버전 정보 없음 · 전체 설명: $url" DarkGray; return }
   Head "이번 버전에 들어 있는 것 ($($rel.title))"
   foreach($l in $rel.lines){ Note $l Gray }
   Note "전체 설명: $url" DarkGray
@@ -573,14 +601,14 @@ function UsbStickMake(){
   $dir = Join-Path $LogDir 'usb'; Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path $dir | Out-Null
   try {
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}
-    $r = Invoke-WebRequest -Uri "$Api/$which" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
+    $r = Net $Api { Invoke-WebRequest -Uri "$Api/$which" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop }
     $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30-usb-update.zip' })[0]
   } catch { Die "릴리스 정보를 다운로드하지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
   if(-not $a){
     Die ("$ch 버전에는 아직 USB 업데이트 파일(i30-usb-update.zip)이 없습니다.`n" +
          "USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(정식/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요.") 2 }
   $zip = Join-Path $dir 'i30-usb-update.zip'
-  try { Fetch $a.browser_download_url $zip 'i30-usb-update.zip 다운로드 중' } catch { Die "USB 업데이트 파일을 다운로드하지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
+  try { Net $a.browser_download_url { Fetch $a.browser_download_url $zip 'i30-usb-update.zip 다운로드 중' } } catch { Die "USB 업데이트 파일을 다운로드하지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
   $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
   if((Get-Item -LiteralPath $zip).Length -ne [int64]$a.size -or ($a.digest -and $a.digest -ne "sha256:$sha")){ Die '다운로드한 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2 }
   try { Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $dir 'x') -Force -ErrorAction Stop } catch { Die "다운로드한 파일을 풀지 못했습니다: $($_.Exception.Message)" 2 }
@@ -650,7 +678,7 @@ if(-not $script:adbExe){
   if(-not (Ask 'Google 공식 주소에서 다운로드할까요?')){ Die 'adb가 없어 중단합니다.' 2 }
   $zip = Join-Path $LogDir 'platform-tools.zip'
   Note '다운로드 중...' Gray
-  try { Invoke-WebRequest -Uri $PT_URL -OutFile $zip -UseBasicParsing -ErrorAction Stop } catch { Die "다운로드 실패: $($_.Exception.Message)" 2 }
+  try { Net $PT_URL { Invoke-WebRequest -Uri $PT_URL -OutFile $zip -UseBasicParsing -ErrorAction Stop } } catch { Die "다운로드 실패: $($_.Exception.Message)" 2 }
   try { Expand-Archive -LiteralPath $zip -DestinationPath $ROOT -Force -ErrorAction Stop } catch { Die "압축 해제 실패: $($_.Exception.Message)" 2 }
   $script:adbExe = Join-Path $ROOT 'platform-tools\adb.exe'
   if(-not (Test-Path $script:adbExe)){ Die 'adb를 준비하지 못했습니다.' 2 }
@@ -684,9 +712,9 @@ foreach($app in $(if($NoApps){ @() } else { $Apps })){
   if($ok){ $app | Add-Member -NotePropertyName path -NotePropertyValue $local -Force; Note "$($app.apk): 설치기 폴더에 있는 파일을 씁니다 (위에서 고른 버전과 상관없이 이 파일이 설치됩니다)" Yellow; continue }
   $url = "$ApkBase/$($app.apk)"; $dst = Join-Path $LogDir $app.apk
   Note "$($app.apk): 폴더에 없어 다운로드합니다..." Gray
-  try { Fetch $url $dst "$($app.apk) 다운로드 중" } catch {
-    Die ("APK 다운로드 실패: $($app.apk)`n" +
-         "인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 다운로드한 APK 두 개를 'i30 PD 설치' 옆에 두고 실행하면 됩니다.`n" +
+  $beside = "인터넷이 안 되는 곳이라면, 다른 곳에서 다운로드한 APK 두 개를 'i30 PD 설치' 옆에 두고 실행하면 됩니다."
+  try { Net $url { Fetch $url $dst "$($app.apk) 다운로드 중" } $beside } catch {
+    Die ("APK 다운로드 실패: $($app.apk)`n$beside`n" +
          "$url`n$($_.Exception.Message)") 2
   }
   # APK(=ZIP)는 'PK'(0x50 0x4B)로 시작. 404 안내문 등이 저장된 경우를 거른다.
@@ -991,7 +1019,7 @@ if($BootFast){
   if(-not $java){
     Note '  Java(Eclipse Temurin 17, 약 44 MB) 다운로드 중...' Gray
     $z = Join-Path $LogDir 'jre17.zip'
-    try { Invoke-WebRequest -Uri $JreUrl -OutFile $z -UseBasicParsing -ErrorAction Stop } catch { BDie "Java를 다운로드하지 못했습니다(인터넷 확인).`n$JreUrl`n$($_.Exception.Message)" 2 }
+    try { Net $JreUrl { Invoke-WebRequest -Uri $JreUrl -OutFile $z -UseBasicParsing -ErrorAction Stop } } catch { BDie "Java를 다운로드하지 못했습니다(인터넷 확인).`n$JreUrl`n$($_.Exception.Message)" 2 }
     if((Sha $z) -ne $JreSha){ Remove-Item -Force $z; BDie 'Java 파일 해시가 맞지 않아 쓰지 않습니다. 다시 실행해 보세요.' 2 }
     Expand-Archive -LiteralPath $z -DestinationPath (Join-Path $LogDir 'jre17') -Force; Remove-Item -Force $z
     $java = (Get-ChildItem -Path (Join-Path $LogDir 'jre17') -Recurse -Filter java.exe | Select-Object -First 1).FullName
@@ -1003,7 +1031,7 @@ if($BootFast){
     $f = Join-Path $td $t.f
     if((Test-Path $f) -and (Sha $f) -eq $t.h){ continue }
     Note "  $($t.f) 다운로드 중..." Gray
-    try { Invoke-WebRequest -Uri $t.u -OutFile "$f.part" -UseBasicParsing -ErrorAction Stop } catch { BDie "$($t.f) 를 다운로드하지 못했습니다(인터넷 확인).`n$($t.u)`n$($_.Exception.Message)" 2 }
+    try { Net $t.u { Invoke-WebRequest -Uri $t.u -OutFile "$f.part" -UseBasicParsing -ErrorAction Stop } } catch { BDie "$($t.f) 를 다운로드하지 못했습니다(인터넷 확인).`n$($t.u)`n$($_.Exception.Message)" 2 }
     if($t.b64){ [IO.File]::WriteAllBytes($f, [Convert]::FromBase64String([IO.File]::ReadAllText("$f.part").Trim())); Remove-Item -Force "$f.part" }
     else { Move-Item -Force "$f.part" $f }
     if((Sha $f) -ne $t.h){ Remove-Item -Force $f; BDie "$($t.f) 해시가 맞지 않아 쓰지 않습니다." 2 }
@@ -1015,8 +1043,8 @@ if($BootFast){
     Remove-Item -Force -LiteralPath $bj -ErrorAction SilentlyContinue; $ba = $null
     foreach($w in 'latest','tags/test'){
       $u = $(if($w -eq 'latest'){ "$Releases/latest/download/$BuilderJar" } else { "$Releases/download/test/$BuilderJar" })
-      try { Invoke-WebRequest -Uri $u -OutFile $bj -UseBasicParsing -ErrorAction Stop }
-      catch { Log "빌더 다운로드 실패: $u $($_.Exception.Message)"; Remove-Item -Force -LiteralPath $bj -ErrorAction SilentlyContinue; continue }
+      try { Net $u { Invoke-WebRequest -Uri $u -OutFile $bj -UseBasicParsing -ErrorAction Stop } }
+      catch { Log "빌더 다운로드 실패: $u $($_.Exception.Message)"; Remove-Item -Force -LiteralPath $bj -ErrorAction SilentlyContinue; if($script:NetMsg){ break }; continue }
       try {
         $r = Invoke-WebRequest -Uri "$Api/$w" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
         $ba = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq $BuilderJar })[0]

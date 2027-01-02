@@ -27,6 +27,7 @@ javac -encoding UTF-8 -d "$T/cls" ../src/com/i30/installer/Adb.java ../src/com/i
 java -ea -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest notes || { echo "FAIL: release notes"; exit 1; }
 java -ea -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest resume "$T/dl" || { echo "FAIL: download resume"; exit 1; }
 java -ea -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest nohost "$T/nohost" || { echo "FAIL: no USB host"; exit 1; }
+java -ea -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest offline "$T/offline" || { echo "FAIL: offline"; exit 1; }
 PORT=$((20000 + RANDOM % 20000))
 python -X utf8 fake_adbd.py $PORT "$T/fake.log" "$T/server" & FAKE=$!
 for _ in $(seq 50); do grep -q ready "$T/fake.log" 2>/dev/null && break; sleep 0.1; done
@@ -134,4 +135,4 @@ grep -q 'ASK 글꼴 팩도 넣을까요?' "$T/out1.txt" || fail "1 asks about th
   && ! c 15 | grep -q evil && grep -q '새로 3 · 이미 있음 0' "$T/out15.txt" || fail "15 font pack pushed (3 files, nothing outside the folder)"
 ! c 16 | grep -q '^push /sdcard' && grep -q '새로 0 · 이미 있음 3' "$T/out16.txt" || fail "16 font pack already there: skipped"
 ! c 17 | grep -q '^push /sdcard' && grep -q '글꼴 팩: 다운로드한 파일이 릴리스 정보와 달라 건너뜁니다' "$T/out17.txt" && grep -q '설치 완료\|건너뜀' "$T/out17.txt" || fail "17 tampered font pack skipped, install goes on"
-echo "OK: phone installer flow (16 scenarios + phone app + download resume + no USB host)"
+echo "OK: phone installer flow (16 scenarios + phone app + download resume + offline + no USB host)"

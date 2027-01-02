@@ -39,7 +39,12 @@ final class Flow {
         /** The progress bar: what is going on and how far, 0..100 (-1: no telling, a moving bar); label null hides it. */
         default void progress(String label, int pct) {}
         default boolean cancelled() { return false; }
+        /** The system says this phone has working internet. Asked only after a real request failed, to say why; never stops anything by itself. */
+        default boolean online() { return true; }
+        /** A download that never reached GitHub: RETRY, KEPT (kept: when the file from before was downloaded, null if none) or 0 to stop. */
+        default int offline(String why, String kept) { return 0; }
     }
+    static final int RETRY = 1, KEPT = 2;
     interface Car {
         Adb.Transport waitCar(Ui ui) throws Exception;
         /** PackageManager.FEATURE_USB_HOST: without it Android's UsbService never starts the host side, so the car never shows up. */
@@ -48,9 +53,23 @@ final class Flow {
     enum Mode { INSTALL, UNINSTALL, DIAG, RECORD, LAUNCH_DASH, LAUNCH_HUB }
 
     /** A failure the user should read as is (no stack trace). */
-    static final class Stop extends Exception { Stop(String m) { super(m); } }
+    static class Stop extends Exception { Stop(String m) { super(m); } }
+    /** The network's fault, not the app's: [다시 시도], and no "send the log". online: the phone has internet, only GitHub did not answer. */
+    static final class NoNet extends Stop { NoNet(boolean online) { super(netText(online)); } }
+    static String netText(boolean online) {
+        boolean ko = Locale.getDefault().getLanguage().equals("ko");
+        return online ? ko ? "GitHub 연결 안 됨 · 다른 Wi-Fi나 데이터로 변경" : "Cannot reach GitHub · use another Wi-Fi or mobile data"
+                : ko ? "인터넷 연결 안 됨 · Wi-Fi나 데이터 확인" : "No internet · check Wi-Fi or mobile data";
+    }
+    /** A failed request that got no (whole) answer: no name, no connection, a timeout, a cut. Not an HTTP error (404 is a FileNotFoundException) or a full phone. */
+    static boolean net(Throwable e) {
+        for (; e != null; e = e.getCause())
+            if (e instanceof java.net.UnknownHostException || e instanceof java.net.SocketException || e instanceof java.net.SocketTimeoutException
+                    || e instanceof javax.net.ssl.SSLException || e instanceof java.net.ProtocolException || e instanceof java.io.EOFException) return true;
+        return false;
+    }
 
-    static final String VERSION = "2026-12-31";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2027-01-02";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -149,8 +168,9 @@ final class Flow {
         File fonts = null;
         if (mode == Mode.INSTALL) {
             ui.say("■ 앱 파일 다운로드");
-            String rel = releaseJson(base.endsWith("/download/test"), ui);
-            for (int i = 0; i < APPS.length; i++) apk[i] = fetch(base, APPS[i][0], dir, ui, rel);
+            String[] rel = {releaseJson(base.endsWith("/download/test"), ui)};
+            boolean[] kept = {false};
+            for (int i = 0; i < APPS.length; i++) apk[i] = fetch(base, APPS[i][0], dir, ui, rel, kept);
             if (ui.ask(FONT_ASK)) fonts = fontPack(base.endsWith("/download/test"), dir, ui);
         }
 
@@ -443,21 +463,32 @@ final class Flow {
         return d != null && d.matches("sha256:[0-9a-f]{64}") ? d.substring(7) : null;
     }
     static final String DIGEST_STOP = "다운로드한 파일이 릴리스 정보(SHA-256)와 다릅니다. 설치하지 않았습니다. 잠시 뒤 다시 하세요.";
-    private static File fetch(String base, String name, File dir, Ui ui, String rel) throws Exception {
+    /** rel[0]: releaseJson, asked again after a [다시 시도]. kept[0]: the files from before were chosen, so the next app's too, without asking. */
+    private static File fetch(String base, String name, File dir, Ui ui, String[] rel, boolean[] kept) throws Exception {
         File cache = new File(dir, base.endsWith("/test") ? "test" : "stable");
         if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
         File dst = new File(cache, name), part = new File(cache, name + ".part");
-        try {
-            download(base + "/" + name, part, ui);
-        } catch (Stop e) {
-            if (!dst.isFile() || ui.cancelled()) throw e;
-            ui.say(e.getMessage());
-            if (!ui.ask(name + "을(를) 다운로드하지 못했습니다. 이전에 다운로드한 파일(" + new SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(new Date(dst.lastModified())) + ")로 계속할까요?"))
-                throw e;
-            ui.say(name + ": 이전에 다운로드한 파일을 씁니다");
-            return dst;
+        String old = dst.isFile() ? new SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(new Date(dst.lastModified())) : null;
+        while (!kept[0] || old == null) {
+            try {
+                download(base + "/" + name, part, ui);
+                break;
+            } catch (NoNet e) {
+                if (ui.cancelled()) throw e;
+                int a = ui.offline(e.getMessage(), old);
+                if (a == RETRY) { if (rel[0] == null) rel[0] = releaseJson(base.endsWith("/test"), ui); continue; }
+                if (a != KEPT || old == null) throw e;
+                kept[0] = true;
+            } catch (Stop e) {
+                if (old == null || ui.cancelled()) throw e;
+                ui.say(e.getMessage());
+                if (!ui.ask(name + "을(를) 다운로드하지 못했습니다. 이전에 다운로드한 파일(" + old + ")로 계속할까요?")) throw e;
+                ui.say(name + ": 이전에 다운로드한 파일을 씁니다");
+                return dst;
+            }
         }
-        String want = digestOf(rel, name);   // a fresh download only: a kept file was checked when it came, and may be an older release's
+        if (kept[0] && old != null) { ui.say(name + ": 이전에 다운로드한 파일을 씁니다 (" + old + ")"); return dst; }
+        String want = digestOf(rel[0], name);   // a fresh download only: a kept file was checked when it came, and may be an older release's
         if (want != null && !sha256(part).equals(want)) {
             if (!part.delete()) part.deleteOnExit();
             throw new Stop(name + ": " + DIGEST_STOP);
@@ -474,6 +505,7 @@ final class Flow {
     static void download(String url, File dst, Ui ui, long pauseMs) throws Exception {
         String name = dst.getName().replace(".part", ""), what = name + " 다운로드 중", why = null;
         long got = 0;
+        boolean net = false;
         for (int t = 1; t <= TRIES; t++) {
             if (ui.cancelled()) throw new Stop("취소했습니다.");
             int code = -1; long size = -1;
@@ -497,18 +529,21 @@ final class Flow {
                         if (size > 0 && (int) (got * 100 / size) != last) ui.progress(what, last = (int) Math.min(100, got * 100 / size));
                     }
                 }
-                if (size > 0 && got < size) throw new IOException("중간에 끊김");
+                if (size > 0 && got < size) throw new java.io.EOFException("중간에 끊김");
                 why = null;
                 break;
             } catch (IOException e) {
                 why = (code > 0 ? "HTTP " + code + " · " : "") + got / 1024 + (size > 0 ? " / " + size / 1024 : "") + " KB · " + e;
+                net = code < 400 && net(e);
+                if (net && got == 0 && !ui.online()) break;   // no internet to begin with: say so at once
                 // missing (404, a file:// path that is not there): another try gets the same answer
                 if (e instanceof java.io.FileNotFoundException || code >= 400 && code < 500 && code != 408 && code != 429 || t == TRIES) break;
                 ui.say(name + ": 다시 다운로드 " + (t + 1) + "/" + TRIES + (got > 0 ? " (" + got / 1024 + " KB부터)" : "") + " · " + e.getClass().getSimpleName());
                 Thread.sleep(pauseMs * t);
             } finally { ui.progress(null, 0); }
         }
-        if (why != null) throw new Stop("다운로드 실패: " + name + " (" + why + ")\n인터넷 연결을 확인하세요.\n" + url);
+        if (why != null && net) { ui.say("다운로드 실패: " + name + " (" + why + ")\n" + url); throw new NoNet(ui.online()); }   // the details: in the log only
+        if (why != null) throw new Stop("다운로드 실패: " + name + " (" + why + ")\n" + url);
         // An APK (and the font pack) is a ZIP ('PK'); this rejects a saved 404 page.
         byte[] magic = new byte[2];
         try (InputStream in = new FileInputStream(dst)) { if (in.read(magic) != 2) magic[0] = 0; }
@@ -584,14 +619,14 @@ final class Flow {
      *  (v1.30.0 on); test: the phone-test pre-release (docs/PHONE_RELEASE.md). Nothing here touches a car. */
     static final String PHONE_PKG = "com.i30pd.seconddisplay", PHONE_APK = "seconddisplay.apk";
     static String phoneBase(boolean test) { return test ? RELEASES + "/download/phone-test" : RELEASES + "/latest/download"; }
-    static final String PHONE_FAIL = "다운로드 실패 · 인터넷 확인";
+    static final String PHONE_FAIL = "다운로드 실패 · 잠시 뒤 다시";
     /** phone.json, then the APK it names, checked against its sha256. installed: the phone's versionCode (-1 none). Returns the APK,
      *  or null when the phone already has that version. The result line goes to dir/phone_result.txt for [진단 기록]. */
     static File phoneApp(String base, long installed, String installedName, File dir, Ui ui) throws Exception {
         String result = "실패";
         try {
             String json;
-            try { json = get(base + "/phone.json", 15_000); } catch (IOException e) { result = "phone.json 다운로드 실패 (" + e + ")"; throw new Stop(PHONE_FAIL); }
+            try { json = get(base + "/phone.json", 15_000); } catch (IOException e) { ui.say(result = "phone.json 다운로드 실패 (" + e + ")"); throw net(e) ? new NoNet(ui.online()) : new Stop(PHONE_FAIL); }
             Matcher code = Pattern.compile("\"versionCode\"\\s*:\\s*(\\d+)").matcher(json);
             String name = field(json, "versionName", 0), sha = field(json, "sha256", 0), apk = field(json, "apk", 0);
             if (!code.find() || sha == null || !sha.matches("[0-9a-fA-F]{64}") || !PHONE_APK.equals(apk)) {
@@ -605,7 +640,7 @@ final class Flow {
             if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
             File dst = new File(cache, PHONE_APK);
             try { download(base + "/" + PHONE_APK, dst, ui); }
-            catch (Stop e) { result = "APK 다운로드 실패 (" + e.getMessage().replace('\n', ' ') + ")"; if (!dst.delete()) dst.deleteOnExit(); throw new Stop(PHONE_FAIL); }
+            catch (Stop e) { result = "APK 다운로드 실패 (" + e.getMessage().replace('\n', ' ') + ")"; if (!dst.delete()) dst.deleteOnExit(); if (e instanceof NoNet) throw e; ui.say(result); throw new Stop(PHONE_FAIL); }
             String got = sha256(dst);
             if (!got.equalsIgnoreCase(sha)) {
                 result = "해시 불일치 " + got;
@@ -640,18 +675,8 @@ final class Flow {
 
     static final String API = "https://api.github.com/repos/sung9155/i30-pd-dashboard/releases/";
     /** What a channel installs, for the screen: {"v1.8.2 · 2026-11-04", summary} for stable, {test title " · 갱신 " upload
-     *  date, summary} for test; null when offline. Same rules as the PC installers (install.ps1, 설치.command). */
-    static String[] release(boolean test, int heads) {
-        try {
-            URLConnection c = new URL(API + (test ? "tags/test" : "latest")).openConnection();
-            c.setConnectTimeout(8_000);
-            c.setReadTimeout(8_000);
-            c.setRequestProperty("User-Agent", "i30pd-installer");
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
-            try (InputStream in = c.getInputStream()) { byte[] buf = new byte[8192]; for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n); }
-            return describe(o.toString("UTF-8"), test, heads);
-        } catch (IOException e) { return null; }
-    }
+     *  date, summary} for test. Same rules as the PC installers (install.ps1, 설치.command). */
+    static String[] release(boolean test, int heads) throws IOException { return describe(get(API + (test ? "tags/test" : "latest"), 8_000), test, heads); }
     static String[] describe(String json, boolean test, int heads) {
         String tag = field(json, "tag_name", 0), name = field(json, "name", json.indexOf("\"tag_name\"")), body = field(json, "body", 0);
         String date = field(json, "published_at", 0);

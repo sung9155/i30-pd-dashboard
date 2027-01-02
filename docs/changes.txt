@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-0102d] 2027-01-02
+고침: 설정을 되돌리면 배운 기어비가 지워지던 것 | Fixed: learned gears lost when settings are restored
+고침: 플로팅 RPM 띠 칸이 사라지고 음악 모양 단수가 안 바뀌던 것 | Fixed: floating RPM bar gaps, old gear in the music shape
+고침: N앰프에서 언어 · 토크 단위를 바꿔도 옛 글자가 남던 것 | Fixed: N amp kept old text after a language or unit change
+시작할 때 멈칫함 줄임 · 영어 화면에 남던 한국어 고침 | Less stutter at the start; Korean left in English fixed
+차로 보조 해제음: 음악을 줄이지 않는 시험 선택, 처음 값 끔 | Lane assist off sound: mix with music (trial), off at first
+
 [car test-0102c] 2027-01-02
 수동 단수 읽기: 8단 차(싼타페 TM 등)에서 8단도 읽음 (실차 확인 전) | Manual gears: says 8 in 8-speed cars, not tried in a car
 1~7단과 처음 값(끔)은 그대로 | Gears 1–7 and off at first: as before
@@ -127,6 +134,12 @@ ECU 번호 읽기: 다른 시험 차종에서도 · 정차 중 누를 때만 (�
 [car test-1229d] 2026-12-29
 정식 v1.40.0에 들어간 것 포함 · 테스트 기능은 그대로 | Includes stable v1.40.0; test features stay
 설정: NEW 표시가 칸 이름을 가리던 것 고침 | Fixed: a NEW mark covered a setting's name
+
+[phone 2.89] 2027-01-02
+고침: 확인 중 정식 · 테스트를 바꾸면 앞에 고른 쪽이 나오던 것 | Fixed: update check kept the channel picked before
+고침: 읽을 수 없는 화면 파일을 가져오면 앱이 꺼지던 것 | Fixed: a screen file that cannot be read closed the app
+고침: 주행 리포트 목록이 사라질 수 있던 것 | Fixed: the drive list could be lost
+고침: 영어 화면에서 한국어로 나오던 거절 안내 | Fixed: some refusal messages stayed in Korean
 
 [phone 2.88] 2027-01-01
 리포트: AI 질문 버튼 — 증상과 차 기록을 글로 정리 | Report: Ask AI turns symptom and car data into text

@@ -69,7 +69,7 @@ final class Flow {
         return false;
     }
 
-    static final String VERSION = "2027-01-02.2";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2027-01-02.3";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",

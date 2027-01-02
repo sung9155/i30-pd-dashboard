@@ -22,6 +22,9 @@ public final class PhoneBugSweepTest {
         // 사용 화면 가져오기: a file app may give no stream (null) or throw a SecurityException: 읽기 실패, not a crash.
         String ma=src(PH+"MainActivity.java");int im=ma.indexOf("openInputStream(data.getData())");String rd=ma.substring(im,ma.indexOf("읽기 실패",im));
         check(rd.contains("if(in==null)throw")&&rd.contains("catch(IOException|RuntimeException e)"),"a file that cannot be read");
+        // 주행 리포트: the list is replaced by a rename over the old file, never deleted first.
+        String dl=src(PH+"DriveLog.java");int rw=dl.indexOf("private boolean rewrite(");
+        check(dl.substring(rw,dl.indexOf("public synchronized Trip car(",rw)).contains("if(!place(tmp,f))return false;"),"trips.jsonl replaced in place");
         System.out.println("PASS PhoneBugSweepTest");
     }
 }

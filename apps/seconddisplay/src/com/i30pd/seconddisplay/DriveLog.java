@@ -211,7 +211,8 @@ public final class DriveLog {
     /** trips.jsonl becomes keep (oldest first), through a temp file; the list follows (newest first). */
     private boolean rewrite(List<Trip> keep){
         StringBuilder b=new StringBuilder();for(Trip t:keep)b.append(t.summary()).append('\n');
-        try{File tmp=new File(dir,"trips.tmp");write(tmp,b.toString(),false);File f=new File(dir,"trips.jsonl");f.delete();if(!tmp.renameTo(f))return false;}catch(IOException e){return false;}
+        try{File tmp=new File(dir,"trips.tmp");write(tmp,b.toString(),false);File f=new File(dir,"trips.jsonl");if(!place(tmp,f))return false;}   // over the old one at once: a kill between a delete and the rename lost every drive
+       catch(IOException e){return false;}
         List<Trip> l=new ArrayList<Trip>(keep);Collections.reverse(l);trips=l;
         return true;
     }

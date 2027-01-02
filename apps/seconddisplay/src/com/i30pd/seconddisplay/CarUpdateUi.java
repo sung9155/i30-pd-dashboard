@@ -287,12 +287,14 @@ final class CarUpdateUi {
         relChecking=true;relState=null;refresh();
         final boolean t=test();
         new Thread("car-rel"){public void run(){
-            CarUpdate.Rel got=null;
+            CarUpdate.Rel got=null;boolean moved=false;
             try{CarUpdate.Rel r=CarUpdate.parse(relFile!=null?file(relFile):Update.get(CarUpdate.API+(t?"tags/test":"latest"),1<<20),t);
                 if(r==null)throw new IOException("release");
+                moved=t!=test();if(moved)return;   // 정식 | 테스트 tapped meanwhile: this answer is the other channel's
                 rel=got=r;a.prefs.edit().putString("car_rel",r.save()).putLong("car_rel_at",System.currentTimeMillis()).apply();}
-            catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"car release: "+e);relState=manual?"확인 실패":null;}
-            finally{relChecking=false;refresh();}
+            catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"car release: "+e);moved=t!=test();relState=manual?"확인 실패":null;}
+            finally{relChecking=false;refresh();
+                if(moved)a.runOnUiThread(new Runnable(){public void run(){check(manual||a.prefs.getString("car_ch",null)!=null);}});}   // the chosen one is asked now: chTap's own check found this one under way
             if(got!=null&&needs(got)&&!onCar(got)&&(manual||wifi()&&!rests(got)))prefetch(got);}}.start();
     }
     /** The bundle onto the phone, kept for sending without internet. */

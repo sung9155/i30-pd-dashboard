@@ -57,6 +57,7 @@ public final class NAmpTest {
         r.trim();check(r.amp.spectrum==null&&!r.amp.scroll(600,200,150,-50),"trim drops the spectrum and the queue");
         check(r.clusterTap(105,310),"PEAK");BufferedImage peaks=draw(r,m,t+200,song);r.trim();
         check(differ(peaks,draw(r,m,t+200,song))==0,"the peaks and the tracks played outlive a trim (home and back)");
+        keptWords();
         System.out.println("NAmpTest PASS");
     }
     static BufferedImage draw(PitRenderer r,Telemetry m,long now,MediaState.Snapshot song){
@@ -66,4 +67,14 @@ public final class NAmpTest {
     }
     static int differ(BufferedImage a,BufferedImage b){int n=0;for(int y=0;y<480;y++)for(int x=0;x<800;x++)if(a.getRGB(x,y)!=b.getRGB(x,y))n++;return n;}
     static void write(BufferedImage i,String dir,String name)throws java.io.IOException{javax.imageio.ImageIO.write(i,"png",new java.io.File(dir,name));}
+    /** The labels and units stand in the kept still part: another language or torque unit makes it again. */
+    private static void keptWords(){
+        final java.util.Set<String> said=new java.util.HashSet<String>();Canvas.textHook=(t,b)->said.add(t);
+        boolean was=PitRenderer.stillOn;int look=NAmpCluster.style,unit=Telemetry.torqueUnit;String lang=com.veloster.i18n.UiText.language();PitRenderer.stillOn=true;
+        try{PitRenderer p=new PitRenderer();p.setSymmetric(true);p.setPage(ClusterPicker.page(ClusterPicker.NAMP));NAmpCluster.style=2;Telemetry m=new Telemetry();long now=9_000_000;
+            for(String l:new String[]{"ko","en"})for(int u=0;u<2;u++){com.veloster.i18n.UiText.configure(l,l);Telemetry.setTorqueUnit(u);said.clear();now+=100;
+                p.draw(new Canvas(new java.awt.image.BufferedImage(800,480,1).createGraphics()),800,480,false,m,now,0,false,null);
+                if(!said.contains(Telemetry.TORQUE_UNITS[u]))throw new AssertionError("N앰프: the torque unit stays the old one ("+l+" "+Telemetry.TORQUE_UNITS[u]+")");}
+        }finally{Canvas.textHook=null;PitRenderer.stillOn=was;NAmpCluster.style=look;Telemetry.setTorqueUnit(unit);com.veloster.i18n.UiText.configure(lang,lang);}
+    }
 }

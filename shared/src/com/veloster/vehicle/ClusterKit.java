@@ -272,7 +272,7 @@ abstract class ClusterKit {
     /** Puts the still part down: from the kept bitmap, or drawn (/sdcard/i30pd_nostill). */
     protected final void still(Canvas c,long k){
         if(!PitRenderer.stillOn){stillPart(c);return;}
-        long own=k;
+        k=key(key(k,com.veloster.i18n.UiText.language().hashCode()),Telemetry.torqueUnit);long own=k;   // labels and units stand in it, in the stored one too
         k=key(key(key(k,System.identityHashCode(Theme.current())),Theme.modeAccent()),Look.key());
         if(phone)k=key(key(key(k,ex),ey),(overlay?1:0)|(noted?2:0));
         float w=800+ex,h=428+ey;boolean made=!stale(kStill,w,h);

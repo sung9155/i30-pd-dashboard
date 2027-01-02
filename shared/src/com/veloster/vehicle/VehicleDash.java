@@ -1766,7 +1766,9 @@ public final class VehicleDash extends View implements Runnable {
         boolean want=on&&new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_engine_out").exists();
         if(want==(outletServer!=null))return;
         if(!want){CarOutlet.open=false;android.net.LocalServerSocket ss=outletServer;outletServer=null;
-            try{new android.net.LocalSocket().connect(new android.net.LocalSocketAddress(CarOutlet.NAME));}catch(java.io.IOException e){/* wakes accept() (close alone does not on 4.2) */}
+            android.net.LocalSocket wake=new android.net.LocalSocket();
+            try{wake.connect(new android.net.LocalSocketAddress(CarOutlet.NAME));}catch(java.io.IOException e){/* wakes accept() (close alone does not on 4.2) */}
+            finally{try{wake.close();}catch(java.io.IOException e){/* never opened */}}
             try{ss.close();}catch(java.io.IOException e){}android.util.Log.i("VehicleDash","ENGINE outlet off");return;}
         try{final android.net.LocalServerSocket ss=new android.net.LocalServerSocket(CarOutlet.NAME);outletServer=ss;CarOutlet.open=true;
             new Thread("car-outlet"){public void run(){

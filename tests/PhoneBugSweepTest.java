@@ -19,6 +19,9 @@ public final class PhoneBugSweepTest {
         check(on>0&&!qe.substring(on,qe.indexOf('\n',on)).contains("removeCallbacks"),"show keeps the come-back timer");
         // 설치 앱: unfolding or split screen changes smallestScreenSize; undeclared, the screen was made again mid-install.
         check(src("i30pd_port/installer/android/AndroidManifest.xml").contains("|smallestScreenSize|"),"the installer's screen stays through a fold");
+        // 사용 화면 가져오기: a file app may give no stream (null) or throw a SecurityException: 읽기 실패, not a crash.
+        String ma=src(PH+"MainActivity.java");int im=ma.indexOf("openInputStream(data.getData())");String rd=ma.substring(im,ma.indexOf("읽기 실패",im));
+        check(rd.contains("if(in==null)throw")&&rd.contains("catch(IOException|RuntimeException e)"),"a file that cannot be read");
         System.out.println("PASS PhoneBugSweepTest");
     }
 }

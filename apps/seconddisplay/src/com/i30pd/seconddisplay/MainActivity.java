@@ -1241,11 +1241,11 @@ public final class MainActivity extends Activity {
         if(req==Dest.REQ_VOICE){Dest.heard(this,res,data);return;}   // 내비 목적지 음성 입력
         if(req==REQ_AUTO){autoOn();return;}   // back from a 차 켜지면 자동 실행 step (전체 화면 알림, companion, battery)
         if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
-            try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());
+            try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());if(in==null)throw new IOException("no stream");   // the file app died
                 java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
                 try{while((n=in.read(buf))>0)b.write(buf,0,n);}finally{in.close();}
                 importPages(b.toString("UTF-8"));}
-            catch(IOException e){toast("읽기 실패");}
+            catch(IOException|RuntimeException e){toast("읽기 실패");}
         }
     }
 

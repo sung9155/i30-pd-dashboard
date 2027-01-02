@@ -115,6 +115,11 @@ public class TapeProbe {
    b.playChime(null,8,1,true);wait(m+3);check(b.play(null,0,1),"a shift beep takes over");wait(m+4);check(last().stream==12&&AudioTrack.tracks.get(m+2).stopped,"on the alarm path");quiet();
    check(b.playChime(null,8,1),"the way before");wait(m+5);check(last().stream==12,"the alarm path by choice");quiet();
    MicomAudioManager.denyGroup=true;b.playChime(null,8,1,true);wait(m+6);check(last().stream==12&&last().playing,"no channel: not lost, the alarm path");quiet();MicomAudioManager.denyGroup=false;
+   // 에코's coin: never over it, on its channel or the alarm path instead; else as ever: over a key, on the alarm path, and nothing over the coin
+   b.playChime(null,8,1,true);wait(m+7);b.playCoin(null,500,1);Thread.sleep(60);check(n()==m+7&&!last().stopped,"no coin over it");quiet();
+   MicomAudioManager.denyGroup=true;b.playChime(null,8,1,true);wait(m+8);b.playCoin(null,500,1);Thread.sleep(60);check(n()==m+8&&!last().stopped,"nor on the alarm path");quiet();MicomAudioManager.denyGroup=false;
+   b.playCassette(null,1,1);wait(m+9);b.playCoin(null,500,1);wait(m+10);check(last().stream==12&&AudioTrack.tracks.get(m+8).stopped,"a coin over a key");check(!b.play(null,0,1)&&!b.playChime(null,8,1,true),"nothing over the coin");quiet();
+   b.playCoin(null,10,1);wait(m+11);check(last().stream==12,"a coin alone");quiet();
    check(S.size()==E.size(),"each closed once "+S+E);SystemClock.now+=2000;}
   // the micom gives the channel to another meanwhile: not ours to close
   {int e0=E.size(),m=n();b.playCassette(null,1,1);wait(m+1);Thread.sleep(20);SystemClock.now+=SoundYield.Channel.ACK_MS+1;MicomAudioManager.event(false,MIX);Thread.sleep(400);check(last().released&&E.size()==e0,"taken back: not closed again");S.remove(S.size()-1);}

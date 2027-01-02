@@ -80,7 +80,8 @@ final class ShiftBeep implements Runnable {
     void playCoin(EngineSound onPath,int den,float vol){
         int k=den>=500?2:den>=100?1:0;
         if(onPath!=null){onPath.mixBeep(coinPcm(k,true),vol);return;}
-        send(coinPcm(k,false),vol,"coin-clink");
+        synchronized(path){if(busy&&rank==BESIDE)return;   // 차로 보조 해제음 is never cut short by a coin
+            send(coinPcm(k,false),vol,"coin-clink");}
     }
     /** The 카세트 screen's key sounds (res/raw, 16-bit mono 22.05 kHz little-endian): LATCH a key that stays down (PLAY, PAUSE),
      *  UP a held key popping back up (stop), TAP a key that springs straight back (track skip). Resynthesised from the band

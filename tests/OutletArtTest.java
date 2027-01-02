@@ -28,6 +28,8 @@ public final class OutletArtTest {
         }
         synchronized String find(String start){for(String l:lines)if(l.startsWith(start))return l;return null;}
     }
+    /** Waits for what must come, up to 5 s: a busy PC starts a thread later than any fixed sleep. */
+    static void until(java.util.concurrent.Callable<Boolean> c)throws Exception{for(int i=0;i<500&&!c.call();i++)Thread.sleep(10);}
     static byte[] jpeg(int n){byte[] b=new byte[n];for(int i=0;i<n;i++)b[i]=(byte)(i*7+3);b[0]=(byte)0xff;b[1]=(byte)0xd8;b[2]=(byte)0xff;return b;}
 
     /** While our engine sound plays the picture is made ART_LATER_MS after it was asked for (a song change decodes the screen's own
@@ -36,13 +38,13 @@ public final class OutletArtTest {
         final java.util.List<String> made=java.util.Collections.synchronizedList(new java.util.ArrayList<String>());final CarOutlet.ArtSource was=CarOutlet.artSource;
         CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){made.add(k);return OutletArtTest.jpeg(100);}};
         CarOutlet.ArtOut a=new CarOutlet.ArtOut();
-        CarOutlet.artAsk(a,"{\"cmd\":\"artreq\",\"k\":\"a\\nx\",\"len\":0}");CarOutlet.artStep(a,1000);Thread.sleep(150);check(made.size()==1,"no engine sound: made at once");
+        CarOutlet.artAsk(a,"{\"cmd\":\"artreq\",\"k\":\"a\\nx\",\"len\":0}");CarOutlet.artStep(a,1000);until(()->made.size()>0);check(made.size()==1,"no engine sound: made at once");
         java.lang.reflect.Field f=Class.forName("com.veloster.vehicle.EngineSynth").getDeclaredField("playing");f.setAccessible(true);
         java.util.concurrent.atomic.AtomicInteger playing=(java.util.concurrent.atomic.AtomicInteger)f.get(null);playing.incrementAndGet();
         try{CarOutlet.artAsk(a,"{\"cmd\":\"artreq\",\"k\":\"b\\nx\",\"len\":0}");
             for(long t=2000;t<4400;t+=81)check(CarOutlet.artStep(a,t)==null,"nothing sent meanwhile");Thread.sleep(150);check(made.size()==1,"not while the song changes: "+made);
             CarOutlet.artAsk(a,"{\"cmd\":\"artreq\",\"k\":\"c\\nx\",\"len\":0}");CarOutlet.artStep(a,4500);CarOutlet.artStep(a,6900);Thread.sleep(150);check(made.size()==1,"a newer track: its own wait");
-            CarOutlet.artStep(a,7000);Thread.sleep(150);check(made.size()==2&&made.get(1).startsWith("c"),"then the newest only: "+made);
+            CarOutlet.artStep(a,7000);until(()->made.size()>1);check(made.size()==2&&made.get(1).startsWith("c"),"then the newest only: "+made);
             String l=CarOutlet.artStep(a,7100);check(l!=null&&l.startsWith("{\"artp\":1,\"k\":\"c"),"and sent: "+l);
         }finally{playing.decrementAndGet();CarOutlet.artSource=was;}
     }
@@ -53,7 +55,7 @@ public final class OutletArtTest {
         final Phone out=new Phone(cmd);final Telemetry m=new Telemetry();
         CarOutlet.open=true;
         Thread c=new Thread(){public void run(){try{CarOutlet.stream(in,out,false);}catch(java.io.IOException e){throw new RuntimeException(e);}}};c.start();
-        Thread.sleep(200);
+        until(()->out.find("{\"hello\":")!=null);
         check(out.find("{\"hello\":").contains("\"artp\":1"),"the hello says the car sends its art: "+out.find("{\"hello\":"));
         cmd.write("{\"cmd\":\"artreq\",\"k\":\"iu\\n밤편지\",\"len\":0}\n".getBytes("UTF-8"));cmd.flush();
         int n=50;long t0=System.currentTimeMillis();   // 4 s of hscan: one chunk every 81 ms
@@ -68,9 +70,9 @@ public final class OutletArtTest {
         check(sent==n,"every published state sent once with the art going: "+sent+" of "+n);
         long maxGap=0;for(int i=1;i<st.size();i++)maxGap=Math.max(maxGap,st.get(i)-st.get(i-1));
         check(maxGap<200,"states keep their pace: max gap "+maxGap+" ms");
-        cmd.write("{\"cmd\":\"artreq\",\"k\":\"none\\nx\",\"len\":0}\n".getBytes("UTF-8"));cmd.flush();Thread.sleep(600);
+        cmd.write("{\"cmd\":\"artreq\",\"k\":\"none\\nx\",\"len\":0}\n".getBytes("UTF-8"));cmd.flush();until(()->out.find("{\"artp\":0,")!=null);
         check(out.find("{\"artp\":0,\"k\":\"none\\nx\"}")!=null,"none: one line");
-        cmd.write(("{\"cmd\":\"artreq\",\"k\":\"iu\\n밤편지\",\"len\":"+img.length+"}\n").getBytes("UTF-8"));cmd.flush();Thread.sleep(600);
+        cmd.write(("{\"cmd\":\"artreq\",\"k\":\"iu\\n밤편지\",\"len\":"+img.length+"}\n").getBytes("UTF-8"));cmd.flush();until(()->out.find("{\"artp\":2,")!=null);
         check(out.find("{\"artp\":2,")!=null&&out.artLines==partsN,"the phone has it (same length): one line, no parts");
         CarOutlet.open=false;c.join(2000);check(!c.isAlive(),"the loop ends");
         later();

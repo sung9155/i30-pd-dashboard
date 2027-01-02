@@ -49,6 +49,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     static final int BG = 0xff101315, CARD = 0xff1c303b, CARD_OFF = 0xff161b1e, ACCENT = 0xffa4d9ef, LINE = 0xff233b46,
             GO = 0xff3ddc84, GO_TEXT = 0xff06140c, BAND = 0xff3a3226, AMBER = 0xffffb84d, LOG_BG = 0xff040506, DIM = 0xff8fa0a8,
             TEXT = 0xffe8eef0, FACE = 0xff202023;   // FACE: B's button face (Look.S2)
+    private static final int LOG_MIN = 96;   // dp
     private TextView log;
     private ScrollView scroll;
     private TextView installBtn, removeBtn, launchBtn, diagBtn, recordBtn, cancelBtn, refreshBtn, updateBtn;
@@ -235,11 +236,21 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         log.setTypeface(Typeface.MONOSPACE);
         log.setTextIsSelectable(true);
         log.setPadding(dp(12), dp(10), dp(12), dp(10));
-        scroll = new ScrollView(this);
+        scroll = new ScrollView(this) {   // takes the space the rest leaves; no space left (landscape, large text): LOG_MIN, and the page scrolls
+            @Override protected void onMeasure(int w, int h) {
+                super.onMeasure(w, MeasureSpec.getMode(h) == MeasureSpec.EXACTLY ? h : MeasureSpec.makeMeasureSpec(dp(LOG_MIN), MeasureSpec.EXACTLY));
+            }
+        };
+        scroll.setNestedScrollingEnabled(true);   // a drag on the log moves the log first, then the page
         scroll.setBackground(shape(LOG_BG, 0, 12));
         scroll.addView(log);
         root.addView(scroll, lp(-1, 0, 1, dp(10)));
-        setContentView(root);
+        root.setFocusableInTouchMode(true);   // or the log (selectable text) takes the first focus and the page opens at the bottom
+        ScrollView page = new ScrollView(this);
+        page.setFillViewport(true);
+        page.setBackgroundColor(BG);
+        page.addView(root);
+        setContentView(page);
         enable(true);
         pick(getPreferences(0).getBoolean(TEST_SEL, false));   // the picked channel outlives the app (Android 11-: allowing installs restarts it)
         refresh(false);
@@ -765,7 +776,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     @Override public void say(String m) {
         runOnUiThread(() -> {
             log.append(m + "\n");
-            scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+            scroll.post(() -> scroll.scrollTo(0, log.getHeight()));   // not fullScroll: it moves the focus, and the page would jump to the log
         });
     }
 

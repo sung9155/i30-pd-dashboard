@@ -5,7 +5,8 @@ NOTICE.md) with its own voice Sohee. Nobody's recording or cloned voice. Writes 
 
   pip install torch qwen-tts soundfile librosa
   python scripts/gear_voice.py MODEL_DIR TAKE_DIR [OUT_DIR]     MODEL_DIR: Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice at 85e237c1
-A take already in TAKE_DIR is not made again.
+A take already in TAKE_DIR is not made again. Made again on the same PC, the Korean words came out the same
+(three checked) but the English rows did not: the .pcm files in the repo are the words chosen, keep them; listen before replacing any.
 """
 import sys
 from pathlib import Path

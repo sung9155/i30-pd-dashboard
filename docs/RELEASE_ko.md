@@ -44,7 +44,7 @@ python -X utf8 scripts/release.py test --publish
 - 정식 브랜치는 beta의 내용 전체에서 시작해(`git merge`가 아니라 부모는 main과 beta, 내용은 beta와 같은 커밋), 넣지 않을 기능의 커밋을 새것부터 `git revert`하고, 스위치가 있는 것은 스위치(`SettingsLayout`, 폰 `CarUpdateUi.SPEED_PROBE`)로 끕니다.
 - **크루즈 · 차로 표시(test-1229k)는 실차에서 확인할 때까지 정식에서 `SettingsLayout.CRUISE_LANE=false`.** 값 읽기, 상단 바, 설정 칸, 네온 드라이브 · 내 차 3D의 선, 폰으로 보내는 줄, 차로 보조 해제음(test-1230a)이 함께 꺼진다. 정식 `changes.txt`에서도 뺀다.
 - **OBD로 읽기(표준형 내비, test-1231f)는 정식에서 `SettingsLayout.OBD_ONLY=false`.** 설정 줄이 안 보이고 요청도 나가지 않는다. 실차에서 답이 오는 것을 확인하기 전에는 켜지 않는다. 정식 `changes.txt`에서도 뺀다.
-- **기어 음성(test-0102a · 0102b)은 실차에서 확인할 때까지 정식에서 `SettingsLayout.GEAR_VOICE=false`.** 설정 칸이 빠지고 저장된 켬도 무시한다. 정식 `changes.txt`에서도 뺀다.
+- **기어 음성(test-0102a · 0102b · 0102c)은 정식에서 `SettingsLayout.GEAR_VOICE=false`.** i30 PD는 실차 확인(owner 2027-01-02), 8단(싼타페 TM 등)은 실차 미확인. 정식에서 켤지는 owner가 정한다. 설정 칸이 빠지고 저장된 켬도 무시한다. 정식 `changes.txt`에서도 뺀다.
 - **i40 · 맥스크루즈 · 쏘나타 하이브리드 · 아이오닉 하이브리드(test-1230d) · 그랜저 IG 하이브리드(test-1231f)는 test에만 있다.** 정식에 넣을지는 owner가 정한다. 넣으면 설치 안내 페이지(`scripts/install_page`)의 차 목록과 `OTHER_CARS_ko.md`의 "테스트 버전" 문구를 함께 바꾼다.
 - 다음 정식에서 beta를 그냥 merge하면 되돌린 기능이 **돌아오지 않습니다**(git은 이미 합친 커밋으로 봄). 같은 방법으로 beta의 내용에서 다시 시작합니다.
 - 정식을 낸 뒤 beta에는 `git merge -s ours`로 이력만 잇고, 업데이트 내역과 문서만 손으로 옮깁니다. 그냥 merge하면 beta의 기능이 지워집니다.

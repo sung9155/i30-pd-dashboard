@@ -162,13 +162,13 @@ final class ShiftBeep implements Runnable {
         return send(Chimes.pcm(s,false),vol,"speed-chime");
     }
     /** 기어 음성 (GearVoice.WORDS in both languages; res/raw gear_ko_*.pcm · gear_en_*.pcm, 16-bit mono 22.05 kHz little-endian, NOTICE.md), read when first said. */
-    private static final short[][] GEAR=new short[24][],GEAR_MIX=new short[GEAR.length][];
+    private static final short[][] GEAR=new short[26][],GEAR_MIX=new short[GEAR.length][];
     /** Says word w in lang (1 GearVoice.KO, 2 EN; the class is not named in code: the sound tests build this file alone) on the same paths as playChime(); how long it sounds in ms, 0 when it was not played. */
     int playGear(EngineSound onPath,final int lang,final int w,final float vol){
         if(lang!=1&&lang!=2)return 0;
-        final int k=(lang-1)*12+w;
+        final int k=(lang-1)*13+w;
         synchronized(GEAR){if(GEAR[k]==null){
-            short[] d=raw(context,(lang==1?"gear_ko_":"gear_en_")+"prndm1234567".charAt(w));if(d==null)return 0;
+            short[] d=raw(context,(lang==1?"gear_ko_":"gear_en_")+"prndm12345678".charAt(w));if(d==null)return 0;
             int lead=Math.round(RATE*0.06f);short[] o=new short[lead+d.length];System.arraycopy(d,0,o,lead,d.length);
             GEAR_MIX[k]=half(o,lead);GEAR[k]=o;}}
         int ms=GEAR[k].length*1000/RATE;

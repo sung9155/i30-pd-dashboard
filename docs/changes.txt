@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-0102c] 2027-01-02
+수동 단수 읽기: 8단 차(싼타페 TM 등)에서 8단도 읽음 (실차 확인 전) | Manual gears: says 8 in 8-speed cars, not tried in a car
+1~7단과 처음 값(끔)은 그대로 | Gears 1–7 and off at first: as before
+
 [car test-0102b] 2027-01-02
 기어 음성: 한국어(주차 · 후진) · 영어(Park · Reverse) 중 고름 | Gear voice: Korean or English words
 수동으로 옮기면 "수동" · "Manual"도 읽음 | It also says "Manual" in the manual gate

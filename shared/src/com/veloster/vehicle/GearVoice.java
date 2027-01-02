@@ -8,6 +8,7 @@ package com.veloster.vehicle;
  *  - A place counts after SETTLE_MS of values there. P to D passes R and N in 77 to 168 ms each in the owner's recordings.
  *  - A gear counts after GEAR_MS: in the recordings no two changes in the gate were under 0.98 s apart. The gear in when the gate is entered
  *    is not said (the word for the gate is), the next change is.
+ *  - 8 comes only from a car that has it: Telemetry takes none on a PD, so nothing here asks which car it is.
  *  - What is over before it could be said (another sound on) is dropped, so is a word LATE_MS old: never a queue. Of quick shifts only the
  *    last is said, and not when it is the gear last said.
  *  - A manual has no lever (selector() gives -1), and before it is told from a DCT its frozen P never changes: silent.
@@ -15,8 +16,8 @@ package com.veloster.vehicle;
 final class GearVoice {
     static final long SETTLE_MS = 600, GEAR_MS = 250, LATE_MS = 1000;
     /** What can be said, by due(): the places, then the gears. */
-    static final String WORDS = "PRNDM1234567";
-    static final int D = 3, M = 4, GEARS = 7;
+    static final String WORDS = "PRNDM12345678";
+    static final int D = 3, M = 4, GEARS = 8;
     /** 끔 · 한국어 · 영어 (SettingsLayout.GEAR_LANGS). */
     static final int OFF = 0, KO = 1, EN = 2;
     public static volatile int lang;

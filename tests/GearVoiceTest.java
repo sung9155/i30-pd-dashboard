@@ -61,8 +61,8 @@ public final class GearVoiceTest {
             for(int i=0;i<200;i++){t+=81;m.hscanPd(0xc7,0x1d,new byte[]{0,(byte)(i<100?P:R),0,0,0,0,0,(byte)i},t);v.feed(m.snapshot(t),mt,t);check(v.due()<0,"a picked manual: never");}}
         GearVoice.lang=GearVoice.OFF;GearVoice.gears=false;
         // the words in the APK: 16-bit mono 22.05 kHz, short, quiet at both ends, not clipped, alike in loudness
-        double[] rms=new double[24];double low=1e9,high=-1e9;
-        for(int k=0;k<24;k++){String f="apps/dashboard/res/raw/gear_"+(k<12?"ko_":"en_")+"prndm1234567".charAt(k%12)+".pcm";byte[] b=java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(System.getProperty("vn.root","."),f));
+        double[] rms=new double[26];double low=1e9,high=-1e9;
+        for(int k=0;k<26;k++){String f="apps/dashboard/res/raw/gear_"+(k<13?"ko_":"en_")+"prndm12345678".charAt(k%13)+".pcm";byte[] b=java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(System.getProperty("vn.root","."),f));
             int n=b.length/2,peak=0;double sum=0,x1=0,y1=0,z1=0;check(b.length%2==0&&n>=Chimes.RATE/4&&n<=Chimes.RATE*8/10,f+": "+n*1000L/Chimes.RATE+" ms");
             for(int i=0;i<n;i++){int v=(short)(b[2*i]&255|b[2*i+1]<<8);peak=Math.max(peak,Math.abs(v));double y=.87*(y1+v-x1),z=.87*(z1+y-y1);x1=v;y1=y;z1=z;sum+=z*z;if(i<20||i>=n-20)check(Math.abs(v)<700,f+": a click at "+i);}
             rms[k]=10*Math.log10(sum/n);low=Math.min(low,rms[k]);high=Math.max(high,rms[k]);check(peak>8000&&peak<32000,f+": peak "+peak);}
@@ -96,6 +96,19 @@ public final class GearVoiceTest {
         for(long gap:new long[]{3000,60000}){Car c=new Car(true);c.gear=3;c.at(D,3000).gear(3,3000).cut(gap).gear(5,3000).is("M","the first gear after "+gap+" ms without");c.gear(4,2000).is("M4","then as ever");}
         {Car c=new Car(true);c.gear=3;c.at(D,3000).gear(3,3000).cut(900).gear(4,2000).is("M4","a hitch of 0.9 s is no break");}
         {Car c=new Car(false);for(int g=1;g<7;g++){c.gear=g;c.at(P,2000);}c.is("","a manual's gears: never");}
-        GearVoice.gears=false;
+        eighth();GearVoice.gears=false;
+    }
+    /** The 8th gear: a Santa Fe TM's (8AT) is said, a PD's 7DCT has none and its others are as ever. */
+    private static void eighth(){
+        CarModel was=CarModel.current();
+        try{for(int lang=GearVoice.KO;lang<=GearVoice.EN;lang++){GearVoice.lang=lang;CarModel.use("tm_kr");
+                Car c=new Car(true);c.gear=6;c.at(D,3000).gear(6,3000).gear(7,1000).gear(8,2000).is("M78","TM: up into 8th");check(c.took>=GearVoice.GEAR_MS&&c.took<=GearVoice.GEAR_MS+170,"8 said "+c.took+" ms after");
+                c.gear(7,1000).gear(8,1000).is("M7878","down and up again");c.at(D,3000).is("M7878D","8th in D: never");
+                c=new Car(true);c.gear=8;c.at(D,3000).gear(8,3000).is("M","TM: into the gate in 8: only 수동");c.gear(7,2000).is("M7","then the next");
+                c=new Car(true);c.word=550;c.gear=8;c.at(D,3000).gear(8,3000).gear(7,200).gear(6,200).gear(5,3000).is("M5","TM: 8 7 6 5 quickly: only the last");
+                GearVoice.gears=false;c=new Car(true);c.gear=7;c.at(D,3000).gear(7,3000).gear(8,3000).is("M","TM: 수동 단수 off: no 8");GearVoice.gears=true;
+                CarModel.use("pd_kr");c=new Car(true);c.gear=6;c.at(D,3000).gear(6,3000).gear(7,1000).gear(8,2000).gear(7,1000).is("M7","PD: no 8th gear");c.gear(6,1000).is("M76","PD: the rest as ever");}
+            GearVoice.lang=GearVoice.OFF;CarModel.use("tm_kr");Car c=new Car(true);c.gear=7;c.at(D,3000).gear(7,3000).gear(8,3000).is("","TM: 기어 음성 off: nothing");
+        }finally{CarModel.use(was.product);GearVoice.lang=GearVoice.KO;}
     }
 }

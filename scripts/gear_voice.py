@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""기어 음성 (GearVoice): the words in apps/dashboard/res/raw/gear_{ko,en}_{p,r,n,d,m,1..7}.pcm, made by Qwen3-TTS (Apache-2.0,
+"""기어 음성 (GearVoice): the words in apps/dashboard/res/raw/gear_{ko,en}_{p,r,n,d,m,1..8}.pcm, made by Qwen3-TTS (Apache-2.0,
 NOTICE.md) with its own voice Sohee. Nobody's recording or cloned voice. Writes files only, plays nothing.
 
   pip install torch qwen-tts soundfile librosa
@@ -20,12 +20,16 @@ SETS = {"ko": {"p": "주차.", "r": "후진.", "n": "중립.", "d": "전진.", "
         "kg": {str(i + 1): w for i, w in enumerate("일단. 이단. 삼단. 사단. 오단. 육단. 칠단.".split())},
         "en": {"p": "Park.", "r": "Reverse.", "n": "Neutral.", "d": "Drive.", "m": "Manual."},
         "eg": {str(i + 1): w for i, w in enumerate("First. Second. Third. Fourth. Fifth. Sixth. Seventh.".split())}}
+# 8 came later (test-0102c), in batches of its own: the same seed gives other sounds once the texts change.
+SETS["kh"] = {"8": "팔단."}
+SETS["eh"] = {**SETS["eg"], "8": "Eighth."}
 # The takes chosen (owner 2027-01-02, by ear; before that the right word by speech recognition). Korean: a word a take, its seed.
 # English is steadier read as one row and cut at the pauses: seed * 10 + its place in ROWS.
 PICKS = {"ko": {"p": 8, "r": 6, "n": 0, "d": 2, "m": 3}, "kg": {"1": 1, "2": 5, "3": 7, "4": 1, "5": 11, "6": 4, "7": 1},
          "en": {"p": 130, "r": 151, "n": 130, "d": 160, "m": 130},
-         "eg": {"1": 153, "2": 163, "3": 144, "4": 153, "5": 144, "6": 133, "7": 134}}
-ROWS = ["en", "en", "en", "eg", "eg"]
+         "eg": {"1": 153, "2": 163, "3": 144, "4": 153, "5": 144, "6": 133, "7": 134},
+         "kh": {"8": 222}, "eh": {"8": 153}}   # the takes nearest to 1-7 in pitch and length, clear to speech recognition
+ROWS = ("en", "en", "en", "eg", "eg")
 RATE = 22050                     # ShiftBeep's own track
 LOUD, PEAK = 10 ** (-18.3 / 20), .95   # A-weighted: the four words of test-0102a; a word that would clip stays quieter (1.3 dB at most)
 
@@ -42,13 +46,16 @@ def takes(model, folder):
         torch.manual_seed(seed)
         return tts.generate_custom_voice(text=texts, language=[lang] * len(texts), speaker=["Sohee"] * len(texts), max_new_tokens=most)
     for s, n in need:
-        if s[0] == "k":
+        if s == "kh":   # eight takes a seed: seed * 10 + its place
+            made, rate = say(n // 10, [SETS[s]["8"]] * 8, "Korean", 22)
+            sf.write(folder / f"{s}_{n}_8.wav", made[n % 10], rate)
+        elif s[0] == "k":
             made, rate = say(n, list(SETS[s].values()), "Korean", 22)
             for k, x in zip(SETS[s], made):
                 sf.write(folder / f"{s}_{n}_{k}.wav", x, rate)
-    for seed in sorted({n // 10 for s, n in need if s[0] == "e"}):
-        made, rate = say(seed, [" ".join(SETS[s].values()) for s in ROWS], "English", 115)
-        for i, (s, x) in enumerate(zip(ROWS, made)):
+    for seed, rows in sorted({(n // 10, ("eh",) * 5 if s == "eh" else ROWS) for s, n in need if s[0] == "e"}):
+        made, rate = say(seed, [" ".join(SETS[s].values()) for s in rows], "English", 135 if rows[0] == "eh" else 115)
+        for i, (s, x) in enumerate(zip(rows, made)):
             if seed * 10 + i in PICKS[s].values():
                 for k, y in zip(SETS[s], words(x, rate, len(SETS[s]))):
                     sf.write(folder / f"{s}_{seed * 10 + i}_{k}.wav", y, rate)

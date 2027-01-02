@@ -23,6 +23,7 @@ for p in ("latest", "tags/test"): open(os.path.join(d, p), "w", encoding="utf-8"
 PY
 }
 rel "$T/rel"
+! grep -n "\.getLongVersionCode(" ../src/com/i30/installer/*.java || { echo "FAIL: getLongVersionCode is Android 9+, the app runs from 8.0"; exit 1; }
 javac -encoding UTF-8 -d "$T/cls" ../src/com/i30/installer/Adb.java ../src/com/i30/installer/Flow.java ../../../../shared/src/com/veloster/diagnostics/Report.java FlowTest.java
 java -ea -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest notes || { echo "FAIL: release notes"; exit 1; }
 java -ea -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest resume "$T/dl" || { echo "FAIL: download resume"; exit 1; }

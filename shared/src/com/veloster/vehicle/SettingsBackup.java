@@ -78,9 +78,9 @@ public final class SettingsBackup {
         write(f,t);kept=t;return true;
     }
     public static String read(java.io.File f) throws java.io.IOException {
-        byte[] b=new byte[(int)f.length()];
-        java.io.DataInputStream in=new java.io.DataInputStream(new java.io.FileInputStream(f));try{in.readFully(b);}finally{in.close();}
-        return new String(b,"UTF-8");
+        java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] k=new byte[8192];   // to its end, not f.length(): that is 0 for a /proc file
+        java.io.FileInputStream in=new java.io.FileInputStream(f);try{for(int n;(n=in.read(k))>0;)b.write(k,0,n);}finally{in.close();}
+        return b.toString("UTF-8");
     }
 
     // ---- 설정 내보내기 · 가져오기 (USB): one readable JSON file at the stick's root --------------------------------------

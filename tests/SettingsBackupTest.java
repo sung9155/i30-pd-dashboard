@@ -26,6 +26,7 @@ public final class SettingsBackupTest {
         // the file: written whole, replaced whole
         java.io.File dir=java.nio.file.Files.createTempDirectory("backup").toFile(),f=new java.io.File(new java.io.File(dir,"sub"),"settings.txt");
         SettingsBackup.write(f,text);check(SettingsBackup.read(f).equals(text),"written and read");
+        check(SettingsBackup.read(new java.io.File(f.getPath()){@Override public long length(){return 0;}}).equals(text),"a /proc file says it is 0 long: read all the same (/proc/mounts, where the USB stick is looked up)");
         SettingsBackup.write(f,"f\tk\ti\t1\n");check(SettingsBackup.read(f).equals("f\tk\ti\t1\n")&&f.getParentFile().list().length==1,"replaced, no temporary file left");
         // keep: the settings as they are when it runs, only when they changed; the app ending on the way leaves the last whole file
         final Map<String,Map<String,Object>> live=new TreeMap<String,Map<String,Object>>(back);

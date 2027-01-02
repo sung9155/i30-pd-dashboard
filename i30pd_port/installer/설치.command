@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-29'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2027-01-02'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -110,7 +110,31 @@ finish() { mask_log; if [ -n "$GUI" ]; then if [ "$1" = 0 ]; then printf '@@DONE
 ' "${2:+ $2}"; else printf '@@DONE fail %s
 ' "${2:-사용자 취소}"; fi; exit "$1"; fi
           [ -z "$YES" ] && { echo; read -r -p '창을 닫으려면 Enter' _; }; exit "$1"; }
-die()  { printf '\n\033[31m%s\033[0m\n' "$1"; log "ERROR: $1"; mask_log
+# --- 인터넷 탓인 실패 (2027-01-02, install.ps1 NetText·Net과 같음): 기록을 보내 달라고 하지 않고 [다시 시도]를 묻는다. 자세한 오류는 기록 파일에만 ---
+# $1 = curl 종료 코드, $2 = 주소 → 짧은 안내. 답을 받지 못한 실패만(22 = HTTP 404 등은 아님: 1). 인터넷은 기본 경로가 있는지로만 본다(따로 접속하지 않는다).
+net_text() {
+  case "$1" in 5|6|7|18|28|35|52|55|56|60|92) ;; *) return 1 ;; esac
+  local on=1 h='GitHub'
+  if [ "$OS" = Darwin ]; then route -n get default >/dev/null 2>&1 || route -n get -inet6 default >/dev/null 2>&1 || on=''
+  elif command -v ip >/dev/null; then [ -n "$(ip route show default 2>/dev/null; ip -6 route show default 2>/dev/null)" ] || on=''; fi
+  [ -z "$on" ] && { echo '인터넷 연결 안 됨 · Wi-Fi나 랜선 확인'; return 0; }
+  case "$2" in *google*|*bitbucket*) h="${2#*//}"; h="${h%%/*}" ;; esac
+  echo "$h 연결 안 됨 · 다른 인터넷으로 변경"
+}
+# net <주소> <명령…>: 받기를 하고 인터넷 탓으로 실패하면 묻고 다시 한다. 그만두면 그 코드를 돌려주고, 부른 쪽의 die가 짧은 안내로 끝낸다.
+NET_MSG=''; NET_HINT=''
+net() {
+  local rc m
+  while :; do
+    "${@:2}"; rc=$?; [ $rc = 0 ] && return 0
+    m="$(net_text $rc "$1")" || return $rc
+    log "다운로드 실패(curl $rc): $1"; warn "$m"; [ -n "$NET_HINT" ] && note "$NET_HINT"
+    { [ -z "$YES" ] && ask '다시 시도할까요?'; } || { NET_MSG="$m"; return $rc; }
+  done
+}
+curl_() { curl "$@" 2>>"$LOG"; }   # net 안에서: 묻는 글은 화면에, curl의 오류만 기록에
+die()  { [ -n "$NET_MSG" ] && { log "ERROR: $1"; printf '\n\033[31m중단: %s\033[0m\n' "$NET_MSG"; finish "$2" "$NET_MSG"; }
+         printf '\n\033[31m%s\033[0m\n' "$1"; log "ERROR: $1"; mask_log
          warn "기록 파일: $LOG"
          warn '문제를 알릴 때 이 기록 파일을 함께 보내 주세요.'
          [ -n "$GUI" ] && { printf '@@FILE %s
@@ -219,10 +243,10 @@ self_update() {
   [ "$INSTALLER_CHANNEL" = test ] && { ch=테스트; which=tags/test; }
   [ "$OS" = Darwin ] && { main=files/설치.command; asset=i30pd-installer-mac.zip; }
   rm -rf "$up"; mkdir -p "$up/new"
-  curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$up/release.json" "$API/$which" 2>>"$LOG" || { log "새 설치기 확인 못 함($which)"; skip_ '새 설치기를 다운로드하지 못했습니다(인터넷 확인).'; return 0; }
+  curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$up/release.json" "$API/$which" 2>>"$LOG" || { n="$(net_text $? "$API")"; log "새 설치기 확인 못 함($which)"; [ -n "$CHECK_UPDATE" ] && [ -n "$n" ] && echo "@@NET $n"; [ -n "$UPDATE" ] && NET_MSG="$n"; skip_ '새 설치기를 다운로드하지 못했습니다(인터넷 확인).'; return 0; }
   meta="$(asset_meta "$up/release.json" "$asset")"; [ -n "$meta" ] || { log "새 설치기 확인: 릴리스($which)에 $asset 없음(또는 읽지 못함)"; skip_ "릴리스($ch)에 $asset 이 없습니다."; return 0; }
   set -- $meta   # 크기 digest 주소
-  curl -fsSL --connect-timeout 15 --max-time 60 -o "$up/installer.zip" "$3" 2>>"$LOG" || { log "새 설치기 다운로드 실패: $3"; skip_ '새 설치기를 다운로드하지 못했습니다(인터넷 확인).'; return 0; }
+  curl -fsSL --connect-timeout 15 --max-time 60 -o "$up/installer.zip" "$3" 2>>"$LOG" || { n="$(net_text $? "$3")"; log "새 설치기 다운로드 실패: $3"; [ -n "$UPDATE" ] && NET_MSG="$n"; skip_ '새 설치기를 다운로드하지 못했습니다(인터넷 확인).'; return 0; }
   if [ "$(wc -c < "$up/installer.zip" | tr -d ' ')" != "$1" ]; then bad='크기가 릴리스 정보와 다름'
   elif [ "$2" != - ] && [ "$2" != "sha256:$(sha_ "$up/installer.zip")" ]; then bad='SHA-256이 릴리스 정보와 다름'
   elif ! { if command -v unzip >/dev/null; then unzip -qo "$up/installer.zip" -d "$up/new"; else python3 -I -m zipfile -e "$up/installer.zip" "$up/new"; fi; } >>"$LOG" 2>&1; then bad='ZIP을 풀지 못함'
@@ -262,7 +286,7 @@ SLOW='--connect-timeout 15 --speed-limit 1000 --speed-time 30'   # 다운로드:
 # 첫 줄 = 화면용 제목, 나머지 = 노트 요약. 받지 못하면 아무것도 내지 않는다. JSON은 macOS 기본 JavaScript(osascript)로 읽는다.
 rel_info() {   # $1 = latest | tags/test, $2 = 1 이면 테스트
   local f="$LOGDIR/release_$2.json"
-  curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$f" "$API/$1" 2>>"$LOG" || { log "릴리스 정보 실패($1)"; return 0; }
+  curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$f" "$API/$1" 2>>"$LOG" || { net_text $? "$API" > "$LOGDIR/rel_net.txt"; log "릴리스 정보 실패($1)"; return 0; }   # $(rel_info): 변수로는 못 넘긴다
   [ "$OS" = Linux ] && { rel_info_py "$f" "$2"; return 0; }
   osascript -l JavaScript - "$f" "$2" 2>>"$LOG" <<'JXA'
 // RELEASE-JS-BEGIN (규칙은 휴대폰 앱 Flow.summary와 같다; 2026-11-04 실제 릴리스 응답 두 개에서 node로 돌려 Java 결과와 글자까지 같음을 확인)
@@ -319,7 +343,7 @@ sys.stdout.buffer.write(('\n'.join([title] + summary(r.get('body') or '', 6)) + 
 PY
 }
 show_notes() {   # $1 = rel_info 결과, $2 = 전체 노트 주소
-  if [ -z "$1" ]; then note "버전 정보를 다운로드하지 못했습니다(인터넷 확인). 설치는 그대로 계속합니다. 전체 설명: $2"; return; fi
+  if [ -z "$1" ]; then [ -s "$LOGDIR/rel_net.txt" ] && warn "$(cat "$LOGDIR/rel_net.txt")"; note "버전 정보 없음 · 전체 설명: $2"; return; fi
   head_ "이번 버전에 들어 있는 것 ($(printf '%s\n' "$1" | head -1))"
   printf '%s\n' "$1" | tail -n +2 | while IFS= read -r l; do note "$l"; done
   note "전체 설명: $2"
@@ -327,7 +351,7 @@ show_notes() {   # $1 = rel_info 결과, $2 = 전체 노트 주소
 
 # --- 버전 고르기 --------------------------------------------------------------
 if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ] && [ -z "$APK_BASE" ]; then
-  REL_S="$(rel_info latest 0)"; REL_T="$(rel_info tags/test 1)"
+  rm -f "$LOGDIR/rel_net.txt"; REL_S="$(rel_info latest 0)"; REL_T="$(rel_info tags/test 1)"
   if [ "$CHANNEL" != stable ] && [ "$CHANNEL" != test ]; then
     if [ -n "$YES$GUI" ]; then CHANNEL=stable; else
       head_ '설치할 버전'
@@ -476,11 +500,11 @@ usb_stick() {
   note '차에 꽂을 USB 메모리에 업데이트 파일(i30-update 폴더)을 넣습니다. 차와 PC를 케이블로 잇지 않아도 됩니다.'
   command -v curl >/dev/null || die 'curl이 없습니다. 리눅스는  sudo apt install curl  로 설치한 뒤 다시 실행하세요.' 2
   rm -rf "$dir"; mkdir -p "$dir/x"
-  curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$dir/release.json" "$API/$which" 2>>"$LOG" || die '릴리스 정보를 다운로드하지 못했습니다(인터넷 확인).' 2
+  net "$API" curl_ -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$dir/release.json" "$API/$which" || die '릴리스 정보를 다운로드하지 못했습니다(인터넷 확인).' 2
   set -- $(asset_meta "$dir/release.json" i30-usb-update.zip)   # 크기 digest 주소
   [ -n "$3" ] || die "$ch 버전에는 아직 USB 업데이트 파일(i30-usb-update.zip)이 없습니다.
 USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(정식/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요." 2
-  fetch "$3" "$dir/i30-usb-update.zip" 'i30-usb-update.zip 다운로드 중' || die 'USB 업데이트 파일을 다운로드하지 못했습니다(인터넷 확인).' 2
+  net "$3" fetch "$3" "$dir/i30-usb-update.zip" 'i30-usb-update.zip 다운로드 중' || die 'USB 업데이트 파일을 다운로드하지 못했습니다(인터넷 확인).' 2
   { [ "$(wc -c < "$dir/i30-usb-update.zip" | tr -d ' ')" = "$1" ] && { [ "$2" = - ] || [ "$2" = "sha256:$(sha_ "$dir/i30-usb-update.zip")" ]; }; } \
     || die '다운로드한 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2
   { if command -v unzip >/dev/null; then unzip -qo "$dir/i30-usb-update.zip" -d "$dir/x"; else python3 -I -m zipfile -e "$dir/i30-usb-update.zip" "$dir/x"; fi; } >>"$LOG" 2>&1 \
@@ -564,7 +588,7 @@ if [ -z "$ADB" ] && [ -n "$PT_URL" ]; then
   note 'adb(platform-tools)가 없습니다.'
   ask 'Google 공식 주소에서 다운로드할까요?' || die 'adb가 없어 중단합니다.' 2
   note '다운로드 중...'
-  curl -fsSL $SLOW -o "$LOGDIR/platform-tools.zip" "$PT_URL" || die "다운로드 실패: $PT_URL
+  net "$PT_URL" curl_ -fsSL $SLOW -o "$LOGDIR/platform-tools.zip" "$PT_URL" || die "다운로드 실패: $PT_URL
 인터넷 연결을 확인한 뒤 다시 실행하세요." 2
   # unzip이 없는 리눅스도 있다: python3의 zipfile로 대신 푼다(그때는 실행 권한을 붙인다).
   if command -v unzip >/dev/null; then unzip -qo "$LOGDIR/platform-tools.zip" -d "$ROOT" || die '압축 해제 실패' 2
@@ -593,8 +617,10 @@ for apk in $([ -z "$NO_APPS" ] && echo $APKS); do
   if [ -f "$lp" ] && [ "$(head -c 2 "$lp")" = 'PK' ]; then warn "$apk: 설치기 폴더에 있는 파일을 씁니다 (위에서 고른 버전과 상관없이 이 파일이 설치됩니다)"; continue; fi
   [ -f "$lp" ] && warn "$apk: 폴더 파일이 APK가 아니라 무시하고 다운로드합니다."
   note "$apk: 폴더에 없어 다운로드합니다..."
-  fetch "$APK_BASE/$apk" "$LOGDIR/$apk" "$apk" || die "APK 다운로드 실패: $APK_BASE/$apk
-인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 다운로드한 APK 두 개를 $([ "$TOP" = "$ROOT" ] && echo "$ME" || echo "'i30 PD 설치'") 옆에 두고 실행하면 됩니다." 2
+  NET_HINT="인터넷이 안 되는 곳이라면, 다른 곳에서 다운로드한 APK 두 개를 $([ "$TOP" = "$ROOT" ] && echo "$ME" || echo "'i30 PD 설치'") 옆에 두고 실행하면 됩니다."
+  net "$APK_BASE/$apk" fetch "$APK_BASE/$apk" "$LOGDIR/$apk" "$apk" || die "APK 다운로드 실패: $APK_BASE/$apk
+$NET_HINT" 2
+  NET_HINT=''
   # APK(=ZIP)는 'PK'로 시작. 404 안내문 등이 저장된 경우를 거른다.
   [ "$(head -c 2 "$LOGDIR/$apk")" = 'PK' ] || die "다운로드한 파일이 APK가 아닙니다($apk): $APK_BASE/$apk" 2
   # 받은 APK의 SHA-256을 그 채널 릴리스 정보(digest)와 비교해 다르면 멈춘다(owner 12-12). 정보를 못 받거나 digest가 없으면 건너뛴다.
@@ -845,7 +871,7 @@ $OUT" 1
   if [ -z "$JAVA" ]; then
     [ -n "$JRE" ] || bdie "이 컴퓨터 종류($(uname -s) $(uname -m))는 Java를 자동으로 다운로드할 수 없습니다. Java 11 이상을 설치한 뒤 다시 실행하세요." 2
     set -- $JRE; note '  Java(Eclipse Temurin 17, 약 45 MB) 다운로드 중...'
-    curl -fsSL -o "$LOGDIR/jre17.tar.gz" "$JRE_BASE/$1" || bdie "Java를 다운로드하지 못했습니다(인터넷 확인).
+    net "$JRE_BASE/$1" curl_ -fsSL $SLOW -o "$LOGDIR/jre17.tar.gz" "$JRE_BASE/$1" || bdie "Java를 다운로드하지 못했습니다(인터넷 확인).
 $JRE_BASE/$1" 2
     [ "$(sha_ "$LOGDIR/jre17.tar.gz")" = "$2" ] || { rm -f "$LOGDIR/jre17.tar.gz"; bdie 'Java 파일 해시가 맞지 않아 쓰지 않습니다. 다시 실행해 보세요.' 2; }
     mkdir -p "$LOGDIR/jre17" && tar -xzf "$LOGDIR/jre17.tar.gz" -C "$LOGDIR/jre17" && rm -f "$LOGDIR/jre17.tar.gz"
@@ -853,15 +879,15 @@ $JRE_BASE/$1" 2
   fi
   log "java: $JAVA"
   TD="${TOOL_DIR:-$CF/tools}"; mkdir -p "$TD"
-  while read -r f u h enc; do
+  while read -r f u h enc <&3; do   # 3번: 안에서 묻는 글의 답(표준 입력)과 섞이지 않게
     [ -f "$TD/$f" ] && [ "$(sha_ "$TD/$f")" = "$h" ] && continue
     note "  $f 다운로드 중..."
-    curl -fsSL -o "$TD/$f.part" "$u" || bdie "$f 를 다운로드하지 못했습니다(인터넷 확인).
+    net "$u" curl_ -fsSL $SLOW -o "$TD/$f.part" "$u" || bdie "$f 를 다운로드하지 못했습니다(인터넷 확인).
 $u" 2
     if [ "$enc" = b64 ]; then { base64 -d < "$TD/$f.part" > "$TD/$f" 2>/dev/null || base64 -D -i "$TD/$f.part" -o "$TD/$f"; } && rm -f "$TD/$f.part"
     else mv -f "$TD/$f.part" "$TD/$f"; fi
     [ "$(sha_ "$TD/$f")" = "$h" ] || { rm -f "$TD/$f"; bdie "$f 해시가 맞지 않아 쓰지 않습니다." 2; }
-  done <<EOF_TOOLS
+  done 3<<EOF_TOOLS
 $BOOT_TOOLS
 EOF_TOOLS
   BJ="$TD/$BUILDER_JAR"
@@ -871,7 +897,7 @@ EOF_TOOLS
     rm -f "$BJ"; bmeta=''
     for bw in latest tags/test; do
       if [ "$bw" = latest ]; then bu="$RELEASES/latest/download/$BUILDER_JAR"; else bu="$RELEASES/download/test/$BUILDER_JAR"; fi
-      curl -fsSL -o "$BJ" "$bu" 2>>"$LOG" || { rm -f "$BJ"; continue; }
+      net "$bu" curl_ -fsSL $SLOW -o "$BJ" "$bu" || { rm -f "$BJ"; [ -n "$NET_MSG" ] && break; continue; }
       curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$CF/release.json" "$API/$bw" 2>>"$LOG" && bmeta="$(asset_meta "$CF/release.json" "$BUILDER_JAR")"
       break
     done

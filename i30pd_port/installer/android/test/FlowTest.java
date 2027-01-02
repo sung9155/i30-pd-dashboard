@@ -12,6 +12,7 @@ public class FlowTest {
         if (a[0].equals("notes")) { notes(); return; }
         if (a[0].equals("phone")) { phone(new File(a[1]), new File(a[2])); return; }
         if (a[0].equals("resume")) { resume(new File(a[1])); return; }
+        if (a[0].equals("offline")) { offline(new File(a[1])); return; }
         if (a[0].equals("nohost")) { noHost(new File(a[1])); return; }
         int port = Integer.parseInt(a[0]);
         Flow.Ui ui = new Flow.Ui() {
@@ -166,6 +167,59 @@ public class FlowTest {
             check(ranges.size() == 1, "404: asked once " + ranges);
         } finally { s.stop(0); }
         System.out.println("PASS download resume");
+    }
+    /** Why a download failed: no internet / only GitHub / something else, and what each does (retry, the kept files, the send offer). */
+    static void offline(File dir) throws Exception {
+        for (Exception e : new Exception[]{new java.net.UnknownHostException("github.com"), new java.net.ConnectException(), new SocketTimeoutException(), new java.net.SocketException("reset"),
+                new javax.net.ssl.SSLHandshakeException("x"), new java.net.ProtocolException("unexpected end of stream"), new IOException(new java.io.EOFException())}) check(Flow.net(e), "network: " + e);
+        for (Exception e : new Exception[]{new java.io.FileNotFoundException("404"), new IOException("write failed: ENOSPC"), new IOException("Server returned HTTP response code: 503"), new Flow.Stop("x")})
+            check(!Flow.net(e), "not network: " + e);
+        check(!Flow.netText(true).equals(Flow.netText(false)) && Flow.netText(true).contains("GitHub") && Flow.netText(false).split(" · ").length == 2, "two texts");
+        boolean[] online = {false}; int[] answer = {0}; int[] asked = {0};
+        java.util.List<String> said = new java.util.ArrayList<>(), kept = new java.util.ArrayList<>();
+        Runnable[] onAsk = {() -> {}};
+        Flow.Ui ui = new Flow.Ui() {
+            public void say(String m) { said.add(m); }
+            public boolean ask(String q) { return false; }   // no font pack; a kept file after an error that is not the network: no
+            public boolean online() { return online[0]; }
+            public int offline(String why, String k) { asked[0]++; kept.add(why + "|" + k); onAsk[0].run(); return answer[0]; }
+        };
+        int dead; try (java.net.ServerSocket s = new java.net.ServerSocket(0)) { dead = s.getLocalPort(); }
+        int[] hits = {0}, code = {200};
+        com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create();   // bound when it starts: refused until then
+        srv.createContext("/", x -> { hits[0]++; byte[] b = "PK-new".getBytes("UTF-8"); if (code[0] == 200) { x.sendResponseHeaders(200, b.length); x.getResponseBody().write(b); } else x.sendResponseHeaders(code[0], -1); x.close(); });
+        String base = "http://127.0.0.1:" + dead;
+        System.setProperty("i30pd.api", base + "/api/");
+        Flow.Car car = u -> { throw new Flow.Stop("the car"); };
+        // no internet: one try, the short text, no file from before; closed: a NoNet, and the details only in the log
+        try { Flow.run(base, Flow.Mode.INSTALL, dir, car, ui); throw new AssertionError("no stop"); }
+        catch (Flow.NoNet e) { check(e.getMessage().equals(Flow.netText(false)), "no internet: " + e.getMessage()); }
+        check(asked[0] == 1 && kept.get(0).endsWith("|null"), "asked once, no old file " + kept);
+        check(said.stream().anyMatch(l -> l.contains("ConnectException")) && said.stream().noneMatch(l -> l.contains("다시 다운로드")), "details in the log " + said);
+        // the files from before: chosen once for both apps
+        for (String[] app : Flow.APPS) { File f = new File(dir, "stable/" + app[0]); f.getParentFile().mkdirs(); Files.write(f.toPath(), "PK-old".getBytes("UTF-8")); }
+        answer[0] = Flow.KEPT; asked[0] = 0;
+        stop(() -> Flow.run(base, Flow.Mode.INSTALL, dir, car, ui), "the car", "kept files: on to the car");
+        check(asked[0] == 1 && !kept.get(1).endsWith("|null"), "kept: asked once, with its date " + kept);
+        // the network is back: 다시 시도 downloads both, the release information too
+        answer[0] = Flow.RETRY; asked[0] = 0; onAsk[0] = () -> { try { srv.bind(new java.net.InetSocketAddress("127.0.0.1", dead), 0); srv.start(); } catch (IOException e) { throw new RuntimeException(e); } };
+        stop(() -> Flow.run(base, Flow.Mode.INSTALL, dir, car, ui), "the car", "retry: on to the car");
+        check(asked[0] == 1 && hits[0] == 3 && new String(Files.readAllBytes(new File(dir, "stable/" + Flow.APPS[1][0]).toPath()), "UTF-8").equals("PK-new"), "retry: 2 apps + release information " + hits[0]);
+        // 404 and 503 are not the network's fault, whatever the phone says: no retry window, the file's name and the code in the stop
+        online[0] = false; asked[0] = 0;
+        for (int c : new int[]{404, 503}) { code[0] = c;
+            try { Flow.download(base + "/x.zip", new File(dir, "x.zip"), ui, 0); throw new AssertionError("no stop"); }
+            catch (Flow.Stop e) { check(!(e instanceof Flow.NoNet) && e.getMessage().contains("HTTP " + c) && !e.getMessage().contains("인터넷"), c + ": " + e.getMessage()); } }
+        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), Flow.PHONE_FAIL, "phone: HTTP error");
+        srv.stop(0);
+        // internet, but no GitHub: three tries, the other text; i30 보조화면 the same
+        online[0] = true; said.clear();
+        try { Flow.download(base + "/x.zip", new File(dir, "x.zip"), ui, 0); throw new AssertionError("no stop"); }
+        catch (Flow.NoNet e) { check(e.getMessage().equals(Flow.netText(true)) && said.stream().filter(l -> l.contains("다시 다운로드")).count() == 2, "GitHub only: " + e.getMessage() + said); }
+        try { Flow.phoneApp(base, -1, null, dir, ui); throw new AssertionError("no stop"); }
+        catch (Flow.NoNet e) { check(e.getMessage().equals(Flow.netText(true)), "phone: GitHub only"); }
+        System.clearProperty("i30pd.api");
+        System.out.println("PASS offline");
     }
     interface Call { Object run() throws Exception; }
     static void stop(Call c, String msg, String what) throws Exception {

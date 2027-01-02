@@ -74,7 +74,7 @@ function finish(ok, msg) {
   done = true; waitMsg = null; statusLabel.stringValue = '';
   bannerLabel.textColor = ok ? $.NSColor.systemGreenColor : $.NSColor.systemRedColor;
   var launch = mode.indexOf('launch') === 0;   // 앱 띄우기: 짧게(설치 안 됨은 보낼 것 없음, USB 디버깅은 계속 쓰게 둔다)
-  bannerLabel.stringValue = (ok ? '완료했습니다. ' + msg : launch && msg.indexOf('설치 안 됨') === 0 ? msg
+  bannerLabel.stringValue = (ok ? '완료했습니다. ' + msg : (launch && msg.indexOf('설치 안 됨') === 0) || msg.indexOf(' 연결 안 됨 · ') > 0 ? msg
     : '중단했습니다: ' + msg + '\n' + (resultFile ? '[파일 보기]의 기록 파일을' : '기록 칸 내용을') + ' 보내 주시면 원인을 볼 수 있습니다.') +
     (mode === 'update' || mode === 'usb' || launch ? '' : '\n' + USB_OFF);
   idle(true);
@@ -196,6 +196,8 @@ function checkDone() {
   if (!checkTask || checkTask.running) return;
   checkTask = null;
   var s = $.NSString.stringWithContentsOfFileEncodingError(checkOut, $.NSUTF8StringEncoding, null);
+  var n = s.isNil() ? null : /@@NET (.+)/.exec(ObjC.unwrap(s));
+  if (n) say(n[1]);   // 인터넷 연결 안 됨 · …
   var m = s.isNil() ? null : /@@UPDATE (\S+)/.exec(ObjC.unwrap(s));
   if (!m) return;
   newVersion = m[1];

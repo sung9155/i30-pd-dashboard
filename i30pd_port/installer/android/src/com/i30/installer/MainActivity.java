@@ -18,6 +18,9 @@ import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -156,6 +159,11 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         sendBtn.setTypeface(Typeface.DEFAULT_BOLD);
         sendBand.setVisibility(View.GONE);
         root.addView(sendBand, lp(-1, -2, 0, dp(8)));
+        netBand = text("", 14, AMBER, true);   // no internet, or no GitHub: gone by itself when a request is answered again
+        netBand.setBackground(shape(BAND, 0, 12));
+        netBand.setPadding(dp(12), dp(12), dp(12), dp(12));
+        netBand.setVisibility(View.GONE);
+        root.addView(netBand, lp(-1, -2, 0, dp(8)));
 
         TextView warn = text("현대자동차 공식 앱이 아닙니다. 보증/AS 불이익이 있을 수 있고 책임은 본인에게 있습니다. 정차 · 시동 켠 상태에서 하세요.\n"
                 + "준비물: OTG 어댑터(USB-C → USB-A 암) + A-A 케이블. 폰 설정에 OTG 켜기가 있으면 켜 두세요.", 12, DIM, false);
@@ -235,6 +243,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         enable(true);
         pick(getPreferences(0).getBoolean(TEST_SEL, false));   // the picked channel outlives the app (Android 11-: allowing installs restarts it)
         refresh(false);
+        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(netBack);
         say("[진단 기록]은 차를 연결해 상태와 앱 기록만 읽어 공유할 파일을 만듭니다. 차에는 아무것도 바꾸지 않습니다.");
         say("[주행 기록]은 운전하는 동안 차 신호를 읽기만 해서 기록합니다(최대 60분). 연결해 두고 운전한 뒤 [기록 끝]을 누르면 공유 화면이 뜹니다.");
         File crash = Report.unseen(reportDir(), getPreferences(0).getLong("crash_seen", 0));
@@ -401,6 +410,59 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         showNotes();
     }
 
+    private TextView netBand;
+    private boolean again;   // UI thread only: the network came back while a refresh was under way
+    private final Runnable poll = () -> refresh(false);
+    /** The band on top (why: Flow.netText), or none. While it is up, asked again every 30 s: GitHub can come back with no change of network. */
+    private void showNet(String why) {
+        netBand.removeCallbacks(poll);
+        netBand.setVisibility(why == null ? View.GONE : View.VISIBLE);
+        if (why == null) return;
+        netBand.setText(why);
+        netBand.postDelayed(poll, 30_000);
+    }
+    private final ConnectivityManager.NetworkCallback netBack = new ConnectivityManager.NetworkCallback() {
+        private boolean valid;
+        private void back() { runOnUiThread(() -> { if (fetching) again = true; else if (netBand.getVisibility() == View.VISIBLE) refresh(false); }); }
+        @Override public void onAvailable(Network n) { valid = false; back(); }
+        @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) {
+            boolean v = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            if (v && !valid) back();
+            valid = v;
+        }
+        @Override public void onLost(Network n) { runOnUiThread(() -> showNet(Flow.netText(false))); }
+    };
+    @Override protected void onDestroy() {
+        getSystemService(ConnectivityManager.class).unregisterNetworkCallback(netBack);
+        netBand.removeCallbacks(poll);
+        super.onDestroy();
+    }
+    /** Android's own check of this network. False on some VPNs and carriers with working internet: only for the words after a request failed. */
+    @Override public boolean online() {
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        Network n = cm.getActiveNetwork();
+        NetworkCapabilities c = n == null ? null : cm.getNetworkCapabilities(n);
+        return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+    /** "인터넷 연결 안 됨" over "Wi-Fi나 데이터 확인", with [다시 시도]. */
+    private AlertDialog.Builder netWin(String why, String more, Runnable retry) {
+        String[] w = why.split(" · ", 2);
+        return new Win(this).setTitle(w[0]).setMessage(w[1] + more).setPositiveButton(t("다시 시도", "Retry"), (d, x) -> retry.run());
+    }
+    @Override public int offline(String why, String kept) {
+        CountDownLatch done = new CountDownLatch(1);
+        int[] a = {0};
+        runOnUiThread(() -> {
+            showNet(why);
+            AlertDialog.Builder b = netWin(why, kept == null ? "" : t("\n받은 파일: ", "\nSaved file: ") + kept, () -> { a[0] = Flow.RETRY; done.countDown(); })
+                    .setCancelable(false).setNegativeButton(t("닫기", "Close"), (d, w) -> done.countDown());
+            if (kept != null) b.setNeutralButton(t("받은 파일", "Saved file"), (d, w) -> { a[0] = Flow.KEPT; done.countDown(); });
+            b.show();
+        });
+        try { done.await(); } catch (InterruptedException e) { return 0; }
+        return a[0];
+    }
+
     private boolean fetching;   // UI thread only
     private long fetchedAt;
     private String updBranch, updVer;   // UI thread only: the newer phone installer to update to, or null
@@ -409,11 +471,18 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private void refresh(boolean user) {
         if (fetching) return;
         fetching = true;
+        again = false;
         on(refreshBtn, false);
-        notes.setText("버전 정보 불러오는 중...");
+        if (user || netBand.getVisibility() != View.VISIBLE) notes.setText("버전 정보 불러오는 중...");
         new Thread(() -> {
-            String[] s = Flow.release(false, 4), t = Flow.release(true, 4);
-            String[] v = Flow.newerVersions();
+            String[][] r = new String[2][];
+            String[] v = new String[2];
+            boolean net = true;   // every request failed on the network (not an HTTP error, such as GitHub's limit for one address)
+            for (int i = 0; i < 2; i++) try { r[i] = Flow.release(i == 1, 4); net = false; }
+                catch (IOException e) { net &= Flow.net(e); if (net && !online()) break; }   // no internet: the next one would only wait for the same
+            if (!net || online()) { v = Flow.newerVersions(); net &= v[0] == null && v[1] == null; }
+            String[] s = r[0], t = r[1], ver = v;
+            String lost = net ? Flow.netText(online()) : null;
             String branch = Flow.pick(v[0], v[1], Flow.VERSION);
             // a report kept for later goes now that the network answers, quietly
             if ((s != null || t != null) && Report.formReady() && Report.waiting(reportDir()) > 0) Report.flush(reportDir(), Report.formUrl());
@@ -421,26 +490,28 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             runOnUiThread(() -> {
                 fetching = false;
                 answerNote();
+                showNet(lost);
                 fetchedAt = android.os.SystemClock.elapsedRealtime();
                 on(refreshBtn, true);
                 if (s != null) rel[0] = s;
                 if (t != null) rel[1] = t;
                 pick(testSel);
-                if (user) say(s == null && t == null ? "\n버전 정보를 불러오지 못했습니다. 인터넷 연결을 확인하세요."
+                if (user) say(s == null && t == null ? "\n" + (lost != null ? lost : "버전 정보를 불러오지 못했습니다 · 잠시 뒤 다시")
                         : "\n버전 정보를 새로 불러왔습니다: 정식 " + (s == null ? "(불러오기 실패)" : s[0]) + " · 테스트 " + (t == null ? "(불러오기 실패)" : t[0]));
                 if (branch != null) {
                     updBranch = branch;
-                    updVer = v[branch.equals("main") ? 0 : 1];
+                    updVer = ver[branch.equals("main") ? 0 : 1];
                     bandText.setText("새 설치 앱 " + updVer + (branch.equals("main") ? "" : " (테스트)"));
                     band.setVisibility(View.VISIBLE);
                 }
+                if (again && lost != null) refresh(false);
             });
         }).start();
     }
     /** Back in the app after a while (the phone was put away between car visits): look again without being asked. */
     @Override protected void onResume() {
         super.onResume();
-        if (fetchedAt > 0 && android.os.SystemClock.elapsedRealtime() - fetchedAt > 5 * 60_000) refresh(false);
+        if (fetchedAt > 0 && (netBand.getVisibility() == View.VISIBLE || android.os.SystemClock.elapsedRealtime() - fetchedAt > 5 * 60_000)) refresh(false);
         // back from the 허용 screen: [i30 보조화면 설치] goes on by itself once it is on (after a restart too: Android 11- kills
         // this app when the switch changes); still off, a line in the log
         if (getPreferences(0).getBoolean(PHONE_PENDING, false)) {
@@ -496,6 +567,9 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(DiagProvider.uri(apk), "application/vnd.android.package-archive")
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 runOnUiThread(() -> startActivity(i));
+            } catch (Flow.NoNet e) {
+                say("\n" + e.getMessage());
+                runOnUiThread(() -> { showNet(e.getMessage()); if (!isFinishing()) netWin(e.getMessage(), "", this::update).setNegativeButton(t("닫기", "Close"), null).show(); });
             } catch (Flow.Stop e) {
                 say("\n" + e.getMessage());
             } catch (Exception e) {
@@ -542,7 +616,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             runOnUiThread(() -> {
                 enable(true);
                 if (m != null && !isFinishing()) new Win(this).setTitle("i30 보조화면").setMessage(m)
-                        .setPositiveButton("재시도", (d, w) -> phoneInstall()).setNegativeButton("닫기", null).show();
+                        .setPositiveButton(t("다시 시도", "Retry"), (d, w) -> phoneInstall()).setNegativeButton("닫기", null).show();
             });
         }).start();
     }
@@ -551,14 +625,14 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private final String[][] rel = new String[2][];
     /** One line under the channel cards; the notes themselves open in notesDialog(). */
     private void showNotes() {
-        notes.setText(rel[testSel ? 1 : 0] == null ? "버전 정보를 불러오지 못했습니다 (설치는 그대로 됩니다) — 눌러서 전체 설명 주소 보기"
+        notes.setText(rel[testSel ? 1 : 0] == null ? "버전 정보 없음 · 눌러서 전체 설명 주소 보기"
                 : "▸ 이번 버전에 들어 있는 것 보기");
     }
     /** The selected channel's notes summary and the link to the full notes, scrollable on its own. */
     private void notesDialog() {
         boolean t = testSel;String[] r = rel[t ? 1 : 0];
         String url = Flow.RELEASES + (t ? "/tag/test" : "/latest");
-        TextView body = text((r == null ? "버전 정보를 불러오지 못했습니다. 인터넷 연결을 확인하세요." : r[1]) + "\n\n전체 설명: " + url, 15, TEXT, false);
+        TextView body = text((r == null ? "버전 정보 없음" : r[1]) + "\n\n전체 설명: " + url, 15, TEXT, false);
         body.setPadding(dp(20), dp(12), dp(20), dp(12));
         body.setLinkTextColor(ACCENT);
         android.text.util.Linkify.addLinks(body, android.text.util.Linkify.WEB_URLS);
@@ -601,6 +675,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             } catch (Exception e) {
                 if (cancel.get()) say("\n취소했습니다. 설치 중이었다면 차에서는 그 단계가 끝날 수 있습니다. 다시 실행하면 이어서 맞춥니다.");
                 else if (Flow.NOT_INSTALLED.equals(e.getMessage())) say("\n" + e.getMessage());   // nothing broke: no "send the log"
+                else if (e instanceof Flow.NoNet) say("\n중단: " + e.getMessage());   // [다시 시도] was offered
                 else if (e instanceof Flow.Stop) { say("\n중단: " + e.getMessage() + "\n[기록 보내기]로 이 화면의 기록을 보낼 수 있습니다."); askSend("중단됨"); }
                 else { say("\n오류: " + e + "\n[기록 보내기]로 이 화면의 기록을 보내 알려 주세요."); askSend("오류"); }
             }

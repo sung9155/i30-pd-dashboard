@@ -203,7 +203,7 @@ final class FloatLayouts extends ClusterKit {
     private void lane(Canvas c,float l,float rr,float t,float b,float k,boolean rOk,float rf,boolean st,boolean dy){
         int segs=Math.max(8,Math.round((b-t)/(9*k)));float sh=(b-t)/segs;
         if(st)fill(c,l-4*k,t,l-4*k+1,b,div);
-        for(int i=0;i<segs;i++){boolean on=rOk&&(i+.5f)/segs<rf;if(on&&!dy||!on&&!st)continue;
+        for(int i=0;i<segs;i++){boolean on=dy&&rOk&&(i+.5f)/segs<rf;if(!on&&!st)continue;   // the kept part has every segment unlit: one lit then left a hole when the revs fell
             float f=(i+.5f)/segs,y1=b-(i+1)*sh+k,y2=b-i*sh-k;fill(c,l,y1,rr,y2,on?(f<.7f?acc:warn(f<.85f?1:2,0)):track);}
         if(dy)ColdRpm.vbar(c,l,t,rr,b,8000,2*k);   // 냉간 한계 on the Tiles.fraction(0, ..) scale (0..8000), drawn each frame
     }

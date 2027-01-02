@@ -56,6 +56,10 @@ public final class PhoneTextTest {
             for(File f:new File(dir).listFiles()){if(!f.getName().endsWith(".java"))continue;
                 Matcher m=join.matcher(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));
                 while(m.find())bad.add(f.getName()+": joined before lookup: "+m.group());}
+        // what the car sends back finished, numbers in (RemoteEdits, BtInstall): not among the phone's own literals
+        check(PhoneText.tr("계기판(1,000 km)보다 큼: 2,000 km").equals("More than the dashboard (1,000 km): 2,000 km"),PhoneText.tr("계기판(1,000 km)보다 큼: 2,000 km"));
+        for(String s:new String[]{"거부 · 계기판(1,000 km)보다 큼: 2,000 km","엔진오일 · 필터: 계기판(1,000 km)보다 큼: 2,000 km","시험 창구 · 설치 건너뜀 (서명 다름)"})
+            if(korean(PhoneText.tr(s)))bad.add("car: "+s+" -> "+PhoneText.tr(s));
         check(bad.isEmpty(),bad.size()+" of "+n+" phone texts keep Korean in English (add them to translations/en.json):\n"+String.join("\n",bad));
         System.out.println("PASS PhoneTextTest: "+n+" phone texts in English");
     }

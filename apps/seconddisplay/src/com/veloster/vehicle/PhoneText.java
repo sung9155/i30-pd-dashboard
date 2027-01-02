@@ -8,6 +8,8 @@ public final class PhoneText {
     public static String tr(String s){
         if(s==null||s.isEmpty()||"ko".equals(com.veloster.i18n.UiText.language()))return s;
         String w=com.veloster.i18n.UiText.t(s);if(!w.equals(s))return w;
+        java.util.regex.Matcher over=OVER_ODO.matcher(s);   // the car's refusal comes with its numbers in (RemoteEdits): before ": " cuts it
+        if(over.matches())return tr(over.group(1))+com.veloster.i18n.UiText.t(OVER_ODO_KEY).replace("%2$,d",over.group(2)).replace("%1$,d",over.group(3));
         int n=s.indexOf('\n');if(n>0)return tr(s.substring(0,n))+"\n"+tr(s.substring(n+1));   // a row's second line (Sheet): each line on its own
         for(String p:MARKS)if(s.startsWith(p)&&s.length()>p.length())return p+tr(s.substring(p.length()));
         int i=s.indexOf(": ");if(i>0)return tr(s.substring(0,i))+": "+tr(s.substring(i+2));
@@ -22,6 +24,8 @@ public final class PhoneText {
             return b.toString();}
         return s;
     }
+    private static final String OVER_ODO_KEY="계기판(%2$,d km)보다 큼: %1$,d km";
+    private static final java.util.regex.Pattern OVER_ODO=java.util.regex.Pattern.compile("(.*?)\\Q"+OVER_ODO_KEY.replace("%2$,d","\\E([0-9,]+)\\Q").replace("%1$,d","\\E([0-9,]+)\\Q")+"\\E",java.util.regex.Pattern.DOTALL);
     private static final java.util.regex.Pattern NUM_UNIT=java.util.regex.Pattern.compile("([0-9]+)([\\x{ac00}-\\x{d7a3}]+)");
     private static final String[] MARKS={"## ","▶ ","⊘ ","! ","· ","ⓘ ","＋ ","   ","\n"};
     private static boolean korean(String s){for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c>=0xac00&&c<=0xd7a3)return true;}return false;}

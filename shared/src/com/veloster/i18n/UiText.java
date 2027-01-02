@@ -1824,6 +1824,7 @@ public final class UiText {
         EN.put("설정으로 / Back","Back");
         EN.put("설치","Install");
         EN.put("설치 (내비 잠시 재시작)","Install (navi restarts briefly)");
+        EN.put("설치 건너뜀 (서명 다름)","Install skipped (different signature)");
         EN.put("설치 뒤 확인 실패","Check after install failed");
         EN.put("설치 실패","Install failed");
         EN.put("설치 안 끝남 · 다시 확인","Install not finished · check again");
@@ -2035,6 +2036,7 @@ public final class UiText {
         EN.put("시험 접속정보 보기","Show test credentials");
         EN.put("시험 진행 중","Test running");
         EN.put("시험 차종 · 지원 안 함","Trial car · not available");
+        EN.put("시험 창구","Test bench");
         EN.put("시험 핫스팟","Trial hotspot");
         EN.put("시험 핫스팟 켜기","Test hotspot");
         EN.put("신고 번호","Report number");
